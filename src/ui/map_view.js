@@ -1,9 +1,9 @@
 import { ART, durH, agoH, num, pretty } from './fmt.js';
 
 const W = 2048, H = 1536, MAX_K = 2.5;
-let api, S, N = 0, wrap, cv, ctx, sheet;
+let api, S, N = 0, wrap, cv, ctx, lastSel = null, lastFocus = null;
 let cw = 0, ch = 0, dpr = 1, k = 1, vx = 0, vy = 0, minK = 0.2;
-let sel = null, note = '', dirty = true, moved = 0, lastSheet = '', pts = [], byId = new Map();
+let sel = null, dirty = true, moved = 0, pts = [], byId = new Map();
 const ptr = new Map(), imgs = {};
 
 function img(src) {
@@ -24,15 +24,27 @@ function resize() {
   const first = !cw;
   cw = r.width; ch = r.height; dpr = window.devicePixelRatio || 1;
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
-  minK = cw / W; // minimum zoom fits the map width (D6)
+  minK = Math.max(cw / W, ch / H); // the map always fills the view: zoom out stops when it covers it, then you pan
   if (first || k < minK) k = minK;
-  clamp(); dirty = true;
+  if (first) { // open on the active wagon
+    const w = api.activeWagon(), p = w && byId.get(w.trip ? w.trip.to : w.location);
+    if (p) { k = Math.max(minK, Math.min(MAX_K, 0.6)); vx = cw / 2 - p.x * k; vy = ch / 2 - p.y * k; }
+  }
+  clamp(); ensureVisible(); dirty = true;
+}
+
+// If the picked town is off screen (the panel on a phone takes space), bring it back into view.
+function ensureVisible() {
+  const id = api && api.townInFocus(); const p = id && byId.get(id);
+  if (!p || !cw) return;
+  const x = p.x * k + vx, y = p.y * k + vy;
+  if (x < 24 || y < 24 || x > cw - 24 || y > ch - 24) { vx = cw / 2 - p.x * k; vy = ch / 2 - p.y * k; clamp(); }
 }
 
 export function mount(root, state, a) {
   api = a; S = state; wrap = root;
-  root.innerHTML = '<canvas aria-label="Map of the frontier"></canvas><div class="sheet" hidden></div>';
-  cv = root.querySelector('canvas'); sheet = root.querySelector('.sheet'); ctx = cv.getContext('2d');
+  root.innerHTML = '<canvas aria-label="Map of the frontier"></canvas>';
+  cv = root.querySelector('canvas'); ctx = cv.getContext('2d');
   pts = api.data.towns.map(t => ({ t, ...api.toPixel(t.lat, t.lon) })).sort((x, y) => y.t.pop - x.t.pop);
   byId = new Map(pts.map(p => [p.t.id, p]));
   new ResizeObserver(resize).observe(root);
@@ -73,59 +85,26 @@ export function mount(root, state, a) {
     vx = e.offsetX - wx * k; vy = e.offsetY - wy * k; clamp(); dirty = true;
   }, { passive: false });
 
-  sheet.onclick = e => {
-    if (e.target.closest('[data-close]')) { sel = null; note = ''; }
-    else if (e.target.closest('[data-ledger]')) { api.openLedger(sel); return; }
-    else if (e.target.closest('[data-open]')) { // another of your wagons is parked here: make it the active one and open its market
-      api.setActiveWagon(e.target.closest('[data-open]').dataset.open);
-      sel = null; note = ''; dirty = true; renderSheet(); api.showTab('market'); return;
-    }
-    else if (e.target.closest('[data-go]')) {
-      const w = api.activeWagon(), r = api.startTrip(w.uid, sel);
-      if (r.ok) { sel = null; note = ''; } else note = r.error || 'The trip could not start.';
-    }
-    dirty = true; renderSheet();
-  };
 }
 
 function tap(x, y) {
   let best = null, bd = 24; // 24 px radius = 48 px tap target
   for (const p of pts) { if (!api.isActive(p.t.id)) continue; const d = Math.hypot(p.x * k + vx - x, p.y * k + vy - y); if (d < bd) { bd = d; best = p; } }
-  sel = best ? best.t.id : null; note = ''; dirty = true;
-  // tapping the town your active wagon is parked in goes straight to its market
-  const w = api.activeWagon();
-  if (sel && w && !w.trip && w.location === sel) { sel = null; renderSheet(); api.showTab('market'); return; }
-  renderSheet();
-}
-
-function renderSheet() {
-  if (!sel) { if (!sheet.hidden) { sheet.hidden = true; lastSheet = ''; } return; }
-  const t = api.town(sel), w = api.activeWagon();
-  let info, can = false;
-  if (!w) info = 'Buy a wagon to travel.';
-  else if (w.trip) info = 'The active wagon is already on the trail.';
-  else if (w.location === sel) info = 'The active wagon is here.';
-  else { const q = api.quoteTrip(w.uid, sel); info = `${num(q.distanceMiles)} miles, about ${durH(q.etaH - Math.floor(N))} to arrive.`; can = true; }
-  const e = api.seenAt(sel), seenLine = !e ? 'No prices known yet.' : (N - e.at_h < 1 ? 'Prices are live here.' : `Prices last seen ${agoH(N - e.at_h)}.`);
-  const here = S.wagons.filter(x => x !== w && !x.trip && x.location === sel);
-  const open = here.map(x => `<button class="btn alt" data-open="${x.uid}">Open ${api.wagonName(x)}</button>`).join('');
-  const html = `<button class="x" data-close aria-label="Close">×</button><h3>${t.name}</h3>
-    <p class="sub">${pretty(t.region)}, ${pretty(t.terrain)} terrain, population ${num(api.population(sel))}</p>
-    <p>${api.blurb(sel)}</p><p><b>${info}</b></p><p class="sub">${seenLine}</p>
-    <div class="row-btns">${open}<button class="btn alt" data-ledger>Open ledger</button>
-    <button class="btn" data-go ${can ? '' : 'disabled'}>Send ${w ? api.wagonName(w) : 'wagon'} here</button></div>
-    <p class="note neg" role="status">${note}</p>`;
-  if (html !== lastSheet) { sheet.innerHTML = html; lastSheet = html; sheet.hidden = false; }
+  if (best) { api.selectTown(best.t.id); ensureVisible(); dirty = true; } // the Town panel shows it
 }
 
 const pt = id => byId.get(id);
 
 function draw() {
+  sel = api.selectedTown();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#1C3550'; ctx.fillRect(0, 0, cw, ch);
+  ctx.fillStyle = '#655344'; ctx.fillRect(0, 0, cw, ch);
   ctx.save(); ctx.translate(vx, vy); ctx.scale(k, k);
   const bg = img(ART.map);
-  if (bg) ctx.drawImage(bg, 0, 0, W, H);
+  if (bg) {
+    ctx.drawImage(bg, 0, 0, W, H);
+    ctx.fillStyle = 'rgba(231,221,199,.16)'; ctx.fillRect(0, 0, W, H); // a light paper wash to mute the colours until the new map art arrives
+  }
   else { // placeholder until map.jpg exists: plains with a one-degree grid
     ctx.fillStyle = '#8A8A3E'; ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = 'rgba(224,196,142,.35)'; ctx.lineWidth = 1 / k; ctx.beginPath();
@@ -136,7 +115,7 @@ function draw() {
   const aw = api.activeWagon();
   if (sel && aw && !aw.trip && pt(aw.location) && pt(sel)) { // route preview
     const a = pt(aw.location), b = pt(sel);
-    ctx.strokeStyle = '#B5532A'; ctx.lineWidth = 3 / k; ctx.setLineDash([8 / k, 6 / k]);
+    ctx.strokeStyle = '#9B4A38'; ctx.lineWidth = 3 / k; ctx.setLineDash([8 / k, 6 / k]);
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
   }
   ctx.restore();
@@ -151,17 +130,17 @@ function draw() {
     if (m) ctx.drawImage(m, sx - 16, sy - 16, 32, 32);
     else {
       ctx.beginPath(); ctx.arc(sx, sy, 7, 0, 6.2832);
-      ctx.fillStyle = st === 'boom' ? '#E8B04A' : st === 'bust' ? '#6F7580' : '#E9D8B0'; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = '#2A1C12'; ctx.stroke();
+      ctx.fillStyle = st === 'boom' ? '#E8B04A' : st === 'bust' ? '#6F7580' : '#E7DDC7'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#393A32'; ctx.stroke();
     }
-    if (p.t.id === sel) { ctx.beginPath(); ctx.arc(sx, sy, 14, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = '#B5532A'; ctx.stroke(); }
+    if (p.t.id === sel) { ctx.beginPath(); ctx.arc(sx, sy, 14, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = '#9B4A38'; ctx.stroke(); }
     // your wagons working at this town: green = loading or unloading, orange = waiting for dock room, grey = stuck
     const wk = api.workAt(p.t.id);
     let bx = sx + 16;
     for (const [n, col] of [[wk.working, '#4C7A34'], [wk.waiting, '#D9822B'], [wk.blocked, '#6F7580']]) {
       if (!n) continue;
       ctx.beginPath(); ctx.arc(bx, sy - 14, 8, 0, 6.2832); ctx.fillStyle = col; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = '#2A1C12'; ctx.stroke();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#393A32'; ctx.stroke();
       ctx.fillStyle = '#FFF'; ctx.font = '700 11px "Alegreya Sans", sans-serif'; ctx.fillText(String(n), bx, sy - 14);
       ctx.font = '700 13px "Alegreya Sans", sans-serif'; bx += 18;
     }
@@ -169,8 +148,8 @@ function draw() {
     const w = ctx.measureText(p.t.name).width + 6, r = { x: sx - w / 2, y: sy - 32, w, h: 16 };
     if (p.t.id !== sel && taken.some(o => r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h)) continue;
     taken.push(r);
-    ctx.lineWidth = 3; ctx.strokeStyle = '#E9D8B0'; ctx.strokeText(p.t.name, sx, sy - 24);
-    ctx.fillStyle = '#2A1C12'; ctx.fillText(p.t.name, sx, sy - 24);
+    ctx.lineWidth = 3; ctx.strokeStyle = '#E7DDC7'; ctx.strokeText(p.t.name, sx, sy - 24);
+    ctx.fillStyle = '#393A32'; ctx.fillText(p.t.name, sx, sy - 24);
   }
 
   for (const wg of S.wagons) {
@@ -187,7 +166,7 @@ function draw() {
     else {
       ctx.rotate(Math.PI / 2); // the fallback arrow is drawn pointing up, so turn it to face right like the art
       ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(8, 9); ctx.lineTo(0, 5); ctx.lineTo(-8, 9); ctx.closePath();
-      ctx.fillStyle = '#B5532A'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#E9D8B0'; ctx.stroke();
+      ctx.fillStyle = '#9B4A38'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#E7DDC7'; ctx.stroke();
     }
     ctx.restore();
   }
@@ -197,6 +176,8 @@ function draw() {
 export function update(state, now) {
   S = state; N = now;
   if (!wrap || !wrap.offsetWidth || !cw) return;
+  const cur = api.selectedTown();
+  const focus = api.townInFocus();
+  if (cur !== lastSel || focus !== lastFocus) { lastSel = cur; lastFocus = focus; dirty = true; ensureVisible(); }
   if (dirty || S.wagons.some(w => w.trip)) { draw(); dirty = false; }
-  renderSheet();
 }

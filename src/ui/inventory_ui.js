@@ -1,4 +1,4 @@
-// Wagons tab: fleet, cargo and wagon shop.
+// Fleet panel: fleet, cargo and wagon shop.
 // api needs: activeWagon(), setActiveWagon(uid), wagonName(w), townName(id), capacityFor(uid), cargoWeight(uid),
 //            data:{goods,wagons}, buyWagon(typeId) -> {ok, error?},
 //            repairQuote(uid) -> {hp,max,full,inTown,canTravel,cost,healsPerDay}, repair(uid) -> {ok, cost?, error?},
@@ -51,7 +51,7 @@ function cargoRows(w) {
     return `<div class="row inv-cargo"><img src="${ART.good(id)}" alt="" width="40" height="40" onerror="this.style.visibility='hidden'">
       <div class="nm"><b>${g.name}</b><small>${num(q)} units, ${lbs(q * g.weight)}</small></div></div>`;
   });
-  return rows.join('') || '<p class="empty">Empty. Buy goods at the Market.</p>';
+  return rows.join('') || '<p class="empty">Empty. Buy goods in the Town panel.</p>';
 }
 
 function render() {
@@ -72,7 +72,7 @@ function render() {
           <button class="px" data-moneyfor="${w.uid}"><span>Move money</span><b>...</b></button></div>`
       : '';
     const sq = S.wagons.length > 1 ? api.sellQuote(w.uid) : null;
-    const why = { NOT_IN_TOWN: 'It has to be parked in a town.', HAS_CARGO: 'Empty it first (sell its goods at the Market).', NO_PARTNER: 'Another of your wagons has to be parked here too.' };
+    const why = { NOT_IN_TOWN: 'It has to be parked in a town.', HAS_CARGO: 'Empty it first (sell its goods in the Town panel).', NO_PARTNER: 'Another of your wagons has to be parked here too.' };
     const sell = sq
       ? `<div class="sellrow"><small>${sq.ok ? `Sells for ${money(sq.value)}, a third of its price. Its guards leave with it.` : (why[sq.reason] || '')}</small>
           <button class="px" data-sell="${w.uid}" ${sq.ok ? '' : 'disabled'}><span>${confirmSell === w.uid ? 'Tap to confirm' : 'Sell wagon'}</span><b>${money(sq.value)}</b></button></div>`

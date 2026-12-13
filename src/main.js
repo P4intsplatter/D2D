@@ -3,7 +3,7 @@
 // passes player actions to the engine, and turns the engine's notices into toasts, fights and sounds.
 // UI modules receive `now` = the game hour as a number (fractional while time is running, for smooth animation).
 import { toPixel } from './config.js';
-import { rngFor, createDriver } from './clock.js';
+import { rngFor, createDriver, formatDate } from './clock.js';
 import * as sim from './sim.js';
 import * as world from './world.js';
 import * as jobs from './jobs.js';
@@ -29,10 +29,14 @@ import * as transfer from './transfer.js';
 import * as settingsUi from './ui/settings_ui.js';
 import * as hud from './ui/hud.js';
 import * as mapView from './ui/map_view.js';
-import * as marketUi from './ui/market_ui.js';
-import * as inventoryUi from './ui/inventory_ui.js';
+import * as overviewUi from './ui/overview_ui.js';
+import * as townUi from './ui/town_ui.js';
+import * as cargoUi from './ui/cargo_ui.js';
+import * as newsUi from './ui/news_ui.js';
+import * as fleetUi from './ui/fleet_ui.js';
+import * as holdingsUi from './ui/holdings_ui.js';
 import * as contractsUi from './ui/contracts_ui.js';
-import * as skillsUi from './ui/skills_ui.js';
+import * as news from './news.js';
 import * as install from './ui/install.js';
 import { createAudio } from './ui/audio.js';
 import * as combatUi from './ui/combat_ui.js';
@@ -54,7 +58,7 @@ const ERRORS = {
   TOWN_NOT_FOUND: 'Unknown town.',
   INSUFFICIENT_STOCK: 'The town does not have that much for sale.',
   INSUFFICIENT_CAPACITY: 'The wagon cannot carry that much.',
-  INSUFFICIENT_CASH: 'Not enough money on this wagon. A wagon parked in the same town can move money across (Wagons tab).',
+  INSUFFICIENT_CASH: 'Not enough money on this wagon. A wagon parked in the same town can move money across (Fleet panel).',
   INSUFFICIENT_CARGO: 'Your wagon is not carrying that much (or you have already queued it).',
   STORAGE_FULL: 'The town has no warehouse room for that.',
   TOWN_NOT_FOUNDED: 'That town has not been founded yet.',
@@ -73,6 +77,7 @@ const friendly = (r) => (r && r.ok === false && ERRORS[r.error] ? { ...r, error:
 
 let data, state, hadSave = false;
 let activeUid = null;
+let selectedTown = null; // the town shown in the Town panel (picked on the map)
 let combatState = null;
 let combatUid = null;
 let combatRng = null;
@@ -92,6 +97,12 @@ const now = () => Date.now(); // real time: only for save stamps and the frame t
 const hourNow = () => (state.clock.hour + driver.fraction()); // game hour for display and animation
 const townById = (id) => data.towns.find((t) => t.id === id) || null;
 const goodById = (id) => data.goods.find((g) => g.id === id) || null;
+function wagonLabel(w) {
+  const t = wagonType(w.type_id);
+  const base = t ? t.name : w.type_id;
+  const i = state.wagons.indexOf(w);
+  return state.wagons.length > 1 && i >= 0 ? `${base} #${i + 1}` : base;
+}
 const activeWagonOf = () => wagonByUid(activeUid) || state.wagons[0] || null;
 const wagonType = (id) => data.wagons.find((w) => w.id === id) || null;
 const wagonByUid = (uid) => state.wagons.find((w) => w.uid === uid) || null;
@@ -146,17 +157,26 @@ function buildApi() {
       updateUi();
     },
     showTab: (id) => hud.showTab(id),
+    // The town in the Town panel: the one picked on the map, else where the active wagon is (or is heading).
+    selectTown(id, open = true) {
+      selectedTown = id && world.isActive(state, id) ? id : null;
+      if (selectedTown && open) hud.showTab('town');
+      updateUi();
+    },
+    selectedTown: () => (selectedTown && world.isActive(state, selectedTown) ? selectedTown : null),
+    townInFocus() {
+      if (selectedTown && world.isActive(state, selectedTown)) return selectedTown;
+      const w = activeWagonOf();
+      return w ? (w.trip ? w.trip.to : w.location) : null;
+    },
+    news: (n = 20) => news.recent(state, n),
+    dateOf: (h) => formatDate(h),
     setActiveWagon(uid) {
       if (wagonByUid(uid)) activeUid = uid;
       updateUi();
     },
     // "Buckboard Wagon", or "Buckboard Wagon #2" once you own several, so two of a kind can be told apart
-    wagonName(w) {
-      const t = wagonType(w.type_id);
-      const base = t ? t.name : w.type_id;
-      const i = state.wagons.indexOf(w);
-      return state.wagons.length > 1 && i >= 0 ? `${base} #${i + 1}` : base;
-    },
+    wagonName: (w) => wagonLabel(w),
 
     // market and travel (pre-bound to state, like mock.js)
     seenAt: (townId) => seen.get(state, townId),
@@ -364,7 +384,7 @@ function buildApi() {
     storagePersisted: async () => (navigator.storage && navigator.storage.persisted ? navigator.storage.persisted() : null),
     requestPersist: async () => (navigator.storage && navigator.storage.persist ? navigator.storage.persist() : false),
 
-    // Skills tab: player level plus one entry per skill, effect sizes straight from data/skills.json
+    // Skills (Fleet panel): player level plus one entry per skill, effect sizes straight from data/skills.json
     skills() {
       const STAT = {
         travel_speed_mult: 'travel speed',
@@ -428,30 +448,41 @@ function startFight(uid, strength) {
   combatRng = rngFor(state.seed, 'combat', state.clock.hour, uid);
   combatState = combat.startCombat(state, uid, strength, combatRng);
   combatUid = uid;
+  news.add(state, state.clock.hour, 'trail', 'Outlaws ambushed a wagon on the trail.');
 }
 
 // What the engine tells us happened while the clock ran (see sim.js notices).
 function handleNotices(notices) {
+  const log = (kind, text) => news.add(state, state.clock.hour, kind, text);
   for (const n of notices) {
     if (n.type === 'arrival') {
+      const aw = wagonByUid(n.uid);
+      log('arrival', `${aw ? wagonLabel(aw) : 'A wagon'} reached ${townById(n.to) ? townById(n.to).name : n.to}.`);
       announce(n.ups);
       // Watching the map as your wagon pulls in? Open the market so you can start trading. Not if you are somewhere
       // else in the app, another wagon arrived, or something (title screen, ledger, settings, a fight) is on screen.
       const watched = wagonByUid(activeUid) || state.wagons[0];
       if (watched && n.uid === watched.uid && hud.currentTab() === 'map'
           && !document.querySelector('.splash:not([hidden]), .ledger:not([hidden]), .modal:not([hidden])')) {
-        hud.showTab('market');
+        hud.showTab('town');
       }
     } else if (n.type === 'event') {
-      toast(flavorEvent(n.messageId) || n.log || n.name);
+      const msg = flavorEvent(n.messageId) || n.log || n.name;
+      log('trail', msg);
+      toast(msg);
     } else if (n.type === 'mishap') {
+      log('trail', n.text);
       toast(n.text, 9000);
     } else if (n.type === 'desertion') {
       const town = townById(n.town);
-      toast(`${n.count === 1 ? 'A guard' : n.count + ' guards'} deserted for the gold fields at ${town ? town.name : n.town}.`);
+      const msg = `${n.count === 1 ? 'A guard' : n.count + ' guards'} deserted for the gold fields at ${town ? town.name : n.town}.`;
+      log('crew', msg);
+      toast(msg);
     } else if (n.type === 'town_founded') {
       const t = townById(n.id);
-      toast(`${t ? t.name : n.id} has been founded and is now on the map.`, 7000);
+      const msg = `${t ? t.name : n.id} has been founded and is now on the map.`;
+      log('world', msg);
+      toast(msg, 7000);
     } else if (n.type === 'xp') {
       announce(n.ups);
     } else if (n.type === 'job_done') {
@@ -526,6 +557,7 @@ function replaceState(next) {
   combatState = null;
   combatUid = null;
   combatRng = null;
+  selectedTown = null;
   driver.reset();
   activeUid = state.wagons[0] ? state.wagons[0].uid : null;
   sim.start(state);
@@ -615,18 +647,20 @@ async function boot() {
   const panel = (id) => appEl.querySelector(`[data-panel="${id}"]`);
 
   const plan = [
-    [hud, appEl], // hud.js builds #tabs and panel switching
-    [mapView, panel('map')],
-    [marketUi, panel('market')],
-    [inventoryUi, panel('wagons')],
-    [contractsUi, panel('contracts')],
-    [skillsUi, panel('skills')],
+    [hud, appEl], // hud.js builds the status bar and the navigation tabs, and switches panels
+    [mapView, appEl.querySelector('#map-area')],
+    [overviewUi, panel('map')],
+    [townUi, panel('town')],
+    [cargoUi, panel('inventory')],
+    [newsUi, panel('news')],
+    [fleetUi, panel('fleet')],
+    [holdingsUi, panel('holdings')],
+    [contractsUi, panel('schedule')],
     [settingsUi, appEl],
     [ledgerUi, appEl],
     [combatUi, appEl],
     [splashUi, appEl],
   ];
-  panel('skills').innerHTML = ''; // drop the placeholder text
   for (const [mod, el] of plan) {
     mod.mount(el, state, api);
     modules.push({ mod, el });
@@ -667,8 +701,8 @@ async function boot() {
   });
   window.addEventListener('pagehide', save);
 
-  install.mount(document.body);
-  audio.mount(document.body);
+  install.mount(document.getElementById('map-area')); // these two buttons float over the map, top corners
+  audio.mount(document.getElementById('map-area'));
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

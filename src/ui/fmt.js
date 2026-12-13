@@ -4,12 +4,24 @@ export const ART = {
   wagon: 'art/marker_wagon.svg',
   town: { normal: 'art/town_normal.svg', boom: 'art/town_boom.svg', bust: 'art/town_bust.svg' },
   good: id => `art/goods_${id}.svg`,
-  tab: id => `art/tab_${id}.svg`,
+  tab: id => `art/nav_${id}.svg`,
 };
 
 export const num = n => Math.round(n).toLocaleString('en-US');
 export const money = n => '$' + num(n);
 export const lbs = n => num(n) + ' lbs';
+// What a place is called by its size.
+export const settlement = pop => pop < 400 ? 'Camp or trading post' : pop < 2000 ? 'Settlement' : pop < 10000 ? 'Town' : 'City';
+// Why a buying or selling job is waiting (see jobs.js).
+export const JOB_STATUS = {
+  working: 'Working',
+  queued: 'Waiting for dock room',
+  limit: 'Waiting: price is outside your limit',
+  cash: 'Out of money on this wagon',
+  stock: 'The town has none left',
+  wagon_full: 'Wagon is full',
+  storage: 'The town warehouse is full',
+};
 export const pretty = s => String(s).replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
 // Duration from milliseconds: "3 h 20 m", "4 m 12 s", "9 s".

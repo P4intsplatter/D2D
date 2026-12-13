@@ -137,7 +137,7 @@ export function createAudio(env = {}) {
     btn.type = 'button';
     btn.className = 'btn';
     Object.assign(btn.style, {
-      position: 'fixed', left: '12px', bottom: 'calc(72px + env(safe-area-inset-bottom))', zIndex: 40,
+      position: 'absolute', left: '10px', top: '10px', zIndex: 40,
       minWidth: '44px', minHeight: '44px', boxShadow: '0 2px 8px rgba(0,0,0,.4)',
     });
     btn.addEventListener('click', () => { unlock(); setMuted(!muted); });

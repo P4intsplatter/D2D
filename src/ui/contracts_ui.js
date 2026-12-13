@@ -1,4 +1,4 @@
-// Contracts tab: available and active freight contracts.
+// Schedule panel: available and active freight contracts.
 // api needs: contracts(now) -> {available:[V], active:[V]}, acceptContract(id) -> {ok, error?},
 //            deliverContract(id) -> {ok, reward?, error?}, data.goods
 // V = {id, title, goodId, qty, fromName, toName, reward, deadlineH|null, minLevel, locked, canDeliver}
@@ -39,8 +39,8 @@ function card(c, active) {
 function render() {
   if (!root) return;
   const { available, active } = api.contracts(N);
-  const html = `<h2 class="sec">Active</h2>${active.map(c => card(c, true)).join('') || '<p class="empty">No active contracts.</p>'}
-    <h2 class="sec">Available</h2>${available.map(c => card(c, false)).join('') || '<p class="empty">No contracts posted right now.</p>'}`;
+  const html = `<h2 class="sec">Deliveries and deadlines</h2>${active.map(c => card(c, true)).join('') || '<p class="empty">No active contracts.</p>'}
+    <h2 class="sec">Contracts on offer</h2>${available.map(c => card(c, false)).join('') || '<p class="empty">No contracts posted right now.</p>'}`;
   const key = html + note.text + note.good;
   if (key === last) return;
   last = key;

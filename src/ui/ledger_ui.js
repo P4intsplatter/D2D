@@ -115,7 +115,7 @@ function render() {
   const { cols, rows, visited, heldCount } = build(S, api.data.goods, api.townName, N, cat, pair, { onlyHeld });
   syncPickers(visited, pair);
   const emptyNote = !visited.length ? 'The ledger is blank. Prices are written in as you reach each town.'
-    : onlyHeld && !rows.length ? (heldCount ? 'None of your cargo is in this category.' : 'Your wagons are empty. Buy goods at the Market.')
+    : onlyHeld && !rows.length ? (heldCount ? 'None of your cargo is in this category.' : 'Your wagons are empty. Buy goods in the Town panel.')
     : pickNote;
   parts.note.textContent = emptyNote;
   let html = '';

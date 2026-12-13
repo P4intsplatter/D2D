@@ -2,6 +2,7 @@ import { STARTING_CASH, MARKET_VOLUME, mulberry32 } from "./config.js";
 import { sanitize as sanitizeSeen } from "./seen.js";
 import { newClock, HOURS_PER_DAY } from "./clock.js";
 import * as world from "./world.js";
+import { sanitize as sanitizeNews } from "./news.js";
 
 // Dust to Dollars saves are a new format: old Frontier Freight saves are not read.
 export const STORAGE_KEY = "dtd_save_v2";
@@ -97,6 +98,7 @@ export function newGame(seed) {
     queue: [{ id: 1, at: HOURS_PER_DAY, type: "day", data: {} }],
     nextEventId: 2,
     nextJobId: 1,
+    news: [],
     log: [],
   };
 }
@@ -235,6 +237,7 @@ export function migrate(state) {
     seen: sanitizeSeen(state.seen),
     clock,
     queue: q.queue,
+    news: sanitizeNews(state.news),
     nextJobId: Number.isFinite(Number(state.nextJobId)) && Number(state.nextJobId) >= 1 ? Math.floor(Number(state.nextJobId)) : 1,
     nextEventId: Math.max(q.nextEventId, Number.isFinite(Number(state.nextEventId)) ? Math.floor(Number(state.nextEventId)) : 0),
     log: Array.isArray(state.log) ? [...state.log] : [],

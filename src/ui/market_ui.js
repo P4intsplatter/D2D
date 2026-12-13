@@ -1,15 +1,6 @@
-import { money, lbs, num, units, durH, ART } from './fmt.js';
+import { money, lbs, num, units, durH, ART, JOB_STATUS } from './fmt.js';
 
 const LOTS = [1, 5, 10, 25, 'all'];
-const STATUS = {
-  working: 'Working',
-  queued: 'Waiting for dock room',
-  limit: 'Waiting: price is outside your limit',
-  cash: 'Out of money on this wagon',
-  stock: 'The town has none left',
-  wagon_full: 'Wagon is full',
-  storage: 'The town warehouse is full',
-};
 const LIMIT_MARGIN = 0.3; // default price limit: stop if the price moves 30% against you
 
 let root, api, S, N = 0, lot = 5, note = { text: '', good: true }, last = '', parts = {};
@@ -72,7 +63,7 @@ function maxBuy(w, gid) {
 function jobLine(w, j) {
   const g = api.data.goods.find(x => x.id === j.good);
   const verb = j.kind === 'sell' ? 'Selling' : 'Buying';
-  const st = STATUS[j.status] || 'Working';
+  const st = JOB_STATUS[j.status] || 'Working';
   return `<div class="job"><span><b>${verb} ${j.total} ${g ? g.name : j.good}</b>: ${j.done} done, ${money(j.money)}<small>${st}</small></span>
     <button class="btn alt" data-cancel="${j.id}">Cancel</button></div>`;
 }
@@ -90,8 +81,7 @@ function render() {
     const vcap = api.volumeFor(w.uid), vload = api.cargoVolume(w.uid);
     const room = api.storage(w.location), act = api.workAt(w.location);
     const crowd = act.working + act.waiting + act.blocked;
-    top = `<h2>${api.townName(w.location)}</h2>
-      <div class="cap" role="img" aria-label="Load ${lbs(load)} of ${lbs(cap)}"><i style="width:${Math.min(100, load / cap * 100)}%"></i></div>
+    top = `<div class="cap" role="img" aria-label="Load ${lbs(load)} of ${lbs(cap)}"><i style="width:${Math.min(100, load / cap * 100)}%"></i></div>
       <small>Weight ${lbs(load)} of ${lbs(cap)}${Number.isFinite(vcap) ? ` | Space ${num(vload)} of ${num(vcap)} cu ft` : ''}</small>
       <small>Docks handle ${num(api.dockRate(w.location))} lb/h (your crew ${num(api.loadRate(w.uid))} lb/h)${crowd > 1 ? ` | ${crowd} of your wagons are working here` : ''}</small>
       <small>Town warehouse ${pct(room.used, room.capacity)}% full</small>${MOOD[api.townStatus(w.location)] || ''}`;
@@ -113,7 +103,6 @@ function render() {
         <button class="px" data-act="sell" data-good="${g.id}" ${free > 0 ? '' : 'disabled'}><span>Sell ${sellNote}</span><b>${money(api.getPrice(w.location, g.id, 'sell'))}</b></button></div>`;
     }).join('') || '<p class="empty">Nothing is for sale here right now, and your wagon is empty.</p>';
   }
-  top += '<button class="btn alt" data-ledger>Open Mercantile Ledger</button>';
   const key = top + list + jobs + note.text + note.good;
   if (key === last) return;
   last = key;

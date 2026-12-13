@@ -1,6 +1,6 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v1";
+const VERSION = "dtd-v2";
 
 // mock.js and dev_main.js are dev-only and stay out of the cache.
 // The fonts may not exist yet; a missing file is skipped, not fatal.
@@ -16,6 +16,7 @@ const PRECACHE = [
   "src/world.js",
   "src/jobs.js",
   "src/upkeep.js",
+  "src/news.js",
   "src/combat.js",
   "src/config.js",
   "src/contracts.js",
@@ -44,6 +45,12 @@ const PRECACHE = [
   "src/ui/inventory_ui.js",
   "src/ui/map_view.js",
   "src/ui/market_ui.js",
+  "src/ui/town_ui.js",
+  "src/ui/cargo_ui.js",
+  "src/ui/news_ui.js",
+  "src/ui/fleet_ui.js",
+  "src/ui/holdings_ui.js",
+  "src/ui/overview_ui.js",
   "src/ui/settings_ui.js",
   "src/ui/splash_ui.js",
   "src/ui/skills_ui.js",
@@ -104,11 +111,13 @@ const PRECACHE = [
   "art/icon_512.png",
   "art/map.jpg",
   "art/marker_wagon.svg",
-  "art/tab_contracts.svg",
-  "art/tab_map.svg",
-  "art/tab_market.svg",
-  "art/tab_skills.svg",
-  "art/tab_wagons.svg",
+  "art/nav_map.svg",
+  "art/nav_town.svg",
+  "art/nav_inventory.svg",
+  "art/nav_news.svg",
+  "art/nav_fleet.svg",
+  "art/nav_holdings.svg",
+  "art/nav_schedule.svg",
   "art/town_boom.svg",
   "art/town_bust.svg",
   "art/town_normal.svg",
@@ -119,7 +128,9 @@ const PRECACHE = [
   "art/wagon_freight_wagon.svg",
   "art/wagon_mule_team.svg",
   "art/wagon_stagecoach.svg",
-  "fonts/Rye-Regular.woff2",
+  "fonts/EBGaramond-Regular.woff2",
+  "fonts/EBGaramond-Italic.woff2",
+  "fonts/EBGaramond-Bold.woff2",
   "fonts/AlegreyaSans-Regular.woff2",
   "fonts/AlegreyaSans-Bold.woff2",
   "fonts/Caveat-Regular.woff2",

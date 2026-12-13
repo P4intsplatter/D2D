@@ -1,4 +1,4 @@
-// Skills tab: player level plus the four skills with level, XP bar and effect text.
+// Skills (inside the Fleet panel): player level plus the four skills with level, XP bar and effect text.
 // api needs: skills() -> {player:{level,xp,need,pct}, skills:[{id,name,level,max,into,need,pct,effect,now}]}
 import { num } from './fmt.js';
 
