@@ -1,0 +1,13 @@
+# Markets, freight and towns (Dust to Dollars 2.0)
+
+**Finite markets.** Every unit bought or sold moves the town's shelf and so the next unit's price (`economy.quoteLot` shows a whole lot's cost unit by unit). A town's warehouse holds `world.TUNING.storageBase + storageMult x its normal shelves` (cubic feet); a full warehouse refuses goods. The old sell-price hold, dealing tax and bank run are gone.
+
+**Timed handling (`src/jobs.js`).** Buying and selling are jobs queued on a parked wagon and worked one game hour at a time by the scheduler's `work` event. Each hour a wagon moves at most its `load_rate` (lb/h, `data/wagons.json`), and every wagon working in a town shares that town's `world.dockRate` (500 lb/h + 0.12 per resident), first come first served. A job with a price limit that is not met, a broke wagon, an empty shelf, a full wagon or a full warehouse waits and retries each hour. Leaving town cancels unfinished jobs (goods stay on the wagon). The map shows your wagons working (green), queued for dock room (orange) or stuck (grey) at each town.
+
+**Cargo space.** Goods have `weight` (lb) and `volume` (cu ft); wagons have `capacity` (lb) and `volume` (cu ft). Both limits apply.
+
+**Running costs (`src/upkeep.js`).** Each midnight every wagon pays its `wages` + `feed` (data/wagons.json) plus $0.75 per guard, from its own purse. What it cannot pay is `owed` and is settled first from the next money it earns (`purse.earn`).
+
+**Towns and population (`src/world.js`).** Towns appear on 1 January of `founded` (data/towns.json); 27 exist in 1860. Population runs from `pop0` to the 1876 figure `pop` by a steady yearly rate and stays flat after 1876. A town's market (production, consumption, shelves) scales with population against its 1876 economy data, clamped to `world.TUNING.scaleFloor..scaleCeiling`, and its docks grow with it. Founding is announced with a `town_founded` notice.
+
+**Tuning knobs:** `economy.TUNING` (price curve, `volume`), `world.TUNING` (scale clamp, docks, storage), wagon `load_rate`/`wages`/`feed`, `upkeep.GUARD_WAGE`. Measured with the perfect-play bot (`npm run playtest -- --hours 243`): second wagon about day 30, 80k net after one game year, levelling off near 150-170k and staying flat for 20 game years.

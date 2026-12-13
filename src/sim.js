@@ -1,0 +1,151 @@
+// sim.js: pure. Wires the scheduler to the game systems. This is the only place that decides what happens
+// at a given game hour; main.js and the bot just call advance(). No DOM, no real-time clock, no Math.random.
+//
+// Event types (state.queue):
+//   day         every midnight: market step, towns founded that day, wages and feed, spoilage, healing, contracts, price snapshot
+//   work        every hour while any wagon has buying or selling to do (jobs.js)
+//   trip_event  something happens on the road (weather, outlaws, a mishap) {uid, depart, i}
+//   arrive      a wagon reaches its destination {uid, depart}
+//
+// Notices are what the UI needs to hear about: {type:'arrival'|'event'|'mishap'|'combat'|'desertion', ...}.
+import * as sched from './scheduler.js';
+import { rngFor, HOURS_PER_DAY } from './clock.js';
+import * as economy from './economy.js';
+import * as repair from './repair.js';
+import * as contracts from './contracts.js';
+import * as events from './events.js';
+import * as mishaps from './mishaps.js';
+import * as guards from './guards.js';
+import * as awards from './awards.js';
+import * as travel from './travel.js';
+import * as seen from './seen.js';
+import * as status from './status.js';
+import * as world from './world.js';
+import * as jobs from './jobs.js';
+import * as upkeep from './upkeep.js';
+
+let goodIds = [];
+
+export function init(data) {
+  goodIds = (Array.isArray(data.goods) ? data.goods : Object.values(data.goods || {})).map((g) => g.id);
+}
+
+const wagonOf = (state, uid) => state.wagons.find((w) => w.uid === uid) || null;
+
+/** Snapshot the prices of every town that has a wagon of yours in it (feeds the Mercantile Ledger). */
+export function observe(state) {
+  const hour = state.clock.hour;
+  seen.observeWagonTowns(state, hour, goodIds, (t, g, side) => economy.getPrice(state, t, g, side), {
+    status: (town) => status.townStatus(state, town, hour),
+  });
+}
+
+// ---------- handlers ----------
+sched.register('day', (state, ev, ctx) => {
+  const at = ev.at;
+  economy.dayStep(state, ctx.rngFor('market', at));
+  for (const id of world.foundedAt(at)) ctx.notice({ type: 'town_founded', id });
+  upkeep.chargeDay(state);
+  repair.heal(state, 1);
+  contracts.refresh(state, at, ctx.rngFor('contracts', at));
+  observe(state);
+  sched.schedule(state, 'day', at + HOURS_PER_DAY);
+});
+
+sched.register('work', (state, ev, ctx) => {
+  for (const n of jobs.work(state)) ctx.notice(n);
+  if (jobs.hasJobs(state)) sched.schedule(state, 'work', ev.at + 1);
+});
+
+sched.register('trip_event', (state, ev, ctx) => {
+  const { uid, depart, i } = ev.data;
+  const w = wagonOf(state, uid);
+  const trip = w && w.trip;
+  if (!trip || trip.depart_h !== depart) return; // the trip it belonged to is over
+  const e = trip.events && trip.events[i];
+  if (!e || e.resolved) return;
+  if (e.type === 'mishap') {
+    const m = mishaps.applyMishap(state, uid, e, ctx.rngFor('mishap', uid, ev.at, i));
+    if (m) ctx.notice({ type: 'mishap', uid, text: m.text, lost: m.lost, foiled: m.foiled });
+    return;
+  }
+  const r = events.applyEvent(state, uid, e);
+  ctx.notice({ type: 'event', uid, id: e.id, name: e.name, messageId: e.message_id, log: r && r.log });
+  const pc = trip.pendingCombat;
+  if (pc) {
+    delete trip.pendingCombat;
+    ctx.notice({ type: 'combat', uid, strength: pc.outlawStrength });
+    ctx.stop(); // the clock halts here until the fight is settled
+  }
+});
+
+sched.register('arrive', (state, ev, ctx) => {
+  const { uid, depart } = ev.data;
+  const w = wagonOf(state, uid);
+  const trip = w && w.trip;
+  if (!trip || trip.depart_h !== depart) return;
+  w.location = trip.to;
+  w.trip = null;
+  const ups = awards.forArrival(state, travel.distanceMiles(trip.from, trip.to));
+  ctx.notice({ type: 'arrival', uid, from: trip.from, to: trip.to, ups });
+  const gone = guards.rollDesertion(state, uid, trip.to, ctx.rngFor('guards', uid, ev.at), ev.at);
+  if (gone > 0) ctx.notice({ type: 'desertion', uid, town: trip.to, count: gone });
+  observe(state);
+});
+
+// ---------- public ----------
+/** Run the world forward to `targetHour`. Returns {hour, stopped, notices}. */
+export function advance(state, targetHour) {
+  const ctx = { rngFor: (...keys) => rngFor(state.seed, ...keys) };
+  return sched.advance(state, targetHour, ctx);
+}
+
+/** Convenience: advance by a number of game hours. */
+export const advanceBy = (state, hours) => advance(state, state.clock.hour + hours);
+
+/**
+ * Send a wagon. Rolls trail events and mishaps, then puts the events and the arrival on the queue.
+ * Returns travel.startTrip's result ({ok, etaH} or {ok:false, error}).
+ */
+export function startTrip(state, uid, toId) {
+  observe(state); // the departure town's final prices, before the wagon leaves
+  const hadJobs = jobs.busy(wagonOf(state, uid));
+  const hour = state.clock.hour;
+  const r = travel.startTrip(state, uid, toId, hour);
+  if (!r.ok) return r;
+  if (hadJobs) jobs.cancelJob(state, uid, null); // leaving with business unfinished: the goods stay on the wagon
+  events.rollEvents(state, uid, hour, rngFor(state.seed, 'trip', uid, hour));
+  mishaps.rollTripMishap(state, uid, hour, rngFor(state.seed, 'tripmishap', uid, hour));
+  const trip = wagonOf(state, uid).trip;
+  (trip.events || []).forEach((e, i) => {
+    sched.schedule(state, 'trip_event', Math.min(e.trigger_h, trip.eta_h), { uid, depart: trip.depart_h, i });
+  });
+  sched.schedule(state, 'arrive', trip.eta_h, { uid, depart: trip.depart_h }); // after the road events at the same hour
+  return r;
+}
+
+/** What a trip would take, without starting it. */
+export function quoteTrip(state, uid, toId) {
+  const w = wagonOf(state, uid);
+  const miles = w && w.location ? travel.distanceMiles(w.location, toId) : 0;
+  const clone = structuredClone({ ...state, queue: [] });
+  const r = travel.startTrip(clone, uid, toId, state.clock.hour);
+  return { distanceMiles: miles, etaH: r.ok ? r.etaH : state.clock.hour };
+}
+
+/** Call once after loading or starting a game: make sure there are contracts on offer. */
+export function start(state) {
+  contracts.refresh(state, state.clock.hour, rngFor(state.seed, 'contracts', state.clock.hour));
+  observe(state);
+}
+
+/** Queue buying or selling for a parked wagon (timed: see jobs.js). Starts the hourly work clock if it is idle. */
+export function order(state, uid, job) {
+  const r = jobs.addJob(state, uid, job);
+  if (r.ok && !sched.pending(state, 'work').length) sched.schedule(state, 'work', state.clock.hour + 1);
+  return r;
+}
+
+export function cancelOrder(state, uid, jobId) {
+  return jobs.cancelJob(state, uid, jobId);
+}

@@ -1,0 +1,128 @@
+[
+ {
+  "id": "buckboard",
+  "name": "Buckboard Wagon",
+  "capacity": 800,
+  "speed_mph": 5.5,
+  "durability": 80,
+  "guard_slots": 0,
+  "cost": 360,
+  "unlock_level": 1,
+  "terrain_mult": {
+   "plains": 1.1,
+   "desert": 0.95,
+   "mountain": 0.85,
+   "forest": 0.9,
+   "river": 0.85
+  },
+  "volume": 70,
+  "load_rate": 800,
+  "wages": 0.8,
+  "feed": 0.6
+ },
+ {
+  "id": "farm_wagon",
+  "name": "Farm Wagon",
+  "capacity": 1800,
+  "speed_mph": 4.2,
+  "durability": 120,
+  "guard_slots": 1,
+  "cost": 900,
+  "unlock_level": 3,
+  "terrain_mult": {
+   "plains": 1.05,
+   "desert": 0.8,
+   "mountain": 0.7,
+   "forest": 0.85,
+   "river": 0.75
+  },
+  "volume": 150,
+  "load_rate": 1000,
+  "wages": 1.0,
+  "feed": 1.2
+ },
+ {
+  "id": "freight_wagon",
+  "name": "Freight Wagon",
+  "capacity": 3600,
+  "speed_mph": 3.4,
+  "durability": 180,
+  "guard_slots": 2,
+  "cost": 2300,
+  "unlock_level": 7,
+  "terrain_mult": {
+   "plains": 1.0,
+   "desert": 0.8,
+   "mountain": 0.65,
+   "forest": 0.75,
+   "river": 0.7
+  },
+  "volume": 300,
+  "load_rate": 1400,
+  "wages": 1.5,
+  "feed": 2.4
+ },
+ {
+  "id": "conestoga",
+  "name": "Conestoga Wagon",
+  "capacity": 5200,
+  "speed_mph": 3.0,
+  "durability": 240,
+  "guard_slots": 3,
+  "cost": 4800,
+  "unlock_level": 11,
+  "terrain_mult": {
+   "plains": 1.0,
+   "desert": 0.85,
+   "mountain": 0.75,
+   "forest": 0.8,
+   "river": 0.9
+  },
+  "volume": 420,
+  "load_rate": 1600,
+  "wages": 1.8,
+  "feed": 3.0
+ },
+ {
+  "id": "mule_team",
+  "name": "Twenty-Mule Team",
+  "capacity": 7500,
+  "speed_mph": 2.8,
+  "durability": 300,
+  "guard_slots": 3,
+  "cost": 8400,
+  "unlock_level": 15,
+  "terrain_mult": {
+   "plains": 0.95,
+   "desert": 1.05,
+   "mountain": 0.85,
+   "forest": 0.7,
+   "river": 0.75
+  },
+  "volume": 600,
+  "load_rate": 2000,
+  "wages": 3.0,
+  "feed": 6.0
+ },
+ {
+  "id": "stagecoach",
+  "name": "Concord Stagecoach",
+  "capacity": 1600,
+  "speed_mph": 7.2,
+  "durability": 160,
+  "guard_slots": 4,
+  "cost": 11000,
+  "unlock_level": 19,
+  "terrain_mult": {
+   "plains": 1.15,
+   "desert": 1.0,
+   "mountain": 0.9,
+   "forest": 0.9,
+   "river": 0.85
+  },
+  "volume": 120,
+  "load_rate": 600,
+  "wages": 2.5,
+  "feed": 3.0
+ }
+]
