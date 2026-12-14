@@ -1,5 +1,6 @@
 export const MILES_PER_PIXEL = 1.08;
 export const STARTING_CASH = 500;
+export const START_TOWN = 'denver'; // where a new game begins (a dense cluster: Central City 28 mi, Pueblo 105 mi, Fort Laramie 171 mi)
 
 // ---- Simulation clock (see src/clock.js) ----------------------------------------
 // The simulation counts whole game HOURS since 00:00 on 1 January of startYear.
@@ -28,7 +29,7 @@ export function mulberry32(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-export const GAME_VERSION = '2.0-alpha.2';
+export const GAME_VERSION = '2.0-alpha.3';
 
 // Market size: multiplies every town's production, consumption and shelves (see economy.js TUNING.volume).
 // At 1 the median shelf held about 3 units and selling 5 dropped the sell price 30%; at 5 shelves hold about 15.

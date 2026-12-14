@@ -100,7 +100,8 @@ h2,h3,h4{font-weight:700}
 .tbl th,.tbl td{padding:5px 6px;border-bottom:1px solid var(--rule);text-align:right;font-weight:400}
 .tbl thead th{font:700 14px var(--ui);text-transform:uppercase;letter-spacing:.04em;color:var(--leather);border-bottom:2px solid var(--leather)}
 .tbl th[scope=row],.tbl thead th:first-child{text-align:left}
-.tbl th[scope=row]{font-weight:700;display:flex;align-items:center;gap:6px}
+.tbl th[scope=row]{font-weight:700;white-space:nowrap}
+.tbl th[scope=row] img{vertical-align:middle;margin-right:6px}
 
 /* ---- phones held upright: the map fills the screen and the panel slides up under it ---- */
 @media (max-width:699px){
@@ -287,3 +288,19 @@ h2,h3,h4{font-weight:700}
 
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* queue buttons, the consign toggle, and goods with agents */
+.job-btns{display:flex;gap:4px;flex:none}
+.job-btns .btn{min-height:32px;min-width:34px;padding:0 8px}
+.consign{display:flex;gap:8px;align-items:flex-start;padding:2px 14px 6px;font-size:15px;color:var(--leather)}
+.consign input{margin-top:4px;width:18px;height:18px;accent-color:var(--leather);flex:none}
+.agent-card{margin:10px 14px 0;padding:8px 10px;border:1px solid var(--gold);border-radius:3px;background:rgba(180,154,101,.14)}
+.agent-card .card-h{align-items:center}
+#p-holdings .agent-card{margin:10px 0}
+.lot-actions{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}
+.lot-actions .btn{min-height:30px;min-width:32px;padding:0 8px}
+.town-name.sm{font-size:20px;margin:0}
+
+.lot-row2 td{padding-top:0;text-align:right}
+.lot-actions{align-items:center}
+.lot-actions .sub{margin-right:4px}

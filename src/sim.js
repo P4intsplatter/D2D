@@ -3,7 +3,7 @@
 //
 // Event types (state.queue):
 //   day         every midnight: market step, towns founded that day, wages and feed, spoilage, healing, contracts, price snapshot
-//   work        every hour while any wagon has buying or selling to do (jobs.js)
+//   work        every hour while any wagon has buying, selling or storing to do (jobs.js) or an agent holds goods (agent.js)
 //   trip_event  something happens on the road (weather, outlaws, a mishap) {uid, depart, i}
 //   arrive      a wagon reaches its destination {uid, depart}
 //
@@ -22,6 +22,7 @@ import * as seen from './seen.js';
 import * as status from './status.js';
 import * as world from './world.js';
 import * as jobs from './jobs.js';
+import * as agent from './agent.js';
 import * as upkeep from './upkeep.js';
 
 let goodIds = [];
@@ -46,6 +47,7 @@ sched.register('day', (state, ev, ctx) => {
   economy.dayStep(state, ctx.rngFor('market', at));
   for (const id of world.foundedAt(at)) ctx.notice({ type: 'town_founded', id });
   upkeep.chargeDay(state);
+  agent.spoilDay(state);
   repair.heal(state, 1);
   contracts.refresh(state, at, ctx.rngFor('contracts', at));
   observe(state);
@@ -54,7 +56,8 @@ sched.register('day', (state, ev, ctx) => {
 
 sched.register('work', (state, ev, ctx) => {
   for (const n of jobs.work(state)) ctx.notice(n);
-  if (jobs.hasJobs(state)) sched.schedule(state, 'work', ev.at + 1);
+  for (const n of agent.work(state)) ctx.notice(n);
+  if (jobs.hasJobs(state) || agent.hasLots(state)) sched.schedule(state, 'work', ev.at + 1);
 });
 
 sched.register('trip_event', (state, ev, ctx) => {
@@ -135,6 +138,8 @@ export function quoteTrip(state, uid, toId) {
 
 /** Call once after loading or starting a game: make sure there are contracts on offer. */
 export function start(state) {
+  // after loading a save: goods may be waiting with an agent, so the hourly work clock has to be running
+  if ((jobs.hasJobs(state) || agent.hasLots(state)) && !sched.pending(state, 'work').length) sched.schedule(state, 'work', state.clock.hour + 1);
   contracts.refresh(state, state.clock.hour, rngFor(state.seed, 'contracts', state.clock.hour));
   observe(state);
 }
@@ -142,10 +147,35 @@ export function start(state) {
 /** Queue buying or selling for a parked wagon (timed: see jobs.js). Starts the hourly work clock if it is idle. */
 export function order(state, uid, job) {
   const r = jobs.addJob(state, uid, job);
-  if (r.ok && !sched.pending(state, 'work').length) sched.schedule(state, 'work', state.clock.hour + 1);
+  if (r.ok) wake(state);
   return r;
 }
 
 export function cancelOrder(state, uid, jobId) {
   return jobs.cancelJob(state, uid, jobId);
+}
+
+export function moveOrder(state, uid, jobId, delta) {
+  return jobs.moveJob(state, uid, jobId, delta);
+}
+
+const wake = (state) => { if (!sched.pending(state, 'work').length) sched.schedule(state, 'work', state.clock.hour + 1); };
+
+/** Take goods back from the agent onto a parked wagon (timed, like any loading). */
+export function recall(state, uid, lotId, qty) {
+  const r = jobs.addJob(state, uid, { kind: 'recall', lot: lotId, qty });
+  if (r.ok) wake(state);
+  return r;
+}
+
+/** Collect what the agent has taken in at the wagon's town. Returns { ok, amount }. */
+export function collect(state, uid) {
+  const w = wagonOf(state, uid);
+  if (!w || w.trip || !w.location) return { ok: false, amount: 0, error: 'WAGON_IN_TRANSIT' };
+  const amount = agent.collect(state, w.location, w);
+  return { ok: amount > 0, amount, error: amount > 0 ? undefined : 'NOTHING_TO_COLLECT' };
+}
+
+export function setLotPrice(state, townId, lotId, limit) {
+  return agent.setLimit(state, townId, lotId, limit);
 }

@@ -7,6 +7,7 @@ import { rngFor, createDriver, formatDate } from './clock.js';
 import * as sim from './sim.js';
 import * as world from './world.js';
 import * as jobs from './jobs.js';
+import * as agent from './agent.js';
 import * as upkeep from './upkeep.js';
 import * as stateMod from './state.js';
 import * as economy from './economy.js';
@@ -62,6 +63,10 @@ const ERRORS = {
   INSUFFICIENT_CARGO: 'Your wagon is not carrying that much (or you have already queued it).',
   STORAGE_FULL: 'The town has no warehouse room for that.',
   TOWN_NOT_FOUNDED: 'That town has not been founded yet.',
+  NO_WAGON_THERE: 'None of your wagons is in that town.',
+  NOTHING_TO_COLLECT: 'The agent has taken in nothing to collect yet.',
+  LOT_NOT_FOUND: 'Those goods are no longer with the agent.',
+  LIMIT_REQUIRED: 'Set a price first.',
   INVALID_KIND: 'Choose buy or sell.',
   WAGON_ALREADY_IN_TRANSIT: 'This wagon is already on the trail.',
   INVALID_ORIGIN: 'This wagon is not in a town.',
@@ -191,11 +196,34 @@ function buildApi() {
     population: (townId) => world.popAt(townId, state.clock.hour),
     isActive: (id) => world.isActive(state, id),
     // Queue buying (kind 'buy') or selling (kind 'sell') for a parked wagon. `limit` is the most to pay / least to accept ($, 0 = none).
-    order(uid, kind, goodId, qty, limit = 0) {
-      const r = friendly(sim.order(state, uid, { kind, good: goodId, qty, limit }));
+    // opts.consign: if a sale cannot meet its price, leave what is left with a local agent instead of keeping the wagon waiting
+    order(uid, kind, goodId, qty, limit = 0, opts = {}) {
+      const r = friendly(sim.order(state, uid, { kind, good: goodId, qty, limit, consign: Boolean(opts.consign) }));
       updateUi();
       return r;
     },
+    moveOrder(uid, jobId, delta) { const r = sim.moveOrder(state, uid, jobId, delta); updateUi(); return r; },
+    // ---- goods left with local agents (agent.js) ----
+    // [{town, lots:[{id, good, qty, limit, cost}], cash, space:{used, capacity}}] for every town where you have goods or proceeds
+    holdings: () => Object.keys(state.holdings || {}).sort().filter((id) => world.isActive(state, id)).map((id) => ({
+      town: id, lots: state.holdings[id].lots, cash: Math.floor(state.holdings[id].cash), space: agent.space(state, id),
+    })),
+    holdingsAt(id) {
+      const h = state.holdings && state.holdings[id];
+      return h ? { units: h.lots.reduce((n, l) => n + l.qty, 0), lots: h.lots.length, cash: Math.floor(h.cash) } : null;
+    },
+    // Collect a town's proceeds with a wagon of yours parked there (the active one if it is there)
+    collectProceeds(townId) {
+      const a = activeWagonOf();
+      const w = a && !a.trip && a.location === townId ? a : state.wagons.find((x) => !x.trip && x.location === townId);
+      if (!w) return friendly({ ok: false, error: 'NO_WAGON_THERE' });
+      const r = sim.collect(state, w.uid);
+      if (r.ok) { audio.play('cash'); news.add(state, state.clock.hour, 'trade', `Collected $${r.amount.toLocaleString()} from your agent in ${townById(townId).name}.`); }
+      updateUi();
+      return friendly(r);
+    },
+    setLotPrice(townId, lotId, limit) { const r = sim.setLotPrice(state, townId, lotId, limit); updateUi(); return friendly(r); },
+    recallLot(uid, lotId, qty) { const r = friendly(sim.recall(state, uid, lotId, qty)); updateUi(); return r; },
     cancelOrder(uid, jobId = null) { const r = sim.cancelOrder(state, uid, jobId); updateUi(); return r; },
     jobsOf: (uid) => { const w = wagonByUid(uid); return w && Array.isArray(w.jobs) ? w.jobs : []; },
     // Wagons of yours working at a town now, for the map marker: {working, waiting, blocked}
@@ -485,11 +513,20 @@ function handleNotices(notices) {
       toast(msg, 7000);
     } else if (n.type === 'xp') {
       announce(n.ups);
+    } else if (n.type === 'agent_done') {
+      const g = goodById(n.good), t = townById(n.town);
+      const msg = `Your agent in ${t ? t.name : n.town} sold the last ${n.units} ${g ? g.name : n.good} for $${n.money.toLocaleString()} (less 2%).`;
+      log('trade', msg); toast(msg, 6000);
     } else if (n.type === 'job_done') {
       if (n.kind === 'sell') audio.play('cash');
       const w = wagonByUid(n.uid);
-      const g = goodById(n.good);
-      if (w && activeUid === w.uid) toast(`${n.kind === 'sell' ? 'Sold' : 'Loaded'} ${n.units} ${g ? g.name : n.good} for $${Math.round(n.money).toLocaleString()}.`);
+      const g = goodById(n.good), nm = g ? g.name : n.good;
+      const text = n.kind === 'sell' ? `Sold ${n.units} ${nm} for $${Math.round(n.money).toLocaleString()}.`
+        : n.kind === 'buy' ? `Loaded ${n.units} ${nm} for $${Math.round(n.money).toLocaleString()}.`
+        : n.kind === 'store' ? `Left ${n.units} ${nm} with an agent, to sell at $${n.limit} or better.`
+        : `Took ${n.units} ${nm} back from your agent.`;
+      if (n.kind === 'store' && w) log('trade', `${text} (${townById(w.location) ? townById(w.location).name : ''})`);
+      if (w && activeUid === w.uid) toast(text);
     } else if (n.type === 'combat') {
       startFight(n.uid, n.strength);
     }

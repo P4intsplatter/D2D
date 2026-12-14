@@ -16,7 +16,7 @@ const templates = list(data.contracts, 'contracts');
 
 const mkState = () => ({
   version: 1, seed: 1, level: 1, xp: 0, skills: {},
-  wagons: [{ uid: 'w1', type_id: 'buckboard', hp: 100, guards: 0, cargo: {}, cash: 500, location: 'omaha', trip: null }],
+  wagons: [{ uid: 'w1', type_id: 'buckboard', hp: 100, guards: 0, cargo: {}, cash: 500, location: 'denver', trip: null }],
   towns: {}, contracts: { active: [], available: [] }, clock: { hour: 0, speed: 1 }, log: [],
 });
 
@@ -79,7 +79,7 @@ const NOW = 1_000_000;
 {
   const s = mkState();
   const gid = goods[0].id;
-  s.contracts.active.push({ id: 'a1', tplId: 't', title: 'Run', goodId: gid, qty: 3, fromId: 'omaha', toId: towns.find((t) => t.id !== 'omaha').id, reward: 120, deadlineDays: 5, minLevel: 1, deadlineH: NOW + 100000 });
+  s.contracts.active.push({ id: 'a1', tplId: 't', title: 'Run', goodId: gid, qty: 3, fromId: 'denver', toId: towns.find((t) => t.id !== 'denver').id, reward: 120, deadlineDays: 5, minLevel: 1, deadlineH: NOW + 100000 });
   const toId = s.contracts.active[0].toId;
 
   let r = contracts.deliver(s, 'w1', 'a1', NOW);
@@ -100,7 +100,7 @@ const NOW = 1_000_000;
   assert.equal(s.contracts.active.length, 0);
 
   // expiry
-  s.contracts.active.push({ id: 'a2', tplId: 't2', title: 'Late', goodId: gid, qty: 1, fromId: 'omaha', toId, reward: 50, deadlineDays: 1, minLevel: 1, deadlineH: NOW });
+  s.contracts.active.push({ id: 'a2', tplId: 't2', title: 'Late', goodId: gid, qty: 1, fromId: 'denver', toId, reward: 50, deadlineDays: 1, minLevel: 1, deadlineH: NOW });
   r = contracts.deliver(s, 'w1', 'a2', NOW + 1);
   assert.equal(r.ok, false);
   assert.equal(s.contracts.active.length, 0, 'expired removed');

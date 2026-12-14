@@ -11,3 +11,11 @@
 **Towns and population (`src/world.js`).** Towns appear on 1 January of `founded` (data/towns.json); 27 exist in 1860. Population runs from `pop0` to the 1876 figure `pop` by a steady yearly rate and stays flat after 1876. A town's market (production, consumption, shelves) scales with population against its 1876 economy data, clamped to `world.TUNING.scaleFloor..scaleCeiling`, and its docks grow with it. Founding is announced with a `town_founded` notice.
 
 **Tuning knobs:** `economy.TUNING` (price curve, `volume`), `world.TUNING` (scale clamp, docks, storage), wagon `load_rate`/`wages`/`feed`, `upkeep.GUARD_WAGE`. Measured with the perfect-play bot (`npm run playtest -- --hours 243`): second wagon about day 30, 80k net after one game year, levelling off near 150-170k and staying flat for 20 game years.
+
+## Update: queue, agents, Denver start (2.0-alpha.3)
+
+**Stuck jobs no longer block.** A job waiting on its price, money, stock or space is skipped; the crew works the next job that can move, and the stuck one retries every hour. Jobs can be moved up or down the queue (Town and Inventory panels).
+
+**Local agents (`src/agent.js`).** A sell order with "leave unsold goods with a local agent" on hands what it cannot sell at your price to the agent: the goods are unloaded (dock time) into the town warehouse as a lot with your price. Each hour the agent sells at that price or better, at up to a quarter of the town's dock pace, and takes 2% commission (`AGENT.commission`); there are no storage fees yet. Proceeds stay in the town until one of your wagons there collects them. You may fill 20% of a town's warehouse room (`AGENT.spaceShare`). Goods spoil there like cargo. Lots can be repriced or recalled to a parked wagon in the Holdings panel. A gold diamond on the map marks a town where your agent holds goods or money.
+
+**Start town.** New games begin in Denver (`START_TOWN` in `config.js`): Central City is 28 miles away, Pueblo 105, Fort Laramie 171. Short routes made the old dealer's cut (`sellMult` 0.53) run away, so it is now 0.48. Perfect-play bot from Denver: second wagon about day 46, about 215k net at the peak (game year 2), settling to 140-190k for the rest of 20 game-years.

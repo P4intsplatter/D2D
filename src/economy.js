@@ -45,7 +45,7 @@ export const TUNING = {
   priceMax: 1.7,    // dearest when a town has none
   priceExp: 0.55,   // how sharply price follows stock
   demandCap: 0.2,   // extra price pressure in towns that consume more than they produce (capped by this value)
-  sellMult: 0.53,   // what a town pays you, as a share of its buy price (the dealer's cut)
+  sellMult: 0.48,   // what a town pays you, as a share of its buy price (the dealer's cut). 0.53 let the short Denver routes run away; see docs/FREIGHT.md
   // Finite markets: a town buys only as fast as its docks (world.dockRate) and wagon crews can unload, every unit sold
   // raises its shelf and lowers the next unit's price, and its warehouse (world.TUNING.storage*) can fill up.
   volume: MARKET_VOLUME, // market size: multiplies every town's production and consumption in economy.json (set in config.js)
@@ -449,18 +449,30 @@ export function buyUnit(state, wagon, townId, goodId, maxPrice = Infinity) {
   return { ok: true, price };
 }
 
-/** Sell one unit from the wagon at the current price, if it is at least `minPrice` and the warehouse has room. */
-export function sellUnit(state, wagon, townId, goodId, minPrice = 0) {
+/**
+ * The town buys one unit onto its shelf at the current sell price, if that is at least `minPrice` and its
+ * warehouse has room. Shared by sales from a wagon and sales by an agent. { ok, price } or { ok:false, reason }.
+ */
+export function acceptUnit(state, townId, goodId, minPrice = 0) {
   const good = goodsById.get(goodId);
   const town = state?.towns?.[townId];
-  if (!good || !town || !wagon) return { ok: false, reason: "invalid" };
-  if (!(Number(wagon.cargo && wagon.cargo[goodId]) >= 1)) return { ok: false, reason: "cargo" };
+  if (!good || !town) return { ok: false, reason: "invalid" };
   if (!town.stock || typeof town.stock !== "object") town.stock = {};
   const room = storage(state, townId);
   if (room.used + (Number(good.volume) || 0) > room.capacity) return { ok: false, reason: "storage" };
   const price = getPrice(state, townId, goodId, "sell");
   if (price < minPrice) return { ok: false, reason: "limit", price };
   town.stock[goodId] = roundCents((Number(town.stock[goodId]) || 0) + 1);
+  return { ok: true, price };
+}
+
+/** Sell one unit from the wagon at the current price, if it is at least `minPrice` and the warehouse has room. */
+export function sellUnit(state, wagon, townId, goodId, minPrice = 0) {
+  if (!wagon || !state?.towns?.[townId] || !goodsById.has(goodId)) return { ok: false, reason: "invalid" };
+  if (!(Number(wagon.cargo && wagon.cargo[goodId]) >= 1)) return { ok: false, reason: "cargo" };
+  const r = acceptUnit(state, townId, goodId, minPrice);
+  if (!r.ok) return r;
+  const price = r.price;
   if (wagon.cargo[goodId] <= 1) { delete wagon.cargo[goodId]; if (wagon.cost) delete wagon.cost[goodId]; }
   else wagon.cargo[goodId] -= 1;
   earn(wagon, price); // what a wagon earns stays on it (and pays any wages it owes first)

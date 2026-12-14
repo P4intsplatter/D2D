@@ -19,9 +19,9 @@ function midGame() {
   sim.advance(s, 24 * 30); // a month of market history
   const t = s.clock.hour;
   s.wagons[0].cash = 4000; s.level = 4; s.xp = 250; s.skills.trailcraft = 410;
-  s.wagons.push({ uid: 'w2', type_id: 'farm_wagon', hp: 55.5, guards: 1, cargo: { hard_tack: 40 }, cash: 321, location: 'omaha', trip: null });
+  s.wagons.push({ uid: 'w2', type_id: 'farm_wagon', hp: 55.5, guards: 1, cargo: { hard_tack: 40 }, cash: 321, location: 'denver', trip: null });
   s.log.push('Delivered something');
-  s.contracts.active.push({ id: 'c1', tplId: 't', title: 'Run', goodId: 'hard_tack', qty: 3, fromId: 'omaha', toId: 'denver', reward: 99, deadlineH: t + 5000, minLevel: 1 });
+  s.contracts.active.push({ id: 'c1', tplId: 't', title: 'Run', goodId: 'hard_tack', qty: 3, fromId: 'denver', toId: 'denver', reward: 99, deadlineH: t + 5000, minLevel: 1 });
   s.meta = { rev: 12, savedAt_ms: t, deviceId: 'phone' };
   return s;
 }

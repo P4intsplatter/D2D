@@ -21,6 +21,8 @@ export const JOB_STATUS = {
   stock: 'The town has none left',
   wagon_full: 'Wagon is full',
   storage: 'The town warehouse is full',
+  agent_full: 'Your agent has no more room here',
+  gone: 'Those goods are gone',
 };
 export const pretty = s => String(s).replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 

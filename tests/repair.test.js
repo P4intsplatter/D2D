@@ -13,7 +13,7 @@ const buck = data.wagons.find((w) => w.id === 'buckboard');
 const good = data.goods[0];
 const mk = (hp, cargo = {}, over = {}) => ({
   level: 1, skills: {},
-  wagons: [{ uid: 'w1', type_id: 'buckboard', hp, guards: 0, cargo, cash: 1000, location: 'omaha', trip: null, ...over }],
+  wagons: [{ uid: 'w1', type_id: 'buckboard', hp, guards: 0, cargo, cash: 1000, location: 'denver', trip: null, ...over }],
 });
 
 // maxHp / canTravel threshold
@@ -28,7 +28,7 @@ const mk = (hp, cargo = {}, over = {}) => ({
 // travel refuses a wagon that is too damaged
 {
   const s = mk(5);
-  const dest = data.towns.find((t) => t.id !== 'omaha' && t.founded <= 1860);
+  const dest = data.towns.find((t) => t.id !== 'denver' && t.founded <= 1860);
   assert.equal(travel.startTrip(s, 'w1', dest.id, T0).error, 'WAGON_TOO_DAMAGED');
   assert.equal(s.wagons[0].trip, null);
   s.wagons[0].hp = buck.durability;
@@ -78,7 +78,7 @@ const mk = (hp, cargo = {}, over = {}) => ({
   assert.equal(repair.repair(poor, 'w1').error, 'INSUFFICIENT_CASH');
   assert.equal(poor.wagons[0].hp, 10);
 
-  const away = mk(10, {}, { location: null, trip: { from: 'omaha', to: 'denver', depart_h: T0, eta_h: T0 + 1000, events: [] } });
+  const away = mk(10, {}, { location: null, trip: { from: 'denver', to: 'denver', depart_h: T0, eta_h: T0 + 1000, events: [] } });
   assert.equal(repair.repair(away, 'w1').error, 'NOT_IN_TOWN');
 }
 
@@ -91,7 +91,7 @@ const mk = (hp, cargo = {}, over = {}) => ({
   repair.heal(s, 100);
   assert.equal(s.wagons[0].hp, buck.durability, 'capped at max');
 
-  const trav = mk(10, {}, { location: null, trip: { from: 'omaha', to: 'denver', depart_h: T0, eta_h: T0 + 1000, events: [] } });
+  const trav = mk(10, {}, { location: null, trip: { from: 'denver', to: 'denver', depart_h: T0, eta_h: T0 + 1000, events: [] } });
   repair.heal(trav, 1);
   assert.equal(trav.wagons[0].hp, 10, 'no healing on the road');
 

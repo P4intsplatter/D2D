@@ -20,7 +20,7 @@ for (const m of [stateMod, economy, travel, events, progression, contracts, repa
 
 const fresh = (seed = 3) => { const s = stateMod.newGame(seed); sim.start(s); return s; };
 const copy = (s) => JSON.parse(JSON.stringify(s));
-const dest = data.towns.find((t) => t.id !== 'omaha' && travel.distanceMiles('omaha', t.id) > 150 && travel.distanceMiles('omaha', t.id) < 400).id;
+const dest = data.towns.find((t) => t.founded <= 1860 && t.id !== 'denver' && travel.distanceMiles('denver', t.id) > 150 && travel.distanceMiles('denver', t.id) < 400).id;
 
 // Run to a target hour even if a fight halts the clock on the way (the pending fight is simply dropped here).
 function runTo(s, target, stepH = null) {

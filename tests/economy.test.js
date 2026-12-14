@@ -194,7 +194,7 @@ function makeState(allOverrides = {}) {
   assert.equal(state.towns.deadwood.stock.iron_ore, 19);
   assert.equal(state.wagons[0].cargo.iron_ore, 1);
 
-  const wrongTown = economy.trade(state, "w1", "omaha", "iron_ore", 1);
+  const wrongTown = economy.trade(state, "w1", "denver", "iron_ore", 1);
   assert.equal(wrongTown.ok, false);
 
   const overBuy = economy.trade(state, "w1", "deadwood", "iron_ore", 999999);

@@ -7,20 +7,20 @@ const data = { towns: load('towns'), wagons: load('wagons') };
 travel.init(data);
 
 const T0 = 1_000_000;
-const mkState = (typeId = 'buckboard', location = 'omaha') => ({
+const mkState = (typeId = 'buckboard', location = 'denver') => ({
   version: 1, seed: 1, cash: 500, level: 1, xp: 0, skills: {},
   wagons: [{ uid: 'w1', type_id: typeId, hp: 80, guards: 0, cargo: {}, location, trip: null }],
   towns: {}, contracts: { active: [], available: [] }, clock: { hour: T0, speed: 1 }, log: [],
 });
 
-const dest = data.towns.find((t) => t.id !== 'omaha' && travel.distanceMiles('omaha', t.id) > 100);
+const dest = data.towns.find((t) => t.id !== 'denver' && travel.distanceMiles('denver', t.id) > 100);
 
 // distance: symmetric, zero to self, positive between towns
 {
-  assert.equal(travel.distanceMiles('omaha', 'omaha'), 0);
-  const d = travel.distanceMiles('omaha', dest.id);
+  assert.equal(travel.distanceMiles('denver', 'denver'), 0);
+  const d = travel.distanceMiles('denver', dest.id);
   assert.ok(d > 0);
-  assert.equal(d, travel.distanceMiles(dest.id, 'omaha'));
+  assert.equal(d, travel.distanceMiles(dest.id, 'denver'));
 }
 
 // progress is 0 at depart and 1 at ETA, and lands the wagon at ETA
@@ -30,7 +30,7 @@ const dest = data.towns.find((t) => t.id !== 'omaha' && travel.distanceMiles('om
   assert.equal(r.ok, true);
   const w = s.wagons[0];
   assert.equal(w.location, null);
-  assert.equal(w.trip.from, 'omaha');
+  assert.equal(w.trip.from, 'denver');
   assert.equal(w.trip.to, dest.id);
   assert.equal(w.trip.depart_h, T0);
   assert.equal(w.trip.eta_h, r.etaH);
@@ -56,7 +56,7 @@ const dest = data.towns.find((t) => t.id !== 'omaha' && travel.distanceMiles('om
 {
   const s = mkState();
   assert.equal(travel.startTrip(s, 'nope', dest.id, T0).ok, false);
-  assert.equal(travel.startTrip(s, 'w1', 'omaha', T0).error, 'SAME_TOWN');
+  assert.equal(travel.startTrip(s, 'w1', 'denver', T0).error, 'SAME_TOWN');
   assert.equal(travel.startTrip(s, 'w1', 'atlantis', T0).error, 'INVALID_DESTINATION');
   assert.equal(travel.startTrip(s, 'w1', dest.id, T0).ok, true);
   assert.equal(travel.startTrip(s, 'w1', dest.id, T0).error, 'WAGON_ALREADY_IN_TRANSIT');
@@ -100,10 +100,10 @@ const dest = data.towns.find((t) => t.id !== 'omaha' && travel.distanceMiles('om
 // trip terrain is the destination town's terrain
 {
   const town = data.towns.find((t) => t.terrain === 'mountain');
-  const s = mkState('buckboard', 'omaha');
+  const s = mkState('buckboard', 'denver');
   const r = travel.startTrip(s, 'w1', town.id, T0);
   const mph = travel.speedFor(mkState(), 'w1', 'mountain');
-  const miles = travel.distanceMiles('omaha', town.id);
+  const miles = travel.distanceMiles('denver', town.id);
   const expectedH = Math.max(1, Math.ceil(miles / mph));
   assert.equal(r.etaH - T0, expectedH, 'whole game hours on the road');
 }

@@ -1,8 +1,9 @@
-import { STARTING_CASH, MARKET_VOLUME, mulberry32 } from "./config.js";
+import { STARTING_CASH, MARKET_VOLUME, START_TOWN, mulberry32 } from "./config.js";
 import { sanitize as sanitizeSeen } from "./seen.js";
 import { newClock, HOURS_PER_DAY } from "./clock.js";
 import * as world from "./world.js";
 import { sanitize as sanitizeNews } from "./news.js";
+import { sanitize as sanitizeHoldings } from "./agent.js";
 
 // Dust to Dollars saves are a new format: old Frontier Freight saves are not read.
 export const STORAGE_KEY = "dtd_save_v2";
@@ -58,7 +59,7 @@ function buildInitialSkills(skillsList) {
 
 function buildStarterWagon(townsList) {
   const startTownId =
-    townsList.find((t) => t && t.id === "omaha")?.id ||
+    townsList.find((t) => t && t.id === START_TOWN)?.id ||
     townsList[0]?.id ||
     null;
   const wagonDef =
@@ -99,6 +100,8 @@ export function newGame(seed) {
     nextEventId: 2,
     nextJobId: 1,
     news: [],
+    holdings: {},
+    nextLotId: 1,
     log: [],
   };
 }
@@ -161,13 +164,15 @@ export function migrate(state) {
           ? {
               jobSince: Number(w.jobSince) || 0,
               jobs: w.jobs
-                .filter((j) => j && (j.kind === "buy" || j.kind === "sell") && typeof j.good === "string" && Number(j.qty) >= 1)
+                .filter((j) => j && ["buy", "sell", "store", "recall"].includes(j.kind) && typeof j.good === "string" && Number(j.qty) >= 1)
                 .map((j) => ({
                   id: Math.floor(Number(j.id)) || 0, kind: j.kind, good: j.good,
                   qty: Math.floor(Number(j.qty)), total: Math.floor(Number(j.total)) || Math.floor(Number(j.qty)),
                   done: Math.max(0, Math.floor(Number(j.done)) || 0), money: Math.max(0, Math.round(Number(j.money)) || 0),
                   carry: Math.max(0, Number(j.carry) || 0), limit: Number(j.limit) > 0 ? Math.round(Number(j.limit)) : 0,
                   status: typeof j.status === "string" ? j.status : "queued",
+                  ...(j.consign ? { consign: true } : {}),
+                  ...(j.kind === "recall" ? { lot: Math.floor(Number(j.lot)) || 0 } : {}),
                 })),
             }
           : {}),
@@ -238,6 +243,8 @@ export function migrate(state) {
     clock,
     queue: q.queue,
     news: sanitizeNews(state.news),
+    holdings: sanitizeHoldings(state.holdings),
+    nextLotId: Number.isFinite(Number(state.nextLotId)) && Number(state.nextLotId) >= 1 ? Math.floor(Number(state.nextLotId)) : 1,
     nextJobId: Number.isFinite(Number(state.nextJobId)) && Number(state.nextJobId) >= 1 ? Math.floor(Number(state.nextJobId)) : 1,
     nextEventId: Math.max(q.nextEventId, Number.isFinite(Number(state.nextEventId)) ? Math.floor(Number(state.nextEventId)) : 0),
     log: Array.isArray(state.log) ? [...state.log] : [],

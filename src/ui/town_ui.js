@@ -22,8 +22,17 @@ export function mount(rootEl, state, a) {
       if (r.ok) api.selectTown(null, false);
     } else if (b.dataset.open) { api.setActiveWagon(b.dataset.open); note = ''; }
     else if (b.dataset.ledger !== undefined) api.openLedger(id);
+    else if (b.dataset.collect !== undefined) { const r = api.collectProceeds(id); note = r.ok ? '' : (r.error || ''); }
     update(S, N);
   };
+}
+
+function agentLine(id, w) {
+  const a = api.holdingsAt(id);
+  if (!a) return '';
+  const here = w && !w.trip && w.location === id;
+  return `<div class="agent-card"><div class="card-h"><span>Your agent here holds <b>${num(a.units)}</b> ${a.units === 1 ? 'unit' : 'units'}${a.cash > 0 ? ` and <b>${money(a.cash)}</b> in proceeds` : ''}.</span>
+    ${a.cash > 0 ? `<button class="btn" data-collect ${here ? '' : 'disabled'}>Collect</button>` : ''}</div></div>`;
 }
 
 const MOOD = { boom: 'Boom town: prices run high.', bust: 'Bust town: prices run low and shelves are thin.' };
@@ -55,6 +64,7 @@ export function update(state, now) {
       ${MOOD[st] ? `<p class="mood ${st}"><b>${MOOD[st]}</b></p>` : ''}
       <p>${api.blurb(id)}</p>
       <p class="trip-info"><b>${info}</b></p>
+      ${agentLine(id, w)}
       <div class="row-btns">${others.map(x => `<button class="btn alt" data-open="${x.uid}">Open ${api.wagonName(x)}</button>`).join('')}
         <button class="btn alt" data-ledger>Open ledger</button>
         ${here ? '' : `<button class="btn" data-go ${can ? '' : 'disabled'}>Send ${w ? api.wagonName(w) : 'wagon'} here</button>`}</div>

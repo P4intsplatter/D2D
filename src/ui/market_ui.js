@@ -1,9 +1,10 @@
-import { money, lbs, num, units, durH, ART, JOB_STATUS } from './fmt.js';
+import { money, lbs, num, units, durH, ART } from './fmt.js';
+import { jobsHtml, jobsClick } from './jobs_view.js';
 
 const LOTS = [1, 5, 10, 25, 'all'];
 const LIMIT_MARGIN = 0.3; // default price limit: stop if the price moves 30% against you
 
-let root, api, S, N = 0, lot = 5, note = { text: '', good: true }, last = '', parts = {};
+let root, api, S, N = 0, lot = 5, consign = true, note = { text: '', good: true }, last = '', parts = {};
 
 // A line under the town name when it is booming or busting, so the unusual prices make sense.
 const MOOD = {
@@ -17,24 +18,25 @@ export function mount(rootEl, state, a) {
   root = rootEl; api = a; S = state;
   root.innerHTML = `<div class="mk-top"></div>
     <div class="chips" role="group" aria-label="Lot size"></div>
+    <label class="consign"><input type="checkbox" checked> <span>If a sale cannot reach my price, leave the goods with a local agent (2% commission)</span></label>
     <p class="note" role="status"></p><div class="mk-jobs"></div><div class="mk-list"></div>`;
-  const [top, lots, nt, jobsEl, list] = root.children;
+  const [top, lots, cons, nt, jobsEl, list] = root.children;
   parts = { top, lots, nt, jobsEl, list };
+  cons.querySelector('input').onchange = e => { consign = e.target.checked; };
   lots.innerHTML = LOTS.map(n => `<button class="chip" data-lot="${n}">${n === 'all' ? 'All' : 'Lot of ' + n}</button>`).join('');
   root.onclick = e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if ('ledger' in b.dataset) { const w = api.activeWagon(); api.openLedger(w && w.location); return; }
     if (b.dataset.lot) lot = b.dataset.lot === 'all' ? 'all' : +b.dataset.lot;
-    else if (b.dataset.cancel) {
-      const w = api.activeWagon();
-      api.cancelOrder(w.uid, b.dataset.cancel === 'all' ? null : +b.dataset.cancel);
-      note = { text: 'Cancelled. Goods and money already moved stay where they are.', good: true };
+    else if (b.dataset.cancel || b.dataset.move) {
+      jobsClick(api, api.activeWagon().uid, b);
+      if (b.dataset.cancel) note = { text: 'Cancelled. Goods and money already moved stay where they are.', good: true };
     } else if (b.dataset.act) {
       const w = api.activeWagon(), buy = b.dataset.act === 'buy', gid = b.dataset.good;
       const price = api.getPrice(w.location, gid, buy ? 'buy' : 'sell');
       const q = lot === 'all' ? (buy ? maxBuy(w, gid) : queuedFree(w, gid)) : lot;
       const limit = buy ? Math.ceil(price * (1 + LIMIT_MARGIN)) : Math.floor(price * (1 - LIMIT_MARGIN));
-      const r = q >= 1 ? api.order(w.uid, buy ? 'buy' : 'sell', gid, q, Math.max(1, limit)) : { ok: false, error: buy ? 'There is no room, money or stock for that.' : 'Nothing left to sell.' };
+      const r = q >= 1 ? api.order(w.uid, buy ? 'buy' : 'sell', gid, q, Math.max(1, limit), { consign: !buy && consign }) : { ok: false, error: buy ? 'There is no room, money or stock for that.' : 'Nothing left to sell.' };
       note = r.ok
         ? { text: `${buy ? 'Buying' : 'Selling'} ${q} started. Handling takes game time; the clock must be running.`, good: true }
         : { text: r.error || 'Could not start that.', good: false };
@@ -60,14 +62,6 @@ function maxBuy(w, gid) {
   return Math.max(0, Math.min(avail, byW, byV, byC));
 }
 
-function jobLine(w, j) {
-  const g = api.data.goods.find(x => x.id === j.good);
-  const verb = j.kind === 'sell' ? 'Selling' : 'Buying';
-  const st = JOB_STATUS[j.status] || 'Working';
-  return `<div class="job"><span><b>${verb} ${j.total} ${g ? g.name : j.good}</b>: ${j.done} done, ${money(j.money)}<small>${st}</small></span>
-    <button class="btn alt" data-cancel="${j.id}">Cancel</button></div>`;
-}
-
 function render() {
   if (!root) return;
   parts.lots.querySelectorAll('[data-lot]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lot) === String(lot)));
@@ -86,7 +80,7 @@ function render() {
       <small>Docks handle ${num(api.dockRate(w.location))} lb/h (your crew ${num(api.loadRate(w.uid))} lb/h)${crowd > 1 ? ` | ${crowd} of your wagons are working here` : ''}</small>
       <small>Town warehouse ${pct(room.used, room.capacity)}% full</small>${MOOD[api.townStatus(w.location)] || ''}`;
     const jl = api.jobsOf(w.uid);
-    if (jl.length) jobs = jl.map(j => jobLine(w, j)).join('') + (jl.length > 1 ? '<button class="btn alt" data-cancel="all">Cancel all</button>' : '');
+    jobs = jobsHtml(api, jl);
     const stock = S.towns[w.location].stock;
     // only what can be done here: goods the town has for sale, and goods you are carrying (any town will buy those)
     list = api.data.goods.filter(g => units(stock[g.id]) > 0 || (w.cargo[g.id] || 0) > 0).map(g => {

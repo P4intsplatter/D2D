@@ -144,7 +144,7 @@ delete globalThis.localStorage;
 
 // money lives on each wagon and survives a save
 {
-  const old = { seed: 5, cash: 900, wagons: [{ uid: "a", type_id: "buckboard", cargo: {}, location: "omaha" }, { uid: "b", type_id: "buckboard", cargo: {}, location: "omaha" }] };
+  const old = { seed: 5, cash: 900, wagons: [{ uid: "a", type_id: "buckboard", cargo: {}, location: "denver" }, { uid: "b", type_id: "buckboard", cargo: {}, location: "denver" }] };
   const m = migrate(old);
   assert.deepEqual(m.wagons.map((w) => w.cash), [900, 0], "legacy cash goes on the first wagon, the rest start empty");
   const split = migrate({ seed: 5, wagons: [{ uid: "a", type_id: "buckboard", cargo: {}, cash: 120.4 }, { uid: "b", type_id: "buckboard", cargo: {}, cash: 80 }, { uid: "c", type_id: "buckboard", cargo: {}, cash: "x" }, { uid: "d", type_id: "buckboard", cargo: {}, cash: -5 }] });

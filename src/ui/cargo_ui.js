@@ -1,7 +1,8 @@
 // Inventory panel: what the selected wagon is carrying, how full it is, and its loading and selling in progress.
 // api needs: activeWagon, wagonName, townName, cycleWagon, capacityFor, volumeFor, cargoWeight, cargoVolume, jobsOf,
 //            cancelOrder, getPrice, upkeep, owed, data.goods
-import { money, lbs, num, durH, ART, JOB_STATUS } from './fmt.js';
+import { money, lbs, num, durH, ART } from './fmt.js';
+import { jobsHtml, jobsClick } from './jobs_view.js';
 
 let root, api, S, N = 0, last = '';
 
@@ -11,7 +12,7 @@ export function mount(rootEl, state, a) {
     const b = e.target.closest('button'); if (!b) return;
     const w = api.activeWagon();
     if (b.dataset.cycle !== undefined) api.cycleWagon();
-    else if (b.dataset.cancel && w) api.cancelOrder(w.uid, b.dataset.cancel === 'all' ? null : +b.dataset.cancel);
+    else if (w) jobsClick(api, w.uid, b);
   };
   update(state, 0);
 }
@@ -33,11 +34,7 @@ export function update(state, now) {
         <td class="num">${num(q)}</td><td class="num">${lbs(q * g.weight)}</td><td class="num">${paid ? money(paid) : '?'}</td>${w.trip ? '' : `<td class="num">${money(worth)}</td>`}</tr>`;
     }).join('');
     const jl = api.jobsOf(w.uid);
-    const jobs = jl.map(j => {
-      const g = api.data.goods.find(x => x.id === j.good);
-      return `<div class="job"><span><b>${j.kind === 'sell' ? 'Selling' : 'Buying'} ${j.total} ${g ? g.name : j.good}</b>: ${j.done} done, ${money(j.money)}<small>${JOB_STATUS[j.status] || 'Working'}</small></span>
-        <button class="btn alt" data-cancel="${j.id}">Cancel</button></div>`;
-    }).join('');
+    const jobs = jobsHtml(api, jl);
     const up = api.upkeep(w.uid), owed = api.owed(w.uid);
     html = `<div class="inv-head"><h2 class="town-name">${api.wagonName(w)}</h2>
         ${S.wagons.length > 1 ? '<button class="btn alt" data-cycle>Next wagon</button>' : ''}</div>

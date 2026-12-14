@@ -144,6 +144,11 @@ function draw() {
       ctx.fillStyle = '#FFF'; ctx.font = '700 11px "Alegreya Sans", sans-serif'; ctx.fillText(String(n), bx, sy - 14);
       ctx.font = '700 13px "Alegreya Sans", sans-serif'; bx += 18;
     }
+    const ag = api.holdingsAt(p.t.id); // goods or money waiting with your agent: a small gold diamond
+    if (ag) {
+      ctx.beginPath(); ctx.moveTo(sx - 16, sy - 22); ctx.lineTo(sx - 9, sy - 14); ctx.lineTo(sx - 16, sy - 6); ctx.lineTo(sx - 23, sy - 14); ctx.closePath();
+      ctx.fillStyle = ag.cash > 0 ? '#B49A65' : '#E7DDC7'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#393A32'; ctx.stroke();
+    }
     if (api.population(p.t.id) < minPop && p.t.id !== sel) continue;
     const w = ctx.measureText(p.t.name).width + 6, r = { x: sx - w / 2, y: sy - 32, w, h: 16 };
     if (p.t.id !== sel && taken.some(o => r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h)) continue;

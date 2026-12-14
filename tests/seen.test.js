@@ -10,6 +10,7 @@ const data = { towns: load('towns'), goods: load('goods'), wagons: load('wagons'
 stateMod.init(data); economy.init(data);
 const goodIds = data.goods.map((g) => g.id);
 const s = stateMod.newGame(7);
+s.wagons[0].location = 'omaha'; // these checks are about what a wagon sees where it stands, not the start town
 const pf = (t, g, side) => economy.getPrice(s, t, g, side);
 
 // new games start with an empty record; nothing is known until a wagon is somewhere
