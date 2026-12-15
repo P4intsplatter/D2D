@@ -1,46 +1,43 @@
+// The market inside the Town panel (shown when the active wagon is parked in the town).
+// Quantities: each good has a small − n + stepper. Small deals are instant; a big one needs dock time and asks
+// whether to hire hands. While timed work is running, buying and selling are switched off so the queue stays short.
+// api needs: activeWagon, getPrice, quoteLot, quoteOrder, order, jobsOf, cancelOrder, moveOrder, produces, storage, dockRate,
+//            loadRate, capacityFor, volumeFor, cargoWeight, cargoVolume, workAt, wagonName, townName, openLedger, data.goods
 import { money, lbs, num, units, durH, ART } from './fmt.js';
 import { jobsHtml, jobsClick } from './jobs_view.js';
+import { ask } from './dialog.js';
 
-const LOTS = [1, 5, 10, 25, 'all'];
 const LIMIT_MARGIN = 0.3; // default price limit: stop if the price moves 30% against you
 
-let root, api, S, N = 0, lot = 5, consign = true, note = { text: '', good: true }, last = '', parts = {};
-
-// A line under the town name when it is booming or busting, so the unusual prices make sense.
-const MOOD = {
-  boom: '<p class="mood boom"><b>Boom town.</b> Money is flowing: prices run high, and producers have plenty on the shelves.</p>',
-  bust: '<p class="mood bust"><b>Bust town.</b> Nobody can afford much: prices are low, but the shelves are nearly bare.</p>',
-};
+let root, api, S, N = 0, consign = true, onlyWagon = false, onlyHere = false;
+let note = { text: '', good: true }, last = '', parts = {}, townKey = null;
+const qtys = new Map(); // good id -> how many the stepper is set to
 
 const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0);
 
 export function mount(rootEl, state, a) {
   root = rootEl; api = a; S = state;
   root.innerHTML = `<div class="mk-top"></div>
-    <div class="chips" role="group" aria-label="Lot size"></div>
+    <div class="filters" role="group" aria-label="What to show">
+      <button class="tog" data-filter="wagon">On my wagon</button><button class="tog" data-filter="here">Made here</button></div>
     <label class="consign"><input type="checkbox" checked> <span>If a sale cannot reach my price, leave the goods with a local agent (2% commission)</span></label>
     <p class="note" role="status"></p><div class="mk-jobs"></div><div class="mk-list"></div>`;
-  const [top, lots, cons, nt, jobsEl, list] = root.children;
-  parts = { top, lots, nt, jobsEl, list };
+  const [top, filters, cons, nt, jobsEl, list] = root.children;
+  parts = { top, filters, nt, jobsEl, list };
   cons.querySelector('input').onchange = e => { consign = e.target.checked; };
-  lots.innerHTML = LOTS.map(n => `<button class="chip" data-lot="${n}">${n === 'all' ? 'All' : 'Lot of ' + n}</button>`).join('');
-  root.onclick = e => {
+  root.onclick = async e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
-    if ('ledger' in b.dataset) { const w = api.activeWagon(); api.openLedger(w && w.location); return; }
-    if (b.dataset.lot) lot = b.dataset.lot === 'all' ? 'all' : +b.dataset.lot;
+    if (b.dataset.filter) { if (b.dataset.filter === 'wagon') onlyWagon = !onlyWagon; else onlyHere = !onlyHere; }
     else if (b.dataset.cancel || b.dataset.move) {
       jobsClick(api, api.activeWagon().uid, b);
       if (b.dataset.cancel) note = { text: 'Cancelled. Goods and money already moved stay where they are.', good: true };
-    } else if (b.dataset.act) {
-      const w = api.activeWagon(), buy = b.dataset.act === 'buy', gid = b.dataset.good;
-      const price = api.getPrice(w.location, gid, buy ? 'buy' : 'sell');
-      const q = lot === 'all' ? (buy ? maxBuy(w, gid) : queuedFree(w, gid)) : lot;
-      const limit = buy ? Math.ceil(price * (1 + LIMIT_MARGIN)) : Math.floor(price * (1 - LIMIT_MARGIN));
-      const r = q >= 1 ? api.order(w.uid, buy ? 'buy' : 'sell', gid, q, Math.max(1, limit), { consign: !buy && consign }) : { ok: false, error: buy ? 'There is no room, money or stock for that.' : 'Nothing left to sell.' };
-      note = r.ok
-        ? { text: `${buy ? 'Buying' : 'Selling'} ${q} started. Handling takes game time; the clock must be running.`, good: true }
-        : { text: r.error || 'Could not start that.', good: false };
-    }
+    } else if (b.dataset.q) {
+      const [gid, how] = b.dataset.q.split(',');
+      const w = api.activeWagon();
+      const cur = qtys.get(gid) || 1;
+      if (how === 'max') qtys.set(gid, Math.max(1, maxBuy(w, gid), queuedFree(w, gid))); // as many as you could buy, or all you carry: each button uses what it can
+      else qtys.set(gid, Math.max(1, cur + (+how)));
+    } else if (b.dataset.act) await trade(b.dataset.act, b.dataset.good);
     render();
   };
   render();
@@ -48,7 +45,7 @@ export function mount(rootEl, state, a) {
 
 export function update(state, now) { S = state; N = now; render(); }
 
-const queuedFree = (w, gid) => (w.cargo[gid] || 0) - (w.jobs || []).filter(j => j.kind === 'sell' && j.good === gid).reduce((n, j) => n + j.qty, 0);
+const queuedFree = (w, gid) => (w.cargo[gid] || 0) - (w.jobs || []).filter(j => (j.kind === 'sell' || j.kind === 'store') && j.good === gid).reduce((n, j) => n + j.qty, 0);
 
 // The most of a good the wagon could load right now: stock, space (pounds and cubic feet) and money all count.
 function maxBuy(w, gid) {
@@ -62,11 +59,46 @@ function maxBuy(w, gid) {
   return Math.max(0, Math.min(avail, byW, byV, byC));
 }
 
+async function trade(kind, gid) {
+  const w = api.activeWagon();
+  const buy = kind === 'buy';
+  const want = qtys.get(gid) || 1;
+  const q = Math.min(want, buy ? maxBuy(w, gid) : queuedFree(w, gid));
+  if (q < 1) { note = { text: buy ? 'There is no room, money or stock for that.' : 'Nothing left to sell.', good: false }; return; }
+  const g = api.data.goods.find(x => x.id === gid);
+  const price = api.getPrice(w.location, gid, buy ? 'buy' : 'sell');
+  const limit = Math.max(1, buy ? Math.ceil(price * (1 + LIMIT_MARGIN)) : Math.floor(price * (1 - LIMIT_MARGIN)));
+  const quote = api.quoteOrder(w.uid, kind, gid, q);
+  let hands = false;
+  if (quote.ok && quote.timed > 0) { // a big deal: the first few items go at once, the rest takes dock time
+    const saves = quote.handsHours < quote.hours; // hired hands are only worth offering when they save time
+    const choice = await ask({
+      title: 'That is a big load',
+      body: `${quote.instant} ${quote.instant === 1 ? 'item is' : 'items are'} ${buy ? 'loaded' : 'unloaded'} at once. The other ${quote.timed} take about <b>${durH(quote.hours)}</b> with your own crew${saves ? `. Hired hands do it in about <b>${durH(quote.handsHours)}</b>` : ''}.`,
+      choices: [
+        ...(saves ? [{ label: `Hire hands (${money(quote.handsCost)}), about ${durH(quote.handsHours)}`, value: 'hands', disabled: (w.cash || 0) < quote.handsCost }] : []),
+        { label: `${saves ? 'Use my own crew' : 'Go ahead'}, about ${durH(quote.hours)}`, value: 'crew', alt: saves },
+        { label: 'Cancel', value: null, alt: true },
+      ],
+    });
+    if (!choice) return;
+    hands = choice === 'hands';
+  }
+  const r = api.order(w.uid, kind, gid, q, limit, { consign: !buy && consign, hands });
+  if (!r.ok) { note = { text: r.error || 'Could not do that.', good: false }; return; }
+  const done = r.instant.units, verb = buy ? 'Bought' : 'Sold';
+  note = r.timed > 0
+    ? { text: `${done ? `${verb} ${done} at once. ` : ''}${r.timed} more ${buy ? 'loading' : 'unloading'}${hands ? ' with hired hands' : ''}: the clock is running until it is done.`, good: true }
+    : { text: `${verb} ${done} ${g.name} for ${money(Math.round(r.instant.money))}.`, good: true };
+}
+
 function render() {
   if (!root) return;
-  parts.lots.querySelectorAll('[data-lot]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lot) === String(lot)));
+  parts.filters.querySelector('[data-filter=wagon]').setAttribute('aria-pressed', String(onlyWagon));
+  parts.filters.querySelector('[data-filter=here]').setAttribute('aria-pressed', String(onlyHere));
   const w = api.activeWagon();
   let top = '', list = '', jobs = '';
+  if (w && w.location !== townKey) { townKey = w.location; qtys.clear(); }
   if (!w) top = '<h2>No wagon</h2><p>Buy a wagon to start trading.</p>';
   else if (w.trip) {
     top = `<h2>On the trail</h2><p>${api.wagonName(w)} reaches ${api.townName(w.trip.to)} in ${durH(w.trip.eta_h - N)}. Trading opens when it arrives.</p>`;
@@ -75,29 +107,33 @@ function render() {
     const vcap = api.volumeFor(w.uid), vload = api.cargoVolume(w.uid);
     const room = api.storage(w.location), act = api.workAt(w.location);
     const crowd = act.working + act.waiting + act.blocked;
+    const jl = api.jobsOf(w.uid);
+    const busy = api.isWorking(w.uid);
     top = `<div class="cap" role="img" aria-label="Load ${lbs(load)} of ${lbs(cap)}"><i style="width:${Math.min(100, load / cap * 100)}%"></i></div>
       <small>Weight ${lbs(load)} of ${lbs(cap)}${Number.isFinite(vcap) ? ` | Space ${num(vload)} of ${num(vcap)} cu ft` : ''}</small>
       <small>Docks handle ${num(api.dockRate(w.location))} lb/h (your crew ${num(api.loadRate(w.uid))} lb/h)${crowd > 1 ? ` | ${crowd} of your wagons are working here` : ''}</small>
-      <small>Town warehouse ${pct(room.used, room.capacity)}% full</small>${MOOD[api.townStatus(w.location)] || ''}`;
-    const jl = api.jobsOf(w.uid);
+      <small>Town warehouse ${pct(room.used, room.capacity)}% full</small>${busy ? '<p class="busy-note"><b>Handling in progress.</b> Buying and selling are switched off until it finishes (or you cancel it).</p>' : (jl.length ? '<p class="busy-note">An earlier order is waiting for its price. You can place another, or cancel it below.</p>' : '')}`;
     jobs = jobsHtml(api, jl);
     const stock = S.towns[w.location].stock;
-    // only what can be done here: goods the town has for sale, and goods you are carrying (any town will buy those)
-    list = api.data.goods.filter(g => units(stock[g.id]) > 0 || (w.cargo[g.id] || 0) > 0).map(g => {
+    const shown = api.data.goods.filter(g => (units(stock[g.id]) > 0 || (w.cargo[g.id] || 0) > 0)
+      && (!(onlyWagon || onlyHere) || (onlyWagon && (w.cargo[g.id] || 0) > 0) || (onlyHere && api.produces(w.location, g.id))));
+    list = shown.map(g => {
       const own = w.cargo[g.id] || 0;
       const free = queuedFree(w, g.id);
       const avail = units(stock[g.id]);
+      const q = qtys.get(g.id) || 1;
+      const buyQ = Math.min(q, Math.max(1, maxBuy(w, g.id) || 1)), sellN = Math.min(q, Math.max(1, free));
       const paid = own ? ` <span class="paid">(bought at ${Number(w.cost && w.cost[g.id]) > 0 ? '$' + num(w.cost[g.id]) : '?'})</span>` : '';
-      const q = lot === 'all' ? null : lot;
-      const sellQ = api.quoteLot(w.location, g.id, q || Math.max(1, free), 'sell');
+      const sellQ = api.quoteLot(w.location, g.id, sellN, 'sell');
       const sellNote = sellQ.units > 1 ? `avg ${money(Math.round(sellQ.avg))}` : '';
       return `<div class="row"><img src="${ART.good(g.id)}" alt="" width="40" height="40" onerror="this.style.visibility='hidden'">
-        <div class="nm"><b>${g.name}</b><small>For sale: ${num(avail)}</small><small>On wagon: ${num(own)}${paid}</small></div>
-        <button class="px" data-act="buy" data-good="${g.id}" ${avail ? '' : 'disabled'}><span>Buy</span><b>${money(api.getPrice(w.location, g.id, 'buy'))}</b></button>
-        <button class="px" data-act="sell" data-good="${g.id}" ${free > 0 ? '' : 'disabled'}><span>Sell ${sellNote}</span><b>${money(api.getPrice(w.location, g.id, 'sell'))}</b></button></div>`;
-    }).join('') || '<p class="empty">Nothing is for sale here right now, and your wagon is empty.</p>';
+        <div class="nm"><b>${g.name}</b><small>For sale: ${num(avail)}${api.produces(w.location, g.id) ? ' (made here)' : ''}</small><small>On wagon: ${num(own)}${paid}</small>
+          <span class="qty" role="group" aria-label="How many ${g.name}"><button data-q="${g.id},-1" aria-label="One fewer">\u2212</button><b>${q}</b><button data-q="${g.id},1" aria-label="One more">+</button><button class="mx" data-q="${g.id},max">Max</button></span></div>
+        <button class="px" data-act="buy" data-good="${g.id}" ${avail && !busy ? '' : 'disabled'}><span>Buy ${buyQ}</span><b>${money(api.getPrice(w.location, g.id, 'buy'))}</b></button>
+        <button class="px" data-act="sell" data-good="${g.id}" ${free > 0 && !busy ? '' : 'disabled'}><span>Sell ${sellN}${sellNote ? ' ' + sellNote : ''}</span><b>${money(api.getPrice(w.location, g.id, 'sell'))}</b></button></div>`;
+    }).join('') || `<p class="empty">${onlyWagon || onlyHere ? 'Nothing matches. Switch a filter off to see more.' : 'Nothing is for sale here right now, and your wagon is empty.'}</p>`;
   }
-  const key = top + list + jobs + note.text + note.good;
+  const key = top + list + jobs + note.text + note.good + onlyWagon + onlyHere;
   if (key === last) return;
   last = key;
   parts.top.innerHTML = top; parts.list.innerHTML = list; parts.jobsEl.innerHTML = jobs;

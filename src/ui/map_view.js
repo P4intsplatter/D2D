@@ -113,8 +113,8 @@ function draw() {
     ctx.stroke();
   }
   const aw = api.activeWagon();
-  if (sel && aw && !aw.trip && pt(aw.location) && pt(sel)) { // route preview
-    const a = pt(aw.location), b = pt(sel);
+  if (sel && aw && (aw.trip ? aw.trip.to !== sel : pt(aw.location)) && pt(sel)) { // route preview (for a wagon on the road: a reroute from where it is)
+    const a = aw.trip ? api.progress(aw.uid, N) : pt(aw.location), b = pt(sel);
     ctx.strokeStyle = '#9B4A38'; ctx.lineWidth = 3 / k; ctx.setLineDash([8 / k, 6 / k]);
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
   }
@@ -160,7 +160,7 @@ function draw() {
   for (const wg of S.wagons) {
     let x, y, ang = 0;
     if (wg.trip) {
-      const pr = api.progress(wg.uid, N), a = pt(wg.trip.from), b = pt(wg.trip.to);
+      const pr = api.progress(wg.uid, N), a = wg.trip.origin || pt(wg.trip.from), b = pt(wg.trip.to);
       x = pr.x * k + vx; y = pr.y * k + vy; ang = Math.atan2(b.y - a.y, b.x - a.x); // the wagon art faces right (+x), so this points the oxen at the destination
     } else { const p = pt(wg.location); x = p.x * k + vx + 12; y = p.y * k + vy + 12; }
     ctx.save(); ctx.translate(x, y);

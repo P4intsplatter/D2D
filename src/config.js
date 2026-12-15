@@ -7,7 +7,7 @@ export const START_TOWN = 'denver'; // where a new game begins (a dense cluster:
 // The player-facing speeds only decide how many real seconds one game day takes; they never change results.
 export const CLOCK = {
   startYear: 1860,
-  secondsPerDay: { 1: 120, 2: 15 }, // speed 1 = Normal, speed 2 = Fast; speed 0 is Paused
+  secondsPerDay: { 1: 120, 2: 5 }, // speed 1 = Normal, speed 2 = Fast (three times what it was); speed 0 is Paused
 };
 export const TERRAINS = ["plains", "desert", "mountain", "forest", "river"];
 export const CAL = { dx: 0, dy: 0 };
@@ -29,7 +29,7 @@ export function mulberry32(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-export const GAME_VERSION = '2.0-alpha.3';
+export const GAME_VERSION = '2.0-alpha.4';
 
 // Market size: multiplies every town's production, consumption and shelves (see economy.js TUNING.volume).
 // At 1 the median shelf held about 3 units and selling 5 dropped the sell price 30%; at 5 shelves hold about 15.

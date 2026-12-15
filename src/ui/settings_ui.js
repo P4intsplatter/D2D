@@ -95,6 +95,8 @@ function render() {
       <button class="btn alt" data-do="load_menu">Load Game</button>
       <button class="btn alt" data-do="new_game">Reset Game</button></div>
     <small>Last saved: ${esc(when(saved))}. The game also saves itself every few seconds.</small>
+    <h4>Play</h4>
+    <label class="consign"><input type="checkbox" data-pref="pause_arrival" ${api.pauseOnArrival() ? 'checked' : ''}> <span>Pause the clock when a wagon arrives, so I can look around before trading</span></label>
     <h4>Back up or move your game</h4>
     <small>Copy a save code or download a file, then load it on another device from Load Game.</small>
     <div class="row-btns"><button class="btn" data-do="copy">Copy save code</button>
@@ -194,6 +196,8 @@ async function onClick(e) {
 }
 
 async function onChange(e) {
+  const pref = e.target.closest('[data-pref]');
+  if (pref) { if (pref.dataset.pref === 'pause_arrival') api.setPauseOnArrival(pref.checked); return; }
   const input = e.target.closest('[data-file]');
   if (!input || !input.files || !input.files[0] || !view) return;
   const file = input.files[0];

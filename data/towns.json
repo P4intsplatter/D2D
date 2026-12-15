@@ -215,7 +215,8 @@
    "capital",
    "railhead",
    "farming",
-   "trading_post"
+   "trading_post",
+   "hub"
   ],
   "founded": 1847,
   "pop0": 7500
@@ -248,7 +249,8 @@
    "capital",
    "railhead",
    "mining",
-   "trading_post"
+   "trading_post",
+   "hub"
   ],
   "founded": 1858,
   "pop0": 3500
@@ -521,7 +523,8 @@
   "tags": [
    "mining",
    "boomtown",
-   "railhead"
+   "railhead",
+   "hub"
   ],
   "founded": 1859,
   "pop0": 2000
@@ -586,7 +589,8 @@
   "tags": [
    "coastal",
    "railhead",
-   "trading_post"
+   "trading_post",
+   "hub"
   ],
   "founded": 1847,
   "pop0": 30000

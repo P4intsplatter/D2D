@@ -15,9 +15,23 @@ export function isBoomtown(townId) {
   return Boolean(t && (t.tags || []).includes('boomtown'));
 }
 
+/** Historic hubs (San Francisco, Salt Lake City, Denver, Virginia City NV) never go bust: always normal or booming. */
+export function isHub(townId) {
+  const t = TOWNS.find((x) => x.id === townId);
+  return Boolean(t && (t.tags || []).includes('hub'));
+}
+
 export function townStatus(state, townId, now) {
   const at = Number.isFinite(Number(now)) ? Number(now) : Number(state && state.clock && state.clock.hour) || 0;
   const mood = state && state.towns && state.towns[townId] && state.towns[townId].mood;
-  if (mood && Number(mood.until_h) > at && (mood.kind === 'boom' || mood.kind === 'bust')) return mood.kind;
+  if (mood && Number(mood.until_h) > at && (mood.kind === 'boom' || (mood.kind === 'bust' && !isHub(townId)))) return mood.kind;
   return isBoomtown(townId) ? 'boom' : 'normal';
+}
+
+/** What a town is going through and for how long: { kind: 'boom'|'bust', daysLeft } or null when things are normal. */
+export function moodInfo(state, townId, now) {
+  const at = Number.isFinite(Number(now)) ? Number(now) : Number(state && state.clock && state.clock.hour) || 0;
+  const mood = state && state.towns && state.towns[townId] && state.towns[townId].mood;
+  if (!mood || !(Number(mood.until_h) > at) || townStatus(state, townId, at) !== mood.kind) return null;
+  return { kind: mood.kind, daysLeft: Math.max(1, Math.round((Number(mood.until_h) - at) / 24)) };
 }

@@ -64,6 +64,9 @@ const ERRORS = {
   STORAGE_FULL: 'The town has no warehouse room for that.',
   TOWN_NOT_FOUNDED: 'That town has not been founded yet.',
   NO_WAGON_THERE: 'None of your wagons is in that town.',
+  HANDS_NEED_CASH: 'This wagon does not have enough money to hire hands.',
+  NOT_TRAVELLING: 'That wagon is not on the road.',
+  SAME_DESTINATION: 'The wagon is already heading there.',
   NOTHING_TO_COLLECT: 'The agent has taken in nothing to collect yet.',
   LOT_NOT_FOUND: 'Those goods are no longer with the agent.',
   LIMIT_REQUIRED: 'Set a price first.',
@@ -89,6 +92,9 @@ let combatRng = null;
 let lastSave = 0;
 let lastFrame = 0;
 let lastRunSpeed = 1;
+let autoResumed = false; // the clock was un-paused to let timed handling run, and goes back to paused when it is done
+const PAUSE_KEY = 'dtd_pause_on_arrival';
+const pauseOnArrival = () => { try { return localStorage.getItem(PAUSE_KEY) !== '0'; } catch { return true; } };
 const driver = createDriver();
 let appEl, toastEl;
 let staleTab = false; // another tab saved this game: stop saving so we do not overwrite it
@@ -150,8 +156,11 @@ function buildApi() {
       if (![0, 1, 2].includes(n)) return;
       if (n > 0) lastRunSpeed = n;
       state.clock.speed = n;
+      autoResumed = false; // the player took the controls
       updateUi();
     },
+    pauseOnArrival,
+    setPauseOnArrival(on) { try { localStorage.setItem(PAUSE_KEY, on ? '1' : '0'); } catch { /* private mode */ } },
     togglePause() { api.setSpeed(state.clock.speed === 0 ? lastRunSpeed : 0); },
 
     activeWagon: () => activeWagonOf(),
@@ -197,11 +206,22 @@ function buildApi() {
     isActive: (id) => world.isActive(state, id),
     // Queue buying (kind 'buy') or selling (kind 'sell') for a parked wagon. `limit` is the most to pay / least to accept ($, 0 = none).
     // opts.consign: if a sale cannot meet its price, leave what is left with a local agent instead of keeping the wagon waiting
+    //   Small deals (worth $50 or less, or the first 3 items of a bigger one) happen at once; the rest becomes timed work.
+    //   opts.hands: pay for hired hands on the timed part. Returns {ok, instant:{units, money}, timed, job?} or {ok:false, error}.
     order(uid, kind, goodId, qty, limit = 0, opts = {}) {
-      const r = friendly(sim.order(state, uid, { kind, good: goodId, qty, limit, consign: Boolean(opts.consign) }));
+      const r = friendly(sim.placeOrder(state, uid, { kind, good: goodId, qty, limit, consign: Boolean(opts.consign) }, { hands: Boolean(opts.hands) }));
+      if (r.ok) {
+        if (r.ups && r.ups.length) announce(r.ups);
+        if (r.instant.units > 0 && kind === 'sell') audio.play('cash');
+        if (r.timed > 0 && state.clock.speed === 0) { state.clock.speed = lastRunSpeed; autoResumed = true; } // the work needs the clock: un-pause, and pause again when it is done
+      }
       updateUi();
       return r;
     },
+    // What an order would involve: {ok, value, units, instant, timed, hours, handsHours, handsCost}
+    quoteOrder: (uid, kind, goodId, qty) => sim.quoteOrder(state, uid, { kind, good: goodId, qty }),
+    produces: (townId, goodId) => economy.produces(townId, goodId),
+    townMood: (id) => status.moodInfo(state, id, state.clock.hour),
     moveOrder(uid, jobId, delta) { const r = sim.moveOrder(state, uid, jobId, delta); updateUi(); return r; },
     // ---- goods left with local agents (agent.js) ----
     // [{town, lots:[{id, good, qty, limit, cost}], cash, space:{used, capacity}}] for every town where you have goods or proceeds
@@ -225,6 +245,7 @@ function buildApi() {
     setLotPrice(townId, lotId, limit) { const r = sim.setLotPrice(state, townId, lotId, limit); updateUi(); return friendly(r); },
     recallLot(uid, lotId, qty) { const r = friendly(sim.recall(state, uid, lotId, qty)); updateUi(); return r; },
     cancelOrder(uid, jobId = null) { const r = sim.cancelOrder(state, uid, jobId); updateUi(); return r; },
+    isWorking: (uid) => jobs.working(wagonByUid(uid)), // the crew is handling something now (buying and selling are switched off meanwhile)
     jobsOf: (uid) => { const w = wagonByUid(uid); return w && Array.isArray(w.jobs) ? w.jobs : []; },
     // Wagons of yours working at a town now, for the map marker: {working, waiting, blocked}
     workAt(townId) {
@@ -244,6 +265,13 @@ function buildApi() {
     volumeFor(uid) { const w = wagonByUid(uid); return w ? economy.wagonLimits(w).volume : 0; },
     // What a trip would take, without starting it: {distanceMiles, etaH} (etaH is an absolute game hour).
     quoteTrip: (uid, toId) => sim.quoteTrip(state, uid, toId),
+    // Send a wagon that is already on the road somewhere else, from where it is now.
+    reroute(uid, toId) {
+      const r = sim.reroute(state, uid, toId);
+      if (r.ok) news.add(state, state.clock.hour, 'trail', `${wagonLabel(wagonByUid(uid))} turned toward ${townById(toId).name}.`);
+      updateUi();
+      return friendly(r);
+    },
     startTrip(uid, toId) {
       const r = sim.startTrip(state, uid, toId); // rolls road events and puts them and the arrival on the clock's queue
       updateUi();
@@ -257,7 +285,7 @@ function buildApi() {
         const p = pixelOf(w.location);
         return { fraction: 1, x: p.x, y: p.y, arrived: Boolean(w.location) };
       }
-      const a = pixelOf(w.trip.from), b = pixelOf(w.trip.to);
+      const a = w.trip.origin || pixelOf(w.trip.from), b = pixelOf(w.trip.to); // after a reroute the leg starts mid-road
       const span = Math.max(1, w.trip.eta_h - w.trip.depart_h);
       const f = Math.max(0, Math.min(1, (h - w.trip.depart_h) / span));
       return { fraction: f, x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, arrived: h >= w.trip.eta_h };
@@ -487,6 +515,10 @@ function handleNotices(notices) {
       const aw = wagonByUid(n.uid);
       log('arrival', `${aw ? wagonLabel(aw) : 'A wagon'} reached ${townById(n.to) ? townById(n.to).name : n.to}.`);
       announce(n.ups);
+      if (pauseOnArrival()) { // stop the clock so the player can get their bearings: read the news, look over the town
+        state.clock.speed = 0; autoResumed = false;
+        toast(`Paused: ${aw ? wagonLabel(aw) : 'a wagon'} has reached ${townById(n.to) ? townById(n.to).name : n.to}. Press play when you are ready.`, 8000);
+      }
       // Watching the map as your wagon pulls in? Open the market so you can start trading. Not if you are somewhere
       // else in the app, another wagon arrived, or something (title screen, ledger, settings, a fight) is on screen.
       const watched = wagonByUid(activeUid) || state.wagons[0];
@@ -615,9 +647,10 @@ function tick() {
     if (!clockBlocked()) {
       const hours = driver.step(dt, state.clock.speed);
       if (hours > 0) {
-        const r = sim.advance(state, state.clock.hour + hours);
-        if (r.stopped) driver.reset(); // a fight halted the clock: no leftover time carries over
+        const r = sim.advance(state, state.clock.hour + hours, { stopOnArrival: pauseOnArrival() });
+        if (r.stopped) driver.reset(); // a fight or an arrival halted the clock: no leftover time carries over
         handleNotices(r.notices);
+        if (autoResumed && !state.wagons.some((w) => jobs.working(w))) { state.clock.speed = 0; autoResumed = false; } // the handling is done (or only stuck jobs are left waiting): back to paused
       }
     }
     audio.setTraveling(state.wagons.some((w) => w.trip) && !combatState);

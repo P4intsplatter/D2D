@@ -172,6 +172,7 @@ export function migrate(state) {
                   carry: Math.max(0, Number(j.carry) || 0), limit: Number(j.limit) > 0 ? Math.round(Number(j.limit)) : 0,
                   status: typeof j.status === "string" ? j.status : "queued",
                   ...(j.consign ? { consign: true } : {}),
+                  ...(j.hands ? { hands: true } : {}),
                   ...(j.kind === "recall" ? { lot: Math.floor(Number(j.lot)) || 0 } : {}),
                 })),
             }

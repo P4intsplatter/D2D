@@ -89,17 +89,18 @@ sched.register('arrive', (state, ev, ctx) => {
   if (!trip || trip.depart_h !== depart) return;
   w.location = trip.to;
   w.trip = null;
-  const ups = awards.forArrival(state, travel.distanceMiles(trip.from, trip.to));
+  const ups = awards.forArrival(state, travel.tripMiles(trip)); // every leg counts, if it was rerouted
   ctx.notice({ type: 'arrival', uid, from: trip.from, to: trip.to, ups });
   const gone = guards.rollDesertion(state, uid, trip.to, ctx.rngFor('guards', uid, ev.at), ev.at);
   if (gone > 0) ctx.notice({ type: 'desertion', uid, town: trip.to, count: gone });
   observe(state);
+  if (ctx.stopOnArrival) ctx.stop(); // the player asked to be stopped here, to get their bearings
 });
 
 // ---------- public ----------
 /** Run the world forward to `targetHour`. Returns {hour, stopped, notices}. */
-export function advance(state, targetHour) {
-  const ctx = { rngFor: (...keys) => rngFor(state.seed, ...keys) };
+export function advance(state, targetHour, opts = {}) {
+  const ctx = { rngFor: (...keys) => rngFor(state.seed, ...keys), stopOnArrival: Boolean(opts.stopOnArrival) };
   return sched.advance(state, targetHour, ctx);
 }
 
@@ -129,11 +130,27 @@ export function startTrip(state, uid, toId) {
 
 /** What a trip would take, without starting it. */
 export function quoteTrip(state, uid, toId) {
+  return travel.quote(state, uid, toId, state.clock.hour); // works parked or on the road
+}
+
+/** Send a wagon that is on the road somewhere else, from where it is now. Returns {ok, etaH, miles} or {ok:false, error}. */
+export function reroute(state, uid, toId) {
   const w = wagonOf(state, uid);
-  const miles = w && w.location ? travel.distanceMiles(w.location, toId) : 0;
-  const clone = structuredClone({ ...state, queue: [] });
-  const r = travel.startTrip(clone, uid, toId, state.clock.hour);
-  return { distanceMiles: miles, etaH: r.ok ? r.etaH : state.clock.hour };
+  const oldDepart = w && w.trip ? w.trip.depart_h : null;
+  const hour = state.clock.hour;
+  const r = travel.reroute(state, uid, toId, hour);
+  if (!r.ok) return r;
+  sched.cancel(state, (e) => (e.type === 'trip_event' || e.type === 'arrive') && e.data.uid === uid && e.data.depart === oldDepart);
+  const fired = w.trip.events; // what has already happened on the road stays
+  events.rollEvents(state, uid, hour, rngFor(state.seed, 'reroute', uid, hour));
+  w.trip.events = [...fired, ...(w.trip.events || [])];
+  mishaps.rollTripMishap(state, uid, hour, rngFor(state.seed, 'reroutemishap', uid, hour));
+  w.trip.events.forEach((e, i) => {
+    if (i < fired.length) return;
+    sched.schedule(state, 'trip_event', Math.min(e.trigger_h, w.trip.eta_h), { uid, depart: w.trip.depart_h, i });
+  });
+  sched.schedule(state, 'arrive', w.trip.eta_h, { uid, depart: w.trip.depart_h });
+  return r;
 }
 
 /** Call once after loading or starting a game: make sure there are contracts on offer. */
@@ -142,6 +159,21 @@ export function start(state) {
   if ((jobs.hasJobs(state) || agent.hasLots(state)) && !sched.pending(state, 'work').length) sched.schedule(state, 'work', state.clock.hour + 1);
   contracts.refresh(state, state.clock.hour, rngFor(state.seed, 'contracts', state.clock.hour));
   observe(state);
+}
+
+/** What an order would involve (instant part, timed part, hours, cost of hands) without placing it. */
+export function quoteOrder(state, uid, job) {
+  return jobs.quoteOrder(state, uid, job);
+}
+
+/**
+ * Place a buy or sell the way the game does: small deals are instant, a big one handles a few items at once and
+ * puts the rest on the clock (optionally with hired hands). Returns jobs.placeOrder's result.
+ */
+export function placeOrder(state, uid, job, opts) {
+  const r = jobs.placeOrder(state, uid, job, opts);
+  if (r.ok && r.job) wake(state);
+  return r;
 }
 
 /** Queue buying or selling for a parked wagon (timed: see jobs.js). Starts the hourly work clock if it is idle. */

@@ -17,7 +17,7 @@ export function mount(rootEl, state, a) {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     const id = api.townInFocus();
     if (b.dataset.go !== undefined) {
-      const w = api.activeWagon(), r = api.startTrip(w.uid, id);
+      const w = api.activeWagon(), r = w.trip ? api.reroute(w.uid, id) : api.startTrip(w.uid, id);
       note = r.ok ? '' : (r.error || 'The trip could not start.');
       if (r.ok) api.selectTown(null, false);
     } else if (b.dataset.open) { api.setActiveWagon(b.dataset.open); note = ''; }
@@ -35,7 +35,10 @@ function agentLine(id, w) {
     ${a.cash > 0 ? `<button class="btn" data-collect ${here ? '' : 'disabled'}>Collect</button>` : ''}</div></div>`;
 }
 
-const MOOD = { boom: 'Boom town: prices run high.', bust: 'Bust town: prices run low and shelves are thin.' };
+const MOOD = {
+  boom: 'Boom: money is flowing. Prices run high and producers have plenty on the shelves.',
+  bust: 'Bust: nobody can afford much. Prices are low and the shelves are thin.',
+};
 
 export function update(state, now) {
   S = state; N = now;
@@ -50,24 +53,24 @@ export function update(state, now) {
     h = '<h2 class="town-name">No town selected</h2><p class="empty">Pick a town on the map to see it here.</p>';
   } else {
     const t = api.town(id), pop = api.population(id), st = api.townStatus(id);
-    const e = api.seenAt(id);
+    const e = api.seenAt(id), mood = api.townMood(id);
     const others = state.wagons.filter(x => x !== w && !x.trip && x.location === id);
     let info = '', can = false;
     if (!w) info = 'Buy a wagon to travel.';
-    else if (w.trip && w.trip.to === id) info = `${api.wagonName(w)} arrives in ${durH(w.trip.eta_h - N)}.`;
-    else if (w.trip) info = 'The active wagon is on the trail.';
+    else if (w.trip && w.trip.to === id) info = `${api.wagonName(w)} is heading here and arrives in ${durH(w.trip.eta_h - N)}.`;
+    else if (w.trip) { const q = api.quoteTrip(w.uid, id); info = `${api.wagonName(w)} is on the trail. Rerouting from where it is: ${num(q.distanceMiles)} miles, about ${durH(q.etaH - Math.floor(N))}.`; can = true; }
     else if (w.location === id) info = `${api.wagonName(w)} is here.`;
     else { const q = api.quoteTrip(w.uid, id); info = `${num(q.distanceMiles)} miles, about ${durH(q.etaH - Math.floor(N))} to arrive.`; can = true; }
     h = `<h2 class="town-name">${t.name}</h2>
       <p class="sub">${settlement(pop)} | ${pretty(t.region)}, ${pretty(t.terrain)} terrain</p>
       <dl class="facts"><div><dt>Population</dt><dd>${num(pop)}</dd></div><div><dt>Founded</dt><dd>${t.founded}</dd></div></dl>
-      ${MOOD[st] ? `<p class="mood ${st}"><b>${MOOD[st]}</b></p>` : ''}
+      ${MOOD[st] ? `<p class="mood ${st}"><b>${MOOD[st]}</b>${mood ? ` About ${mood.daysLeft} ${mood.daysLeft === 1 ? 'day' : 'days'} left.` : ''}</p>` : ''}
       <p>${api.blurb(id)}</p>
       <p class="trip-info"><b>${info}</b></p>
       ${agentLine(id, w)}
       <div class="row-btns">${others.map(x => `<button class="btn alt" data-open="${x.uid}">Open ${api.wagonName(x)}</button>`).join('')}
         <button class="btn alt" data-ledger>Open ledger</button>
-        ${here ? '' : `<button class="btn" data-go ${can ? '' : 'disabled'}>Send ${w ? api.wagonName(w) : 'wagon'} here</button>`}</div>
+        ${here ? '' : `<button class="btn" data-go ${can ? '' : 'disabled'}>${w && w.trip ? 'Reroute' : 'Send'} ${w ? api.wagonName(w) : 'wagon'} here</button>`}</div>
       <p class="note neg" role="status">${note}</p>`;
     if (!here) {
       if (!e) b = '<h3 class="sec">Local market</h3><p class="empty">No prices known yet. Send a wagon to find out.</p>';

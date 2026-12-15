@@ -11,7 +11,7 @@ const err = (m) => errors.push(m);
 const warn = (m) => warnings.push(m);
 
 const SNAKE = /^[a-z][a-z0-9_]*$/;
-const TAGS = ['mining', 'farming', 'ranching', 'railhead', 'fort', 'lumber', 'river_port', 'coastal', 'trading_post', 'boomtown', 'capital'];
+const TAGS = ['mining', 'farming', 'ranching', 'railhead', 'fort', 'lumber', 'river_port', 'coastal', 'trading_post', 'boomtown', 'capital', 'hub'];
 const EVENT_TYPES = ['weather', 'outlaw'];
 const MAP = { lonMin: -125, lonMax: -93, latMin: 25.5, latMax: 49.5 };
 const num = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -45,7 +45,7 @@ for (const t of towns) {
   if (typeof t.region !== 'string' || !t.region) err(`${w}: missing region`);
   if (!num(t.pop) || t.pop <= 0) err(`${w}: pop must be a positive number`);
   if (!TERRAINS.includes(t.terrain)) err(`${w}: terrain ${t.terrain} not in ${TERRAINS.join(', ')}`);
-  if (!Array.isArray(t.tags) || t.tags.length < 2 || t.tags.length > 4) err(`${w}: needs 2-4 tags`);
+  if (!Array.isArray(t.tags) || t.tags.length < 2 || t.tags.length > 5) err(`${w}: needs 2-5 tags`);
   else for (const tag of t.tags) if (!TAGS.includes(tag)) err(`${w}: unknown tag ${tag}`);
 }
 

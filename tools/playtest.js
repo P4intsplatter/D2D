@@ -219,13 +219,19 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', chec
   // ---------- actions at a town ----------
   // Buying and selling are timed jobs now. The bot queues them and waits, like a player watching the progress bars.
   const botState = new Map(); // uid -> {phase, since, plan}
+  // Orders go through the game's own rule: small deals are instant, big ones take dock time (the bot never hires hands).
+  const place = (w, order) => {
+    const r = sim.placeOrder(state, w.uid, order);
+    if (r.ok && r.instant.units > 0) { if (order.kind === 'sell') C.sold += r.instant.money; else C.bought += r.instant.money; }
+    return r;
+  };
   const orderSell = (w, dump) => {
     let any = false;
     for (const [gid, qty] of Object.entries({ ...w.cargo })) {
       const paid = Number(w.cost && w.cost[gid]) || 0;
       // a sensible dealer does not take a loss on the sale if it can wait; after one stuck attempt it takes what it can get
       const limit = dump ? 1 : Math.max(1, Math.floor(paid * 0.95));
-      if (sim.order(state, w.uid, { kind: 'sell', good: gid, qty, limit }).ok) any = true;
+      if (place(w, { kind: 'sell', good: gid, qty, limit }).ok) any = true;
     }
     return any;
   };
@@ -309,12 +315,12 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', chec
       if (plan.direct.contractId) {
         const a = contracts.accept(state, plan.direct.contractId, t);
         if (!a.ok) { w.idleUntil = t + MIN; return 'idle'; }
-        sim.order(state, w.uid, { kind: 'buy', good: plan.direct.contractGood.gid, qty: plan.direct.contractGood.qty, limit: 0 });
+        place(w, { kind: 'buy', good: plan.direct.contractGood.gid, qty: plan.direct.contractGood.qty, limit: 0 });
       }
       const sellQ = economy.getPrice; // limits: stop buying once the price eats the margin
       for (const it of plan.direct.load) {
         const dest = economy.getPrice(state, plan.D.id, it.gid, 'sell');
-        sim.order(state, w.uid, { kind: 'buy', good: it.gid, qty: it.qty, limit: Math.max(1, Math.floor(dest * strat.minMarginRatio)) });
+        place(w, { kind: 'buy', good: it.gid, qty: it.qty, limit: Math.max(1, Math.floor(dest * strat.minMarginRatio)) });
       }
       b.phase = 'buying'; b.since = t; b.plan = plan;
       if (jobs.busy(w)) return 'work';

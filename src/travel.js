@@ -142,6 +142,75 @@ export function startTrip(state, wagonUid, toId, now = state?.clock?.hour) {
   return { ok: true, etaH };
 }
 
+// ---- rerouting: a wagon on the road can be sent somewhere else from wherever it is ----
+const startPoint = (trip) => (trip.origin && Number.isFinite(trip.origin.x) ? trip.origin : getTownPixel(townsById.get(trip.from)));
+
+/** Where a travelling wagon is, in map pixels, at game hour `now`. */
+export function tripPoint(trip, now) {
+  const a = startPoint(trip), b = getTownPixel(townsById.get(trip.to));
+  const span = Math.max(1, (Number(trip.eta_h) || 0) - (Number(trip.depart_h) || 0));
+  const f = Math.max(0, Math.min(1, (Number(now) - (Number(trip.depart_h) || 0)) / span));
+  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+}
+
+/** Miles from a point on the map to a town. */
+export function milesFromPoint(p, toId) {
+  const b = getTownPixel(townsById.get(toId));
+  return Math.hypot(b.x - p.x, b.y - p.y) * MILES_PER_PIXEL;
+}
+
+/** Miles covered on one trip so far or in all (every leg, if it was rerouted): used for experience on arrival. */
+export function tripMiles(trip) {
+  const a = startPoint(trip), b = getTownPixel(townsById.get(trip.to));
+  return (Number(trip.milesBefore) || 0) + Math.hypot(b.x - a.x, b.y - a.y) * MILES_PER_PIXEL;
+}
+
+/**
+ * Send a wagon that is on the road to a different town. The new leg starts where the wagon is now.
+ * Events that already happened stay; the rest are dropped (the caller rolls new ones for the new leg).
+ */
+export function reroute(state, wagonUid, toId, now = state?.clock?.hour) {
+  const t = Number.isFinite(Number(now)) ? Number(now) : 0;
+  const wagon = Array.isArray(state?.wagons) ? state.wagons.find((w) => w && w.uid === wagonUid) : null;
+  if (!wagon) return { ok: false, etaH: 0, error: "WAGON_NOT_FOUND" };
+  const old = wagon.trip;
+  if (!old) return { ok: false, etaH: 0, error: "NOT_TRAVELLING" };
+  if (!toId || !townsById.has(toId)) return { ok: false, etaH: 0, error: "INVALID_DESTINATION" };
+  if (!world.isActive(state, toId)) return { ok: false, etaH: 0, error: "TOWN_NOT_FOUNDED" };
+  if (toId === old.to) return { ok: false, etaH: 0, error: "SAME_DESTINATION" };
+
+  const here = tripPoint(old, t);
+  const a = startPoint(old), b = getTownPixel(townsById.get(old.to));
+  const span = Math.max(1, (Number(old.eta_h) || 0) - (Number(old.depart_h) || 0));
+  const f = Math.max(0, Math.min(1, (t - (Number(old.depart_h) || 0)) / span));
+  const legDone = f * Math.hypot(b.x - a.x, b.y - a.y) * MILES_PER_PIXEL;
+
+  const miles = milesFromPoint(here, toId);
+  const mph = speedFor(state, wagonUid, townsById.get(toId).terrain);
+  const durationH = Math.max(1, Math.ceil(miles / Math.max(0.5, mph)));
+  const fired = (old.events || []).filter((e) => e && e.resolved);
+  wagon.trip = {
+    from: old.from,
+    to: toId,
+    origin: { x: here.x, y: here.y },
+    milesBefore: (Number(old.milesBefore) || 0) + legDone,
+    depart_h: t,
+    eta_h: t + durationH,
+    events: fired,
+  };
+  return { ok: true, etaH: t + durationH, miles };
+}
+
+/** What a trip would take from where the wagon is now (parked or on the road): { distanceMiles, etaH }. Changes nothing. */
+export function quote(state, wagonUid, toId, now = state?.clock?.hour) {
+  const t = Number.isFinite(Number(now)) ? Number(now) : 0;
+  const wagon = Array.isArray(state?.wagons) ? state.wagons.find((w) => w && w.uid === wagonUid) : null;
+  if (!wagon || !toId || !townsById.has(toId)) return { distanceMiles: 0, etaH: t };
+  const mph = speedFor(state, wagonUid, townsById.get(toId).terrain);
+  const miles = wagon.trip ? milesFromPoint(tripPoint(wagon.trip, t), toId) : (wagon.location ? distanceMiles(wagon.location, toId) : 0);
+  return { distanceMiles: miles, etaH: t + Math.max(1, Math.ceil(miles / Math.max(0.5, mph))) };
+}
+
 export function progress(state, wagonUid, now) {
   const currentNow = Number.isFinite(Number(now)) ? Number(now) : 0;
   const wagon = Array.isArray(state?.wagons)

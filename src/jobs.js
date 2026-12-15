@@ -9,7 +9,7 @@
 // (a 'store' job: the goods are unloaded into the town warehouse and sold later at your price, see agent.js).
 //
 // job = { id, kind: 'buy'|'sell'|'store'|'recall', good, qty (units left), total, limit, done, money, carry, status,
-//         consign (sell only), lot (recall only) }
+//         consign (sell only), lot (recall only), hands (true if hired hands are speeding this order up) }
 //   limit: dollars. buy: the most you pay. sell/store: the least you take. 0 = none (store always has one).
 // status: 'working' | 'queued' (no crew time or dock room left this hour) | 'limit' | 'cash' | 'stock' | 'wagon_full'
 //         | 'storage' (the town warehouse is full) | 'agent_full' (your agent's share of it is full) | 'gone'
@@ -17,6 +17,11 @@ import * as economy from './economy.js';
 import * as world from './world.js';
 import * as awards from './awards.js';
 import * as agent from './agent.js';
+
+// Small deals are instant; only a big deal needs dock time. A sale or purchase worth $50 or less is done at once.
+// A bigger one handles its first few items at once and the rest takes time, unless the player hires hands, which
+// makes the crew several times faster for that order (for a fee).
+export const HANDLING = { freeValue: 50, freeUnits: 3, handsRate: 0.03, handsMin: 5, handsMult: 4 };
 
 let goodsById = new Map();
 let wagonsById = new Map();
@@ -88,7 +93,67 @@ export function moveJob(state, uid, jobId, delta) {
   return { ok: true };
 }
 
+/**
+ * What an order would involve, without placing it: { ok, value, instant, timed, hours, handsCost }.
+ * `instant` units go through at once; `timed` units wait for the crew (`hours` with your own crew, `handsHours` with hands).
+ */
+export function quoteOrder(state, uid, { kind, good, qty }) {
+  const w = wagonOf(state, uid);
+  const g = goodsById.get(good);
+  const n = Math.floor(Number(qty));
+  if (!w || !w.location || !g || !(n >= 1) || (kind !== 'buy' && kind !== 'sell')) return { ok: false };
+  const q = economy.quoteLot(state, w.location, good, n, kind);
+  const units = Math.max(0, Math.min(n, q.units));
+  const instant = q.total <= HANDLING.freeValue ? units : Math.min(HANDLING.freeUnits, units);
+  const timed = units - instant;
+  const rate = Math.min(loadRate(w), world.dockRate(state, w.location));
+  const lbs = timed * (Number(g.weight) || 1);
+  return {
+    ok: true, value: q.total, units, instant, timed,
+    hours: timed ? Math.max(1, Math.ceil(lbs / rate)) : 0,
+    handsHours: timed ? Math.max(1, Math.ceil(lbs / Math.min(rate * HANDLING.handsMult, world.dockRate(state, w.location)))) : 0,
+    handsCost: Math.max(HANDLING.handsMin, Math.round(q.total * HANDLING.handsRate)),
+  };
+}
+
+/**
+ * Place a buy or sell order: the instant part happens now, the rest becomes a timed job.
+ * { ok, job (if anything is left), instant: {units, money}, timed, ups } or { ok:false, error }.
+ * `hands: true` pays for hired hands on the timed part.
+ */
+export function placeOrder(state, uid, order, { hands = false } = {}) {
+  const w = wagonOf(state, uid);
+  const quote = order && (order.kind === 'buy' || order.kind === 'sell') ? quoteOrder(state, uid, order) : { ok: false };
+  const wantHands = hands && quote.ok && quote.timed > 0;
+  if (wantHands && (Number(w && w.cash) || 0) < quote.handsCost) return { ok: false, error: 'HANDS_NEED_CASH' };
+  const added = addJob(state, uid, order);
+  if (!added.ok) return added;
+  const job = added.job;
+  if (wantHands) w.cash -= quote.handsCost; // the hands are paid up front
+  const instantUnits = quote.ok ? quote.instant : 0;
+  let money = 0, earned = 0, units = 0;
+  for (let i = 0; i < instantUnits && job.qty > 0; i++) {
+    const r = step(state, w, w.location, job);
+    if (!r.ok) break;
+    job.qty -= 1; job.done += 1; units += 1;
+    if (job.kind === 'sell' || job.kind === 'buy') job.money += r.price;
+    money += r.price;
+    if (job.kind === 'sell') earned += r.price;
+  }
+  const ups = earned > 0 ? awards.forSale(state, earned) : [];
+  if (job.qty <= 0) {
+    w.jobs.splice(w.jobs.indexOf(job), 1);
+    if (!w.jobs.length) { delete w.jobs; delete w.jobSince; }
+    if (wantHands) w.cash += quote.handsCost; // nothing was left for them to do
+    return { ok: true, instant: { units, money }, timed: 0, ups };
+  }
+  if (wantHands) job.hands = true;
+  return { ok: true, job, instant: { units, money }, timed: job.qty, ups };
+}
+
 export const hasJobs = (state) => (state.wagons || []).some((w) => w && !w.trip && Array.isArray(w.jobs) && w.jobs.length > 0);
+/** Is the crew actually at work (or waiting its turn)? A job that is stuck on a price or on money does not count: it is only waiting. */
+export const working = (w) => Boolean(w && Array.isArray(w.jobs) && w.jobs.some((j) => j.status === 'working' || j.status === 'queued'));
 export const busy = (w) => Boolean(w && Array.isArray(w.jobs) && w.jobs.length > 0);
 
 // One unit of one job. Returns { ok, price? } or { ok:false, reason }.
@@ -119,7 +184,8 @@ export function work(state) {
     let dock = world.dockRate(state, townId);
     wagons.sort((a, b) => (Number(a.jobSince) || 0) - (Number(b.jobSince) || 0) || (a.uid < b.uid ? -1 : 1));
     for (const w of wagons) {
-      let crew = loadRate(w); // pounds this wagon's crew can still move this hour
+      // pounds this wagon's crew can still move this hour (hired hands make it several times faster)
+      let crew = loadRate(w) * (w.jobs.some((j) => j.hands) ? HANDLING.handsMult : 1);
       let earned = 0;
       for (const job of [...w.jobs]) {
         const budget = Math.min(crew, dock);

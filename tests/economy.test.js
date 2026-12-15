@@ -413,6 +413,7 @@ function makeState(allOverrides = {}) {
       const free = Object.keys(st.towns).filter((id) => !(st.towns[id].mood && st.towns[id].mood.until_h > t + STEP_MS));
       t += STEP_MS; tick(st, t, r);
       for (const id of free) {
+        if (statusMod.isHub(id)) { if (st.towns[id].mood) assert.equal(st.towns[id].mood.kind, "boom", "a hub can only boom"); continue; }
         if (statusMod.isBoomtown(id)) { if (st.towns[id].mood) boomtownKinds.add(st.towns[id].mood.kind); continue; }
         eligible += 1;
         const m = st.towns[id].mood;
@@ -421,7 +422,7 @@ function makeState(allOverrides = {}) {
     }
   }
   const rate = starts / (eligible * days);
-  assert.ok(rate > 0.02 && rate < 0.04, `mood start rate per town-game-day should be near ${saved.moodPerDay}, got ${rate.toFixed(4)}`);
+  assert.ok(rate > saved.moodPerDay * 0.6 && rate < saved.moodPerDay * 1.5, `mood start rate per town-game-day should be near ${saved.moodPerDay}, got ${rate.toFixed(4)}`);
   assert.deepEqual([...kinds].sort(), ["boom", "bust"], "both kinds happen");
   assert.ok([...boomtownKinds].every((k) => k === "bust"), "a boomtown can only go bust");
 
@@ -520,7 +521,7 @@ function makeState(allOverrides = {}) {
     return st;
   };
   const normal = settle(null), bust = settle("bust"), boom = settle("boom");
-  const towns = Object.keys(economyData).filter((t) => economyData[t][GOOD]);
+  const towns = Object.keys(economyData).filter((t) => economyData[t][GOOD] && !statusMod.isHub(t)); // hubs never go bust
   assert.ok(towns.length >= 10, "many towns deal in melodeons");
   let maxNormal = 0;
   for (const t of towns) {

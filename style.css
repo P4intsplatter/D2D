@@ -304,3 +304,22 @@ h2,h3,h4{font-weight:700}
 .lot-row2 td{padding-top:0;text-align:right}
 .lot-actions{align-items:center}
 .lot-actions .sub{margin-right:4px}
+
+/* small popup (hire hands, and similar choices) */
+.dlg{position:absolute;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(57,58,50,.55)}
+.dlg-box{width:100%;max-width:380px;padding:16px 18px;background:var(--paper) var(--grain);border:2px solid var(--leather);border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.dlg-box h3{font:700 22px var(--display);margin-bottom:6px}
+.dlg-box p{margin-bottom:12px}
+.dlg-btns{display:flex;flex-direction:column;gap:8px}
+
+/* what to show in the market, and how many */
+.filters{display:flex;gap:8px;flex-wrap:wrap;padding:6px 14px}
+.tog{min-height:40px;padding:0 14px;border:1px solid var(--leather);border-radius:20px;background:transparent}
+.tog:hover{background:rgba(101,83,68,.12)}
+.tog[aria-pressed=true]{background:var(--leather);color:var(--paper)}
+.qty{display:flex;align-items:center;gap:4px;margin-top:3px}
+.qty b{min-width:2ch;text-align:center;font-variant-numeric:lining-nums tabular-nums}
+.qty button{min-width:30px;min-height:30px;padding:0 6px;border:1px solid var(--leather);border-radius:3px;background:transparent}
+.qty button:hover{background:rgba(101,83,68,.12)}
+.qty .mx{font-size:13px;padding:0 8px}
+.busy-note{margin:4px 14px;padding:6px 10px;border-left:4px solid var(--gold);background:rgba(180,154,101,.16);font-size:15px}

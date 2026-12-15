@@ -1,6 +1,6 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v3";
+const VERSION = "dtd-v4";
 
 // mock.js and dev_main.js are dev-only and stay out of the cache.
 // The fonts may not exist yet; a missing file is skipped, not fatal.
@@ -48,6 +48,7 @@ const PRECACHE = [
   "src/ui/market_ui.js",
   "src/ui/town_ui.js",
   "src/ui/jobs_view.js",
+  "src/ui/dialog.js",
   "src/ui/cargo_ui.js",
   "src/ui/news_ui.js",
   "src/ui/fleet_ui.js",

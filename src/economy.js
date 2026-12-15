@@ -1,7 +1,7 @@
 import { MARKET_VOLUME } from "./config.js";
 import { HOURS_PER_DAY } from "./clock.js";
 import { skillBonus } from "./progression.js";
-import { townStatus, isBoomtown } from "./status.js";
+import { townStatus, isBoomtown, isHub } from "./status.js";
 import { cashOf, earn } from "./purse.js";
 import * as world from "./world.js";
 
@@ -53,9 +53,9 @@ export const TUNING = {
   driftK: 0.3,      // per game-day pull of stock toward its baseline (regional trade refilling shelves)
   shockPerDay: 0.08,           // chance per town per game-day of a market shock
   // Town moods (see status.js). A mood changes the whole town's price level and how full its shelves are.
-  moodPerDay: 0.03,            // chance per town per game-day that a boom or bust begins (half of that for boomtowns, which can only go bust)
-  moodMinDays: 4,              // a mood lasts this many game-days at least ...
-  moodMaxDays: 8,              // ... and at most
+  moodPerDay: 0.006,           // chance per town per game-day that a boom or bust begins (half of that for boomtowns, which can only go bust; hub towns only ever boom)
+  moodMinDays: 30,             // a mood lasts this many game-days at least ...
+  moodMaxDays: 60,             // ... and at most: long enough for a player to plan around
   boomPrice: 1.25,             // boom: every price (what you pay and what you are paid) is this much higher
   bustPrice: 0.7,              // bust: every price is this much lower
   boomStock: 1.6,              // boom: goods the town produces stock up to this many times the normal level
@@ -187,9 +187,10 @@ function maybeStartMood(townId, townState, now, rng, days) {
   const cur = townState.mood;
   if (cur && Number(cur.until_h) > now) return;
   const tagged = isBoomtown(townId);
-  const p = (1 - Math.pow(1 - TUNING.moodPerDay, days)) * (tagged ? 0.5 : 1);
+  const hub = isHub(townId); // historic hubs never go bust: for them a mood can only be a boom
+  const p = (1 - Math.pow(1 - TUNING.moodPerDay, days)) * (tagged && !hub ? 0.5 : 1);
   if (rng() >= p) return;
-  const kind = tagged ? "bust" : (rng() < 0.5 ? "boom" : "bust");
+  const kind = hub ? "boom" : tagged ? "bust" : (rng() < 0.5 ? "boom" : "bust");
   const span = TUNING.moodMinDays + rng() * (TUNING.moodMaxDays - TUNING.moodMinDays);
   townState.mood = { kind, until_h: now + Math.round(span * HOURS_PER_DAY) };
   const afterOnset = () => { if (kind === "bust") applyBustCaps(townState); };
@@ -361,6 +362,11 @@ export function dayStep(state, rng) {
 // fills or empties the shelf. Timed buying and selling (jobs.js) uses buyUnit/sellUnit; trade() is the same
 // thing done in one go, for tools and tests.
 // ---------------------------------------------------------------------------------------------------------------
+
+/** Does this town produce this good (make it, rather than only trade it)? */
+export function produces(townId, goodId) {
+  return (Number(economyByTown[townId]?.[goodId]?.prod) || 0) > 0;
+}
 
 /** What a wagon can carry: pounds and cubic feet. (Cubic feet are unlimited for wagon types without a volume.) */
 export function wagonLimits(wagon) {
