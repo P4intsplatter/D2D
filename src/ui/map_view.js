@@ -91,6 +91,9 @@ function tap(x, y) {
   let best = null, bd = 24; // 24 px radius = 48 px tap target
   for (const p of pts) { if (!api.isActive(p.t.id)) continue; const d = Math.hypot(p.x * k + vx - x, p.y * k + vy - y); if (d < bd) { bd = d; best = p; } }
   if (best) { api.selectTown(best.t.id); ensureVisible(); dirty = true; } // the Town panel shows it
+  else if (window.matchMedia('(max-width: 699px)').matches) { // phone held upright: the panel covers the map, so a tap on open map puts it away
+    api.selectTown(null, false); api.showTab('map'); dirty = true;
+  }
 }
 
 const pt = id => byId.get(id);

@@ -29,7 +29,7 @@ export function mulberry32(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-export const GAME_VERSION = '2.0-alpha.4';
+export const GAME_VERSION = '2.0-alpha.5';
 
 // Market size: multiplies every town's production, consumption and shelves (see economy.js TUNING.volume).
 // At 1 the median shelf held about 3 units and selling 5 dropped the sell price 30%; at 5 shelves hold about 15.
