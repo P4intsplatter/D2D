@@ -128,13 +128,13 @@ function bigSale(hands) {
 
 // ---- stopping on arrival (so the player can look around) is optional and exact ----
 {
-  const mk = () => { const s = fresh(); sim.startTrip(s, s.wagons[0].uid, 'central_city'); return s; };
+  const mk = () => { const s = fresh(); sim.startTrip(s, s.wagons[0].uid, 'pueblo'); return s; };
   const a = mk(), eta = a.wagons[0].trip.eta_h;
   let all = [], guard = 0;
   while (!all.some((n) => n.type === 'arrival') && guard++ < 10) all.push(...sim.advance(a, eta + 50, { stopOnArrival: true }).notices); // (a fight on the way can halt it first)
   assert.ok(all.some((n) => n.type === 'arrival'));
   assert.equal(a.clock.hour, eta, 'the clock stops at the arrival hour');
-  assert.equal(a.wagons[0].location, 'central_city');
+  assert.equal(a.wagons[0].location, 'pueblo');
   const b = mk(); let got = false;
   for (let g = 0; g < 10 && b.clock.hour < eta + 50; g++) { const r2 = sim.advance(b, eta + 50); if (r2.notices.some((n) => n.type === 'arrival')) got = true; }
   assert.equal(b.clock.hour, eta + 50, 'without the option the clock runs straight on'); assert.ok(got);
@@ -142,7 +142,7 @@ function bigSale(hands) {
 
 // ---- hub towns never go bust; moods are slow ----
 {
-  const hubs = ['san_francisco', 'salt_lake_city', 'denver', 'virginia_city_nv'];
+  const hubs = ['san_francisco', 'salt_lake_city', 'denver'];
   assert.ok(hubs.every((id) => status.isHub(id)));
   const s = fresh(11);
   for (const id of hubs) s.towns[id].mood = { kind: 'bust', until_h: 1e9 }; // even a forced bust has no effect

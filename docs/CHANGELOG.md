@@ -1,0 +1,33 @@
+# Changelog
+
+## 2.0-alpha.7 (the 1849 map)
+- New map: the 1849 Cowperthwait "New Map of Texas, Oregon and California" (`art/map.jpg`, credit in `art/MAP_CREDIT.txt`), whole sheet, deeper zoom, no paper wash.
+- Towns are placed by the map's own rivers, coasts and ranges (`node tools/place_towns.js --write` sets `x` and `y` in `data/towns.json`). Distances follow the map: 1.03 miles per pixel.
+- Kettle Falls replaces Ogden, Fort Kearny replaces Central City, Eureka replaces Virginia City NV. Carson City is the silver boomtown.
+- Native settlements (tag `native`): own goods and demand, no whiskey or laudanum trade, same market rules. New goods: dried salmon, beaver pelts.
+- Town marks and names drawn in the map's style; names move aside for each other and for town marks.
+- Denver opening: $800 to start (was 500), towns pay 0.50 of their buy price (was 0.48). See `docs/BALANCE.md`.
+- Save version 3: older saves are refused and a new game starts.
+
+## 2.0-alpha.6 (docs and tidy-up)
+- Bible and Style Guide v1.1; new handoff; `docs/BALANCE.md` replaces `PLAYTEST.md`.
+- `validate.js` checks `art/nav_*.svg` and the EB Garamond fonts; package renamed `dust-to-dollars`.
+- Sync plan keys renamed `dtd_`.
+
+## 2.0-alpha.5
+Tap the open map to put the panel away on phones; Ledger opens from a book icon by the town name; empty rows trimmed.
+
+## 2.0-alpha.4
+Queued orders and reorder, reroute in transit, slow moods, hub towns immune to bust, hired-hands popup, hub tags in `towns.json`.
+
+## 2.0-alpha.3
+Order queue, agents (2%), start in Denver.
+
+## 2.0-alpha.2
+Layout and theme: status bar, seven tabs, EB Garamond, nav icons.
+
+## 2.0-alpha.1
+Economy and freight: jobs, world founding and growth, upkeep, volume.
+
+## 2.0-alpha.0
+Clock refactor: game hours, saved event queue, deterministic advance.

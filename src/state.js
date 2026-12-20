@@ -5,9 +5,9 @@ import * as world from "./world.js";
 import { sanitize as sanitizeNews } from "./news.js";
 import { sanitize as sanitizeHoldings } from "./agent.js";
 
-// Dust to Dollars saves are a new format: old Frontier Freight saves are not read.
-export const STORAGE_KEY = "dtd_save_v2";
-export const CURRENT_VERSION = 2;
+// Version 3: the 1849 map and its new towns. Older saves are not read.
+export const STORAGE_KEY = "dtd_save_v3";
+export const CURRENT_VERSION = 3;
 const SKILL_IDS = ["trailcraft", "marksmanship", "bargaining", "animal_handling"];
 
 let catalog = {
@@ -287,7 +287,7 @@ export function load() {
   try {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return null;
-    if (Number(parsed.version) !== CURRENT_VERSION) return null; // pre-2.0 saves are not read
+    if (Number(parsed.version) !== CURRENT_VERSION) return null; // saves from before the 1849 map are not read
     return migrate(parsed);
   } catch {
     return null;

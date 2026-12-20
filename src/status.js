@@ -15,7 +15,7 @@ export function isBoomtown(townId) {
   return Boolean(t && (t.tags || []).includes('boomtown'));
 }
 
-/** Historic hubs (San Francisco, Salt Lake City, Denver, Virginia City NV) never go bust: always normal or booming. */
+/** Historic hubs (San Francisco, Salt Lake City, Denver) never go bust: always normal or booming. */
 export function isHub(townId) {
   const t = TOWNS.find((x) => x.id === townId);
   return Boolean(t && (t.tags || []).includes('hub'));

@@ -640,6 +640,38 @@
      "text": "A kit tumbles from the seat in a stream crossing and is gone."
     }
    ]
+  },
+  "dried_salmon": {
+   "noun": [
+    "bale of dried salmon",
+    "bales of dried salmon"
+   ],
+   "scenarios": [
+    {
+     "kind": "theft",
+     "text": "Something with claws visits the wagon by night. By morning a bale is torn open and dragged into the brush."
+    },
+    {
+     "kind": "weather",
+     "text": "Fog sits on the trail for two days and the fish draws damp. The worst of it has to be thrown out."
+    }
+   ]
+  },
+  "beaver_pelts": {
+   "noun": [
+    "bundle of beaver pelts",
+    "bundles of beaver pelts"
+   ],
+   "scenarios": [
+    {
+     "kind": "accident",
+     "text": "A pack strap gives way at the ford and a bundle of fur rides the current out of sight."
+    },
+    {
+     "kind": "theft",
+     "text": "A trapper who shared your fire is gone before dawn, and so is the fur nearest the tailgate."
+    }
+   ]
   }
  },
  "catastrophes": [

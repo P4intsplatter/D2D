@@ -45,7 +45,7 @@ export const TUNING = {
   priceMax: 1.7,    // dearest when a town has none
   priceExp: 0.55,   // how sharply price follows stock
   demandCap: 0.2,   // extra price pressure in towns that consume more than they produce (capped by this value)
-  sellMult: 0.48,   // what a town pays you, as a share of its buy price (the dealer's cut). 0.53 let the short Denver routes run away; see docs/FREIGHT.md
+  sellMult: 0.50,   // what a town pays you, as a share of its buy price (the dealer's cut). 0.52 nearly triples wealth by game year 4; see docs/BALANCE.md
   // Finite markets: a town buys only as fast as its docks (world.dockRate) and wagon crews can unload, every unit sold
   // raises its shelf and lowers the next unit's price, and its warehouse (world.TUNING.storage*) can fill up.
   volume: MARKET_VOLUME, // market size: multiplies every town's production and consumption in economy.json (set in config.js)

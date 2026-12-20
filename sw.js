@@ -1,8 +1,7 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v5";
+const VERSION = "dtd-v7";
 
-// mock.js and dev_main.js are dev-only and stay out of the cache.
 // The fonts may not exist yet; a missing file is skipped, not fatal.
 const PRECACHE = [
   "./",
@@ -85,7 +84,9 @@ const PRECACHE = [
   "art/goods_copper_ingots.svg",
   "art/goods_cornmeal.svg",
   "art/goods_denim_bolts.svg",
+  "art/goods_beaver_pelts.svg",
   "art/goods_draft_oxen.svg",
+  "art/goods_dried_salmon.svg",
   "art/goods_dried_beans.svg",
   "art/goods_gateway_whiskey.svg",
   "art/goods_gold_dust.svg",

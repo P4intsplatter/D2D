@@ -35,7 +35,7 @@ const boom = (s, g, mult) => { s.towns[T].shock[g] = { mult, until_h: 1e12 }; };
   const s = stateMod.newGame(1);
   assert.equal(START_TOWN, 'denver');
   assert.equal(s.wagons[0].location, 'denver');
-  assert.ok(s.towns.denver && s.towns.central_city, 'Denver and its neighbour are open for trade at the start');
+  assert.ok(s.towns.denver && s.towns.pueblo, 'Denver and its neighbour are open for trade at the start');
 }
 
 // ---- a stuck job no longer holds up the jobs behind it ----
@@ -86,7 +86,7 @@ function consigned(over = 1.8, qty = 10, good_ = 'cornmeal') {
   assert.equal(h.lots[0].limit, limit);
   assert.equal(h.lots[0].cost, 3, 'what you paid is remembered');
   assert.equal(h.cash, 0, 'nothing is sold while the price is out of reach');
-  const left = sim.startTrip(s, w.uid, 'central_city'); assert.ok(left.ok, 'the wagon is free to leave');
+  const left = sim.startTrip(s, w.uid, 'pueblo'); assert.ok(left.ok, 'the wagon is free to leave');
 }
 
 // ---- when the market recovers the agent sells at your price or better, takes 2%, and you collect the rest ----
@@ -195,7 +195,7 @@ function consigned(over = 1.8, qty = 10, good_ = 'cornmeal') {
 {
   const { s, w } = consigned(1.8, 5);
   hours(s, 4); boom(s, 'cornmeal', 6); hours(s, 20);
-  const away = { ...structuredClone(w), uid: 'wagon_2', location: 'central_city', cash: 0, cargo: {}, jobs: undefined };
+  const away = { ...structuredClone(w), uid: 'wagon_2', location: 'pueblo', cash: 0, cargo: {}, jobs: undefined };
   s.wagons.push(away);
   assert.equal(sim.collect(s, 'wagon_2').ok, false, 'a wagon elsewhere cannot collect');
   assert.equal(sim.collect(s, w.uid).ok, true);

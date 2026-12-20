@@ -31,7 +31,7 @@ const strip = (s) => { const c = JSON.parse(JSON.stringify(s)); delete c.towns; 
 {
   const s = midGame();
   const code = await transfer.encodeSave(s);
-  assert.match(code, /^DD2\.[A-Za-z0-9_-]+\.[0-9a-f]{8}$/);
+  assert.match(code, /^DD3\.[A-Za-z0-9_-]+\.[0-9a-f]{8}$/);
   assert.ok(code.length < 4000, `compact code is ${code.length} chars`);
   const r = await transfer.decodeSave(code, { wagonTypes: types });
   assert.equal(r.ok, true);
@@ -93,8 +93,8 @@ const strip = (s) => { const c = JSON.parse(JSON.stringify(s)); delete c.towns; 
 
 // ---- hostile keys do not escape into prototypes
 {
-  const evil = JSON.stringify({ format: transfer.FORMAT, version: 2, state: {
-    version: 2, seed: 1, cash: 10, level: 1, wagons: [{ uid: 'w', type_id: 'buckboard', cargo: JSON.parse('{"__proto__":{"polluted":1}}') }],
+  const evil = JSON.stringify({ format: transfer.FORMAT, version: 3, state: {
+    version: 3, seed: 1, cash: 10, level: 1, wagons: [{ uid: 'w', type_id: 'buckboard', cargo: JSON.parse('{"__proto__":{"polluted":1}}') }],
   } });
   const r = await transfer.decodeSave(evil, { wagonTypes: types });
   assert.equal(r.ok, true);
@@ -112,12 +112,12 @@ const strip = (s) => { const c = JSON.parse(JSON.stringify(s)); delete c.towns; 
   assert.equal(s.clock.hour, 24 * 5, 'input is not mutated');
 }
 
-// ---- old Frontier Freight saves are refused with a clear message
+// ---- saves from before the new map are refused with a clear message
 {
   const old = { version: 1, seed: 1, wagons: [{ uid: 'w', type_id: 'buckboard', cash: 5 }] };
   const r = await transfer.decodeSave(JSON.stringify(old), { wagonTypes: types });
   assert.equal(r.ok, false);
-  assert.match(r.error, /Frontier Freight/);
+  assert.match(r.error, /before the new map/);
 }
 
 // ---- summarize / compare

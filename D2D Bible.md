@@ -2,12 +2,12 @@
 
 ## **Game Design Bible & Development Specification**
 
-**Version 1.0 — Existing Game Expansion Specification**
+**Version 1.1 — Updated for 2.0-alpha.7**
 
 **Starting project:** Frontier Freight  
 **Setting:** American West, beginning around 1860  
 **Genre:** Economic simulation, merchant trading, freight logistics, and alternate-history sandbox  
-**Platform:** Browser-based, single-player game
+**Platform:** Browser-based (installable PWA), single-player; desktop and phone layouts
 
 ---
 
@@ -1405,6 +1405,57 @@ The world should be historically recognizable, economically believable, and capa
 
 ---
 
+# **21\. Implementation Status (2.0-alpha.7)**
+
+Live build: https://p4intsplatter.github.io/D2D/ · Repo: https://github.com/P4intsplatter/D2D (Frontier Freight repo is obsolete). Details: `docs/CHANGELOG.md`, `docs/CLOCK.md`, `docs/FREIGHT.md`, `docs/BALANCE.md`, `docs/TODO.md`.
+
+## Built
+* **Time (§5):** whole game hours since 1 Jan 1860; speeds Pause / Normal / Fast (Fast = 1 game day per 5 real seconds). Saved event queue (`src/scheduler.js`), deterministic whatever the advance granularity. Auto-pause on arrival (setting, default on).
+* **Freight (§6):** wagons with capacity and volume, wages and feed upkeep, guards (rudimentary combat and skills kept), trip events, reroute in transit, cash stays on wagons.
+* **Orders:** small deals (up to $50, or the first 3 items) are instant; larger ones are timed jobs. Hired hands (3%, minimum $5) work 4x faster. Stuck jobs do not block the queue; queued orders can be reordered. Agents take 2% commission, no storage fees, and hold goods for sale or recall.
+* **Markets (§7):** finite stock per town, price by quantity (`quoteLot`), sell multiplier 0.50, towns produce and store goods.
+* **Towns (§8):** 45 towns appear in their founding year; population grows from founding to 1876; slow booms and busts (30–60 days); hubs (San Francisco, Salt Lake City, Denver) never go bust. Start in Denver, 1860.
+* **Information (§11):** News logbook of the player's own journeys and events.
+* **Interface (§14):** status bar, map, and seven tabs (Map, Town, Inventory, News, Fleet, Holdings, Schedule). Three layouts: desktop two-column, phone portrait (bottom tab bar, slide-up panel, tap map to put panel away), phone landscape (icon-only tabs). Ledger opens from a book icon beside the town name.
+* **Saves:** key `dtd_save_v2`, version 2; Frontier Freight saves are refused; transfer codes prefix `DD2`.
+* **Tooling:** `npm test` (26 suites), `validate.js`, balance bot `tools/playtest.js`, `tools/verify_files.js`, Playwright smoke `tools/ui_smoke.py`.
+
+## Not built
+* Wagon unlock by capital and infrastructure (decided; `wagons.json` still uses `unlock_level`).
+* World history and alternate-history events (§10), news and rumors fed by the world, competitors, railroads and telegraph (§11).
+* Holdings (warehouses and buildings): tab is a placeholder. Settlement and Schedule are minimal.
+* Population growth stops at 1876 although the campaign runs to 1890; economy data is scaled to 1876.
+* A sharper scan of the 1849 map, if one is found (the map and town positions were done in alpha.7).
+* Money sinks (theatre, bank, mansion, rail-station commission); cloud sync (`docs/SYNC_PLAN.md`).
+
+## Known limits
+* Balance bot does not use agents, hired hands or reroute.
+* Real-device install and offline use have not been confirmed.
+
+---
+
+# **22\. Decisions Log**
+
+1. Targets are desktop and phone (480 px was prototype only).
+2. Start in 1860; towns appear in their founding year.
+3. Time model rewritten around game hours and a saved event queue.
+4. Frontier Freight saves are ignored; saving stays possible.
+5. Combat, skills and guards are kept, rudimentary.
+6. Wagon unlock by capital and infrastructure, not level (not yet built).
+7. Cash stays on wagons.
+8. Goods and wagons have volume.
+9. Upkeep is wages plus feed.
+10. Agents charge 2% commission and no storage fees.
+11. Start in Denver.
+12. Small deals instant; larger deals timed, with hired hands (3%, min $5, 4x faster).
+13. Reroute in transit is allowed; auto-pause on arrival is a setting, default on.
+14. Fast speed = 1 game day per 5 real seconds.
+15. Booms and busts are slow (30–60 days, 0.6% per day); hub towns never go bust.
+16. Map art and town placement are redone together as a separate step.
+17. Tea, Carmen-Sandiego-style hunts and hunting stay out as ideas only.
+
+---
+
 **DUST TO DOLLARS**  
 **Game Design Bible & Development Specification**  
-**Version 1.0 — Existing Game Expansion Specification**
+**Version 1.1 — Updated for 2.0-alpha.7**

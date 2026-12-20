@@ -9,6 +9,7 @@ import {
   TERRAINS,
   CAL,
   toPixel,
+  townPixel,
   mulberry32,
   CLOCK,
 } from "../src/config.js";
@@ -26,7 +27,9 @@ assert.ok(economy && typeof economy === "object", "Expected economy.json object"
 assert.ok(Array.isArray(wagons) && wagons.length > 0, "Expected wagons array in wagons.json");
 
 // Config tests
-assert.equal(MILES_PER_PIXEL, 1.08);
+assert.equal(MILES_PER_PIXEL, 1.03);
+for (const gone of ["ogden", "central_city", "virginia_city_nv"]) assert.ok(!towns.some((t) => t.id === gone), `${gone} was replaced`);
+for (const t of towns) assert.deepEqual(townPixel(t), { x: t.x, y: t.y }, `${t.id} stands where the map puts it`);
 assert.equal(CLOCK.startYear, 1860);
 assert.ok(CLOCK.secondsPerDay[1] > CLOCK.secondsPerDay[2] && CLOCK.secondsPerDay[2] > 0);
 assert.equal(typeof STARTING_CASH, "number");
@@ -52,7 +55,7 @@ init({ towns, economy, wagons });
 const s1 = newGame(12345);
 const s2 = newGame(12345);
 assert.deepEqual(s1, s2);
-assert.equal(s1.version, 2);
+assert.equal(s1.version, 3);
 assert.equal(s1.seed, 12345);
 assert.equal(s1.wagons[0].cash, STARTING_CASH, 'the starting money rides on the first wagon');
 assert.equal(s1.cash, undefined, 'there is no shared pool any more');
@@ -88,7 +91,7 @@ const partial = {
   towns: { omaha: { stock: { cornmeal: 40 } } },
 };
 const migrated = migrate(partial);
-assert.equal(migrated.version, 2);
+assert.equal(migrated.version, 3);
 assert.equal(migrated.seed, 99);
 assert.equal(migrated.wagons[0].cash, 1200, 'an older save keeps one pool of money: it goes on the first wagon');
 assert.equal(migrated.cash, undefined);

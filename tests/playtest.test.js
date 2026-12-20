@@ -1,6 +1,6 @@
 // Balance regression guard: a bot plays the real engine for a few hours and must land inside generous bounds.
 // If this fails after a change to economy, awards, wagons, combat or travel, run `npm run playtest` and look at
-// the curve before loosening a bound. Bounds are wide on purpose: they catch blow-ups (a $500 start turning into
+// the curve before loosening a bound. Bounds are wide on purpose: they catch blow-ups (an $800 start turning into
 // millions) and stalls, not small tuning shifts.
 import assert from 'node:assert/strict';
 import { loadData, initEngine, simulate, STRATEGIES } from '../tools/playtest.js';
@@ -21,8 +21,10 @@ for (const seed of [101, 303]) {
   const r = simulate({ data, seed, hours: 4, strategy: 'trader' });
   const at = (h) => r.checkpoints.find((c) => c.h >= h);
   assert.ok(r.invariants.cashOk && r.invariants.hpOk && r.invariants.finite, `invariants, seed ${seed}`);
-  assert.ok(r.counters.trips > 100, `bot actually plays, seed ${seed}`);
+  assert.ok(r.counters.trips > 60, `bot actually plays, seed ${seed}`);
   assert.ok(r.counters.softlockH < 5 * 12, `no soft-lock, seed ${seed}`);
+  // alpha.7: the nearest town is 89 miles from Denver (it was 28), so there are fewer trips (78-108 in 4 h over 5 seeds) and the
+  // second wagon comes at 1.3-2.6 h.
   // 2.0 economy (finite markets, timed handling, wages): measured medians are about 5k at 2 h, 18k at 4 h and
   // 80k after one game year (12 h); a perfect-play bot levels off near 150k and stays there for 20 game years.
   assert.ok(at(2).net > 1_000 && at(2).net < 60_000, `net after 2h ${at(2).net}, seed ${seed}`);
@@ -31,7 +33,7 @@ for (const seed of [101, 303]) {
   assert.ok(r.final.net > 8_000 && r.final.net < 150_000, `net after 4h ${r.final.net}, seed ${seed}`);
   // wagon unlocks arrive at a sensible pace
   const farm = r.milestones.buy_farm_wagon, freight = r.milestones.buy_freight_wagon;
-  assert.ok(farm >= 0.3 && farm <= 2.0, `farm wagon at ${farm}h, seed ${seed}`);
+  assert.ok(farm >= 0.3 && farm <= 3.0, `farm wagon at ${farm}h, seed ${seed}`);
   assert.ok(freight >= 1.0 && freight <= 5.0, `freight wagon at ${freight}h, seed ${seed}`);
 }
 

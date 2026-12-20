@@ -12,6 +12,10 @@
       "prod": 0,
       "cons": 2.16
     },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 1.2
+    },
     "dried_beans": {
       "prod": 0,
       "cons": 2.4
@@ -67,6 +71,10 @@
     "wool_blankets": {
       "prod": 0.6,
       "cons": 0.84
+    },
+    "beaver_pelts": {
+      "prod": 0.24,
+      "cons": 0.36
     },
     "silk_ribbons": {
       "prod": 0,
@@ -126,6 +134,10 @@
       "prod": 0.96,
       "cons": 1.44
     },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 0.6
+    },
     "dried_beans": {
       "prod": 0,
       "cons": 0.48
@@ -181,6 +193,10 @@
     "denim_bolts": {
       "prod": 0,
       "cons": 0.24
+    },
+    "beaver_pelts": {
+      "prod": 0,
+      "cons": 0.48
     },
     "silk_ribbons": {
       "prod": 0,
@@ -259,6 +275,10 @@
     "salt_pork": {
       "prod": 0.72,
       "cons": 2.28
+    },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 1.08
     },
     "dried_beans": {
       "prod": 0,
@@ -468,6 +488,10 @@
       "prod": 0,
       "cons": 1.2
     },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 0.48
+    },
     "dried_beans": {
       "prod": 0,
       "cons": 1.2
@@ -499,6 +523,10 @@
     "wool_blankets": {
       "prod": 0.36,
       "cons": 0.84
+    },
+    "beaver_pelts": {
+      "prod": 0.12,
+      "cons": 0.12
     },
     "assay_scales": {
       "prod": 0.12,
@@ -605,6 +633,10 @@
     "wool_blankets": {
       "prod": 0.96,
       "cons": 0.36
+    },
+    "beaver_pelts": {
+      "prod": 0,
+      "cons": 0.48
     },
     "silk_ribbons": {
       "prod": 0,
@@ -786,6 +818,10 @@
       "prod": 0,
       "cons": 1.08
     },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 0.6
+    },
     "dried_beans": {
       "prod": 0,
       "cons": 1.08
@@ -884,6 +920,10 @@
       "prod": 0,
       "cons": 1.2
     },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 0.6
+    },
     "dried_beans": {
       "prod": 0,
       "cons": 1.2
@@ -931,6 +971,10 @@
     "wool_blankets": {
       "prod": 0.36,
       "cons": 0.48
+    },
+    "beaver_pelts": {
+      "prod": 0.12,
+      "cons": 0.24
     },
     "picks_shovels": {
       "prod": 0,
@@ -985,6 +1029,10 @@
     "salt_pork": {
       "prod": 0,
       "cons": 1.8
+    },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 0.96
     },
     "dried_beans": {
       "prod": 0,
@@ -1041,6 +1089,10 @@
     "wool_blankets": {
       "prod": 0.6,
       "cons": 0.72
+    },
+    "beaver_pelts": {
+      "prod": 0.24,
+      "cons": 0.84
     },
     "silk_ribbons": {
       "prod": 0,
@@ -1120,6 +1172,10 @@
       "prod": 0.72,
       "cons": 2.04
     },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 0.96
+    },
     "dried_beans": {
       "prod": 0,
       "cons": 1.32
@@ -1159,6 +1215,10 @@
     "wool_blankets": {
       "prod": 0.36,
       "cons": 0.96
+    },
+    "beaver_pelts": {
+      "prod": 0.12,
+      "cons": 0.24
     },
     "assay_scales": {
       "prod": 0.12,
@@ -1209,6 +1269,10 @@
     "salt_pork": {
       "prod": 0,
       "cons": 2.76
+    },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 1.44
     },
     "dried_beans": {
       "prod": 1.56,
@@ -1281,6 +1345,10 @@
     "wool_blankets": {
       "prod": 0,
       "cons": 0.72
+    },
+    "beaver_pelts": {
+      "prod": 0,
+      "cons": 0.36
     },
     "silk_ribbons": {
       "prod": 0,
@@ -1367,6 +1435,10 @@
     "salt_pork": {
       "prod": 0,
       "cons": 1.2
+    },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 0.72
     },
     "dried_beans": {
       "prod": 0,
@@ -1546,6 +1618,10 @@
       "prod": 1.68,
       "cons": 1.68
     },
+    "beaver_pelts": {
+      "prod": 0.48,
+      "cons": 1.92
+    },
     "silk_ribbons": {
       "prod": 0,
       "cons": 1.44
@@ -1607,118 +1683,66 @@
       "cons": 0.84
     }
   },
-  "ogden": {
-    "hard_tack": {
-      "prod": 3,
-      "cons": 0
-    },
+  "kettle_falls": {
     "cornmeal": {
-      "prod": 4.32,
-      "cons": 0.72
+      "prod": 0,
+      "cons": 0.24
     },
     "salt_pork": {
       "prod": 0,
-      "cons": 0.48
+      "cons": 0.24
     },
-    "dried_beans": {
-      "prod": 4.08,
-      "cons": 0.72
-    },
-    "coffee_beans": {
-      "prod": 0.48,
-      "cons": 1.08
-    },
-    "canned_peaches": {
-      "prod": 1.2,
+    "dried_salmon": {
+      "prod": 2.16,
       "cons": 0
     },
-    "trail_mules": {
-      "prod": 0.96,
-      "cons": 0.84
-    },
-    "draft_oxen": {
-      "prod": 1.2,
-      "cons": 0.72
-    },
-    "range_cattle": {
+    "dried_beans": {
       "prod": 0,
-      "cons": 2.76
+      "cons": 0.24
     },
-    "iron_ore": {
+    "coffee_beans": {
       "prod": 0,
-      "cons": 2.76
-    },
-    "lead_galena": {
-      "prod": 0,
-      "cons": 1.44
-    },
-    "copper_ingots": {
-      "prod": 0,
-      "cons": 1.08
-    },
-    "pine_timber": {
-      "prod": 0,
-      "cons": 2.04
-    },
-    "cedar_shingles": {
-      "prod": 0,
-      "cons": 1.08
-    },
-    "wagon_spokes": {
-      "prod": 0,
-      "cons": 1.68
-    },
-    "canvas_bolt": {
-      "prod": 1.2,
-      "cons": 2.04
-    },
-    "denim_bolts": {
-      "prod": 1.2,
-      "cons": 2.76
-    },
-    "wool_blankets": {
-      "prod": 0.84,
-      "cons": 0.96
-    },
-    "picks_shovels": {
-      "prod": 1.68,
-      "cons": 1.68
-    },
-    "barbed_wire": {
-      "prod": 1.32,
-      "cons": 1.56
-    },
-    "blacksmith_anvils": {
-      "prod": 1.08,
-      "cons": 0.36
-    },
-    "assay_scales": {
-      "prod": 0.24,
-      "cons": 0.12
-    },
-    "cap_ball_revolvers": {
-      "prod": 0.48,
-      "cons": 0.6
-    },
-    "brass_ammunition": {
-      "prod": 2.28,
-      "cons": 1.92
-    },
-    "gateway_whiskey": {
-      "prod": 0.72,
-      "cons": 1.08
-    },
-    "pocket_watches": {
-      "prod": 0.36,
       "cons": 0.48
     },
-    "bituminous_coal": {
-      "prod": 2.4,
-      "cons": 3.84
+    "breeding_horses": {
+      "prod": 0.6,
+      "cons": 0
+    },
+    "canvas_bolt": {
+      "prod": 0,
+      "cons": 0.48
+    },
+    "denim_bolts": {
+      "prod": 0,
+      "cons": 0.6
+    },
+    "wool_blankets": {
+      "prod": 0,
+      "cons": 0.6
+    },
+    "beaver_pelts": {
+      "prod": 0.72,
+      "cons": 0
+    },
+    "silk_ribbons": {
+      "prod": 0,
+      "cons": 0.12
+    },
+    "picks_shovels": {
+      "prod": 0,
+      "cons": 0.48
+    },
+    "lever_rifles": {
+      "prod": 0,
+      "cons": 0.24
+    },
+    "brass_ammunition": {
+      "prod": 0,
+      "cons": 0.72
     },
     "kerosene_drums": {
-      "prod": 1.32,
-      "cons": 1.08
+      "prod": 0,
+      "cons": 0.12
     }
   },
   "denver": {
@@ -1733,6 +1757,10 @@
     "salt_pork": {
       "prod": 0,
       "cons": 4.68
+    },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 2.52
     },
     "dried_beans": {
       "prod": 0,
@@ -1797,6 +1825,10 @@
     "wool_blankets": {
       "prod": 1.8,
       "cons": 1.92
+    },
+    "beaver_pelts": {
+      "prod": 0.48,
+      "cons": 2.16
     },
     "silk_ribbons": {
       "prod": 0,
@@ -1867,110 +1899,90 @@
       "cons": 0.84
     }
   },
-  "central_city": {
+  "fort_kearny": {
     "hard_tack": {
       "prod": 0,
-      "cons": 1.56
+      "cons": 1.32
     },
     "cornmeal": {
       "prod": 0,
-      "cons": 0.48
+      "cons": 0.96
     },
     "salt_pork": {
       "prod": 0,
-      "cons": 1.68
+      "cons": 1.2
     },
-    "dried_beans": {
-      "prod": 0,
-      "cons": 1.92
-    },
-    "coffee_beans": {
-      "prod": 0,
-      "cons": 0.96
-    },
-    "canned_peaches": {
-      "prod": 0,
-      "cons": 1.08
-    },
-    "iron_ore": {
-      "prod": 2.4,
-      "cons": 0
-    },
-    "lead_galena": {
-      "prod": 1.92,
-      "cons": 0
-    },
-    "copper_ingots": {
-      "prod": 0.96,
-      "cons": 0
-    },
-    "silver_bullion": {
-      "prod": 0.36,
-      "cons": 0
-    },
-    "gold_dust": {
-      "prod": 0.36,
-      "cons": 0
-    },
-    "pine_timber": {
-      "prod": 0,
-      "cons": 1.92
-    },
-    "cedar_shingles": {
-      "prod": 0,
-      "cons": 1.32
-    },
-    "denim_bolts": {
-      "prod": 0,
-      "cons": 0.24
-    },
-    "silk_ribbons": {
+    "dried_salmon": {
       "prod": 0,
       "cons": 0.48
     },
-    "picks_shovels": {
+    "dried_beans": {
       "prod": 0,
-      "cons": 2.88
+      "cons": 1.2
     },
-    "blacksmith_anvils": {
+    "coffee_beans": {
+      "prod": 0.24,
+      "cons": 0.96
+    },
+    "trail_mules": {
+      "prod": 0.36,
+      "cons": 0.84
+    },
+    "breeding_horses": {
       "prod": 0,
       "cons": 0.36
     },
-    "assay_scales": {
+    "lead_galena": {
       "prod": 0,
-      "cons": 0.24
+      "cons": 0.36
     },
-    "cap_ball_revolvers": {
-      "prod": 0,
+    "canvas_bolt": {
+      "prod": 0.48,
+      "cons": 0.96
+    },
+    "denim_bolts": {
+      "prod": 0.48,
+      "cons": 0.6
+    },
+    "wool_blankets": {
+      "prod": 0.36,
       "cons": 0.84
     },
-    "brass_ammunition": {
+    "beaver_pelts": {
+      "prod": 0.12,
+      "cons": 0.12
+    },
+    "assay_scales": {
+      "prod": 0.12,
+      "cons": 0.12
+    },
+    "cap_ball_revolvers": {
+      "prod": 0.24,
+      "cons": 0.6
+    },
+    "lever_rifles": {
       "prod": 0,
-      "cons": 1.32
+      "cons": 0.36
+    },
+    "brass_ammunition": {
+      "prod": 0.72,
+      "cons": 1.68
     },
     "gateway_whiskey": {
       "prod": 0.36,
-      "cons": 2.76
-    },
-    "havana_cigars": {
-      "prod": 0,
-      "cons": 0.96
-    },
-    "bituminous_coal": {
-      "prod": 1.08,
-      "cons": 1.32
-    },
-    "charcoal_sacks": {
-      "prod": 0,
-      "cons": 1.92
+      "cons": 0.48
     },
     "kerosene_drums": {
       "prod": 0,
-      "cons": 1.08
+      "cons": 0.12
     },
-    "laudanum_vials": {
+    "quinine_tincture": {
       "prod": 0,
-      "cons": 1.08
+      "cons": 0.36
+    },
+    "surgeon_kits": {
+      "prod": 0,
+      "cons": 0.12
     }
   },
   "pueblo": {
@@ -2038,6 +2050,10 @@
       "prod": 1.68,
       "cons": 1.08
     },
+    "beaver_pelts": {
+      "prod": 0.24,
+      "cons": 0.36
+    },
     "picks_shovels": {
       "prod": 1.44,
       "cons": 0.6
@@ -2092,6 +2108,10 @@
       "prod": 3,
       "cons": 4.08
     },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 1.8
+    },
     "dried_beans": {
       "prod": 0,
       "cons": 1.44
@@ -2143,6 +2163,10 @@
     "wool_blankets": {
       "prod": 1.68,
       "cons": 1.92
+    },
+    "beaver_pelts": {
+      "prod": 0.6,
+      "cons": 0.84
     },
     "picks_shovels": {
       "prod": 3.72,
@@ -2201,6 +2225,10 @@
     "salt_pork": {
       "prod": 1.32,
       "cons": 1.32
+    },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 0.6
     },
     "dried_beans": {
       "prod": 0,
@@ -2315,6 +2343,10 @@
     "salt_pork": {
       "prod": 1.32,
       "cons": 1.44
+    },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 0.6
     },
     "dried_beans": {
       "prod": 0,
@@ -2612,6 +2644,10 @@
       "prod": 1.92,
       "cons": 1.2
     },
+    "beaver_pelts": {
+      "prod": 0.24,
+      "cons": 0.36
+    },
     "picks_shovels": {
       "prod": 1.56,
       "cons": 0.6
@@ -2670,6 +2706,10 @@
       "prod": 4.92,
       "cons": 5.28
     },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 2.16
+    },
     "dried_beans": {
       "prod": 0,
       "cons": 8.04
@@ -2709,6 +2749,10 @@
     "wool_blankets": {
       "prod": 3.72,
       "cons": 4.44
+    },
+    "beaver_pelts": {
+      "prod": 0.48,
+      "cons": 0.72
     },
     "barbed_wire": {
       "prod": 0,
@@ -2760,6 +2804,10 @@
       "prod": 0,
       "cons": 1.2
     },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 0.48
+    },
     "dried_beans": {
       "prod": 0.84,
       "cons": 1.08
@@ -2807,6 +2855,10 @@
     "wool_blankets": {
       "prod": 0.24,
       "cons": 0.84
+    },
+    "beaver_pelts": {
+      "prod": 0.12,
+      "cons": 0.12
     },
     "picks_shovels": {
       "prod": 0,
@@ -2922,6 +2974,10 @@
       "prod": 1.44,
       "cons": 1.68
     },
+    "beaver_pelts": {
+      "prod": 0.48,
+      "cons": 2.52
+    },
     "silk_ribbons": {
       "prod": 1.68,
       "cons": 0.72
@@ -3000,6 +3056,10 @@
       "prod": 0,
       "cons": 3.12
     },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 1.32
+    },
     "dried_beans": {
       "prod": 0,
       "cons": 2.88
@@ -3051,6 +3111,10 @@
     "wool_blankets": {
       "prod": 0.6,
       "cons": 2.16
+    },
+    "beaver_pelts": {
+      "prod": 0.24,
+      "cons": 1.08
     },
     "silk_ribbons": {
       "prod": 0,
@@ -3162,6 +3226,10 @@
       "prod": 0.84,
       "cons": 0.84
     },
+    "beaver_pelts": {
+      "prod": 0.12,
+      "cons": 0.24
+    },
     "picks_shovels": {
       "prod": 0,
       "cons": 0.6
@@ -3207,6 +3275,10 @@
     "salt_pork": {
       "prod": 1.44,
       "cons": 1.08
+    },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 0.6
     },
     "dried_beans": {
       "prod": 0,
@@ -3342,6 +3414,10 @@
       "prod": 0,
       "cons": 4.8
     },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 2.52
+    },
     "dried_beans": {
       "prod": 0,
       "cons": 4.56
@@ -3401,6 +3477,10 @@
     "wool_blankets": {
       "prod": 0.6,
       "cons": 2.16
+    },
+    "beaver_pelts": {
+      "prod": 0.24,
+      "cons": 1.08
     },
     "silk_ribbons": {
       "prod": 0,
@@ -3483,6 +3563,10 @@
     "salt_pork": {
       "prod": 0,
       "cons": 3.48
+    },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 1.32
     },
     "dried_beans": {
       "prod": 0,
@@ -3614,6 +3698,10 @@
       "prod": 0.6,
       "cons": 2.04
     },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 0.96
+    },
     "dried_beans": {
       "prod": 0,
       "cons": 1.32
@@ -3654,6 +3742,10 @@
       "prod": 0.24,
       "cons": 0.96
     },
+    "beaver_pelts": {
+      "prod": 0.12,
+      "cons": 0.12
+    },
     "assay_scales": {
       "prod": 0.12,
       "cons": 0.12
@@ -3691,168 +3783,30 @@
       "cons": 0.12
     }
   },
-  "virginia_city_nv": {
+  "eureka": {
     "hard_tack": {
-      "prod": 0,
-      "cons": 4.08
-    },
-    "cornmeal": {
-      "prod": 0,
-      "cons": 1.32
-    },
-    "salt_pork": {
-      "prod": 0,
-      "cons": 4.32
-    },
-    "dried_beans": {
-      "prod": 0,
-      "cons": 4.68
-    },
-    "coffee_beans": {
-      "prod": 0,
-      "cons": 2.52
-    },
-    "canned_peaches": {
-      "prod": 0,
-      "cons": 2.76
-    },
-    "range_cattle": {
-      "prod": 0,
-      "cons": 5.4
-    },
-    "iron_ore": {
-      "prod": 6,
-      "cons": 5.4
-    },
-    "lead_galena": {
-      "prod": 4.68,
-      "cons": 2.64
-    },
-    "copper_ingots": {
-      "prod": 2.52,
-      "cons": 2.04
-    },
-    "silver_bullion": {
-      "prod": 0.96,
-      "cons": 0
-    },
-    "gold_dust": {
-      "prod": 0.84,
-      "cons": 0
-    },
-    "pine_timber": {
-      "prod": 0,
-      "cons": 8.76
-    },
-    "cedar_shingles": {
-      "prod": 0,
-      "cons": 3.36
-    },
-    "wagon_spokes": {
-      "prod": 0,
-      "cons": 2.04
-    },
-    "denim_bolts": {
-      "prod": 0,
-      "cons": 0.72
-    },
-    "silk_ribbons": {
       "prod": 0,
       "cons": 1.2
     },
-    "picks_shovels": {
-      "prod": 3.36,
-      "cons": 8.76
-    },
-    "barbed_wire": {
-      "prod": 2.52,
-      "cons": 0.96
-    },
-    "blacksmith_anvils": {
-      "prod": 2.04,
-      "cons": 1.8
-    },
-    "assay_scales": {
+    "cornmeal": {
       "prod": 0,
       "cons": 0.48
     },
-    "cap_ball_revolvers": {
-      "prod": 0,
-      "cons": 2.04
-    },
-    "brass_ammunition": {
-      "prod": 3,
-      "cons": 4.68
-    },
-    "gateway_whiskey": {
-      "prod": 0.96,
-      "cons": 6.84
-    },
-    "havana_cigars": {
-      "prod": 0,
-      "cons": 2.52
-    },
-    "pocket_watches": {
-      "prod": 0.72,
-      "cons": 0.84
-    },
-    "bituminous_coal": {
-      "prod": 5.16,
-      "cons": 10.68
-    },
-    "charcoal_sacks": {
-      "prod": 0,
-      "cons": 4.68
-    },
-    "kerosene_drums": {
-      "prod": 2.52,
-      "cons": 4.32
-    },
-    "laudanum_vials": {
-      "prod": 0,
-      "cons": 2.76
-    }
-  },
-  "carson_city": {
-    "hard_tack": {
-      "prod": 0,
-      "cons": 1.44
-    },
-    "cornmeal": {
-      "prod": 0,
-      "cons": 0.6
-    },
     "salt_pork": {
       "prod": 0,
-      "cons": 2.04
+      "cons": 1.68
     },
     "dried_beans": {
       "prod": 0,
-      "cons": 0.6
+      "cons": 0.48
     },
     "coffee_beans": {
-      "prod": 0,
-      "cons": 0.72
+      "prod": 1.44,
+      "cons": 0.84
     },
     "canned_peaches": {
-      "prod": 0,
-      "cons": 0.96
-    },
-    "range_cattle": {
-      "prod": 0,
-      "cons": 2.4
-    },
-    "iron_ore": {
-      "prod": 0,
-      "cons": 2.4
-    },
-    "lead_galena": {
-      "prod": 0,
-      "cons": 1.2
-    },
-    "copper_ingots": {
-      "prod": 0,
-      "cons": 1.56
+      "prod": 1.08,
+      "cons": 0.36
     },
     "silver_bullion": {
       "prod": 0,
@@ -3864,83 +3818,217 @@
     },
     "pine_timber": {
       "prod": 4.56,
-      "cons": 1.8
+      "cons": 0
     },
     "cedar_shingles": {
-      "prod": 2.88,
+      "prod": 3,
       "cons": 0
     },
     "wagon_spokes": {
       "prod": 1.44,
-      "cons": 0.84
+      "cons": 0
     },
     "redwood_planks": {
-      "prod": 1.68,
+      "prod": 2.16,
       "cons": 0.84
     },
     "denim_bolts": {
       "prod": 0,
       "cons": 0.24
     },
-    "silk_ribbons": {
+    "beaver_pelts": {
       "prod": 0,
-      "cons": 0.72
+      "cons": 0.6
     },
-    "picks_shovels": {
-      "prod": 1.44,
-      "cons": 1.68
-    },
-    "barbed_wire": {
-      "prod": 1.08,
-      "cons": 0.48
-    },
-    "blacksmith_anvils": {
-      "prod": 0.84,
-      "cons": 0.72
-    },
-    "assay_scales": {
-      "prod": 0.24,
+    "silk_ribbons": {
+      "prod": 0.6,
       "cons": 0.24
     },
-    "cap_ball_revolvers": {
-      "prod": 0.72,
-      "cons": 0.6
-    },
-    "lever_rifles": {
-      "prod": 0.72,
-      "cons": 0.6
-    },
-    "brass_ammunition": {
-      "prod": 1.32,
-      "cons": 0.6
-    },
-    "havana_cigars": {
+    "picks_shovels": {
       "prod": 0,
-      "cons": 0.96
-    },
-    "parlor_organs": {
-      "prod": 0,
-      "cons": 0.48
-    },
-    "pocket_watches": {
-      "prod": 0.24,
       "cons": 0.84
     },
-    "bituminous_coal": {
-      "prod": 1.44,
-      "cons": 3.24
+    "blacksmith_anvils": {
+      "prod": 0,
+      "cons": 0.24
+    },
+    "havana_cigars": {
+      "prod": 0.96,
+      "cons": 0.48
+    },
+    "parlor_organs": {
+      "prod": 0.24,
+      "cons": 0.12
+    },
+    "pocket_watches": {
+      "prod": 0.36,
+      "cons": 0.12
     },
     "charcoal_sacks": {
       "prod": 2.64,
       "cons": 0
     },
     "kerosene_drums": {
+      "prod": 0,
+      "cons": 0.12
+    },
+    "quinine_tincture": {
+      "prod": 0.84,
+      "cons": 0.24
+    },
+    "laudanum_vials": {
+      "prod": 0.72,
+      "cons": 0.24
+    },
+    "surgeon_kits": {
+      "prod": 0.36,
+      "cons": 0.12
+    }
+  },
+  "carson_city": {
+    "hard_tack": {
+      "prod": 0,
+      "cons": 2.76
+    },
+    "cornmeal": {
+      "prod": 0,
+      "cons": 0.96
+    },
+    "salt_pork": {
+      "prod": 0,
+      "cons": 3
+    },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 1.56
+    },
+    "dried_beans": {
+      "prod": 0,
+      "cons": 3.24
+    },
+    "coffee_beans": {
+      "prod": 0,
+      "cons": 1.68
+    },
+    "canned_peaches": {
+      "prod": 0,
+      "cons": 3.36
+    },
+    "range_cattle": {
+      "prod": 0,
+      "cons": 3.6
+    },
+    "iron_ore": {
+      "prod": 4.08,
+      "cons": 3.6
+    },
+    "lead_galena": {
+      "prod": 3.24,
+      "cons": 1.8
+    },
+    "copper_ingots": {
+      "prod": 1.68,
+      "cons": 2.4
+    },
+    "silver_bullion": {
+      "prod": 0.72,
+      "cons": 0.6
+    },
+    "gold_dust": {
+      "prod": 0.6,
+      "cons": 0.48
+    },
+    "pine_timber": {
+      "prod": 0,
+      "cons": 5.88
+    },
+    "cedar_shingles": {
+      "prod": 0,
+      "cons": 2.28
+    },
+    "wagon_spokes": {
+      "prod": 0,
+      "cons": 1.32
+    },
+    "redwood_planks": {
+      "prod": 0,
+      "cons": 1.32
+    },
+    "denim_bolts": {
+      "prod": 0,
+      "cons": 0.48
+    },
+    "beaver_pelts": {
+      "prod": 0,
+      "cons": 0.84
+    },
+    "silk_ribbons": {
+      "prod": 0,
+      "cons": 1.8
+    },
+    "picks_shovels": {
+      "prod": 2.28,
+      "cons": 5.88
+    },
+    "barbed_wire": {
+      "prod": 1.68,
+      "cons": 0.72
+    },
+    "blacksmith_anvils": {
+      "prod": 1.32,
+      "cons": 1.2
+    },
+    "assay_scales": {
+      "prod": 0.48,
+      "cons": 0.84
+    },
+    "cap_ball_revolvers": {
+      "prod": 1.08,
+      "cons": 2.16
+    },
+    "lever_rifles": {
       "prod": 1.08,
       "cons": 0.84
     },
+    "brass_ammunition": {
+      "prod": 2.04,
+      "cons": 3.24
+    },
+    "gateway_whiskey": {
+      "prod": 0.72,
+      "cons": 4.56
+    },
+    "havana_cigars": {
+      "prod": 0,
+      "cons": 3.24
+    },
+    "parlor_organs": {
+      "prod": 0,
+      "cons": 0.72
+    },
+    "pocket_watches": {
+      "prod": 0.48,
+      "cons": 1.32
+    },
+    "bituminous_coal": {
+      "prod": 3.48,
+      "cons": 7.32
+    },
+    "charcoal_sacks": {
+      "prod": 0,
+      "cons": 3.24
+    },
+    "kerosene_drums": {
+      "prod": 1.68,
+      "cons": 2.88
+    },
+    "laudanum_vials": {
+      "prod": 0,
+      "cons": 1.92
+    },
     "surgeon_kits": {
-      "prod": 0.24,
-      "cons": 0.36
+      "prod": 0.48,
+      "cons": 0.6
     }
   },
   "elko": {
@@ -3955,6 +4043,10 @@
     "salt_pork": {
       "prod": 1.2,
       "cons": 0.96
+    },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 0.48
     },
     "dried_beans": {
       "prod": 0,
@@ -4074,6 +4166,10 @@
       "prod": 2.76,
       "cons": 3.72
     },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 1.68
+    },
     "dried_beans": {
       "prod": 8.28,
       "cons": 1.32
@@ -4133,6 +4229,10 @@
     "denim_bolts": {
       "prod": 0,
       "cons": 3.12
+    },
+    "beaver_pelts": {
+      "prod": 0,
+      "cons": 1.32
     },
     "silk_ribbons": {
       "prod": 0,
@@ -4271,6 +4371,10 @@
     "wool_blankets": {
       "prod": 2.4,
       "cons": 2.76
+    },
+    "beaver_pelts": {
+      "prod": 0.84,
+      "cons": 4.08
     },
     "silk_ribbons": {
       "prod": 2.64,
@@ -4426,6 +4530,10 @@
       "prod": 1.56,
       "cons": 0.48
     },
+    "beaver_pelts": {
+      "prod": 0,
+      "cons": 1.2
+    },
     "silk_ribbons": {
       "prod": 1.2,
       "cons": 0.48
@@ -4495,6 +4603,10 @@
     "salt_pork": {
       "prod": 0,
       "cons": 1.44
+    },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 0.48
     },
     "dried_beans": {
       "prod": 0,
@@ -4606,6 +4718,10 @@
       "prod": 2.28,
       "cons": 6.36
     },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 1.44
+    },
     "dried_beans": {
       "prod": 0,
       "cons": 1.2
@@ -4657,6 +4773,10 @@
     "wool_blankets": {
       "prod": 1.32,
       "cons": 1.56
+    },
+    "beaver_pelts": {
+      "prod": 0.48,
+      "cons": 2.16
     },
     "silk_ribbons": {
       "prod": 1.44,
@@ -4732,6 +4852,10 @@
       "prod": 2.52,
       "cons": 1.2
     },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 0.48
+    },
     "dried_beans": {
       "prod": 0,
       "cons": 1.44
@@ -4775,6 +4899,10 @@
     "wool_blankets": {
       "prod": 1.08,
       "cons": 0.84
+    },
+    "beaver_pelts": {
+      "prod": 0.12,
+      "cons": 0.24
     },
     "barbed_wire": {
       "prod": 0,
@@ -4825,6 +4953,10 @@
     "salt_pork": {
       "prod": 1.08,
       "cons": 1.68
+    },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 0.48
     },
     "dried_beans": {
       "prod": 0,
@@ -5004,6 +5136,10 @@
       "prod": 0.24,
       "cons": 0.6
     },
+    "beaver_pelts": {
+      "prod": 0.24,
+      "cons": 0.96
+    },
     "silk_ribbons": {
       "prod": 0.6,
       "cons": 0.24
@@ -5078,6 +5214,10 @@
       "prod": 0,
       "cons": 2.16
     },
+    "dried_salmon": {
+      "prod": 0,
+      "cons": 0.96
+    },
     "dried_beans": {
       "prod": 0.96,
       "cons": 2.04
@@ -5125,6 +5265,10 @@
     "wool_blankets": {
       "prod": 0.72,
       "cons": 1.56
+    },
+    "beaver_pelts": {
+      "prod": 0.24,
+      "cons": 0.24
     },
     "picks_shovels": {
       "prod": 0,
@@ -5223,6 +5367,10 @@
     "denim_bolts": {
       "prod": 0,
       "cons": 0.12
+    },
+    "beaver_pelts": {
+      "prod": 0,
+      "cons": 0.72
     },
     "silk_ribbons": {
       "prod": 0.36,

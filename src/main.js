@@ -2,7 +2,7 @@
 // The simulation itself lives in sim.js; this file only turns elapsed real time into whole game hours,
 // passes player actions to the engine, and turns the engine's notices into toasts, fights and sounds.
 // UI modules receive `now` = the game hour as a number (fractional while time is running, for smooth animation).
-import { toPixel } from './config.js';
+import { townPixel } from './config.js';
 import { rngFor, createDriver, formatDate } from './clock.js';
 import * as sim from './sim.js';
 import * as world from './world.js';
@@ -117,10 +117,7 @@ function wagonLabel(w) {
 const activeWagonOf = () => wagonByUid(activeUid) || state.wagons[0] || null;
 const wagonType = (id) => data.wagons.find((w) => w.id === id) || null;
 const wagonByUid = (uid) => state.wagons.find((w) => w.uid === uid) || null;
-const pixelOf = (id) => {
-  const t = townById(id);
-  return t ? toPixel(t.lat, t.lon) : { x: 0, y: 0 };
-};
+const pixelOf = (id) => townPixel(townById(id));
 const flavorEvent = (msgId) => (data.flavor && data.flavor.events && data.flavor.events[msgId]) || '';
 
 function skillName(id) {
@@ -144,7 +141,7 @@ function toast(msg, ms = 4500) {
 function buildApi() {
   const api = {
     data: { towns: data.towns, goods: data.goods, wagons: data.wagons },
-    toPixel,
+    pixelOf,
     town: townById,
     townName: (id) => (townById(id) ? townById(id).name : id),
     blurb: (id) => (data.flavor && data.flavor.towns && data.flavor.towns[id] ? data.flavor.towns[id].desc : ''),
@@ -192,7 +189,7 @@ function buildApi() {
     // "Buckboard Wagon", or "Buckboard Wagon #2" once you own several, so two of a kind can be told apart
     wagonName: (w) => wagonLabel(w),
 
-    // market and travel (pre-bound to state, like mock.js)
+    // market and travel (pre-bound to state)
     seenAt: (townId) => seen.get(state, townId),
     openLedger: (townId) => ledgerUi.open(townId),
     getPrice: (townId, goodId, side) => economy.getPrice(state, townId, goodId, side),

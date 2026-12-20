@@ -18,7 +18,7 @@
 
 **Local agents (`src/agent.js`).** A sell order with "leave unsold goods with a local agent" on hands what it cannot sell at your price to the agent: the goods are unloaded (dock time) into the town warehouse as a lot with your price. Each hour the agent sells at that price or better, at up to a quarter of the town's dock pace, and takes 2% commission (`AGENT.commission`); there are no storage fees yet. Proceeds stay in the town until one of your wagons there collects them. You may fill 20% of a town's warehouse room (`AGENT.spaceShare`). Goods spoil there like cargo. Lots can be repriced or recalled to a parked wagon in the Holdings panel. A gold diamond on the map marks a town where your agent holds goods or money.
 
-**Start town.** New games begin in Denver (`START_TOWN` in `config.js`): Central City is 28 miles away, Pueblo 105, Fort Laramie 171. Short routes made the old dealer's cut (`sellMult` 0.53) run away, so it is now 0.48. Perfect-play bot from Denver: second wagon about day 46, about 215k net at the peak (game year 2), settling to 140-190k for the rest of 20 game-years.
+**Start town.** New games begin in Denver (`START_TOWN` in `config.js`): Pueblo is 89 miles away, Fort Laramie 186, Santa Fe 230. Since alpha.7 the dealer's cut (`sellMult`) is 0.50 and a game starts with $800; see `docs/BALANCE.md`. On the old map (alpha.3) the perfect-play bot from Denver: second wagon about day 46, about 215k net at the peak (game year 2), settling to 140-190k for the rest of 20 game-years.
 
 ## Update: orders, rerouting, moods (2.0-alpha.4)
 
@@ -28,4 +28,4 @@
 
 **Rerouting.** A wagon on the road can be sent to any founded town from where it stands (`sim.reroute`). Events already suffered stay; the rest are re-rolled for the new leg. Experience counts every leg (`travel.tripMiles`).
 
-**Moods are slow.** Booms and busts start at 0.6% per town per day and last 30-60 game days (`economy.TUNING`). Town panel shows "About N days left". Sales never change a town's mood. Boomtown-tagged towns show Boom whenever they are not in a bust, which is why a boomtown's bust ending looks like a flip to boom. **Hub towns** (San Francisco, Salt Lake City, Denver, Virginia City NV; tag `hub` in data/towns.json) never go bust: normal or booming only.
+**Moods are slow.** Booms and busts start at 0.6% per town per day and last 30-60 game days (`economy.TUNING`). Town panel shows "About N days left". Sales never change a town's mood. Boomtown-tagged towns show Boom whenever they are not in a bust, which is why a boomtown's bust ending looks like a flip to boom. **Hub towns** (San Francisco, Salt Lake City, Denver; tag `hub` in data/towns.json) never go bust: normal or booming only.

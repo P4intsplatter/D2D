@@ -1,6 +1,8 @@
-import { ART, durH, agoH, num, pretty } from './fmt.js';
+import { ART } from './fmt.js';
+import { MAP_SIZE } from '../config.js';
 
-const W = 2048, H = 1536, MAX_K = 2.5;
+const W = MAP_SIZE.w, H = MAP_SIZE.h, MAX_K = 3, OPEN_K = 0.85;
+const INK = '#2E2A22', PAPER = '#F0E4C6', LABEL = '700 15px "EB Garamond", Garamond, Georgia, serif';
 let api, S, N = 0, wrap, cv, ctx, lastSel = null, lastFocus = null;
 let cw = 0, ch = 0, dpr = 1, k = 1, vx = 0, vy = 0, minK = 0.2;
 let sel = null, dirty = true, moved = 0, pts = [], byId = new Map();
@@ -28,7 +30,7 @@ function resize() {
   if (first || k < minK) k = minK;
   if (first) { // open on the active wagon
     const w = api.activeWagon(), p = w && byId.get(w.trip ? w.trip.to : w.location);
-    if (p) { k = Math.max(minK, Math.min(MAX_K, 0.6)); vx = cw / 2 - p.x * k; vy = ch / 2 - p.y * k; }
+    if (p) { k = Math.max(minK, Math.min(MAX_K, OPEN_K)); vx = cw / 2 - p.x * k; vy = ch / 2 - p.y * k; }
   }
   clamp(); ensureVisible(); dirty = true;
 }
@@ -45,9 +47,10 @@ export function mount(root, state, a) {
   api = a; S = state; wrap = root;
   root.innerHTML = '<canvas aria-label="Map of the frontier"></canvas>';
   cv = root.querySelector('canvas'); ctx = cv.getContext('2d');
-  pts = api.data.towns.map(t => ({ t, ...api.toPixel(t.lat, t.lon) })).sort((x, y) => y.t.pop - x.t.pop);
+  pts = api.data.towns.map(t => ({ t, ...api.pixelOf(t.id) })).sort((x, y) => y.t.pop - x.t.pop);
   byId = new Map(pts.map(p => [p.t.id, p]));
   new ResizeObserver(resize).observe(root);
+  if (document.fonts) document.fonts.load(LABEL).then(() => { dirty = true; }, () => {}); // canvas text does not wait for a web font
 
   cv.addEventListener('pointerdown', e => {
     cv.setPointerCapture(e.pointerId);
@@ -98,6 +101,29 @@ function tap(x, y) {
 
 const pt = id => byId.get(id);
 
+// A town the way an old map prints one: an inked ring with a dot, larger for bigger places and doubled for a hub.
+// Boom = gold with rays, bust = grey and struck through, native settlement = a diamond. Returns the mark's radius.
+function townMark(x, y, t, st, pop) {
+  const tags = t.tags || [], r = pop < 1000 ? 6 : pop < 5000 ? 7 : pop < 15000 ? 8.5 : 10;
+  const shape = (s) => {
+    ctx.beginPath();
+    if (tags.includes('native')) { const d = s * 1.35; ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath(); }
+    else ctx.arc(x, y, s, 0, 6.2832);
+  };
+  ctx.strokeStyle = INK;
+  if (st === 'boom') {
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) { const a = i * 0.7854, c = Math.cos(a), s = Math.sin(a); ctx.moveTo(x + c * (r + 2), y + s * (r + 2)); ctx.lineTo(x + c * (r + 6), y + s * (r + 6)); }
+    ctx.lineWidth = 2; ctx.stroke();
+  }
+  shape(r + 1.5); ctx.fillStyle = PAPER; ctx.fill(); // a paper edge, so the mark stands out on dark or busy parts of the map
+  shape(r); ctx.fillStyle = st === 'boom' ? '#E3AE45' : st === 'bust' ? '#9A958A' : PAPER; ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
+  if (tags.includes('hub')) { shape(r - 3.5); ctx.lineWidth = 1.3; ctx.stroke(); }
+  if (st === 'bust') { ctx.beginPath(); ctx.moveTo(x - r * 0.7, y + r * 0.7); ctx.lineTo(x + r * 0.7, y - r * 0.7); ctx.lineWidth = 2; ctx.stroke(); }
+  else { ctx.beginPath(); ctx.arc(x, y, 2, 0, 6.2832); ctx.fillStyle = INK; ctx.fill(); }
+  return r;
+}
+
 function draw() {
   sel = api.selectedTown();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -105,8 +131,8 @@ function draw() {
   ctx.save(); ctx.translate(vx, vy); ctx.scale(k, k);
   const bg = img(ART.map);
   if (bg) {
-    ctx.drawImage(bg, 0, 0, W, H);
-    ctx.fillStyle = 'rgba(231,221,199,.16)'; ctx.fillRect(0, 0, W, H); // a light paper wash to mute the colours until the new map art arrives
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bg, 0, 0, W, H); // a sharper scan of the same sheet can be any size: it is drawn to W x H
   }
   else { // placeholder until map.jpg exists: plains with a one-degree grid
     ctx.fillStyle = '#8A8A3E'; ctx.fillRect(0, 0, W, H);
@@ -123,20 +149,15 @@ function draw() {
   }
   ctx.restore();
 
-  const minPop = k < 0.6 ? 5000 : k < 1 ? 1500 : 0, taken = [];
-  ctx.font = '700 13px "Alegreya Sans", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  const minPop = k < 0.6 ? 1500 : 0, taken = [], names = [];
+  const home = new Set(S.wagons.filter(w => !w.trip).map(w => w.location));
+  ctx.font = LABEL; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   for (const p of pts) {
     if (!api.isActive(p.t.id)) continue; // not founded yet
     const sx = p.x * k + vx, sy = p.y * k + vy;
     if (sx < -40 || sy < -40 || sx > cw + 40 || sy > ch + 40) continue;
-    const st = api.townStatus(p.t.id), m = img(ART.town[st]);
-    if (m) ctx.drawImage(m, sx - 16, sy - 16, 32, 32);
-    else {
-      ctx.beginPath(); ctx.arc(sx, sy, 7, 0, 6.2832);
-      ctx.fillStyle = st === 'boom' ? '#E8B04A' : st === 'bust' ? '#6F7580' : '#E7DDC7'; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = '#393A32'; ctx.stroke();
-    }
-    if (p.t.id === sel) { ctx.beginPath(); ctx.arc(sx, sy, 14, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = '#9B4A38'; ctx.stroke(); }
+    const r0 = townMark(sx, sy, p.t, api.townStatus(p.t.id), api.population(p.t.id));
+    if (p.t.id === sel) { ctx.beginPath(); ctx.arc(sx, sy, r0 + 6, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = '#9B4A38'; ctx.stroke(); }
     // your wagons working at this town: green = loading or unloading, orange = waiting for dock room, grey = stuck
     const wk = api.workAt(p.t.id);
     let bx = sx + 16;
@@ -145,19 +166,28 @@ function draw() {
       ctx.beginPath(); ctx.arc(bx, sy - 14, 8, 0, 6.2832); ctx.fillStyle = col; ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = '#393A32'; ctx.stroke();
       ctx.fillStyle = '#FFF'; ctx.font = '700 11px "Alegreya Sans", sans-serif'; ctx.fillText(String(n), bx, sy - 14);
-      ctx.font = '700 13px "Alegreya Sans", sans-serif'; bx += 18;
+      ctx.font = LABEL; bx += 18;
     }
     const ag = api.holdingsAt(p.t.id); // goods or money waiting with your agent: a small gold diamond
     if (ag) {
       ctx.beginPath(); ctx.moveTo(sx - 16, sy - 22); ctx.lineTo(sx - 9, sy - 14); ctx.lineTo(sx - 16, sy - 6); ctx.lineTo(sx - 23, sy - 14); ctx.closePath();
       ctx.fillStyle = ag.cash > 0 ? '#B49A65' : '#E7DDC7'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#393A32'; ctx.stroke();
     }
-    if (api.population(p.t.id) < minPop && p.t.id !== sel) continue;
-    const w = ctx.measureText(p.t.name).width + 6, r = { x: sx - w / 2, y: sy - 32, w, h: 16 };
-    if (p.t.id !== sel && taken.some(o => r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h)) continue;
+    const first = p.t.id === sel || home.has(p.t.id);
+    taken.push({ x: sx - r0, y: sy - r0, w: 2 * r0, h: 2 * r0 }); // names keep clear of every town's mark
+    if (first || api.population(p.t.id) >= minPop) names.push({ p, sx, sy, r0, first });
+  }
+
+  // Names go on after all the marks: the picked town and your wagons' towns first, then the biggest. Each tries above,
+  // below, right and left of its mark, and is left out if none is free (zooming in makes room).
+  for (const n of names.sort((a, b) => b.first - a.first)) {
+    const name = n.p.t.name, w = ctx.measureText(name).width + 6, dy = n.r0 + 11, dx = n.r0 + 4 + w / 2;
+    const spots = [[0, -dy], [0, dy], [dx, 0], [-dx, 0]].map(([ox, oy]) => ({ x: n.sx + ox - w / 2, y: n.sy + oy - 9, w, h: 18 }));
+    const r = spots.find(s => !taken.some(o => s.x < o.x + o.w && o.x < s.x + s.w && s.y < o.y + o.h && o.y < s.y + s.h)) || (n.first ? spots[0] : null);
+    if (!r) continue;
     taken.push(r);
-    ctx.lineWidth = 3; ctx.strokeStyle = '#E7DDC7'; ctx.strokeText(p.t.name, sx, sy - 24);
-    ctx.fillStyle = '#393A32'; ctx.fillText(p.t.name, sx, sy - 24);
+    ctx.lineWidth = 5; ctx.strokeStyle = PAPER; ctx.strokeText(name, r.x + w / 2, r.y + 9);
+    ctx.fillStyle = INK; ctx.fillText(name, r.x + w / 2, r.y + 9);
   }
 
   for (const wg of S.wagons) {
@@ -165,7 +195,7 @@ function draw() {
     if (wg.trip) {
       const pr = api.progress(wg.uid, N), a = wg.trip.origin || pt(wg.trip.from), b = pt(wg.trip.to);
       x = pr.x * k + vx; y = pr.y * k + vy; ang = Math.atan2(b.y - a.y, b.x - a.x); // the wagon art faces right (+x), so this points the oxen at the destination
-    } else { const p = pt(wg.location); x = p.x * k + vx + 12; y = p.y * k + vy + 12; }
+    } else { const p = pt(wg.location); x = p.x * k + vx + 24; y = p.y * k + vy + 12; } // beside the town's mark, not on it
     ctx.save(); ctx.translate(x, y);
     if (aw && wg.uid === aw.uid) { ctx.beginPath(); ctx.arc(0, 0, 16, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = '#E8B04A'; ctx.stroke(); }
     ctx.rotate(ang);

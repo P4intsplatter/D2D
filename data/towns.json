@@ -13,7 +13,9 @@
    "trading_post"
   ],
   "founded": 1876,
-  "pop0": 3000
+  "pop0": 3000,
+  "x": 1298,
+  "y": 428
  },
  {
   "id": "yankton",
@@ -29,7 +31,9 @@
    "railhead"
   ],
   "founded": 1859,
-  "pop0": 600
+  "pop0": 600,
+  "x": 1633,
+  "y": 502
  },
  {
   "id": "bismarck",
@@ -45,7 +49,9 @@
    "fort"
   ],
   "founded": 1872,
-  "pop0": 200
+  "pop0": 200,
+  "x": 1443,
+  "y": 245
  },
  {
   "id": "fargo",
@@ -60,7 +66,9 @@
    "farming"
   ],
   "founded": 1871,
-  "pop0": 100
+  "pop0": 100,
+  "x": 1623,
+  "y": 234
  },
  {
   "id": "fort_laramie",
@@ -75,7 +83,9 @@
    "trading_post"
   ],
   "founded": 1834,
-  "pop0": 300
+  "pop0": 300,
+  "x": 1252,
+  "y": 576
  },
  {
   "id": "cheyenne",
@@ -91,7 +101,9 @@
    "ranching"
   ],
   "founded": 1867,
-  "pop0": 1500
+  "pop0": 1500,
+  "x": 1239,
+  "y": 649
  },
  {
   "id": "laramie",
@@ -107,7 +119,9 @@
    "lumber"
   ],
   "founded": 1868,
-  "pop0": 1500
+  "pop0": 1500,
+  "x": 1200,
+  "y": 639
  },
  {
   "id": "evanston",
@@ -122,7 +136,9 @@
    "mining"
   ],
   "founded": 1868,
-  "pop0": 500
+  "pop0": 500,
+  "x": 920,
+  "y": 647
  },
  {
   "id": "virginia_city_mt",
@@ -137,7 +153,9 @@
    "trading_post"
   ],
   "founded": 1863,
-  "pop0": 2500
+  "pop0": 2500,
+  "x": 954,
+  "y": 407
  },
  {
   "id": "helena",
@@ -153,7 +171,9 @@
    "trading_post"
   ],
   "founded": 1864,
-  "pop0": 2500
+  "pop0": 2500,
+  "x": 977,
+  "y": 336
  },
  {
   "id": "fort_benton",
@@ -169,7 +189,9 @@
    "trading_post"
   ],
   "founded": 1846,
-  "pop0": 150
+  "pop0": 150,
+  "x": 1000,
+  "y": 239
  },
  {
   "id": "boise",
@@ -186,7 +208,9 @@
    "farming"
   ],
   "founded": 1863,
-  "pop0": 500
+  "pop0": 500,
+  "x": 742,
+  "y": 438
  },
  {
   "id": "silver_city",
@@ -201,7 +225,9 @@
    "boomtown"
   ],
   "founded": 1864,
-  "pop0": 1200
+  "pop0": 1200,
+  "x": 717,
+  "y": 489
  },
  {
   "id": "salt_lake_city",
@@ -219,23 +245,26 @@
    "hub"
   ],
   "founded": 1847,
-  "pop0": 7500
+  "pop0": 7500,
+  "x": 880,
+  "y": 684
  },
  {
-  "id": "ogden",
-  "name": "Ogden",
-  "lat": 41.22,
-  "lon": -111.97,
-  "region": "Utah Territory",
-  "pop": 5200,
-  "terrain": "plains",
+  "id": "kettle_falls",
+  "name": "Kettle Falls",
+  "lat": 48.63,
+  "lon": -118.11,
+  "region": "Washington",
+  "pop": 900,
+  "terrain": "river",
   "tags": [
-   "railhead",
-   "farming",
-   "trading_post"
+   "native"
   ],
-  "founded": 1846,
-  "pop0": 1400
+  "founded": 1700,
+  "founded_note": "Centuries ago",
+  "pop0": 1000,
+  "x": 627,
+  "y": 143
  },
  {
   "id": "denver",
@@ -253,22 +282,26 @@
    "hub"
   ],
   "founded": 1858,
-  "pop0": 3500
+  "pop0": 3500,
+  "x": 1232,
+  "y": 755
  },
  {
-  "id": "central_city",
-  "name": "Central City",
-  "lat": 39.8,
-  "lon": -105.51,
-  "region": "Colorado",
-  "pop": 3100,
-  "terrain": "mountain",
+  "id": "fort_kearny",
+  "name": "Fort Kearny",
+  "lat": 40.64,
+  "lon": -99,
+  "region": "Nebraska",
+  "pop": 900,
+  "terrain": "plains",
   "tags": [
-   "mining",
-   "boomtown"
+   "fort",
+   "trading_post"
   ],
-  "founded": 1859,
-  "pop0": 2800
+  "founded": 1848,
+  "pop0": 400,
+  "x": 1532,
+  "y": 665
  },
  {
   "id": "pueblo",
@@ -284,7 +317,9 @@
    "trading_post"
   ],
   "founded": 1842,
-  "pop0": 350
+  "pop0": 350,
+  "x": 1254,
+  "y": 839
  },
  {
   "id": "omaha",
@@ -300,7 +335,9 @@
    "trading_post"
   ],
   "founded": 1854,
-  "pop0": 1900
+  "pop0": 1900,
+  "x": 1726,
+  "y": 600
  },
  {
   "id": "north_platte",
@@ -316,7 +353,9 @@
    "fort"
   ],
   "founded": 1866,
-  "pop0": 400
+  "pop0": 400,
+  "x": 1456,
+  "y": 642
  },
  {
   "id": "dodge_city",
@@ -333,7 +372,9 @@
    "boomtown"
   ],
   "founded": 1872,
-  "pop0": 100
+  "pop0": 100,
+  "x": 1532,
+  "y": 866
  },
  {
   "id": "wichita",
@@ -349,7 +390,9 @@
    "farming"
   ],
   "founded": 1868,
-  "pop0": 200
+  "pop0": 200,
+  "x": 1664,
+  "y": 840
  },
  {
   "id": "fort_worth",
@@ -365,7 +408,9 @@
    "trading_post"
   ],
   "founded": 1849,
-  "pop0": 250
+  "pop0": 250,
+  "x": 1713,
+  "y": 1147
  },
  {
   "id": "san_antonio",
@@ -381,7 +426,9 @@
    "trading_post"
   ],
   "founded": 1718,
-  "pop0": 7000
+  "pop0": 7000,
+  "x": 1642,
+  "y": 1426
  },
  {
   "id": "el_paso",
@@ -397,7 +444,9 @@
    "farming"
   ],
   "founded": 1849,
-  "pop0": 400
+  "pop0": 400,
+  "x": 1252,
+  "y": 1250
  },
  {
   "id": "galveston",
@@ -413,7 +462,9 @@
    "trading_post"
   ],
   "founded": 1839,
-  "pop0": 6500
+  "pop0": 6500,
+  "x": 1868,
+  "y": 1394
  },
  {
   "id": "santa_fe",
@@ -429,7 +480,9 @@
    "fort"
   ],
   "founded": 1610,
-  "pop0": 4200
+  "pop0": 4200,
+  "x": 1212,
+  "y": 977
  },
  {
   "id": "albuquerque",
@@ -445,7 +498,9 @@
    "trading_post"
   ],
   "founded": 1706,
-  "pop0": 1200
+  "pop0": 1200,
+  "x": 1184,
+  "y": 1037
  },
  {
   "id": "silver_city_nm",
@@ -461,7 +516,9 @@
    "boomtown"
   ],
   "founded": 1870,
-  "pop0": 300
+  "pop0": 300,
+  "x": 1110,
+  "y": 1161
  },
  {
   "id": "tucson",
@@ -478,7 +535,9 @@
    "mining"
   ],
   "founded": 1775,
-  "pop0": 900
+  "pop0": 900,
+  "x": 905,
+  "y": 1203
  },
  {
   "id": "prescott",
@@ -494,7 +553,9 @@
    "lumber"
   ],
   "founded": 1864,
-  "pop0": 300
+  "pop0": 300,
+  "x": 851,
+  "y": 1064
  },
  {
   "id": "yuma",
@@ -510,24 +571,26 @@
    "trading_post"
   ],
   "founded": 1850,
-  "pop0": 400
+  "pop0": 400,
+  "x": 729,
+  "y": 1238
  },
  {
-  "id": "virginia_city_nv",
-  "name": "Virginia City, NV",
-  "lat": 39.31,
-  "lon": -119.65,
-  "region": "Nevada",
-  "pop": 19500,
-  "terrain": "mountain",
+  "id": "eureka",
+  "name": "Eureka",
+  "lat": 40.8,
+  "lon": -124.16,
+  "region": "California",
+  "pop": 2400,
+  "terrain": "forest",
   "tags": [
-   "mining",
-   "boomtown",
-   "railhead",
-   "hub"
+   "coastal",
+   "lumber"
   ],
-  "founded": 1859,
-  "pop0": 2000
+  "founded": 1850,
+  "pop0": 600,
+  "x": 257,
+  "y": 637
  },
  {
   "id": "carson_city",
@@ -535,15 +598,18 @@
   "lat": 39.16,
   "lon": -119.77,
   "region": "Nevada",
-  "pop": 3800,
+  "pop": 9000,
   "terrain": "mountain",
   "tags": [
+   "mining",
+   "boomtown",
    "capital",
-   "railhead",
-   "lumber"
+   "railhead"
   ],
   "founded": 1858,
-  "pop0": 800
+  "pop0": 1200,
+  "x": 463,
+  "y": 742
  },
  {
   "id": "elko",
@@ -559,7 +625,9 @@
    "mining"
   ],
   "founded": 1868,
-  "pop0": 600
+  "pop0": 600,
+  "x": 716,
+  "y": 647
  },
  {
   "id": "sacramento",
@@ -576,7 +644,9 @@
    "farming"
   ],
   "founded": 1848,
-  "pop0": 9000
+  "pop0": 9000,
+  "x": 357,
+  "y": 780
  },
  {
   "id": "san_francisco",
@@ -593,7 +663,9 @@
    "hub"
   ],
   "founded": 1847,
-  "pop0": 30000
+  "pop0": 30000,
+  "x": 314,
+  "y": 838
  },
  {
   "id": "los_angeles",
@@ -610,7 +682,9 @@
    "ranching"
   ],
   "founded": 1781,
-  "pop0": 3800
+  "pop0": 3800,
+  "x": 528,
+  "y": 1104
  },
  {
   "id": "redding",
@@ -626,7 +700,9 @@
    "mining"
   ],
   "founded": 1872,
-  "pop0": 200
+  "pop0": 200,
+  "x": 340,
+  "y": 627
  },
  {
   "id": "portland",
@@ -643,7 +719,9 @@
    "trading_post"
   ],
   "founded": 1845,
-  "pop0": 2600
+  "pop0": 2600,
+  "x": 383,
+  "y": 322
  },
  {
   "id": "the_dalles",
@@ -659,7 +737,9 @@
    "ranching"
   ],
   "founded": 1850,
-  "pop0": 700
+  "pop0": 700,
+  "x": 471,
+  "y": 329
  },
  {
   "id": "baker_city",
@@ -675,7 +755,9 @@
    "ranching"
   ],
   "founded": 1865,
-  "pop0": 300
+  "pop0": 300,
+  "x": 654,
+  "y": 370
  },
  {
   "id": "seattle",
@@ -691,7 +773,9 @@
    "trading_post"
   ],
   "founded": 1851,
-  "pop0": 300
+  "pop0": 300,
+  "x": 428,
+  "y": 183
  },
  {
   "id": "walla_walla",
@@ -707,7 +791,9 @@
    "trading_post"
   ],
   "founded": 1856,
-  "pop0": 400
+  "pop0": 400,
+  "x": 598,
+  "y": 308
  },
  {
   "id": "olympia",
@@ -723,6 +809,8 @@
    "lumber"
   ],
   "founded": 1850,
-  "pop0": 700
+  "pop0": 700,
+  "x": 390,
+  "y": 228
  }
 ]

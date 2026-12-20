@@ -1,12 +1,13 @@
 {
-  "name": "frontier-freight",
-  "version": "1.4.0",
+  "name": "dust-to-dollars",
+  "version": "2.0.0-alpha.7",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node tools/run_tests.js",
     "validate": "node validate.js",
     "playtest": "node tools/playtest.js",
-    "serve": "python3 -m http.server 8000"
+    "serve": "python -m http.server 8000",
+    "ui-smoke": "python tools/ui_smoke.py"
   }
 }

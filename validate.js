@@ -1,7 +1,7 @@
 // validate.js: checks data/*.json (schemas, ranges, cross-references) and that the art files exist.
 // Run from the repo root:  node validate.js     Exit code 1 if any ERROR; warnings do not fail.
 import fs from 'node:fs';
-import { TERRAINS } from './src/config.js';
+import { TERRAINS, MAP_SIZE } from './src/config.js';
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`./data/${n}.json`, import.meta.url), 'utf8'));
 const exists = (p) => fs.existsSync(new URL(`./${p}`, import.meta.url));
@@ -11,8 +11,9 @@ const err = (m) => errors.push(m);
 const warn = (m) => warnings.push(m);
 
 const SNAKE = /^[a-z][a-z0-9_]*$/;
-const TAGS = ['mining', 'farming', 'ranching', 'railhead', 'fort', 'lumber', 'river_port', 'coastal', 'trading_post', 'boomtown', 'capital', 'hub'];
+const TAGS = ['mining', 'farming', 'ranching', 'railhead', 'fort', 'lumber', 'river_port', 'coastal', 'trading_post', 'boomtown', 'capital', 'hub', 'native'];
 const EVENT_TYPES = ['weather', 'outlaw'];
+const SHEET = MAP_SIZE;
 const MAP = { lonMin: -125, lonMax: -93, latMin: 25.5, latMax: 49.5 };
 const num = (x) => typeof x === 'number' && Number.isFinite(x);
 
@@ -42,10 +43,11 @@ for (const t of towns) {
   if (typeof t.name !== 'string' || !t.name) err(`${w}: missing name`);
   if (!num(t.lat) || t.lat < MAP.latMin || t.lat > MAP.latMax) err(`${w}: lat ${t.lat} outside ${MAP.latMin}..${MAP.latMax}`);
   if (!num(t.lon) || t.lon < MAP.lonMin || t.lon > MAP.lonMax) err(`${w}: lon ${t.lon} outside ${MAP.lonMin}..${MAP.lonMax}`);
+  if (!num(t.x) || !num(t.y) || t.x < 0 || t.y < 0 || t.x > SHEET.w || t.y > SHEET.h) err(`${w}: no place on the map (run node tools/place_towns.js --write)`);
   if (typeof t.region !== 'string' || !t.region) err(`${w}: missing region`);
   if (!num(t.pop) || t.pop <= 0) err(`${w}: pop must be a positive number`);
   if (!TERRAINS.includes(t.terrain)) err(`${w}: terrain ${t.terrain} not in ${TERRAINS.join(', ')}`);
-  if (!Array.isArray(t.tags) || t.tags.length < 2 || t.tags.length > 5) err(`${w}: needs 2-5 tags`);
+  if (!Array.isArray(t.tags) || t.tags.length < 1 || t.tags.length > 5) err(`${w}: needs 1-5 tags`);
   else for (const tag of t.tags) if (!TAGS.includes(tag)) err(`${w}: unknown tag ${tag}`);
 }
 
@@ -173,11 +175,12 @@ for (const s of skills) {
 // art that every build needs
 const needed = ['art/map.jpg', 'art/icon_192.png', 'art/icon_512.png', 'art/ui_panel.png', 'art/marker_wagon.svg',
   'art/town_normal.svg', 'art/town_boom.svg', 'art/town_bust.svg',
-  ...['map', 'market', 'wagons', 'contracts', 'skills'].map((t) => `art/tab_${t}.svg`)];
+  ...['map', 'town', 'inventory', 'news', 'fleet', 'holdings', 'schedule'].map((t) => `art/nav_${t}.svg`),
+  'fonts/EBGaramond-Regular.woff2', 'fonts/EBGaramond-Bold.woff2', 'fonts/EBGaramond-Italic.woff2'];
 for (const p of needed) if (!exists(p)) err(`missing ${p}`);
 if (exists('art/map.jpg')) {
   const kb = fs.statSync(new URL('./art/map.jpg', import.meta.url)).size / 1024;
-  if (kb > 300) err(`art/map.jpg is ${Math.round(kb)} KB (limit 300)`);
+  if (kb > 10240) err(`art/map.jpg is ${Math.round(kb)} KB (limit 10240)`);
 }
 for (const f of ['ambient', 'travel', 'gunshot', 'cash']) {
   if (!exists(`audio/${f}.ogg`)) err(`missing audio/${f}.ogg`);

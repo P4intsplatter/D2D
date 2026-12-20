@@ -1,6 +1,8 @@
-export const MILES_PER_PIXEL = 1.08;
-export const STARTING_CASH = 500;
-export const START_TOWN = 'denver'; // where a new game begins (a dense cluster: Central City 28 mi, Pueblo 105 mi, Fort Laramie 171 mi)
+// One pixel of the 1849 map (art/map.jpg, 2000 x 1730) is about this many real miles (measured by tools/place_towns.js).
+export const MILES_PER_PIXEL = 1.03;
+export const MAP_SIZE = { w: 2000, h: 1730 };
+export const STARTING_CASH = 800; // was 500: the nearest town is 89 miles off now, so early trips are slower (docs/BALANCE.md)
+export const START_TOWN = 'denver'; // where a new game begins (Pueblo is the nearest town, about 90 miles south)
 
 // ---- Simulation clock (see src/clock.js) ----------------------------------------
 // The simulation counts whole game HOURS since 00:00 on 1 January of startYear.
@@ -11,6 +13,12 @@ export const CLOCK = {
 };
 export const TERRAINS = ["plains", "desert", "mountain", "forest", "river"];
 export const CAL = { dx: 0, dy: 0 };
+
+/** Where a town stands on the map: its own x and y (set by tools/place_towns.js), or a plain grid if it has none. */
+export function townPixel(t) {
+  if (!t) return { x: 0, y: 0 };
+  return typeof t.x === 'number' && typeof t.y === 'number' ? { x: t.x, y: t.y } : toPixel(Number(t.lat) || 0, Number(t.lon) || 0);
+}
 
 export function toPixel(lat, lon) {
   return {
@@ -29,7 +37,7 @@ export function mulberry32(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-export const GAME_VERSION = '2.0-alpha.5';
+export const GAME_VERSION = '2.0-alpha.7';
 
 // Market size: multiplies every town's production, consumption and shelves (see economy.js TUNING.volume).
 // At 1 the median shelf held about 3 units and selling 5 dropped the sell price 30%; at 5 shelves hold about 15.

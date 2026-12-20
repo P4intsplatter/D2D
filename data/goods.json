@@ -30,6 +30,16 @@
   "volume": 1.6
  },
  {
+  "id": "dried_salmon",
+  "name": "Dried Salmon",
+  "category": "food",
+  "base_price": 15,
+  "weight": 35,
+  "perish": 0.008,
+  "tier": 1,
+  "volume": 1.5
+ },
+ {
   "id": "dried_beans",
   "name": "Dried Beans",
   "category": "food",
@@ -197,7 +207,7 @@
   "weight": 45,
   "perish": 0.015,
   "tier": 1,
-  "volume": 3.0
+  "volume": 3
  },
  {
   "id": "denim_bolts",
@@ -220,6 +230,16 @@
   "volume": 3.75
  },
  {
+  "id": "beaver_pelts",
+  "name": "Beaver Pelts",
+  "category": "textile",
+  "base_price": 70,
+  "weight": 18,
+  "perish": 0.005,
+  "tier": 2,
+  "volume": 1.8
+ },
+ {
   "id": "silk_ribbons",
   "name": "Silk Dry Goods",
   "category": "textile",
@@ -227,7 +247,7 @@
   "weight": 12,
   "perish": 0.025,
   "tier": 3,
-  "volume": 2.0
+  "volume": 2
  },
  {
   "id": "picks_shovels",
@@ -237,7 +257,7 @@
   "weight": 40,
   "perish": 0.005,
   "tier": 1,
-  "volume": 2.0
+  "volume": 2
  },
  {
   "id": "barbed_wire",
@@ -247,7 +267,7 @@
   "weight": 80,
   "perish": 0.005,
   "tier": 2,
-  "volume": 2.0
+  "volume": 2
  },
  {
   "id": "blacksmith_anvils",
@@ -267,7 +287,7 @@
   "weight": 18,
   "perish": 0.005,
   "tier": 3,
-  "volume": 3.0
+  "volume": 3
  },
  {
   "id": "cap_ball_revolvers",
@@ -327,7 +347,7 @@
   "weight": 190,
   "perish": 0.005,
   "tier": 3,
-  "volume": 19.0
+  "volume": 19
  },
  {
   "id": "pocket_watches",
@@ -347,7 +367,7 @@
   "weight": 100,
   "perish": 0.005,
   "tier": 1,
-  "volume": 2.0
+  "volume": 2
  },
  {
   "id": "charcoal_sacks",
@@ -397,6 +417,6 @@
   "weight": 20,
   "perish": 0.01,
   "tier": 3,
-  "volume": 2.0
+  "volume": 2
  }
 ]

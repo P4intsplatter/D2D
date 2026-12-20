@@ -1,53 +1,41 @@
-# Frontier Freight: handoff (state at v1.17)
+# Dust to Dollars: handoff (state at 2.0-alpha.7)
 
-Paste this into a new conversation. The repo's `NEXT.md` and `SPEC.md` are the source of truth for details; this is the orientation.
+Paste this into a new conversation. Frontier Freight (old repo) is obsolete. Orientation only; details are in `D2D Bible.md` (§21 status, §22 decisions), `D2D - Visual Style Guide.docx`, and `docs/` (CLOCK, FREIGHT, BALANCE, CHANGELOG, TODO, SYNC_PLAN).
 
 ## What it is
-A mobile-first trading game set in the 1870s Midwest and West (installable PWA). Vanilla JS ES modules, no build step. The player hauls goods between about 45 towns with wagons, buys low and sells high, and deals with boom and bust towns, taxes, outlaws and trail losses.
-
-- Repo: https://github.com/P4intsplatter/Frontier-Freight (GitHub Pages: https://p4intsplatter.github.io/Frontier-Freight/)
-- Owner builds on Windows, pushes through GitHub Desktop. Art is being made separately; hooks exist (`--ledger-art`, `--splash-art` in style.css, `.lg-*` classes).
-- Version 1.17, service worker cache `ff-v21`.
+A freight and trading economic simulation of the American West, 1860 to 1890, as an installable PWA for desktop and phone. Vanilla JS ES modules, no build step. 45 towns appear in their founding years. Start in Denver, 1860, with $800.
+- Repo: https://github.com/P4intsplatter/D2D
+- Live: https://p4intsplatter.github.io/D2D/
+- Owner builds on Windows, downloads files, places them, and pushes with GitHub Desktop.
 
 ## How we work (the owner's rules)
-1. **Above every file you change, write `path: root/<relative path>`** (for example `path: root/src/ui/market_ui.js`), and attach each changed file with `present_files`. No zips.
-2. Keep replies concise. Explain decisions and numbers, not process.
-3. Give an honest opinion when asked whether a design is fair. Measure with the bot before recommending numbers. Flag side effects (the owner appreciates that).
-4. Every delivery: bump `VERSION` in `sw.js`, bump `GAME_VERSION` in `src/config.js`, add new files to the `PRECACHE` list in `sw.js`, update `NEXT.md` (and `SPEC.md` for rules), run `node tools/verify_files.js --write`, then run `npm test` and `node validate.js`. Tell the owner to run `node tools/verify_files.js` after copying; it lists any file that does not match.
-5. Test UI changes in a real browser (headless Chromium with Playwright is available in the sandbox: serve the folder with `python3 -m http.server`, drive it at 360 px wide). Seed saves through `localStorage['ff_save_v1']` with an init script.
-6. Put new unit tests in `tests/*.test.js`; `tools/run_tests.js` finds them. Balance guards live in `tests/playtest.test.js`.
+1. Before delivering files or updates, tell the owner what he has not told you (gaps, conflicts, assumptions) and ask the decisions.
+2. Deliver individual files, no zips. Name every file with its full path (`path: root/src/...`) in the reply; attachments show only file names.
+3. Be concise. Explain decisions and numbers, not process. Give an honest opinion on fairness; measure with the bot before recommending numbers; flag side effects.
+4. Every delivery: bump `VERSION` in `sw.js` and `GAME_VERSION` in `src/config.js`; add new files to `PRECACHE`; run `node tools/verify_files.js --write`, `npm test`, `node validate.js`. Tell the owner to run `node tools/verify_files.js` after copying.
+5. Test UI in headless Chromium (Playwright) at desktop and phone sizes (`tools/ui_smoke.py`), including console errors and sideways overflow.
+6. New unit tests go in `tests/*.test.js`. Keep `src/` engine modules pure: no DOM, no real time.
+7. NEXT.md and SPEC.md are retired; `docs/TODO.md` and the Bible replace them.
 
-## Lessons from mistakes (avoid repeating)
-- Never `open(path, 'w')` before reading it in Python: it truncates the file (this emptied `economy.js` once). Read first, write after.
-- Files kept landing in the wrong folder on the owner's side (`src/fmt.js` instead of `src/ui/fmt.js`; a hash file named `MANIFEST.json` overwrote the PWA `manifest.json` because Windows ignores case). The hash list is now `tools/file_hashes.json`. When the app shows a blue screen, clone the repo (`git clone https://github.com/P4intsplatter/Frontier-Freight` works from the sandbox) and run the checker against it.
-- A hidden `.modal` element always exists for fights, so "is something open" checks must use `:not([hidden])`.
-- Anything refreshed once a second (the Wagons tab) wipes text inputs, so use buttons, not typing.
-- The sandbox filesystem resets between conversations. Ask for the repo zip, or clone it from GitHub.
+## Lessons
+- Read a file before writing it in Python; `open(p,'w')` truncates.
+- Files land in wrong folders or case-clash on Windows: always give full paths; the hash list is `tools/file_hashes.json`.
+- Elements refreshed every tick wipe text inputs; use buttons or steppers.
+- Hidden modals exist; check `:not([hidden])`.
+- The sandbox resets between conversations: clone the repo from GitHub first.
 
-## Layout
-- `src/` pure engine (no DOM, no clock; randomness is passed in): `economy.js` (prices, stock, moods, tax, bank run), `status.js` (boom/bust), `purse.js` (per-wagon money), `fleet.js` (buy/sell wagons), `mishaps.js` (trail losses), `ledger.js`, `seen.js`, `travel.js`, `events.js`, `combat.js`, `guards.js`, `repair.js`, `contracts.js`, `progression.js`, `awards.js`, `state.js` (new game, saves, migrate), `transfer.js` (save codes), `config.js`.
-- `src/main.js` wires it up: clock, tick, the `api` object the UI uses, boot.
-- `src/ui/` screens: `hud`, `map_view`, `market_ui`, `inventory_ui` (Wagons tab), `contracts_ui`, `skills_ui`, `ledger_ui`, `settings_ui`, `splash_ui`, `combat_ui`. `mock.js` and `dev_main.js` are stale and unused.
-- `data/*.json` (towns, goods, wagons, economy, events, skills, contracts, flavor, mishaps). `economy.json` is generated by `node data/gen_economy.js` (it includes geography rules). Change the generator, not the JSON.
-- `tools/playtest.js` is the bot used for balance (`node tools/playtest.js --hours 12 --seeds 3 --strategy trader`). `tools/verify_files.js` checks a folder against `tools/file_hashes.json`.
+## Architecture
+- Clock: whole game hours since 1 Jan 1860 (`state.clock.hour`), speeds 0/1/2 (Fast = 1 game day per 5 real seconds). `src/clock.js`, saved event queue `src/scheduler.js`, handlers in `src/sim.js` (`day`, `work`, `trip_event`, `arrive`). Deterministic via `rngFor(seed, ...keys)`. `sim.advance(state, hour, {stopOnArrival})`.
+- Economy: `economy.js` (quoteLot, priceAt, buy/sell), `status.js` (moods, hubs), `world.js` (founding, population, marketScale), `jobs.js` (orders, hired hands, reorder), `agent.js` (2% commission), `upkeep.js`, `travel.js` (reroute), `news.js`.
+- UI in `src/ui/`: hud, map_view, town_ui, cargo_ui, news_ui, fleet_ui, holdings_ui, overview_ui, market_ui, dialog, jobs_view. Seven tabs; three layouts (desktop, phone portrait, phone landscape).
+- Save key `dtd_save_v3` (version 3); saves from before the 1849 map are refused; transfer prefix `DD3`.
+- Tools: `npm test`, `node validate.js`, `node tools/playtest.js --strategy trader|cautious|fighter|casual`, `tools/verify_files.js`, `tools/ui_smoke.py`.
 
-## Rules as built (see SPEC.md for detail)
-- **Time:** 8 game minutes per real second (a game day is 3 real minutes). `DEFAULT_TRAVEL_SPEEDUP = 30` in config.js divides trip time only (dev setting; `?travel=N` overrides it; set to 1 before a real release).
-- **Market:** towns change in one step every 5 real minutes (`TUNING.marketStepMs`). Market size `MARKET_VOLUME = 5` (median shelf about 14 units). Stock is whole units; the screen floors it. The Market tab lists only goods in stock or on the active wagon; there are no category filters there.
-- **Sell-price hold:** the first sale of a good freezes its sell price for 40 / 10 / 4 units (quote under $20 / $20 to $100 / over $100), until the wagon leaves or the next market step. Buying is never held.
-- **Moods:** boom (+25% prices both ways, producers stocked 1.6x) and bust (prices about 38% lower, shelves at 30%, luxuries pile up cheap at 2x, melodeons capped at 5). 3% chance per town per game-day, 4 to 8 game-days. `boomtown`-tagged towns boom permanently and can only go bust.
-- **Tax and bank run:** everything sold in one town in one visit counts together. Brackets: 2.5% over $2k, 5% over $5k, 7.5% over $10k. Past $25k in one visit the bank fails: half of the goods on your wagons in town are looted and the town goes bust. A second tap confirms the sale that would do it.
-- **Trail mishaps:** none under $2,000 wealth. Over it, 8% per trip: one good loses 5 to 15% of its stack (a written scene for each of the 40 goods, in `data/mishaps.json`; guards can stop thefts). At $100,000 and up it is a catastrophe that takes 6 to 14% of every stack.
-- **Money lives on each wagon** (`wagon.cash`). Sales, rewards and loot go onto that wagon; purchases, repairs, guards and payoffs come out of it. Money only moves between wagons parked in the same town ("Move money" on the Wagons tab). A new wagon starts with $0. Old wagons sell for a third of the price when empty, parked in a town, with another of your wagons there to receive the money; never the last wagon.
-- **Ledger ("Mercantile Ledger"):** two towns at a time (default the last two visited, two dropdowns), a handwriting font (Caveat), stale and fresh age marks, boom/bust flag on the town, "bought at" under carried goods, an "In my wagons" toggle. A circled buy or double-underlined sell only appears when a profit exists in the ledger.
-- **Other:** title screen (Continue / New Game / Load Game), Settings with Save, Load, Reset, Main menu, save codes and files. Tapping the town your active wagon is in opens its market; tapping a town with another of your wagons offers "Open <wagon>". The market opens by itself when the wagon you are watching arrives. Wagons are numbered (#N) once you own several. Wagon art rotates to face its destination.
+## Decisions to remember
+See Bible §22. Key: cash on wagons; small deals instant, larger timed; hired hands 3% (min $5); agents 2%; hubs (SF, Salt Lake City, Denver) never bust; auto-pause on arrival default on.
 
-## Measured balance (bot, 3 seeds, median net worth)
-About $22k at 2 h, $180k at 4 h, $570k at 8 h before the sell-price hold. With the hold and tax together the bot lands near the pre-hold pace. Per-wagon money barely changes the bot (the bot splits money evenly among wagons that share a town). `docs/PLAYTEST.md` is out of date.
-
-## Open items and ideas
-- Rerun `npm run playtest` and refresh `docs/PLAYTEST.md`.
-- Money sinks the owner wants later: a theatre, a bank investment, a mansion, a rail-station art commission. Notes are in `NEXT.md`.
-- Not built: hold the buy price too; "held for N more" hint on the buy side; sell a wagon with cargo (needs moving cargo between wagons); auto-share money button; guards moving between wagons; "tax paid" total; different tax rates by region; bust price swing is still large for melodeons ($170 to $200 in a bust vs $925 in a boom); category filters remain in the ledger (the owner asked to remove them from the Market only).
-- Known small issues: the page scrolls sideways about 16 px at 320 px wide (also in v1.4); `src/ui/mock.js` and `dev_main.js` are stale; stray files in the owner's repo (root `main.js`, `src/ui/repair.js`, `data/manifest.json`, root `PLAYTEST.md`).
-- Title screen art, ledger art and music are pending from the owner.
+## Suggested next
+1. World growth and history after 1876, then news and rumors from the world, then Holdings and settlement.
+2. Wagon unlock by capital and infrastructure (decided, unbuilt).
+3. Optional: a sharper scan of the 1849 map (map and town placement were done in alpha.7; town `x`,`y` come from `tools/place_towns.js`).
+Real-device install and offline use are still unconfirmed by the owner.

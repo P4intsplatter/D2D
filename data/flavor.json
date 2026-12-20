@@ -42,14 +42,14 @@
     "salt_lake_city": {
       "desc": "Irrigated desert valley metropolis anchoring overland trade, granaries, and rail connections."
     },
-    "ogden": {
-      "desc": "Busy canyon-mouth junction where transcontinental lines transfer freight and farm harvests."
+    "kettle_falls": {
+      "desc": "Great Columbia fishery where many Salish peoples gather to net salmon, trade horses, and settle affairs."
     },
     "denver": {
       "desc": "Queen City of the Plains, smelting Rocky Mountain ore and outfitting every mining camp west."
     },
-    "central_city": {
-      "desc": "Steep-walled gulch packed with stamp mills, Cornish miners, and brick assay offices."
+    "fort_kearny": {
+      "desc": "Army post of plain wooden buildings on the Platte, where the overland trails draw together."
     },
     "pueblo": {
       "desc": "Arkansas River smelter and stockyard town linking southern cattle trails to the rails."
@@ -96,11 +96,11 @@
     "yuma": {
       "desc": "Blistering Colorado River ferry crossing and army depot amid shifting desert dunes."
     },
-    "virginia_city_nv": {
-      "desc": "Comstock Lode silver colossus clinging to Mount Davidson above steaming underground shafts."
+    "eureka": {
+      "desc": "Humboldt Bay mill port stacking redwood for schooners bound south to San Francisco."
     },
     "carson_city": {
-      "desc": "Sierra-shadowed Nevada capital milling Comstock timber and minting silver dollars."
+      "desc": "Comstock silver camp and Nevada capital under the Sierra, loud with stamp mills and new money."
     },
     "elko": {
       "desc": "Humboldt River rail stop serving remote Nevada cattle spreads and desert silver strikes."

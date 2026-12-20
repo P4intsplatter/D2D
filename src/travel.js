@@ -1,5 +1,5 @@
 // travel.js
-import { MILES_PER_PIXEL, toPixel } from "./config.js";
+import { MILES_PER_PIXEL, townPixel as getTownPixel } from "./config.js";
 import * as world from "./world.js";
 import { skillBonus } from "./progression.js";
 import { canTravel } from "./repair.js";
@@ -29,14 +29,6 @@ export function init(data) {
       }
     }
   }
-}
-
-function getTownPixel(town) {
-  if (!town) return { x: 0, y: 0 };
-  if (typeof town.x === "number" && typeof town.y === "number") {
-    return { x: town.x, y: town.y };
-  }
-  return toPixel(Number(town.lat) || 0, Number(town.lon) || 0);
 }
 
 export function distanceMiles(townA, townB) {

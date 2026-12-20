@@ -32,10 +32,11 @@ const goods = JSON.parse(fs.readFileSync(path.join(dataDir, 'goods.json'), 'utf8
 /**
  * Tag -> Good base daily production & consumption rules (at reference pop = 2,500).
  * Valid tags: mining, farming, ranching, railhead, fort, lumber, river_port,
- *             coastal, trading_post, boomtown, capital
+ *             coastal, trading_post, boomtown, capital, native ("hub" only affects moods, see src/status.js)
  */
 const TAG_RULES = {
   mining: {
+    dried_salmon: { prod: 0, cons: 7 },
     iron_ore: { prod: 18, cons: 0 },
     lead_galena: { prod: 14, cons: 0 },
     copper_ingots: { prod: 10, cons: 0 },
@@ -108,6 +109,7 @@ const TAG_RULES = {
     pine_timber: { prod: 0, cons: 12 }
   },
   fort: {
+    dried_salmon: { prod: 0, cons: 7 },
     brass_ammunition: { prod: 6, cons: 16 },
     cap_ball_revolvers: { prod: 0, cons: 7 },
     lever_rifles: { prod: 0, cons: 7 },
@@ -125,6 +127,7 @@ const TAG_RULES = {
     quinine_tincture: { prod: 0, cons: 6 }
   },
   river_port: {
+    dried_salmon: { prod: 0, cons: 5 },
     cornmeal: { prod: 8, cons: 10 },
     salt_pork: { prod: 8, cons: 8 },
     gateway_whiskey: { prod: 12, cons: 6 },
@@ -136,6 +139,7 @@ const TAG_RULES = {
     quinine_tincture: { prod: 6, cons: 5 }
   },
   coastal: {
+    beaver_pelts: { prod: 0, cons: 7 },
     coffee_beans: { prod: 16, cons: 4 },
     canned_peaches: { prod: 12, cons: 4 },
     silk_ribbons: { prod: 10, cons: 4 },
@@ -150,6 +154,7 @@ const TAG_RULES = {
     gold_dust: { prod: 0, cons: 5 }
   },
   trading_post: {
+    beaver_pelts: { prod: 2, cons: 3 },
     wool_blankets: { prod: 6, cons: 7 },
     denim_bolts: { prod: 7, cons: 7 },
     canvas_bolt: { prod: 7, cons: 6 },
@@ -173,7 +178,23 @@ const TAG_RULES = {
     kerosene_drums: { prod: 0, cons: 9 },
     cedar_shingles: { prod: 0, cons: 10 }
   },
+  // Native settlements sell what their own country yields and want manufactured goods. (Kettle Falls: the salmon
+  // fishery, furs and the horse herds of the Columbia Plateau.) They do not buy whiskey.
+  native: {
+    dried_salmon: { prod: 30, cons: 0 },
+    beaver_pelts: { prod: 14, cons: 0 },
+    breeding_horses: { prod: 10, cons: 0 },
+    wool_blankets: { prod: 0, cons: 12 },
+    canvas_bolt: { prod: 0, cons: 7 },
+    denim_bolts: { prod: 0, cons: 6 },
+    picks_shovels: { prod: 0, cons: 7 },
+    coffee_beans: { prod: 0, cons: 8 },
+    lever_rifles: { prod: 0, cons: 5 },
+    brass_ammunition: { prod: 0, cons: 10 },
+    silk_ribbons: { prod: 0, cons: 4 }
+  },
   capital: {
+    beaver_pelts: { prod: 0, cons: 5 },
     parlor_organs: { prod: 0, cons: 6 },
     pocket_watches: { prod: 0, cons: 7 },
     silk_ribbons: { prod: 0, cons: 9 },
@@ -273,6 +294,7 @@ for (const town of towns) {
 
   // Apply tag-based production & consumption rules
   for (const tag of town.tags || []) {
+    if (tag === 'hub') continue;
     const rules = TAG_RULES[tag];
     if (!rules) {
       console.warn(`Warning: Unknown tag "${tag}" on town "${town.id}"`);
