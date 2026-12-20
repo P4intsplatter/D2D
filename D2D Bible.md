@@ -4,76 +4,37 @@
 
 **Version 1.1 — Updated for 2.0-alpha.8**
 
-**Starting project:** Frontier Freight  
-**Setting:** American West, beginning around 1860  
+**Setting:** American West, beginning 1860 and planned through 1890. Becomes a free play sandbox after 1890.  
 **Genre:** Economic simulation, merchant trading, freight logistics, and alternate-history sandbox  
-**Platform:** Browser-based (installable PWA), single-player; desktop and phone layouts
+**Platform:** Browser-based (installable PWA), single-player; primarily phone layout with desktop support.
 
 ---
 
-# **1\. Purpose of This Document**
-
-This document establishes the design vision, technical direction, and development priorities for **Dust to Dollars**.
-
-Dust to Dollars is an evolution of the existing browser game **Frontier Freight**. The existing game is the foundation of the project. Its working systems, code, content, and technical architecture should be examined, preserved, and expanded wherever practical.
-
-This is not a greenfield development project.
-
-The goal is not to discard Frontier Freight and build a new game from scratch. The goal is to transform its existing trading and freight simulation into a deeper economic and historical sandbox.
-
-This document replaces the previous development specifications, `SPEC.md` and `NEXT.md`, as the primary design and development reference. Before those files are deleted, their useful technical information, unfinished work, and unique requirements must be reviewed and incorporated into this document or the appropriate project documentation.
-
-## **Source of Truth**
-
-Development should follow this order of authority:
-
-1. **The running application and existing source code** establish what is currently implemented.  
-2. **This document** establishes the intended game design, technical direction, and future development goals.  
-3. **Tests and documented behavior** establish what existing systems are expected to do.  
-4. **Project notes and historical specifications** provide useful context but should not override the current implementation or this document.
-
-If the code and this document disagree, do not silently change either one. Identify the discrepancy, explain its implications, and determine whether the code or specification needs updating.
-
-The development assistant must distinguish between:
-
-* Features already implemented.  
-* Features that are partially implemented.  
-* Features that exist but need improvement.  
-* Features that are planned but have not been implemented.
-
-Do not describe a planned feature as though it already exists.
-
----
-
-# **2\. Game Overview**
+# **1\. Game Overview**
 
 ## **Core Concept**
 
 The player begins as a small independent merchant operating freight wagons across the American Midwest and West.
 
-The objective is to build a successful trading and transportation business by purchasing or acquiring goods where they are plentiful and selling them where demand and prices are higher.
+The world evolves over time. Towns grow, mining discoveries may create boomtowns, droughts disrupt agriculture, railroads change transportation economics, and settlements rise and decline.
 
-The world evolves over time. Towns grow, mining discoveries create boomtowns, droughts disrupt agriculture, railroads change transportation economics, and settlements rise and decline.
-
-The player must anticipate these changes while managing freight operations, identifying commercial opportunities, and adapting to a changing frontier.
+The objective is to build a successful trading and transportation business by purchasing or acquiring goods where they are cheaper and selling them where demand and prices are higher.
 
 The larger objective is to create a world that feels historically grounded but is not restricted to the actual historical sequence of events.
 
-The player should be able to influence the economic development of the West and create an alternate history through commercial decisions, investments, infrastructure, and competition.
 
 ## **Central Gameplay Loop**
 
 1. The player hears news or reads newspaper announcements about developments in other towns. This helps them research markets and identify opportunities as an entrepreneur would. Later game development may include telegraphs and other communication systems.  
-2. Purchase merchandise.  
+2. Purchase merchandise in town.  
 3. Organize and load freight wagons.  
-4. Select a destination and transportation route.  
-5. Transport cargo across established routes, difficult terrain, or faster and more dangerous alternatives.  
-6. Deal with transportation risks, including outlaws, weather, damaged equipment, and difficult terrain.  
-7. Arrive, unload, store, distribute, and sell merchandise.  
-8. Reinvest profits in equipment, employees, businesses, and infrastructure.  
-9. Repeat while the economic and historical landscape changes.
+4. Select a destination and choose a transportation route.  
+5. Deal with transportation risks, including outlaws, weather, damaged equipment, and difficult terrain.  
+6. Arrive, unload, store, distribute, and sell merchandise.  
+7. Reinvest profits in equipment, employees, businesses, and infrastructure.  
+8. Repeat while the economic and historical landscape changes.
 
-The central challenge is not simply making money. It is making money efficiently while managing time, transportation capacity, market demand, capital, and risk under the real constraints of the period.
+The central challenge is not simply making money. It is making money efficiently while managing seasons, transportation capacity, market demand, route hazards and risk under the real constraints of the period.
 
 ## **Long-Term Vision**
 
@@ -99,15 +60,13 @@ The following principles should guide all development decisions.
 
 ## **A. A Living Economy**
 
-Markets must respond to supply, demand, population, production, consumption, transportation, and world events.
-
-Prices should not be permanently fixed.
+Markets must respond to supply, demand, population, production, consumption, transportation, and world events. Prices should not be permanently fixed.
 
 The economy should create opportunities and problems through the interaction of its systems rather than relying exclusively on scripted price changes.
 
 ## **B. Freight Has Real Costs**
 
-Larger shipments require more time, labor, animals, equipment, storage, and capital.
+Larger shipments should require more time, labor, animals, equipment, storage, and capital.
 
 Increasing transportation capacity must not create unlimited economic growth.
 
@@ -121,39 +80,15 @@ Large shipments may saturate local demand, reducing prices and requiring extende
 
 The player should consider a market's ability to absorb a shipment before committing capital and transportation resources.
 
-## **D. Time Is a Strategic Resource**
+Late stage game should include realistic distribution planning, and scheduled dispersal of goods to various locations.
 
-Players experience days, plan around months, and build their businesses over years.
-
-Travel, loading, unloading, production, sales, and construction all consume time.
-
-Time should be a meaningful economic constraint, not merely a display feature.
-
-## **E. History Changes the World**
-
-The game should feature recognizable historical conditions and developments between approximately 1860 and 1890\.
-
-However, actual historical outcomes should not be guaranteed.
-
-The player and the simulation must be able to create a different economic and historical future.
-
-## **F. Player Freedom**
+## **D. Player Freedom**
 
 Players should be able to pursue different commercial strategies rather than being forced into one optimal trading route.
 
 There should be multiple viable ways to build a business, manage risk, and respond to changing conditions.
 
-## **G. Build on What Works**
-
-Existing Frontier Freight systems are valuable project assets.
-
-New development should preserve working functionality whenever practical.
-
-A feature should not be rewritten merely because a developer prefers a different implementation or framework.
-
-Changes to existing systems should have a clear purpose and be tested against their previous behavior.
-
-## **H. Complexity Must Serve Gameplay**
+## **E. Complexity Must Serve Gameplay**
 
 The simulation should be detailed enough to create meaningful decisions without attempting to simulate every person, business, or activity in the historical world.
 
@@ -161,89 +96,7 @@ Only simulate details at a finer level when they can meaningfully affect gamepla
 
 ---
 
-# **4\. Existing Project and Development Strategy**
-
-## **Frontier Freight as the Foundation**
-
-Frontier Freight already provides a playable foundation for Dust to Dollars.
-
-The existing application should be treated as the starting implementation, not as a disposable prototype.
-
-The current project includes systems and content for areas such as:
-
-* Towns and regional markets.  
-* Tradable goods.  
-* Wagon freight and transportation.  
-* Dynamic pricing and market inventory.  
-* Weather and travel risks.  
-* Outlaw encounters and guards.  
-* Contracts and commercial opportunities.  
-* Player progression and skills.  
-* Wagon condition, repairs, and cargo.  
-* Financial records and business management.  
-* Saving and loading game progress.  
-* Browser installation and offline functionality.  
-* Automated testing and development tools.
-
-The precise implementation and status of each feature must be verified by inspecting the current repository.
-
-The existing project has been developed in plain JavaScript using a browser-based application architecture. Do not assume that it uses React, TypeScript, Vite, or another framework.
-
-## **Initial Development Audit**
-
-Before making substantial changes, inspect the complete project.
-
-Identify:
-
-1. The existing application entry point.  
-2. The current directory and module structure.  
-3. The rendering and interface architecture.  
-4. The simulation and game-state architecture.  
-5. The existing town and commodity data.  
-6. The market and pricing systems.  
-7. The freight and travel systems.  
-8. The time advancement system.  
-9. The save/load implementation.  
-10. Existing automated tests.  
-11. Existing balancing and configuration files.  
-12. Known bugs, incomplete features, and outstanding development work.
-
-Create an accurate inventory of existing functionality.
-
-Do not replace existing systems before understanding how they work and how other systems depend on them.
-
-## **Development Approach**
-
-Development should proceed incrementally.
-
-For each major change:
-
-1. Inspect the existing implementation.  
-2. Identify the systems and data affected.  
-3. Determine whether existing functionality can be extended.  
-4. Make the smallest sensible architectural change.  
-5. Add or update tests.  
-6. Run the existing test suite.  
-7. Verify that previously working features still function.  
-8. Document any important changes.
-
-Refactoring is appropriate when it improves maintainability, reliability, or the ability to implement the intended game systems. It should not become an end in itself.
-
----
-
-# **5\. Time and Simulation Model**
-
-Use a player-controlled simulation clock.
-
-The player can pause, advance at normal speed, or accelerate time.
-
-Initial suggested clock settings:
-
-* Normal speed: 1 game day per 2 real-world minutes.  
-* Fast speed: 1 game day per 15 real-world seconds.  
-* Pausing: Always available.
-
-These values must be configurable and may change during balancing.
+# **4\. Time and Simulation Model**
 
 The simulation should use a central clock rather than independent timers for individual wagons or towns.
 
@@ -286,16 +139,6 @@ The player should be able to continue in an endless sandbox after the main histo
 
 The passage of time should feel meaningful. The campaign should not compress decades into a few days of play, nor make individual years take so long that long-term planning becomes tedious.
 
-The exact relationship between real time and game time should be tested through play.
-
-## **Important Technical Requirement**
-
-The simulation must support advancing multiple game days in one operation without changing the outcome compared with advancing one day at a time, assuming the same initial state, random seed, and player decisions.
-
-Use a consistent internal simulation time unit. A game hour is a reasonable starting point, but the existing time architecture should be evaluated before changing it.
-
-The interface may present time primarily in days while the simulation tracks more precise intervals.
-
 ## **Event Processing**
 
 Events should be processed according to their scheduled game time.
@@ -314,7 +157,7 @@ Do not continuously calculate every wagon's position or every market's status on
 
 ---
 
-# **6\. Freight and Transportation System**
+# **5\. Freight and Transportation System**
 
 Freight is one of the most important game systems.
 
@@ -431,11 +274,11 @@ A shipment is not complete when a wagon reaches its destination.
 
 Its economic success depends on the entire process of purchasing, loading, transporting, unloading, storing, and selling the goods.
 
-The player must always account for freight capacity, handling time, market demand, storage, and the effect of additional supply on prices.
+The player must account for freight capacity, handling time, market demand, storage, and the effect of additional supply on prices.
 
 ---
 
-# **7\. Market and Economic System**
+# **6\. Market and Economic System**
 
 Every town should have its own independent market.
 
@@ -523,7 +366,7 @@ Never allow a market to function as an infinite buyer at a fixed price.
 
 ---
 
-# **8\. Towns and Regional Economies**
+# **7\. Towns and Regional Economies**
 
 Towns should have distinct economic identities.
 
@@ -573,7 +416,7 @@ A new railroad hub, for example, might help nearby agricultural producers while 
 
 ## **Player progression developing a town**
 
-The player will eventually settle on a hub for operations. this should be a formal decision to "Settle".
+The player will eventually settle on a hub for operations. This should be a formal decision to "Settle".
 
 Once settled, a player will
 * Build a Shop, where they can store materials without spoilage
@@ -583,12 +426,12 @@ Once settled, a player will
 * Upgrade to a Mansion, becoming a key player in the local community
 * Upgrade their community through establishment of historically accurate wealthy investments: a local bank, a theater, a main street, etc
 
-Original text: "I picture this progression: 1) player picks a town as their "home". They build a homestead there, they can store wealth ("under the mattress" at first), they can grow the basic goods like salt pork and cornmeal. With enough capital they upgrade to a home above a freight office/livery, build a separate warehouse and eventually build a mansion in this town. Once they've built a mansion they invest in the community, and these investments create "buffs" for that town: a bank means more goods are available, a theatre means occasional excess parlor melodeons (a "big money" item)"
+Original brainstorm text: "I picture this progression: 1) After gaining enough capital (25k+) a player picks a town as their "home". They build a homestead there, they can store wealth ("under the mattress" at first), they can grow the basic goods like salt pork and cornmeal. With enough capital (50k+) they upgrade to a home above a freight office/livery. Later they build a separate warehouse, and eventually build a mansion in this town. Once they've built a mansion they invest in the community, and these investments create "buffs" for that town: a bank means more goods are available, a theatre means occasional excess parlor melodeons (a "big money" item)"
 
 
 ---
 
-# **9\. Commodities**
+# **8\. Commodities**
 
 Each commodity eventually needs its own economic and physical characteristics.
 
@@ -602,7 +445,7 @@ Commodities should have meaningful differences in weight, volume, value, handlin
 
 ---
 
-# **10\. Historical Events and World Simulation**
+# **9\. Historical Events and World Simulation**
 
 ## **Alternate History and Historical Simulation Philosophy**
 
@@ -646,7 +489,7 @@ The following should be capable of changing through simulation:
 * The success, failure, influence, and fortunes of historical individuals.  
 * The development of settlements that were historically insignificant or never became important.
 
-The player should be able to create historically plausible developments that did not occur in reality.
+The player may be able to create historically plausible developments that did not occur in reality.
 
 Normal history may unfold if the player takes no action and conditions support it, but the game must not force the historical outcome.
 
@@ -760,7 +603,7 @@ The world should never silently revert to historical outcomes simply because the
 
 ---
 
-# **11\. World History and Information Systems**
+# **10\. World History and Information Systems**
 
 The game should eventually maintain a record of important events that occur during each playthrough.
 
@@ -792,13 +635,21 @@ Newspapers and rumors should provide useful information about the world.
 Examples:
 
 * A new mineral discovery may create demand for tools and supplies.  
-* A town may be experiencing a food shortage.  
+* A town may experience a food shortage.  
 * A railroad company may be considering a new route.  
-* A competitor may be opening a business.  
-* A major employer may be expanding or closing.  
-* A regional drought may threaten agricultural production.
+* A wealthy figure dies, putting luxury goods on the market.  
+* A fort experiences an armed conflict and needs weapons.  
+* An indigenous community signs a treaty, leading to a new trade route.
 
 Information should be useful but not necessarily complete or perfectly accurate.
+
+Rumors may also include humorous and useless information.
+Examples:
+
+* Local man found drunk in tree, timber prices are down.  
+* A wealthy widow has married the preacher, and they've disappeared into the hills.  
+* New government trail planned. None expect it to actually help.  
+* Lightning strikes the Bella Union Saloon, beware ladies around town.  
 
 The player should have opportunities to interpret information, anticipate changes, and take commercial risks.
 
@@ -824,7 +675,7 @@ Communication infrastructure may become a strategic advantage.
 
 ---
 
-# **12\. Business Development and Progression**
+# **11\. Business Development and Progression**
 
 Players should progress from independent merchants to major freight operators and business owners.
 
@@ -862,17 +713,8 @@ The player should be able to combine these strategies.
 
 ---
 
-# **13\. Existing Technical Architecture and Development Direction**
+# **12\. Existing Technical Architecture and Development Direction**
 
-## **Guiding Principle**
-
-**Extend the existing architecture before considering a replacement.**
-
-Frontier Freight was built as a browser-based JavaScript game. The current application and its code conventions should remain the default technical foundation unless there is a specific reason to change them.
-
-Do not migrate the project to React, TypeScript, Vite, or another framework simply because those technologies are common in game development.
-
-The existing architecture should be evaluated on its merits.
 
 ## **Existing Technology**
 
@@ -887,25 +729,6 @@ The existing implementation includes:
 * Browser-based saving and loading.  
 * Offline and installable application support.  
 * Automated tests and development tools.
-
-The exact architecture, dependencies, and module responsibilities must be verified against the current source code.
-
-## **Technical Direction**
-
-Continue using the existing technology unless a change provides a clear, measurable benefit.
-
-Potential future improvements may include:
-
-* More explicit module boundaries.  
-* Improved simulation-state management.  
-* Centralized configuration and balancing data.  
-* Stronger validation of game data.  
-* Improved save compatibility and migration.  
-* Better automated simulation testing.  
-* More efficient rendering.  
-* Background simulation processing if performance requires it.
-
-These are possible improvements, not instructions to rewrite existing systems.
 
 ## **User Interface**
 
@@ -935,16 +758,6 @@ A clear separation makes it easier to:
 
 If the current code already provides this separation, preserve and strengthen it.
 
-## **Background Processing**
-
-A Web Worker may eventually be useful for intensive simulation calculations.
-
-However, do not introduce one prematurely.
-
-First determine whether the existing simulation causes measurable performance problems.
-
-If background processing becomes necessary, design the interface and simulation communication carefully so that the game remains deterministic and save-compatible.
-
 ## **Data and Configuration**
 
 Economic values, commodity properties, town characteristics, and balancing variables should be centralized in appropriate data and configuration files.
@@ -953,21 +766,6 @@ Avoid hardcoding economic assumptions throughout the code.
 
 This makes it easier to balance the game, add content, and test alternate economic conditions.
 
-## **Save Compatibility**
-
-The existing save system is an important part of the project.
-
-New development must preserve existing player progress whenever practical.
-
-When changes to the game-state structure are necessary:
-
-* Provide a migration path for older saves.  
-* Validate imported save data.  
-* Handle missing or outdated fields safely.  
-* Avoid silently discarding player progress.  
-* Test loading and saving across versions.
-
-Do not replace the save system without a clear technical justification.
 
 ## **Deterministic Simulation**
 
@@ -981,114 +779,24 @@ If the existing implementation does not provide deterministic behavior throughou
 
 ---
 
-# **14\. User Interface and Player Information**
-
-The existing interface should be the starting point for future development.
-
-Do not rebuild the entire interface merely to conform to a new design preference.
-
-The long-term interface should provide access to the following information and activities.
-
-## **Main Screen**
-
-**Top HUD navigation:**
-
-* Current date.  
-* Current money and financial status.  
-* Pause/play.  
-* Simulation speed.  
-* Notifications.
-
-**Main view:**
-
-* Regional map.  
-* Town locations.  
-* Roads and trails.  
-* Railroad lines, where available.  
-* Wagon locations.  
-* Active shipments.  
-* Important regional developments.
-
-**Town information:**
-
-* Selected town.  
-* Local market.  
-* General available commodities.  
-* Prices and inventory (based on the player’s last reliable information).  
-* General Production and consumption.  
-* Population and economic status.  
-* Available businesses and services.
-
-**Freight management:**
-
-* Available wagons.  
-* Cargo loading.  
-* Shipment destinations.  
-* Estimated travel time.  
-* Current shipment status.  
-* Freight expenses.  
-* Loading and unloading progress.
-
-**Business management:**
-
-* Assets.  
-* Finances.  
-* Holdings by location.  
-* Infrastructure.  
-* Warehouse inventory.  
-* Employees.  
-* Contracts.  
-* Business investments.
-
-**World information:**
-
-* News.  
-* Rumors.  
-* Historical developments.  
-* Competitor activity.  
-* Regional economic conditions.
-
-The interface should reveal more information as the game develops, without overwhelming the player at the beginning.
-
----
-
-# **15\. Development Priorities and Expansion Roadmap**
+# **13\. Development Priorities and Expansion Roadmap**
 
 Dust to Dollars should be developed in stages.
 
 The existing game already has a playable foundation. Development should focus on improving and expanding it rather than recreating its initial features.
 
-## **Stage 1: Stabilize and Document the Existing Game**
-
-Before major expansion:
-
-* Audit the existing project.  
-* Document the actual architecture.  
-* Identify implemented and incomplete systems.  
-* Review and preserve existing tests.  
-* Identify known bugs.  
-* Consolidate useful information from `SPEC.md` and `NEXT.md`.  
-* Establish this document as the primary development specification.  
-* Verify existing save compatibility.
-
-The result should be a reliable, documented starting point.
-
-## **Stage 2: Strengthen the Economic Simulation**
+## **Stage 1: Strengthen the Economic Simulation**
 
 Focus on the economic systems that support the central gameplay loop.
 
-Priorities:
+Yet to be added:
 
-* More realistic market absorption.  
-* Finite purchasing capacity.  
 * Gradual/scheduled selling.  
 * Improved inventory and storage behavior.  
-* Supply and demand relationships.  
 * Production and consumption.  
-* Better economic feedback from population and local industry.  
-* Competitor influence on markets.
+* Economic feedback from population and local industry.  
 
-The objective is to make trade decisions more meaningful and prevent runaway economic scaling.
+The objective is to make trade decisions meaningful and prevent runaway economic scaling.
 
 ## **Stage 3: Deepen Freight and Logistics**
 
@@ -1159,7 +867,7 @@ These features should be introduced only when the existing economy and freight s
 
 ---
 
-# **16\. Development and Testing Priorities**
+# **14\. Development and Testing Priorities**
 
 Every major system should have appropriate tests.
 
@@ -1186,18 +894,9 @@ The simulation should be testable independently of the browser interface.
 * Profitable routes do not generate unlimited wealth through repeated instantaneous transactions.  
 * Market conditions recover over time when consumption exceeds incoming supply.
 
-## **Time Testing**
-
-* The simulation can advance multiple days in one operation.  
-* Events occur at the correct game dates.  
-* Pausing prevents world-state changes.  
-* Fast-forwarding produces consistent results.  
-* Time advancement does not skip important events.  
-* Saving and loading preserve the current simulation date and pending events.
-
 ## **Scaling Testing**
 
-Run automated simulations over extended periods, including a 20-game-year test.
+Run automated simulations over extended periods, including a 10-game-year test.
 
 Monitor:
 
@@ -1208,8 +907,6 @@ Monitor:
 * Business profitability.  
 * Town population.  
 * Market saturation.  
-* Competitor development.  
-* Infrastructure investment.
 
 Identify strategies that produce runaway profits or cause the economy to collapse.
 
@@ -1223,17 +920,15 @@ Test:
 
 * Existing wagon operations.  
 * Existing trading.  
-* Existing contracts.  
 * Existing progression.  
 * Existing encounters.  
-* Existing saves.  
 * Existing map and interface functionality.
 
 A new feature is not complete simply because it works in isolation.
 
 ---
 
-# **17\. Features to Avoid or Defer**
+# **15\. Features to Avoid or Defer**
 
 Do not attempt to build the entire vision immediately.
 
@@ -1264,7 +959,7 @@ Future features should support the central economic simulation rather than distr
 
 ---
 
-# **18\. Instructions to the Development LLM**
+# **16\. Instructions to the Development LLM**
 
 Act as the lead developer for **Dust to Dollars**.
 
@@ -1275,17 +970,15 @@ Your job is to evolve the existing project into the game described in this docum
 ## **Primary Responsibilities**
 
 1. Treat this document as the primary design specification.  
-2. Treat the existing Frontier Freight source code as the starting implementation.  
-3. Inspect the project before making substantial changes.  
-4. Preserve working functionality whenever practical.  
-5. Extend existing systems before considering replacements.  
-6. Keep game systems modular and understandable.  
-7. Avoid hardcoding economic assumptions throughout the code.  
-8. Put balancing variables in centralized configuration files.  
-9. Maintain compatibility with existing player saves whenever practical.  
-10. Build automated tests for important economic, freight, and time systems.  
-11. Avoid implementing future features prematurely.  
-12. Explain major architectural decisions and document important changes.
+2. Inspect the project before making substantial changes.  
+3. Preserve working functionality whenever practical.  
+4. Extend existing systems before considering replacements.  
+5. Keep game systems modular and understandable.  
+6. Avoid hardcoding economic assumptions throughout the code.  
+7. Put balancing variables in centralized configuration files. 
+8. Build automated tests for important economic, freight, and time systems.  
+9. Avoid implementing future features prematurely.  
+10. Explain major architectural decisions and document important changes.
 
 ## **Before Writing Substantial Code**
 
@@ -1362,30 +1055,7 @@ The world should remember what actually happened in the current playthrough.
 
 ---
 
-# **19\. First Development Milestone**
-
-**Milestone 1: Establish Dust to Dollars as a stable continuation of Frontier Freight.**
-
-Before adding major new gameplay systems:
-
-1. Inspect and document the current codebase.  
-2. Verify the existing game can be built, run, and tested.  
-3. Identify the actual status of existing features.  
-4. Review `SPEC.md` and `NEXT.md` for useful information not already captured here.  
-5. Consolidate any remaining relevant technical details into this document or appropriate supporting documentation.  
-6. Establish this document as the primary design specification.  
-7. Confirm that existing player saves remain usable.  
-8. Identify the first set of improvements to the existing economy and freight systems.
-
-The first major gameplay development milestone after this audit should be:
-
-**A more realistic freight and market system in which shipment size, handling time, transportation capacity, storage, and market demand meaningfully constrain profitability.**
-
-This is the foundation for the larger economic simulation.
-
----
-
-# **20\. Project Identity and Guiding Philosophy**
+# **17\. Project Identity and Guiding Philosophy**
 
 Dust to Dollars is a game about commerce, opportunity, logistics, and the development of the American West.
 
@@ -1405,7 +1075,7 @@ The world should be historically recognizable, economically believable, and capa
 
 ---
 
-# **21\. Implementation Status (2.0-alpha.8)**
+# **18\. Implementation Status (1.2)**
 
 Live build: https://p4intsplatter.github.io/D2D/ · Repo: https://github.com/P4intsplatter/D2D (Frontier Freight repo is obsolete). Details: `docs/CHANGELOG.md`, `docs/CLOCK.md`, `docs/FREIGHT.md`, `docs/BALANCE.md`, `docs/TODO.md`.
 
@@ -1434,28 +1104,22 @@ Live build: https://p4intsplatter.github.io/D2D/ · Repo: https://github.com/P4i
 
 ---
 
-# **22\. Decisions Log**
+# **19\. Decisions Log**
 
 1. Targets are desktop and phone (480 px was prototype only).
 2. Start in 1860; towns appear in their founding year.
-3. Time model rewritten around game hours and a saved event queue.
-4. Frontier Freight saves are ignored; saving stays possible.
-5. Combat, skills and guards are kept, rudimentary.
-6. Wagon unlock by capital and infrastructure, not level (not yet built).
-7. Cash stays on wagons.
-8. Goods and wagons have volume.
-9. Upkeep is wages plus feed.
-10. Agents charge 2% commission and no storage fees.
-11. Start in Denver.
-12. Small deals instant; larger deals timed, with hired hands (3%, min $5, 4x faster).
-13. Reroute in transit is allowed; arrivals always stop the clock and there is no pause button (replaces "Pausing: Always available" in §5).
-14. Fast speed = 1 game day per 5 real seconds.
-15. Booms and busts are slow (30–60 days, 0.6% per day); hub towns never go bust.
-16. Map art and town placement are redone together as a separate step.
-17. Tea, Carmen-Sandiego-style hunts and hunting stay out as ideas only.
+3. Combat, skills and guards are kept, rudimentary for now.
+4. Cash stays on wagons.
+5. Goods and wagons have volume.
+6. Upkeep is wages plus feed.
+7. Agents charge 2% commission and no storage fees.
+8. Start in Denver.
+9. Small deals instant; larger deals timed, with hired hands (3%, min $5, 4x faster).
+10. Reroute in transit is allowed; arrivals always stop the clock and there is no pause button (replaces "Pausing: Always available" in §5).
+11. Booms and busts are slow (30–60 days, 0.6% per day); hub towns never go bust.
 
 ---
 
 **DUST TO DOLLARS**  
 **Game Design Bible & Development Specification**  
-**Version 1.1 — Updated for 2.0-alpha.8**
+**Version 1.2**
