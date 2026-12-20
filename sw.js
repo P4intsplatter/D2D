@@ -1,6 +1,6 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v7";
+const VERSION = "dtd-v8";
 
 // The fonts may not exist yet; a missing file is skipped, not fatal.
 const PRECACHE = [
@@ -52,6 +52,7 @@ const PRECACHE = [
   "src/ui/news_ui.js",
   "src/ui/fleet_ui.js",
   "src/ui/holdings_ui.js",
+  "src/ui/saloon_ui.js",
   "src/ui/overview_ui.js",
   "src/ui/settings_ui.js",
   "src/ui/splash_ui.js",
@@ -122,6 +123,8 @@ const PRECACHE = [
   "art/nav_fleet.svg",
   "art/nav_holdings.svg",
   "art/nav_schedule.svg",
+  "art/nav_saloon.svg",
+  "art/nav_settings.svg",
   "art/town_boom.svg",
   "art/town_bust.svg",
   "art/town_normal.svg",

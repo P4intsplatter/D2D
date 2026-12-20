@@ -2,7 +2,7 @@
 
 ## **Game Design Bible & Development Specification**
 
-**Version 1.1 — Updated for 2.0-alpha.7**
+**Version 1.1 — Updated for 2.0-alpha.8**
 
 **Starting project:** Frontier Freight  
 **Setting:** American West, beginning around 1860  
@@ -1405,18 +1405,18 @@ The world should be historically recognizable, economically believable, and capa
 
 ---
 
-# **21\. Implementation Status (2.0-alpha.7)**
+# **21\. Implementation Status (2.0-alpha.8)**
 
 Live build: https://p4intsplatter.github.io/D2D/ · Repo: https://github.com/P4intsplatter/D2D (Frontier Freight repo is obsolete). Details: `docs/CHANGELOG.md`, `docs/CLOCK.md`, `docs/FREIGHT.md`, `docs/BALANCE.md`, `docs/TODO.md`.
 
 ## Built
-* **Time (§5):** whole game hours since 1 Jan 1860; speeds Pause / Normal / Fast (Fast = 1 game day per 5 real seconds). Saved event queue (`src/scheduler.js`), deterministic whatever the advance granularity. Auto-pause on arrival (setting, default on).
+* **Time (§5):** whole game hours since 1 Jan 1860; Pause or Play (1 game day per 5 real seconds). Saved event queue (`src/scheduler.js`), deterministic whatever the advance granularity. Auto-pause on arrival (setting, default on).
 * **Freight (§6):** wagons with capacity and volume, wages and feed upkeep, guards (rudimentary combat and skills kept), trip events, reroute in transit, cash stays on wagons.
 * **Orders:** small deals (up to $50, or the first 3 items) are instant; larger ones are timed jobs. Hired hands (3%, minimum $5) work 4x faster. Stuck jobs do not block the queue; queued orders can be reordered. Agents take 2% commission, no storage fees, and hold goods for sale or recall.
 * **Markets (§7):** finite stock per town, price by quantity (`quoteLot`), sell multiplier 0.50, towns produce and store goods.
 * **Towns (§8):** 45 towns appear in their founding year; population grows from founding to 1876; slow booms and busts (30–60 days); hubs (San Francisco, Salt Lake City, Denver) never go bust. Start in Denver, 1860.
 * **Information (§11):** News logbook of the player's own journeys and events.
-* **Interface (§14):** status bar, map, and seven tabs (Map, Town, Inventory, News, Fleet, Holdings, Schedule). Three layouts: desktop two-column, phone portrait (bottom tab bar, slide-up panel, tap map to put panel away), phone landscape (icon-only tabs). Ledger opens from a book icon beside the town name.
+* **Interface (§14):** status bar, map, and seven tabs (Map, Town, Holdings, News, Saloon, Schedule, Settings); Holdings contains Inventory, Fleet and Warehouses; the Saloon is an empty page awaiting minigames. Three layouts: desktop two-column, phone portrait (bottom tab bar, slide-up panel, tap map to put panel away), phone landscape (icon-only tabs). Ledger opens from a book icon beside the town name.
 * **Saves:** key `dtd_save_v2`, version 2; Frontier Freight saves are refused; transfer codes prefix `DD2`.
 * **Tooling:** `npm test` (26 suites), `validate.js`, balance bot `tools/playtest.js`, `tools/verify_files.js`, Playwright smoke `tools/ui_smoke.py`.
 
@@ -1458,4 +1458,4 @@ Live build: https://p4intsplatter.github.io/D2D/ · Repo: https://github.com/P4i
 
 **DUST TO DOLLARS**  
 **Game Design Bible & Development Specification**  
-**Version 1.1 — Updated for 2.0-alpha.7**
+**Version 1.1 — Updated for 2.0-alpha.8**

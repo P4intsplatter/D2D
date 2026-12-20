@@ -36,6 +36,7 @@ import * as cargoUi from './ui/cargo_ui.js';
 import * as newsUi from './ui/news_ui.js';
 import * as fleetUi from './ui/fleet_ui.js';
 import * as holdingsUi from './ui/holdings_ui.js';
+import * as saloonUi from './ui/saloon_ui.js';
 import * as contractsUi from './ui/contracts_ui.js';
 import * as news from './news.js';
 import * as install from './ui/install.js';
@@ -91,7 +92,7 @@ let combatUid = null;
 let combatRng = null;
 let lastSave = 0;
 let lastFrame = 0;
-let lastRunSpeed = 1;
+const RUN_SPEED = 2; // the one running speed the player has (the old Normal speed, 1, is only the unit the balance bot counts in)
 let autoResumed = false; // the clock was un-paused to let timed handling run, and goes back to paused when it is done
 const PAUSE_KEY = 'dtd_pause_on_arrival';
 const pauseOnArrival = () => { try { return localStorage.getItem(PAUSE_KEY) !== '0'; } catch { return true; } };
@@ -150,15 +151,13 @@ function buildApi() {
     // ---- game clock ----
     clock: () => ({ hour: state.clock.hour, speed: state.clock.speed }),
     setSpeed(n) {
-      if (![0, 1, 2].includes(n)) return;
-      if (n > 0) lastRunSpeed = n;
-      state.clock.speed = n;
+      state.clock.speed = n > 0 ? RUN_SPEED : 0;
       autoResumed = false; // the player took the controls
       updateUi();
     },
     pauseOnArrival,
     setPauseOnArrival(on) { try { localStorage.setItem(PAUSE_KEY, on ? '1' : '0'); } catch { /* private mode */ } },
-    togglePause() { api.setSpeed(state.clock.speed === 0 ? lastRunSpeed : 0); },
+    togglePause() { api.setSpeed(state.clock.speed === 0 ? RUN_SPEED : 0); },
 
     activeWagon: () => activeWagonOf(),
     cycleWagon() {
@@ -210,7 +209,7 @@ function buildApi() {
       if (r.ok) {
         if (r.ups && r.ups.length) announce(r.ups);
         if (r.instant.units > 0 && kind === 'sell') audio.play('cash');
-        if (r.timed > 0 && state.clock.speed === 0) { state.clock.speed = lastRunSpeed; autoResumed = true; } // the work needs the clock: un-pause, and pause again when it is done
+        if (r.timed > 0 && state.clock.speed === 0) { state.clock.speed = RUN_SPEED; autoResumed = true; } // the work needs the clock: un-pause, and pause again when it is done
       }
       updateUi();
       return r;
@@ -271,6 +270,7 @@ function buildApi() {
     },
     startTrip(uid, toId) {
       const r = sim.startTrip(state, uid, toId); // rolls road events and puts them and the arrival on the clock's queue
+      if (r.ok && state.clock.speed === 0) toast('Ready to roll. Press play to set off.');
       updateUi();
       return friendly(r);
     },
@@ -617,9 +617,13 @@ function writeBackup() {
   }
 }
 
+// New games, and games saved at the old Normal speed, open paused so the days do not fly by before the player is ready.
+function holdAtStart() { if (state.clock.speed === 1) state.clock.speed = 0; }
+
 function replaceState(next) {
   for (const k of Object.keys(state)) delete state[k];
   Object.assign(state, next);
+  holdAtStart();
   combatState = null;
   combatUid = null;
   combatRng = null;
@@ -697,6 +701,7 @@ async function boot() {
   const loaded = stateMod.load();
   hadSave = Boolean(loaded);
   state = loaded || stateMod.newGame(now());
+  holdAtStart();
   activeUid = state.wagons[0] ? state.wagons[0].uid : null;
 
   appEl = document.getElementById('app');
@@ -721,7 +726,8 @@ async function boot() {
     [cargoUi, panel('inventory')],
     [newsUi, panel('news')],
     [fleetUi, panel('fleet')],
-    [holdingsUi, panel('holdings')],
+    [holdingsUi, panel('warehouses')],
+    [saloonUi, panel('saloon')],
     [contractsUi, panel('schedule')],
     [settingsUi, appEl],
     [ledgerUi, appEl],
@@ -737,7 +743,6 @@ async function boot() {
   sim.start(state);
   lastSave = now();
   lastFrame = performance.now();
-  lastRunSpeed = state.clock.speed > 0 ? state.clock.speed : 1;
 
   tick();
   setInterval(tick, TICK_MS);

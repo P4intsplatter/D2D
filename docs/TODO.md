@@ -9,6 +9,8 @@ A sharper scan of the same sheet can replace `art/map.jpg` at any size; it is dr
 - Delete `docs/PLAYTEST.md` (replaced by `docs/BALANCE.md`).
 
 ## Next candidates
+- Saloon minigames to play while wagons travel (`src/ui/saloon_ui.js` is the empty page).
+- Owned warehouses: Holdings > Warehouses only lists goods left with agents today.
 - Stage 3 of the style guide: engraved icons and illustrations, decorative frames, hand-annotated ledgers.
 - News and rumors fed by the world (the News panel currently logs the player's own journeys).
 - Holdings: warehouses and buildings (the panel is a placeholder).

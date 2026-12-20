@@ -1,4 +1,4 @@
-// Fleet panel: every wagon you own (buy, repair, guards, money, sell) and, below, your skills.
+// Fleet panel (under the Holdings tab): every wagon you own (buy, repair, guards, money, sell) and, below, your skills.
 import * as inventoryUi from './inventory_ui.js';
 import * as skillsUi from './skills_ui.js';
 

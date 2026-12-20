@@ -1,4 +1,4 @@
-// Holdings panel: goods you have left with local agents, and the money they have taken in.
+// Warehouses panel (under the Holdings tab): goods you have left with local agents, and the money they have taken in.
 // api needs: holdings(), townName, activeWagon, getPrice, seenAt, setLotPrice, recallLot, collectProceeds,
 //            capacityFor/volumeFor/cargoWeight/cargoVolume (for how much fits on a recalled load), data.goods, data.wagons
 import { money, num, agoH, ART } from './fmt.js';
@@ -55,9 +55,9 @@ export function update(state, now) {
       <p class="sub">Warehouse share: ${num(Math.round(h.space.used))} of ${num(Math.round(h.space.capacity))} cu ft${e ? ` | prices last seen ${N - e.at_h < 1 ? 'just now' : agoH(N - e.at_h)}` : ''}</p>
       ${h.lots.length ? `<table class="tbl"><thead><tr><th>Good</th><th>Units</th><th>Your price</th><th>Market</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="empty">Nothing left to sell here.</p>'}</section>`;
   }).join('');
-  const html = `<h2 class="town-name">Holdings</h2>
+  const html = `<h2 class="town-name">Warehouses</h2>
     <p class="sub">Goods left with a local agent sell whenever the town will pay your price. The agent keeps 2% and holds the money until one of your wagons collects it.</p>
-    ${cards || '<p class="empty">You have nothing with any agent. When a sale cannot reach its price, goods can be left with one (see the toggle in the Town panel).</p>'}
+    ${cards || '<p class="empty">You have no goods stored in any town. When a sale cannot reach its price, goods can be left with one (see the toggle in the Town panel).</p>'}
     <p class="note neg" role="status">${note.text}</p>`;
   if (html === last) return;
   last = html; root.innerHTML = html;

@@ -1,4 +1,4 @@
-# Dust to Dollars: handoff (state at 2.0-alpha.7)
+# Dust to Dollars: handoff (state at 2.0-alpha.8)
 
 Paste this into a new conversation. Frontier Freight (old repo) is obsolete. Orientation only; details are in `D2D Bible.md` (§21 status, §22 decisions), `D2D - Visual Style Guide.docx`, and `docs/` (CLOCK, FREIGHT, BALANCE, CHANGELOG, TODO, SYNC_PLAN).
 
@@ -25,9 +25,9 @@ A freight and trading economic simulation of the American West, 1860 to 1890, as
 - The sandbox resets between conversations: clone the repo from GitHub first.
 
 ## Architecture
-- Clock: whole game hours since 1 Jan 1860 (`state.clock.hour`), speeds 0/1/2 (Fast = 1 game day per 5 real seconds). `src/clock.js`, saved event queue `src/scheduler.js`, handlers in `src/sim.js` (`day`, `work`, `trip_event`, `arrive`). Deterministic via `rngFor(seed, ...keys)`. `sim.advance(state, hour, {stopOnArrival})`.
+- Clock: whole game hours since 1 Jan 1860 (`state.clock.hour`), paused (0) or playing (2, 1 game day per 5 real seconds); speed 1 is only the bot's unit. `src/clock.js`, saved event queue `src/scheduler.js`, handlers in `src/sim.js` (`day`, `work`, `trip_event`, `arrive`). Deterministic via `rngFor(seed, ...keys)`. `sim.advance(state, hour, {stopOnArrival})`.
 - Economy: `economy.js` (quoteLot, priceAt, buy/sell), `status.js` (moods, hubs), `world.js` (founding, population, marketScale), `jobs.js` (orders, hired hands, reorder), `agent.js` (2% commission), `upkeep.js`, `travel.js` (reroute), `news.js`.
-- UI in `src/ui/`: hud, map_view, town_ui, cargo_ui, news_ui, fleet_ui, holdings_ui, overview_ui, market_ui, dialog, jobs_view. Seven tabs; three layouts (desktop, phone portrait, phone landscape).
+- UI in `src/ui/`: hud, map_view, town_ui, cargo_ui, news_ui, fleet_ui, holdings_ui (Warehouses), saloon_ui, overview_ui, market_ui, dialog, jobs_view. Seven tabs, with Inventory, Fleet and Warehouses nested under Holdings; three layouts (desktop, phone portrait, phone landscape).
 - Save key `dtd_save_v3` (version 3); saves from before the 1849 map are refused; transfer prefix `DD3`.
 - Tools: `npm test`, `node validate.js`, `node tools/playtest.js --strategy trader|cautious|fighter|casual`, `tools/verify_files.js`, `tools/ui_smoke.py`.
 

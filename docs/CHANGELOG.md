@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0-alpha.8 (navigation)
+- Settings moved from the status bar to the end of the tab bar.
+- Holdings now contains Inventory (opens first), Fleet and Warehouses. Picking a wagon in Fleet shows its inventory.
+- New Saloon tab, empty for now: the home for minigames to play while wagons travel.
+- One running speed (the old Fast); Normal is gone. New games open paused.
+- The empty band above the status bar on phones is removed.
+
 ## 2.0-alpha.7 (the 1849 map)
 - New map: the 1849 Cowperthwait "New Map of Texas, Oregon and California" (`art/map.jpg`, credit in `art/MAP_CREDIT.txt`), whole sheet, deeper zoom, no paper wash.
 - Towns are placed by the map's own rivers, coasts and ranges (`node tools/place_towns.js --write` sets `x` and `y` in `data/towns.json`). Distances follow the map: 1.03 miles per pixel.

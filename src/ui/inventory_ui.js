@@ -27,7 +27,7 @@ export function mount(rootEl, state, a) {
         ? { text: `Sold the ${name} for ${money(r.value)}.${r.carried ? ` The ${money(r.carried)} it carried went along.` : ''}${r.guardsLeft ? ` Its ${r.guardsLeft} guard${r.guardsLeft === 1 ? '' : 's'} went with it.` : ''}`, good: true }
         : { text: r.error, good: false };
     } else if (b.dataset.moneyfor) { openMoney(b.dataset.moneyfor); return; }
-    else if (b.dataset.use) { confirmSell = null; api.setActiveWagon(b.dataset.use); }
+    else if (b.dataset.use) { confirmSell = null; api.setActiveWagon(b.dataset.use); api.showTab('inventory'); } // switching wagons shows what that wagon carries
     else if (b.dataset.hire) {
       const r = api.hireGuard(b.dataset.hire);
       note = r.ok ? { text: `Guard hired for ${money(r.cost)}.`, good: true } : { text: r.error || 'Could not hire a guard.', good: false };

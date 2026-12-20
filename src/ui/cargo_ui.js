@@ -1,4 +1,4 @@
-// Inventory panel: what the selected wagon is carrying, how full it is, and its loading and selling in progress.
+// Inventory panel (the first one under the Holdings tab): what the selected wagon is carrying, how full it is, and its loading and selling in progress.
 // api needs: activeWagon, wagonName, townName, cycleWagon, capacityFor, volumeFor, cargoWeight, cargoVolume, jobsOf,
 //            cancelOrder, getPrice, upkeep, owed, data.goods
 import { money, lbs, num, durH, ART } from './fmt.js';
@@ -21,7 +21,7 @@ export function update(state, now) {
   S = state; N = now;
   const w = api.activeWagon();
   let html;
-  if (!w) html = '<p class="empty">You have no wagon. Buy one in the Fleet panel.</p>';
+  if (!w) html = '<p class="empty">You have no wagon. Buy one under Fleet, above.</p>';
   else {
     const cap = api.capacityFor(w.uid), load = api.cargoWeight(w.uid);
     const vcap = api.volumeFor(w.uid), vload = api.cargoVolume(w.uid);
