@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Dust to Dollars — Poker</title>
+<style>
+  /* the game's own EB Garamond, shared from the repo's fonts folder */
+  @font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Regular.woff2) format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Italic.woff2) format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+  @font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Bold.woff2) format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+  :root {
+    --gold: #cfa938;
+    --rust: #ad7550;
+    --green: #5a8a5e;
+    --blue: #52879e;
+    --gun: #2b3133;
+    --gun-hi: #3b4447;
+    --ink: #141210;
+    --paper: #eadfc4;
+    --paper-dim: #b3a585;
+    --serif: "EB Garamond", Garamond, "Adobe Garamond Pro", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 40%, #2b2420 0%, #171412 70%, #0e0c0b 100%);
+    color: var(--paper);
+    font-family: var(--serif);
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* The whole table is drawn at a fixed design size and scaled to fit the window. */
+  #stage { position: absolute; left: 0; top: 0; width: 960px; height: 640px; transform-origin: 0 0; }
+  body.portrait #stage { width: 560px; height: 900px; }
+
+  /* ---------- top bar ---------- */
+  #top { position: absolute; left: 0; top: 0; right: 0; height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 14px; }
+  .title { margin: 0; font-weight: normal; line-height: 1; white-space: nowrap; }
+  .title small { display: block; font-size: 11px; letter-spacing: .32em; text-transform: uppercase; color: var(--paper-dim); margin-bottom: 2px; }
+  .title span { font-size: 24px; color: var(--gold); font-variant: small-caps; letter-spacing: .03em; }
+  #info { flex: 1; text-align: center; font-size: 16px; color: var(--paper-dim); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #top button { flex: none; font-size: 15px; padding: 4px 12px; }
+  body.portrait .title small { display: none; }
+  body.portrait #info { font-size: 14px; }
+
+  /* ---------- the table ---------- */
+  #felt { position: absolute; left: 40px; top: 56px; width: 880px; height: 400px; border-radius: 200px; }
+  body.portrait #felt { left: 20px; top: 56px; width: 520px; height: 540px; border-radius: 220px; }
+  #felt.town {
+    background: radial-gradient(ellipse at 50% 45%, #5f8f63 0%, #47724b 55%, #34563a 100%);
+    border: 14px solid #5b3b24;
+    box-shadow: inset 0 0 0 2px rgba(207,169,56,.45), inset 0 0 50px rgba(0,0,0,.45), 0 0 0 2px #2a1a0f, 0 18px 40px rgba(0,0,0,.6);
+  }
+  #felt.trail {
+    border-radius: 22px;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 46px, rgba(207,169,56,.20) 46px 50px, transparent 50px 56px, rgba(20,18,16,.22) 56px 60px),
+      radial-gradient(ellipse at 50% 45%, #8c6446 0%, #74523a 60%, #5a3f2c 100%);
+    border: 10px solid #3f2c1f;
+    box-shadow: inset 0 0 0 2px rgba(207,169,56,.35), inset 0 0 50px rgba(0,0,0,.45), 0 18px 40px rgba(0,0,0,.6);
+  }
+
+  /* ---------- seats ---------- */
+  .seat { position: absolute; width: 200px; transition: opacity .3s; }
+  .seat.s1 { left: 14px; top: 150px; }
+  .seat.s2 { left: 380px; top: 50px; }
+  .seat.s3 { left: 746px; top: 150px; }
+  .seat.s0 { left: 190px; top: 430px; width: 580px; display: flex; gap: 14px; align-items: flex-start; }
+  body.portrait .seat.s1 { left: 8px; top: 230px; }
+  body.portrait .seat.s2 { left: 180px; top: 50px; }
+  body.portrait .seat.s3 { left: 352px; top: 230px; }
+  body.portrait .seat.s0 { left: 20px; top: 604px; width: 520px; flex-direction: column; gap: 6px; align-items: center; }
+
+  .who { position: relative; display: flex; align-items: center; gap: 8px; }
+  .portrait {
+    width: 52px; height: 52px; border-radius: 50%; flex: none; overflow: hidden; display: block;
+    background: radial-gradient(circle at 50% 35%, #4a5457, #1d2224);
+    border: 2px solid rgba(207,169,56,.55);
+    transition: box-shadow .25s;
+  }
+  .plate {
+    background: rgba(20,18,16,.78); border: 1px solid rgba(207,169,56,.4); border-radius: 4px;
+    padding: 2px 9px 3px; width: 136px; line-height: 1.15;
+  }
+  .nm { font-size: 17px; color: var(--paper); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ti { font-size: 13px; color: var(--paper-dim); font-style: italic; min-height: 15px; }
+  .ti.st { color: var(--gold); }
+  .stk { font-size: 16px; color: var(--paper); display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+  .seat.turn .portrait { box-shadow: 0 0 0 3px var(--gold), 0 0 14px rgba(207,169,56,.8); }
+  .seat.folded { opacity: .45; }
+  .seat.win .plate { border-color: var(--gold); box-shadow: 0 0 12px rgba(207,169,56,.7); }
+  .dbtn {
+    position: absolute; left: 38px; top: 36px; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 700; text-align: center; line-height: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.6);
+  }
+  .hand { display: flex; margin-top: 6px; height: 62px; padding-left: 2px; }
+  .hand .card { width: 44px; height: 62px; flex: none; }
+  .hand .card + .card { margin-left: -12px; }
+
+  .bet {
+    position: absolute; display: flex; align-items: center; gap: 4px; white-space: nowrap;
+    background: rgba(20,18,16,.6); border-radius: 12px; padding: 1px 8px 1px 3px; font-size: 16px; font-variant-numeric: tabular-nums;
+  }
+  .s1 .bet { left: 206px; top: 96px; }
+  .s3 .bet { right: 206px; top: 96px; }
+  .s2 .bet { left: 206px; top: 76px; }
+  .s0 .bet { left: 0; top: -32px; }
+  body.portrait .s1 .bet { left: 60px; top: 126px; }
+  body.portrait .s3 .bet { left: 60px; right: auto; top: 126px; }
+  body.portrait .s2 .bet { left: 206px; top: 20px; }
+  body.portrait .s0 .bet { left: auto; right: 0; top: -30px; }
+
+  /* the player's own seat */
+  .s0 .who { flex-direction: column; align-items: flex-start; gap: 6px; width: 150px; flex: none; }
+  body.portrait .s0 .who { flex-direction: row; width: auto; }
+  .s0 .portrait { width: 46px; height: 46px; }
+  .s0 .dbtn { left: 32px; top: 30px; }
+  body.portrait .s0 .dbtn { left: 30px; top: 28px; }
+  .mine { display: flex; flex-direction: column; align-items: center; }
+  .s0 .hand { height: 100px; gap: 8px; margin-top: 0; }
+  .s0 .hand .card { width: 72px; height: 100px; margin-left: 0; transition: transform .15s; }
+  .hn { margin-top: 4px; font-size: 17px; font-style: italic; color: var(--gold); min-height: 22px; text-align: center; }
+  .s0 .card.hole { filter: brightness(.82) drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+  body.drawing .s0 .card { cursor: pointer; }
+  .s0 .card.sel { transform: translateY(-14px); }
+  .s0 .card.sel .face { stroke: var(--gold); stroke-width: 2.5; }
+
+  /* ---------- middle of the table ---------- */
+  #center { position: absolute; left: 230px; top: 206px; width: 500px; text-align: center; }
+  body.portrait #center { left: 30px; top: 396px; }
+  #pot { font-size: 20px; display: flex; justify-content: center; align-items: center; gap: 6px; height: 26px; font-variant-numeric: tabular-nums; }
+  #pot .chip { width: 20px; height: 20px; }
+  #board { display: flex; justify-content: center; gap: 6px; height: 76px; margin: 6px 0; }
+  #board .card { width: 54px; height: 76px; }
+  #board .slot { width: 54px; height: 76px; border: 1px dashed rgba(234,223,196,.28); border-radius: 4px; }
+  #msg { font-size: 17px; line-height: 1.3; min-height: 44px; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+  #msg b { color: var(--gold); font-weight: normal; }
+
+  /* ---------- action bar ---------- */
+  #actions { position: absolute; left: 60px; top: 582px; width: 840px; height: 52px; display: flex; gap: 10px; justify-content: center; align-items: center; }
+  body.portrait #actions { left: 20px; top: 790px; width: 520px; height: 104px; flex-wrap: wrap; align-content: center; }
+  .waiting { font-size: 18px; font-style: italic; color: var(--paper-dim); }
+  .raisebox { display: flex; align-items: center; gap: 6px; }
+  .raisebox input[type=range] { width: 160px; accent-color: var(--gold); }
+  .hint { font-size: 15px; color: var(--paper-dim); font-style: italic; }
+
+  .chip { width: 18px; height: 18px; flex: none; display: block; }
+
+  button {
+    font-family: var(--serif); font-size: 18px; color: var(--paper); cursor: pointer;
+    background: linear-gradient(180deg, #b98460, var(--rust));
+    border: 1px solid #6f472e; border-radius: 4px; padding: 7px 16px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 2px 6px rgba(0,0,0,.4);
+    text-shadow: 0 1px 1px rgba(0,0,0,.45);
+  }
+  button:hover { filter: brightness(1.08); }
+  button:active { transform: translateY(1px); }
+  button:disabled { filter: grayscale(.7) brightness(.7); cursor: default; }
+  button.alt { background: linear-gradient(180deg, #4a5457, var(--gun)); border-color: #1c2122; }
+  button.go { background: linear-gradient(180deg, #6c9e70, var(--green)); border-color: #34563a; font-size: 20px; padding: 8px 24px; }
+  button.mini { font-size: 14px; padding: 4px 8px; }
+  button u { text-decoration-color: rgba(234,223,196,.5); }
+
+  /* ---------- cards ---------- */
+  .card { display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+  .card text { font-family: var(--serif); }
+  .card.deal { animation: deal .28s ease-out; }
+  @keyframes deal { from { opacity: 0; transform: translateY(-18px) scale(.9); } to { opacity: 1; transform: none; } }
+
+  /* ---------- overlay cards ---------- */
+  #overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(14,12,11,.6); padding: 20px; z-index: 5;
+  }
+  #overlay.hidden { display: none; }
+  .panel {
+    width: 520px; max-width: 100%; text-align: center; padding: 20px 26px 22px;
+    background: linear-gradient(180deg, rgba(43,49,51,.97), rgba(28,32,33,.97));
+    border: 2px solid var(--gold); border-radius: 6px;
+    box-shadow: 0 0 0 4px rgba(20,18,16,.8), 0 16px 40px rgba(0,0,0,.6);
+  }
+  .panel h3 { margin: 0 0 2px; font-size: 32px; font-weight: normal; color: var(--gold); font-variant: small-caps; }
+  .panel .rule { height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); margin: 8px 0 12px; }
+  .panel p { margin: 0 0 10px; font-size: 18px; line-height: 1.4; }
+  .panel .label { font-size: 13px; letter-spacing: .25em; text-transform: uppercase; color: var(--gold); margin: 12px 0 6px; }
+  .panel .stake { display: inline-flex; align-items: center; gap: 5px; color: var(--paper); font-size: 20px; }
+  .choices { display: flex; gap: 8px; justify-content: center; }
+  .choices button { flex: 1; font-size: 17px; padding: 6px 8px; background: linear-gradient(180deg, #4a5457, var(--gun)); border-color: #1c2122; line-height: 1.15; }
+  .choices button small { display: block; font-size: 13px; color: var(--paper-dim); font-style: italic; }
+  .choices button.on { background: linear-gradient(180deg, #b98460, var(--rust)); border-color: #6f472e; box-shadow: 0 0 0 2px var(--gold), 0 2px 6px rgba(0,0,0,.4); }
+  .choices button.on small { color: var(--paper); }
+  .panel .desc { font-size: 16px; color: var(--paper-dim); font-style: italic; min-height: 44px; margin: 6px 0 0; }
+  .panel .btnrow { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+  .panel .note { font-size: 16px; color: var(--paper-dim); }
+  .ranks { text-align: left; font-size: 16px; line-height: 1.35; margin: 0 auto; border-collapse: collapse; }
+  .ranks td { padding: 2px 8px; }
+  .ranks td:first-child { color: var(--gold); white-space: nowrap; }
+  .ranks td:last-child { color: var(--paper-dim); font-style: italic; }
+</style>
+</head>
+<body>
+<!-- shared drawing pieces: suits, the card-back pattern -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="su0" viewBox="0 0 100 100"><path d="M50 4C36 24 8 38 8 60c0 14 11 22 22 22 9 0 15-5 17-10-1 10-5 18-13 23h32c-8-5-12-13-13-23 2 5 8 10 17 10 11 0 22-8 22-22C92 38 64 24 50 4z"/></symbol>
+    <symbol id="su1" viewBox="0 0 100 100"><path d="M50 92C20 68 5 52 5 31 5 16 17 6 30 6c10 0 17 6 20 15 3-9 10-15 20-15 13 0 25 10 25 25 0 21-15 37-45 61z"/></symbol>
+    <symbol id="su2" viewBox="0 0 100 100"><path d="M50 3l38 47-38 47-38-47z"/></symbol>
+    <symbol id="su3" viewBox="0 0 100 100"><circle cx="50" cy="28" r="20"/><circle cx="27" cy="58" r="20"/><circle cx="73" cy="58" r="20"/><circle cx="50" cy="52" r="12"/><path d="M45 55h10c0 20 4 32 13 40H32c9-8 13-20 13-40z"/></symbol>
+    <pattern id="lattice" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="7" height="7" fill="#52879e"/><path d="M0 0H7M0 0V7" stroke="#cfa938" stroke-width="1" opacity=".75"/>
+    </pattern>
+  </defs>
+</svg>
+
+<div id="stage">
+  <div id="top">
+    <h1 class="title"><small>Dust to Dollars</small><span>Poker</span></h1>
+    <div id="info"></div>
+    <button id="ranksBtn" class="alt">Hand Rankings</button>
+    <button id="leaveBtn" class="alt">Leave the Table</button>
+  </div>
+  <div id="felt" class="town"></div>
+  <div id="seats"></div>
+  <div id="center"><div id="pot"></div><div id="board"></div><div id="msg"></div></div>
+  <div id="actions"></div>
+  <div id="overlay" class="hidden"></div>
+</div>
+
+<script>
+'use strict';
+/* Poker: a Dust to Dollars Saloon minigame.
+   Five-Card Stud, Five-Card Draw and Texas Hold'em against three computer players.
+   All art is drawn here in SVG; the player's chips are kept in localStorage. */
+
+/* ====================================================================
+   Tables, games and the people at them
+   ==================================================================== */
+const START_STACK = 100;       // a fresh stake, and what the barkeep lends when you're broke
+const SAVE_KEY = 'd2d.poker.v1';
+
+// Travellers on the trail, townsfolk in town. tight: folds more; aggr: bets and raises more; bluff: bets with nothing.
+const TRAIL = [
+  { name: 'Silas Crane',  short: 'Silas', title: 'Drifter',      hat: 'brim',   hatC: '#5b4a3a', coat: '#6b5a44', skin: '#c89c78', tight: .3,  aggr: .4,  bluff: .4 },
+  { name: 'Ezra Polk',    short: 'Ezra',  title: 'Prospector',   hat: 'slouch', hatC: '#7a6a50', coat: '#4f5e66', skin: '#d2a582', tight: .12, aggr: .2,  bluff: .1 },
+  { name: 'Mateo Ruiz',   short: 'Mateo', title: 'Vaquero',      hat: 'wide',   hatC: '#b39a6a', coat: '#6e3f2c', skin: '#a5774f', tight: .5,  aggr: .6,  bluff: .3 },
+  { name: 'Hollis Webb',  short: 'Hollis', title: 'Surveyor',    hat: 'bowler', hatC: '#2b3133', coat: '#3e6576', skin: '#d8b08c', tight: .75, aggr: .3,  bluff: .05 },
+  { name: 'Nell Brody',   short: 'Nell',  title: 'Mule Skinner', hat: 'brim',   hatC: '#4a3c2c', coat: '#7a5a3c', skin: '#c99872', tight: .45, aggr: .7,  bluff: .35 },
+];
+const TOWN = [
+  { name: '"Big Tom" Haverly', short: 'Big Tom', title: 'Cattleman',      hat: 'brim',   hatC: '#d4c49a', coat: '#4b3a2a', skin: '#c4906a', tight: .25, aggr: .75, bluff: .3 },
+  { name: 'Eliza Pratt',       short: 'Eliza',   title: 'Schoolmarm',     hat: 'bonnet', hatC: '#5a8a5e', coat: '#3e5c41', skin: '#e0bc98', tight: .8,  aggr: .45, bluff: .05 },
+  { name: 'Jack Moreau',       short: 'Jack',    title: 'Riverboat Gambler', hat: 'flat', hatC: '#141210', coat: '#2b3133', skin: '#cfa07e', tight: .5, aggr: .65, bluff: .55 },
+  { name: 'Owen Pike',         short: 'Owen',    title: 'Telegraph Clerk', hat: 'bowler', hatC: '#5b4a3a', coat: '#52879e', skin: '#d8b591', tight: .85, aggr: .2,  bluff: .05 },
+  { name: 'Ruth Calder',       short: 'Ruth',    title: 'Boarding-House Keeper', hat: 'bonnet', hatC: '#ad7550', coat: '#6b4a3a', skin: '#b98a64', tight: .55, aggr: .5, bluff: .2 },
+];
+const YOU = { name: 'You', short: 'You', title: 'Traveller', hat: 'brim', hatC: '#3b4447', coat: '#ad7550', skin: '#cfa07e' };
+
+const TABLES = {
+  trail: { name: 'On the Trail', blurb: 'A blanket by the campfire with fellow travellers.',
+           ante: 1, small: 2, big: 4, sb: 1, bb: 2, minBuy: 20, opp: [60, 140], roster: TRAIL },
+  town:  { name: 'In Town', blurb: 'A saloon table among the townsfolk. Bring at least 100 chips.',
+           ante: 5, small: 10, big: 20, sb: 5, bb: 10, minBuy: 100, opp: [300, 700], roster: TOWN },
+};
+const VARIANTS = {
+  stud:   { name: 'Five-Card Stud', blurb: 'One card down, then four dealt face up one at a time, with a round of betting after each. Read what the others are showing.' },
+  draw:   { name: 'Five-Card Draw', blurb: 'Five cards down. Bet, swap up to three cards (four if you keep an Ace), then bet again.' },
+  holdem: { name: "Texas Hold'em",  blurb: 'Two cards each and five shared on the board. Make your best five from seven. No limit on bets.' },
+};
+const stakesText = (t, v) => v === 'holdem' ? `Blinds ${t.sb}/${t.bb}` : `Ante ${t.ante} · Bets ${t.small}/${t.big}`;
+
+/* ====================================================================
+   Cards and hand values. A card is 0..51: rank = (c >> 2) + 2 (2..14), suit = c & 3.
+   ==================================================================== */
+const rankOf = c => (c >> 2) + 2, suitOf = c => c & 3;
+const RANK_LABEL = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
+const R1 = ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Jack', 'Queen', 'King', 'Ace'];
+const RN = ['', '', 'Twos', 'Threes', 'Fours', 'Fives', 'Sixes', 'Sevens', 'Eights', 'Nines', 'Tens', 'Jacks', 'Queens', 'Kings', 'Aces'];
+
+function newDeck() {
+  const d = Array.from({ length: 52 }, (_, i) => i);
+  for (let i = 51; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+  return d;
+}
+
+// Value of 1 to 5 cards. Straights and flushes count only with five. Higher score wins.
+function evalHand(cards) {
+  const n = cards.length, cnt = new Array(15).fill(0);
+  let flush = n === 5;
+  const s0 = suitOf(cards[0]);
+  for (const c of cards) { cnt[rankOf(c)]++; if (suitOf(c) !== s0) flush = false; }
+  const groups = [];
+  for (let r = 14; r >= 2; r--) if (cnt[r]) groups.push([cnt[r], r]);
+  groups.sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+  let top = 0;
+  if (n === 5 && groups.length === 5) {
+    if (groups[0][1] - groups[4][1] === 4) top = groups[0][1];
+    else if (groups[0][1] === 14 && groups[1][1] === 5) top = 5;          // the wheel, A-2-3-4-5
+  }
+  const g0 = groups[0][0], g1 = groups[1] ? groups[1][0] : 0;
+  const cat = top && flush ? 8 : g0 === 4 ? 7 : g0 === 3 && g1 === 2 ? 6 : flush ? 5 : top ? 4
+    : g0 === 3 ? 3 : g0 === 2 && g1 === 2 ? 2 : g0 === 2 ? 1 : 0;
+  let score = cat, len = 0;
+  if (top) { score = score * 15 + top; len = 1; }
+  else for (const g of groups) { score = score * 15 + g[1]; len++; }
+  for (; len < 5; len++) score *= 15;
+  return { score, cat, groups, top };
+}
+
+function combos(n) {
+  const out = [];
+  for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) for (let c = b + 1; c < n; c++)
+    for (let d = c + 1; d < n; d++) for (let e = d + 1; e < n; e++) out.push([a, b, c, d, e]);
+  return out;
+}
+const COMBOS = { 6: combos(6), 7: combos(7) };
+
+// Best five from up to seven cards.
+function best(cards) {
+  if (cards.length <= 5) return { score: evalHand(cards).score, five: cards };
+  let bs = -1, bf = null;
+  const five = new Array(5);
+  for (const cb of COMBOS[cards.length]) {
+    for (let k = 0; k < 5; k++) five[k] = cards[cb[k]];
+    const sc = evalHand(five).score;
+    if (sc > bs) { bs = sc; bf = five.slice(); }
+  }
+  return { score: bs, five: bf };
+}
+
+function handName(cards) {
+  if (!cards || !cards.length) return '';
+  const e = evalHand(cards), g = e.groups;
+  switch (e.cat) {
+    case 8: return e.top === 14 ? 'Royal Flush' : `Straight Flush, ${R1[e.top]} high`;
+    case 7: return `Four ${RN[g[0][1]]}`;
+    case 6: return `Full House, ${RN[g[0][1]]} over ${RN[g[1][1]]}`;
+    case 5: return `Flush, ${R1[g[0][1]]} high`;
+    case 4: return `Straight, ${R1[e.top]} high`;
+    case 3: return `Three ${RN[g[0][1]]}`;
+    case 2: return `Two Pair, ${RN[g[0][1]]} and ${RN[g[1][1]]}`;
+    case 1: return `Pair of ${RN[g[0][1]]}`;
+    default: return `${R1[g[0][1]]} High`;
+  }
+}
+
+/* ====================================================================
+   Drawing: cards, chips and faces, all as small SVG strings
+   ==================================================================== */
+const SUIT_COL = ['#2b3133', '#ad7550', '#ad7550', '#2b3133'];
+const PIPS = {
+  2: [[30, 18], [30, 66]],
+  3: [[30, 18], [30, 42], [30, 66]],
+  4: [[20, 18], [40, 18], [20, 66], [40, 66]],
+  5: [[20, 18], [40, 18], [30, 42], [20, 66], [40, 66]],
+  6: [[20, 18], [40, 18], [20, 42], [40, 42], [20, 66], [40, 66]],
+  7: [[20, 18], [40, 18], [30, 30], [20, 42], [40, 42], [20, 66], [40, 66]],
+  8: [[20, 18], [40, 18], [30, 30], [20, 42], [40, 42], [30, 54], [20, 66], [40, 66]],
+  9: [[20, 18], [40, 18], [20, 34], [40, 34], [30, 42], [20, 50], [40, 50], [20, 66], [40, 66]],
+  10: [[20, 18], [40, 18], [30, 26], [20, 34], [40, 34], [20, 50], [40, 50], [30, 58], [20, 66], [40, 66]],
+};
+const pip = (s, x, y, size, col) =>
+  `<use href="#su${s}" x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}" fill="${col}"${y > 42 ? ` transform="rotate(180 ${x} ${y})"` : ''}/>`;
+
+// c < 0 draws the back. cls: extra classes. k: data index for the player's own cards.
+function cardSVG(c, cls = '', k = null) {
+  const data = k == null ? '' : ` data-k="${k}"`;
+  if (c < 0) {
+    return `<svg class="card ${cls}" viewBox="0 0 60 84"${data}>
+      <rect class="face" x=".5" y=".5" width="59" height="83" rx="3" fill="#efe6cf" stroke="#8f8266"/>
+      <rect x="4" y="4" width="52" height="76" rx="2" fill="url(#lattice)" stroke="#cfa938" stroke-width="1"/>
+      <path d="M30 29l11 13-11 13-11-13z" fill="#2b3133" stroke="#cfa938" stroke-width="1.2"/>
+      <circle cx="30" cy="42" r="3" fill="#cfa938"/></svg>`;
+  }
+  const r = rankOf(c), s = suitOf(c), col = SUIT_COL[s];
+  const lab = RANK_LABEL[r] || String(r);
+  const idx = `<text x="7.5" y="13" text-anchor="middle" font-size="${r === 10 ? 10 : 12}" fill="${col}"${r === 10 ? ' letter-spacing="-.6"' : ''}>${lab}</text>
+    <use href="#su${s}" x="3.5" y="15.5" width="8" height="8" fill="${col}"/>`;
+  let mid;
+  if (r <= 10) mid = PIPS[r].map(([x, y]) => pip(s, x, y, 11, col)).join('');
+  else if (r === 14) mid = pip(s, 30, 42, 28, col);
+  else mid = `<rect x="14" y="11" width="32" height="62" rx="2" fill="rgba(207,169,56,.16)" stroke="${col}" stroke-width=".8"/>
+      ${pip(s, 30, 23, 10, col)}${pip(s, 30, 61, 10, col)}
+      <text x="30" y="51" text-anchor="middle" font-size="26" fill="${col}">${lab}</text>`;
+  return `<svg class="card ${cls}" viewBox="0 0 60 84"${data}>
+    <rect class="face" x=".5" y=".5" width="59" height="83" rx="3" fill="#f1e8d2" stroke="#8f8266"/>
+    ${idx}<g transform="rotate(180 30 42)">${idx}</g>${mid}</svg>`;
+}
+
+function chipSVG(col = '#ad7550') {
+  return `<svg class="chip" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" fill="${col}" stroke="#eadfc4" stroke-width="2" stroke-dasharray="2.6 2.2"/><circle cx="10" cy="10" r="4.4" fill="none" stroke="#eadfc4" stroke-width=".8"/></svg>`;
+}
+
+const HATS = {
+  brim:   c => `<ellipse cx="30" cy="21" rx="20" ry="4" fill="${c}"/><path d="M20 21c0-11 4-13 10-11 6-2 10 0 10 11z" fill="${c}"/><path d="M20 19h20" stroke="rgba(0,0,0,.35)" stroke-width="2"/>`,
+  slouch: c => `<path d="M8 25c6-6 38-6 44 0-8-2-36-2-44 0z" fill="${c}"/><path d="M19 22c0-10 5-13 11-13s11 3 11 13z" fill="${c}"/>`,
+  wide:   c => `<ellipse cx="30" cy="22" rx="25" ry="4.5" fill="${c}"/><path d="M22 22l2-12h12l2 12z" fill="${c}"/><path d="M22.5 19h15" stroke="rgba(0,0,0,.35)" stroke-width="2"/>`,
+  bowler: c => `<ellipse cx="30" cy="21" rx="15" ry="3" fill="${c}"/><path d="M20 21a10 10 0 0 1 20 0z" fill="${c}"/>`,
+  flat:   c => `<ellipse cx="30" cy="21" rx="18" ry="3.5" fill="${c}"/><path d="M21 21v-9h18v9z" fill="${c}"/><path d="M21 18h18" stroke="#6e5a2e" stroke-width="2"/>`,
+  bonnet: c => `<path d="M16 34c-3-17 5-23 14-23s17 6 14 23c-3-8-8-13-14-13s-11 5-14 13z" fill="${c}"/><path d="M18 33l-3 8M42 33l3 8" stroke="${c}" stroke-width="1.6"/>`,
+};
+function portraitSVG(ch) {
+  return `<svg class="portrait" viewBox="0 0 60 60">
+    <path d="M5 62c2-15 12-21 25-21s23 6 25 21z" fill="${ch.coat}"/>
+    <path d="M25 41l5 8 5-8z" fill="#eadfc4" opacity=".85"/>
+    <rect x="26" y="33" width="8" height="9" fill="${ch.skin}"/>
+    <ellipse cx="30" cy="28" rx="9.5" ry="11" fill="${ch.skin}"/>
+    ${HATS[ch.hat](ch.hatC)}</svg>`;
+}
+
+/* ====================================================================
+   Saved chips
+   ==================================================================== */
+function loadSave() {
+  const base = { stack: START_STACK, hands: 0, biggest: 0, variant: 'holdem', table: 'trail' };
+  try { return Object.assign(base, JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch (e) { return base; }
+}
+function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* storage blocked */ } }
+const SAVE = loadSave();
+
+/* ====================================================================
+   Game state
+   ==================================================================== */
+const G = {
+  variant: SAVE.variant, table: SAVE.table, seats: [], dealer: 0, deck: [], board: [], pot: 0,
+  msg: '', turn: -1, inHand: false, seated: false, leaving: false, fast: false,
+  mode: 'none', opts: null, raiseTo: 0, sel: new Set(), waitText: '', dealt: new Set(),
+  humanResolve: null, discardResolve: null, drawDone: false, startStack: 0,
+};
+const ME = () => G.seats[0];
+const live = () => G.seats.filter(s => !s.folded);
+const nextSeat = i => (i + 1) % G.seats.length;
+const potTotal = () => G.pot + G.seats.reduce((a, s) => a + s.bet, 0);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const who = s => s.human ? 'You' : s.char.short;
+const verb = (s, you, them) => s.human ? you : them;
+
+function sleep(ms) {
+  if (G.fast) return new Promise(r => setTimeout(r, 0));
+  if (ME() && ME().folded) ms *= .55;           // hurry along once you're out of the hand
+  return new Promise(r => setTimeout(r, ms));
+}
+
+function makeSeat(ch, stack, human = false) {
+  return { char: ch, human, stack, cards: [], up: [], bet: 0, contrib: 0, folded: false, allIn: false, acted: false, status: '', show: false, won: 0, drew: -1 };
+}
+
+function randomStack(t) {
+  return Math.round((t.opp[0] + Math.random() * (t.opp[1] - t.opp[0])) / 5) * 5;
+}
+
+function sitDown() {
+  const t = TABLES[G.table];
+  if (SAVE.stack < t.minBuy) return;
+  SAVE.variant = G.variant; SAVE.table = G.table; writeSave();
+  const pool = t.roster.slice().sort(() => Math.random() - .5);
+  G.seats = [makeSeat(YOU, SAVE.stack, true), ...pool.slice(0, 3).map(ch => makeSeat(ch, randomStack(t)))];
+  G.dealer = Math.floor(Math.random() * 4);
+  G.seated = true; G.leaving = false; G.fast = false; G.startStack = SAVE.stack;
+  G.msg = ''; G.board = []; G.pot = 0;
+  $('felt').className = G.table;
+  $('info').textContent = `${VARIANTS[G.variant].name} · ${t.name} · ${stakesText(t, G.variant)}`;
+  hideCard();
+  playHand();
+}
+
+// Opponents who went broke get up; someone else from the roster sits down.
+function swapBusted() {
+  const t = TABLES[G.table], notes = [];
+  G.seats.forEach((s, i) => {
+    if (s.human || s.stack > 0) return;
+    const seated = new Set(G.seats.map(x => x.char));
+    const free = t.roster.filter(ch => !seated.has(ch));
+    const ch = free[Math.floor(Math.random() * free.length)];
+    notes.push(`${s.char.short} leaves the table. ${ch.name} sits down.`);
+    G.seats[i] = makeSeat(ch, randomStack(t));
+  });
+  return notes.join('<br>');
+}
+
+function post(s, amt) {
+  const a = Math.min(amt, s.stack);
+  s.stack -= a; s.bet += a; s.contrib += a;
+  if (s.stack === 0) s.allIn = true;
+  if (s.human) { SAVE.stack = s.stack; writeSave(); }   // chips in the pot are gone if you walk away
+}
+function collect() { for (const s of G.seats) { G.pot += s.bet; s.bet = 0; } }
+function clearStatuses() { for (const s of G.seats) if (!s.folded) s.status = ''; }
+// When no more betting can happen, everyone still in turns their cards up.
+function revealIfAllIn() {
+  const l = live();
+  if (l.length > 1 && l.filter(s => !s.allIn).length <= 1) l.forEach(s => s.show = true);
+}
+
+async function dealRound(up) {
+  for (let k = 1; k <= 4; k++) {
+    const s = G.seats[(G.dealer + k) % 4];
+    if (s.folded) continue;
+    s.cards.push(G.deck.pop()); s.up.push(up);
+    render();
+    await sleep(G.variant === 'draw' ? 70 : 110);
+  }
+}
+
+/* ====================================================================
+   A hand
+   ==================================================================== */
+async function playHand() {
+  if (G.inHand || !G.seated) return;
+  G.inHand = true; G.drawDone = false; G.dealt = new Set();
+  G.msg = swapBusted();
+  const t = TABLES[G.table];
+  G.dealer = nextSeat(G.dealer);
+  G.deck = newDeck(); G.board = []; G.pot = 0;
+  for (const s of G.seats) Object.assign(s, { cards: [], up: [], bet: 0, contrib: 0, folded: false, allIn: false, acted: false, status: '', show: false, won: 0, drew: -1 });
+  G.mode = 'wait'; G.waitText = 'Dealing…'; G.turn = -1;
+  render();
+  if (G.variant === 'stud') await playStud(t);
+  else if (G.variant === 'draw') await playDraw(t);
+  else await playHoldem(t);
+  await finishHand();
+  endHand();
+}
+
+async function antes(t) {
+  for (const s of G.seats) post(s, t.ante);
+  render(); await sleep(300);
+  collect(); render();
+}
+
+// Stud: the best hand showing bets first.
+function bestShowing() {
+  let bi = -1, bs = -1;
+  for (let k = 1; k <= 4; k++) {
+    const i = (G.dealer + k) % 4, s = G.seats[i];
+    if (s.folded || s.allIn) continue;
+    const sc = evalHand(s.cards.filter((c, j) => s.up[j])).score;
+    if (sc > bs) { bs = sc; bi = i; }
+  }
+  return bi < 0 ? nextSeat(G.dealer) : bi;
+}
+
+async function playStud(t) {
+  await antes(t);
+  await dealRound(false);
+  await dealRound(true);
+  for (let street = 2; street <= 5; street++) {
+    if (street > 2) { await dealRound(true); }
+    clearStatuses(); render();
+    await bettingRound(bestShowing(), { limit: street <= 3 ? t.small : t.big });
+    collect(); revealIfAllIn(); render(); await sleep(350);
+    if (live().length <= 1) return;
+  }
+}
+
+async function playDraw(t) {
+  await antes(t);
+  for (let n = 0; n < 5; n++) await dealRound(false);
+  clearStatuses();
+  await bettingRound(nextSeat(G.dealer), { limit: t.small });
+  collect(); render(); await sleep(350);
+  if (live().length <= 1) return;
+  clearStatuses();
+  await drawPhase();
+  await bettingRound(nextSeat(G.dealer), { limit: t.big });
+  collect(); revealIfAllIn(); render(); await sleep(350);
+}
+
+async function playHoldem(t) {
+  const sb = nextSeat(G.dealer), bb = nextSeat(sb);
+  post(G.seats[sb], t.sb); G.seats[sb].status = `Small blind ${t.sb}`;
+  post(G.seats[bb], t.bb); G.seats[bb].status = `Big blind ${t.bb}`;
+  render();
+  await dealRound(false);
+  await dealRound(false);
+  await bettingRound(nextSeat(bb), { bb: t.bb });
+  collect(); render(); await sleep(350);
+  for (const n of [3, 1, 1]) {
+    if (live().length <= 1) return;
+    revealIfAllIn();
+    G.deck.pop();                                   // burn a card
+    for (let k = 0; k < n; k++) { G.board.push(G.deck.pop()); render(); await sleep(170); }
+    clearStatuses(); render();
+    await bettingRound(nextSeat(G.dealer), { bb: t.bb });
+    collect(); render(); await sleep(350);
+  }
+}
+
+// One round of betting. rule: { limit: bet size } or { bb: big blind } for no limit.
+async function bettingRound(first, rule) {
+  const S = G.seats;
+  let cur = Math.max(...S.map(s => s.bet));
+  let lastInc = rule.limit || rule.bb;
+  let raises = 0;
+  S.forEach(s => s.acted = false);
+  let i = first;
+  for (let guard = 0; guard < 400; guard++) {
+    if (live().length <= 1) break;
+    const actors = S.filter(s => !s.folded && !s.allIn);
+    if (!actors.some(s => !s.acted || s.bet < cur)) break;
+    if (actors.length === 1 && actors[0].bet >= cur) break;
+    const s = S[i];
+    if (!s.folded && !s.allIn && (!s.acted || s.bet < cur)) {
+      const toCall = Math.min(cur - s.bet, s.stack);
+      const maxTo = s.bet + s.stack;
+      const minTo = Math.min(rule.limit ? cur + rule.limit : cur + lastInc, maxTo);
+      const o = {
+        toCall, cur, minTo, maxTo: rule.limit ? minTo : maxTo, raises, limit: !!rule.limit, minInc: lastInc,
+        canRaise: actors.length > 1 && s.stack > cur - s.bet && !(rule.limit && raises >= 4),
+      };
+      G.turn = i;
+      let act;
+      if (s.human) act = await askHuman(o);
+      else { G.mode = 'wait'; G.waitText = `${s.char.short} is thinking…`; render(); act = await aiAct(i, o); }
+
+      if (s.folded) { /* left the table */ }
+      else if (act.t === 'fold') { s.folded = true; s.status = 'Folds'; }
+      else if (act.t === 'check' || (act.t === 'call' && toCall === 0)) { s.status = 'Checks'; }
+      else if (act.t === 'call') { post(s, toCall); s.status = s.allIn ? `Calls ${toCall}, all in` : `Calls ${toCall}`; }
+      else if (act.t === 'raise') {
+        const to = clamp(Math.round(act.to), o.minTo, o.maxTo);
+        const opening = cur === 0;
+        post(s, to - s.bet);
+        if (to > cur) {
+          if (!rule.limit && to - cur >= lastInc) lastInc = to - cur;
+          cur = to; raises++;
+          S.forEach(x => { if (x !== s) x.acted = false; });
+        }
+        s.status = (opening ? `Bets ${to}` : `Raises to ${to}`) + (s.allIn ? ', all in' : '');
+      }
+      s.acted = true;
+      render();
+      await sleep(s.human ? 120 : 260);
+    }
+    i = nextSeat(i);
+  }
+  G.turn = -1;
+}
+
+async function drawPhase() {
+  for (let k = 1; k <= 4; k++) {
+    const i = (G.dealer + k) % 4, s = G.seats[i];
+    if (s.folded) continue;
+    G.turn = i;
+    let idx;
+    if (s.human) { idx = await askDiscard(); if (s.folded) continue; }
+    else {
+      G.mode = 'wait'; G.waitText = `${s.char.short} is choosing cards…`; render();
+      await sleep(550 + Math.random() * 400);
+      idx = aiDiscard(s.cards, s.char);
+    }
+    for (const j of idx) s.cards[j] = G.deck.pop();
+    s.drew = idx.length;
+    s.status = idx.length ? `Draws ${idx.length}` : 'Stands pat';
+    render(); await sleep(350);
+  }
+  G.turn = -1; G.drawDone = true;
+}
+
+// Give back the part of a bet nobody matched.
+function returnUncalled() {
+  const sorted = [...G.seats].sort((a, b) => b.contrib - a.contrib);
+  const ex = sorted[0].contrib - sorted[1].contrib;
+  if (ex > 0) { sorted[0].stack += ex; sorted[0].contrib -= ex; G.pot -= ex; }
+}
+
+function handOf(s) { return G.variant === 'holdem' ? best(s.cards.concat(G.board)) : best(s.cards); }
+
+async function finishHand() {
+  collect();
+  returnUncalled();
+  G.turn = -1;
+  const S = G.seats, l = live();
+  if (l.length === 1) {
+    const w = l[0];
+    w.stack += G.pot; w.won = G.pot; w.status = `Takes ${G.pot}`;
+    G.msg = `<b>${who(w)}</b> ${verb(w, 'take', 'takes')} the pot of ${G.pot}.`;
+    G.pot = 0;
+    return;
+  }
+  for (const s of l) { s.show = true; s.best = handOf(s); s.status = handName(s.best.five); }
+  render(); await sleep(650);
+
+  // main pot and side pots, from what each player put in
+  const levels = [...new Set(l.map(s => s.contrib))].sort((a, b) => a - b);
+  const pots = [];
+  let prev = 0;
+  for (const L of levels) {
+    const amt = S.reduce((a, s) => a + Math.min(s.contrib, L) - Math.min(s.contrib, prev), 0);
+    if (amt > 0) pots.push({ amt, elig: l.filter(s => s.contrib >= L) });
+    prev = L;
+  }
+  const leftover = G.pot - pots.reduce((a, p) => a + p.amt, 0);
+  if (pots.length) pots[pots.length - 1].amt += leftover;
+
+  const lines = [];
+  pots.forEach((p, n) => {
+    const top = Math.max(...p.elig.map(s => s.best.score));
+    const winners = p.elig.filter(s => s.best.score === top);
+    const share = Math.floor(p.amt / winners.length);
+    let odd = p.amt - share * winners.length;
+    for (const w of winners) { w.stack += share + (odd > 0 ? 1 : 0); w.won += share + (odd > 0 ? 1 : 0); odd--; }
+    const label = pots.length > 1 ? (n === 0 ? 'Main pot: ' : 'Side pot: ') : '';
+    const hn = handName(winners[0].best.five);
+    if (winners.length === 1) lines.push(`${label}<b>${who(winners[0])}</b> ${verb(winners[0], 'win', 'wins')} ${p.amt} with ${hn}.`);
+    else lines.push(`${label}<b>${winners.map(who).join(' and ')}</b> split ${p.amt}, each with ${hn}.`);
+  });
+  G.pot = 0;
+  G.msg = lines.join('<br>');
+}
+
+function endHand() {
+  G.inHand = false; G.turn = -1;
+  const me = ME();
+  if (me.won > SAVE.biggest) SAVE.biggest = me.won;
+  SAVE.stack = me.stack; SAVE.hands++; writeSave();
+  if (G.leaving) { render(); leaveNow(); return; }
+  if (me.stack <= 0) { G.mode = 'none'; render(); showBust(); return; }
+  G.mode = 'idle'; render();
+}
+
+/* ====================================================================
+   The player's turn
+   ==================================================================== */
+function askHuman(o) {
+  if (G.leaving) return Promise.resolve({ t: 'fold' });
+  return new Promise(res => {
+    G.opts = o; G.raiseTo = o.minTo; G.mode = 'act';
+    G.humanResolve = a => { G.humanResolve = null; G.mode = 'wait'; G.waitText = ''; res(a); };
+    render();
+  });
+}
+function askDiscard() {
+  if (G.leaving) return Promise.resolve([]);
+  return new Promise(res => {
+    G.sel = new Set(); G.mode = 'draw';
+    G.discardResolve = idx => { G.discardResolve = null; G.mode = 'wait'; G.waitText = ''; G.sel = new Set(); res(idx); };
+    render();
+  });
+}
+// Up to three cards, or four if the one you keep is an Ace.
+function toggleDiscard(k) {
+  const sel = new Set(G.sel);
+  if (sel.has(k)) sel.delete(k); else sel.add(k);
+  if (sel.size > 4) return;
+  if (sel.size === 4) {
+    const kept = ME().cards.find((c, j) => !sel.has(j));
+    if (rankOf(kept) !== 14) { G.msg = 'You may draw four only when the card you keep is an Ace.'; renderCenter(); return; }
+  }
+  G.sel = sel; G.msg = ''; render();
+}
+
+function doAct(a) {
+  if (a === 'deal') { if (G.mode === 'idle') playHand(); return; }
+  if (G.mode === 'draw' && a === 'draw') { if (G.discardResolve) G.discardResolve([...G.sel].sort((x, y) => x - y)); return; }
+  if (G.mode !== 'act' || !G.humanResolve) return;
+  const o = G.opts;
+  if (a === 'fold') G.humanResolve({ t: 'fold' });
+  else if (a === 'call') G.humanResolve({ t: o.toCall ? 'call' : 'check' });
+  else if (a === 'raise' && o.canRaise) G.humanResolve({ t: 'raise', to: G.raiseTo });
+  else if (['half', 'pot', 'allin'].includes(a) && o.canRaise) {
+    const after = potTotal() + o.toCall;
+    const to = a === 'allin' ? o.maxTo : o.cur + Math.round(after * (a === 'half' ? .5 : 1));
+    G.raiseTo = clamp(to, o.minTo, o.maxTo);
+    renderActions();
+  }
+}
+
+/* ====================================================================
+   Computer players
+   ==================================================================== */
+// Chance of winning, by playing the hand out a few hundred times against random cards.
+function estimate(i, keep) {
+  const S = G.seats, me = S[i], v = G.variant;
+  const opps = S.filter((s, j) => j !== i && !s.folded);
+  if (!opps.length) return 1;
+  const used = new Set([...me.cards, ...G.board]);
+  if (v === 'stud') for (const o of opps) o.cards.forEach((c, k) => { if (o.up[k]) used.add(c); });
+  const rest = [];
+  for (let c = 0; c < 52; c++) if (!used.has(c)) rest.push(c);
+  const mine = keep || me.cards;
+  const T = 200;
+  let wins = 0;
+  for (let t = 0; t < T; t++) {
+    let p = 0;
+    const take = () => { const j = p + Math.floor(Math.random() * (rest.length - p)); const x = rest[j]; rest[j] = rest[p]; rest[p] = x; return rest[p++]; };
+    let board = null, my;
+    if (v === 'holdem') {
+      board = G.board.slice(); while (board.length < 5) board.push(take());
+      my = best(mine.concat(board)).score;
+    } else {
+      const h = mine.slice(); while (h.length < 5) h.push(take());
+      my = evalHand(h).score;
+    }
+    let top = -1, ties = 0;
+    for (const o of opps) {
+      const h = v === 'stud' ? o.cards.filter((c, k) => o.up[k]) : [];
+      const want = v === 'holdem' ? 2 : 5;
+      while (h.length < want) h.push(take());
+      const sc = v === 'holdem' ? best(h.concat(board)).score : evalHand(h).score;
+      if (sc > top) { top = sc; ties = 1; } else if (sc === top) ties++;
+    }
+    if (my > top) wins++; else if (my === top) wins += 1 / (ties + 1);
+  }
+  return wins / T;
+}
+
+async function aiAct(i, o) {
+  await sleep(450 + Math.random() * 550);
+  const s = G.seats[i], c = s.char;
+  const nOpp = live().length - 1;
+  let keep = null;
+  if (G.variant === 'draw' && !G.drawDone) { const d = aiDiscard(s.cards, c); keep = s.cards.filter((x, j) => !d.includes(j)); }
+  let eq = estimate(i, keep);
+  if (G.variant === 'draw' && G.drawDone) for (const x of live()) if (x !== s && x.drew === 0) eq *= .85;  // standing pat looks strong
+  eq = clamp(eq + (Math.random() - .5) * .08, 0, 1);
+  const pot = potTotal();
+  const rel = eq * (nOpp + 1);                         // 1 = an average share
+  const odds = o.toCall / (pot + o.toCall);
+  const bluff = o.canRaise && Math.random() < c.bluff * (o.toCall ? .06 : .22);
+  const strong = rel > 1.75 - c.aggr * .5 + o.raises * .25;
+  const wantRaise = o.canRaise && ((strong && Math.random() < .45 + c.aggr * .5) || bluff);
+  const need = odds * (.8 + c.tight * .7) + o.raises * .03;
+
+  const raiseTo = () => {
+    if (o.limit) return o.minTo;
+    const bb = TABLES[G.table].bb;
+    let to = o.cur + Math.max(o.minInc, pot * (.45 + Math.random() * .5 + c.aggr * .25));
+    if (rel > 2.6 && Math.random() < .2 + c.aggr * .2) to = o.maxTo;
+    to = Math.round(to / bb) * bb;
+    if (o.maxTo - to < bb * 2) to = o.maxTo;            // little left behind: push it all in
+    return clamp(to, o.minTo, o.maxTo);
+  };
+  if (o.toCall === 0) return wantRaise ? { t: 'raise', to: raiseTo() } : { t: 'check' };
+  if (wantRaise && (eq >= need || bluff)) return { t: 'raise', to: raiseTo() };
+  if (eq >= need) return { t: 'call' };
+  if (Math.random() < (1 - c.tight) * .08 && o.toCall <= pot * .3) return { t: 'call' };
+  return { t: 'fold' };
+}
+
+// Which cards a computer player throws away in Draw.
+function aiDiscard(cards, ch) {
+  const e = evalHand(cards);
+  const r = cards.map(rankOf), su = cards.map(suitOf);
+  const all = [0, 1, 2, 3, 4];
+  if (e.cat >= 4) return [];
+  if (e.cat >= 1) {
+    const keep = new Set(e.groups.filter(g => g[0] >= 2).map(g => g[1]));
+    return all.filter(j => !keep.has(r[j]));
+  }
+  for (let s = 0; s < 4; s++) if (su.filter(x => x === s).length === 4) return all.filter(j => su[j] !== s);
+  for (let lo = 10; lo >= 1; lo--) {
+    const inWin = j => { const x = r[j] === 14 && lo === 1 ? 1 : r[j]; return x >= lo && x <= lo + 4; };
+    if (all.filter(inWin).length === 4) return all.filter(j => !inWin(j));
+  }
+  if (ch.bluff > .45 && Math.random() < .08) return [];  // stand pat on nothing
+  const order = all.slice().sort((a, b) => r[b] - r[a]);
+  return r[order[0]] === 14 ? order.slice(1) : order.slice(2);
+}
+
+/* ====================================================================
+   Drawing the table
+   ==================================================================== */
+const $ = id => document.getElementById(id);
+
+function cardHTML(c, key, cls, k) {
+  const isNew = !G.dealt.has(key);
+  if (isNew) G.dealt.add(key);
+  return cardSVG(c, cls + (isNew ? ' deal' : ''), k);
+}
+
+function seatHTML(s, i) {
+  const cls = ['seat', 's' + i];
+  if (G.inHand && G.turn === i) cls.push('turn');
+  if (G.inHand && s.folded) cls.push('folded');
+  if (!G.inHand && s.won) cls.push('win');
+  const status = s.status ? `<div class="ti st">${s.status}</div>` : `<div class="ti">${s.char.title}</div>`;
+  const plate = `<div class="plate"><div class="nm">${s.char.name}</div>${status}<div class="stk">${chipSVG()}${s.stack}</div></div>`;
+  const dbtn = G.dealer === i && G.seated ? '<div class="dbtn" title="Dealer">D</div>' : '';
+  const bet = s.bet > 0 ? `<div class="bet">${chipSVG()}${s.bet}</div>` : '';
+  const cards = s.cards.map((c, k) => {
+    const key = `${i}-${k}-${c}`;
+    if (s.human) {
+      const hole = G.variant === 'stud' && !s.up[k] ? ' hole' : '';
+      const sel = G.mode === 'draw' && G.sel.has(k) ? ' sel' : '';
+      return cardHTML(c, key, hole + sel, k);
+    }
+    const faceUp = s.up[k] || (s.show && !s.folded);
+    return cardHTML(faceUp ? c : -1, key, '', null);
+  }).join('');
+  if (s.human) {
+    return `<div class="${cls.join(' ')}"><div class="who">${portraitSVG(s.char)}${dbtn}${plate}</div>
+      <div class="mine"><div class="hand">${cards}</div><div class="hn">${myHandLabel()}</div></div>${bet}</div>`;
+  }
+  return `<div class="${cls.join(' ')}"><div class="who">${portraitSVG(s.char)}${dbtn}${plate}</div>
+    <div class="hand">${cards}</div>${bet}</div>`;
+}
+
+function myHandLabel() {
+  const me = ME();
+  if (!me || !me.cards.length) return '';
+  const cs = G.variant === 'holdem' ? me.cards.concat(G.board) : me.cards;
+  return handName(best(cs).five);
+}
+
+function renderSeats() { $('seats').innerHTML = G.seated ? G.seats.map(seatHTML).join('') : ''; }
+
+function renderCenter() {
+  const pt = G.seated ? potTotal() : 0;
+  $('pot').innerHTML = pt ? `Pot ${chipSVG('#cfa938')} ${pt}` : '';
+  if (G.seated && G.variant === 'holdem') {
+    let h = G.board.map((c, k) => cardHTML(c, `b-${k}-${c}`, '', null)).join('');
+    for (let k = G.board.length; k < 5; k++) h += '<div class="slot"></div>';
+    $('board').innerHTML = h;
+  } else $('board').innerHTML = '';
+  $('msg').innerHTML = G.msg;
+}
+
+function renderActions() {
+  const a = $('actions');
+  document.body.classList.toggle('drawing', G.mode === 'draw');
+  if (!G.seated) { a.innerHTML = ''; return; }
+  if (G.mode === 'idle') {
+    a.innerHTML = `<button class="go" data-a="deal"><u>D</u>eal the Next Hand</button>`;
+  } else if (G.mode === 'act') {
+    const o = G.opts;
+    const callLab = o.toCall === 0 ? '<u>C</u>heck' : `<u>C</u>all ${o.toCall}${o.toCall >= ME().stack ? ' (all in)' : ''}`;
+    let raise = '';
+    if (o.canRaise) {
+      const word = o.cur === 0 ? 'Bet' : 'Raise to';
+      const allIn = G.raiseTo >= o.maxTo && !o.limit;
+      const lab = allIn ? `All In (${o.maxTo})` : `${word === 'Bet' ? '<u>B</u>et' : '<u>R</u>aise to'} ${G.raiseTo}`;
+      raise = `<button class="go" data-a="raise">${lab}</button>`;
+      if (!o.limit && o.maxTo > o.minTo) {
+        raise = `<div class="raisebox"><input type="range" id="raiseRange" min="${o.minTo}" max="${o.maxTo}" step="1" value="${G.raiseTo}" aria-label="Amount">
+          <button class="mini alt" data-a="half">½ Pot</button><button class="mini alt" data-a="pot">Pot</button><button class="mini alt" data-a="allin">All In</button></div>` + raise;
+      }
+    }
+    a.innerHTML = `<button class="alt" data-a="fold"><u>F</u>old</button><button data-a="call">${callLab}</button>${raise}`;
+    const rr = $('raiseRange');
+    if (rr) rr.addEventListener('input', () => {
+      G.raiseTo = +rr.value;
+      const b = a.querySelector('[data-a=raise]');
+      const word = G.opts.cur === 0 ? '<u>B</u>et' : '<u>R</u>aise to';
+      b.innerHTML = G.raiseTo >= G.opts.maxTo ? `All In (${G.opts.maxTo})` : `${word} ${G.raiseTo}`;
+    });
+  } else if (G.mode === 'draw') {
+    const n = G.sel.size;
+    const hasAce = ME().cards.some(c => rankOf(c) === 14);
+    a.innerHTML = `<span class="hint">Click the cards to throw away: up to three${hasAce ? ', or four if you keep your Ace' : ''}.</span>
+      <button class="go" data-a="draw">${n ? `Draw ${n}` : 'Stand Pat'}</button>`;
+  } else if (G.mode === 'wait') {
+    a.innerHTML = `<span class="waiting">${G.waitText || ''}</span>`;
+  } else a.innerHTML = '';
+}
+
+function render() {
+  $('leaveBtn').style.visibility = G.seated ? '' : 'hidden';
+  renderSeats(); renderCenter(); renderActions();
+}
+
+/* ====================================================================
+   Overlay cards: the door, rankings, going broke
+   ==================================================================== */
+const overlay = $('overlay');
+let overlayGo = null;
+function showCard(html, buttons) {
+  overlay.innerHTML = `<div class="panel">${html}<div class="btnrow">${buttons.map((b, n) => `<button class="${b[1]}" data-ob="${n}">${b[0]}</button>`).join('')}</div></div>`;
+  overlay.classList.remove('hidden');
+  overlay.querySelectorAll('[data-ob]').forEach(el => el.addEventListener('click', e => { e.currentTarget.blur(); buttons[+el.dataset.ob][2](); }));
+  overlayGo = buttons[buttons.length - 1][2];
+}
+function hideCard() { overlay.classList.add('hidden'); overlay.innerHTML = ''; overlayGo = null; }
+
+function showMenu(note = '') {
+  G.mode = 'none';
+  $('info').textContent = '';
+  $('felt').className = G.table;
+  render();
+  const broke = SAVE.stack < TABLES.trail.minBuy;
+  const vBtns = Object.entries(VARIANTS).map(([id, v]) =>
+    `<button class="${G.variant === id ? 'on' : ''}" data-v="${id}">${v.name}</button>`).join('');
+  const tBtns = Object.entries(TABLES).map(([id, t]) =>
+    `<button class="${G.table === id ? 'on' : ''}" data-t="${id}"${SAVE.stack < t.minBuy ? ' disabled' : ''}>${t.name}<small>${stakesText(t, G.variant)}</small></button>`).join('');
+  const t = TABLES[G.table];
+  const canSit = SAVE.stack >= t.minBuy;
+  const buttons = broke
+    ? [['Ask the Barkeep for a Stake', 'go', () => { SAVE.stack = START_STACK; writeSave(); showMenu('The barkeep slides you a stake of 100 chips. "Pay me back when your luck turns."'); }]]
+    : [['Sit Down', 'go', () => { if (canSit) sitDown(); }]];
+  showCard(`
+    <h3>A Hand of Poker</h3><div class="rule"></div>
+    ${note ? `<p class="note">${note}</p>` : ''}
+    <p>Your chips: <span class="stake">${chipSVG()}${SAVE.stack}</span></p>
+    <div class="label">The Game</div><div class="choices">${vBtns}</div>
+    <p class="desc">${VARIANTS[G.variant].blurb}</p>
+    <div class="label">The Table</div><div class="choices">${tBtns}</div>
+    <p class="desc">${canSit ? t.blurb : `You need ${t.minBuy} chips to sit at this table.`}</p>`, buttons);
+  overlay.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { G.variant = b.dataset.v; showMenu(note); }));
+  overlay.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { G.table = b.dataset.t; showMenu(note); }));
+  if (!canSit && !broke) { const sit = overlay.querySelector('.btnrow .go'); sit.disabled = true; overlayGo = null; }
+}
+
+function showRankings() {
+  showCard(`<h3>Hand Rankings</h3><div class="rule"></div>
+    <table class="ranks">
+      <tr><td>Straight Flush</td><td>five in a row, all one suit</td></tr>
+      <tr><td>Four of a Kind</td><td>four cards of one rank</td></tr>
+      <tr><td>Full House</td><td>three of one rank and a pair</td></tr>
+      <tr><td>Flush</td><td>five of one suit</td></tr>
+      <tr><td>Straight</td><td>five in a row (Ace high or low)</td></tr>
+      <tr><td>Three of a Kind</td><td>three cards of one rank</td></tr>
+      <tr><td>Two Pair</td><td>two different pairs</td></tr>
+      <tr><td>One Pair</td><td>two cards of one rank</td></tr>
+      <tr><td>High Card</td><td>none of the above: the highest card plays</td></tr>
+    </table>
+    <p class="note" style="margin-top:10px">Keys: <b>F</b> fold, <b>C</b> check or call, <b>B</b>/<b>R</b> bet or raise, <b>D</b> deal.</p>`,
+    [['Back to the Table', 'go', () => { hideCard(); if (!G.seated) showMenu(); }]]);
+}
+
+function showBust() {
+  showCard(`<h3>Cleaned Out</h3><div class="rule"></div>
+    <p>You've lost your last chip. ${G.seats.filter(s => !s.human).sort((a, b) => b.stack - a.stack)[0].char.name} stacks your chips with a grin.</p>`,
+    [['Back to the Door', 'go', () => { G.seated = false; showMenu(); }]]);
+}
+
+function requestLeave() {
+  if (!G.seated || G.leaving) return;
+  const me = ME();
+  if (G.inHand && !me.folded) {
+    showCard(`<h3>Leave the Table?</h3><div class="rule"></div><p>You'll fold this hand and lose what you've put in the pot.</p>`,
+      [['Stay', 'alt', hideCard], ['Leave', 'go', () => { hideCard(); startLeave(); }]]);
+  } else if (G.inHand) startLeave();
+  else leaveNow();
+}
+function startLeave() {
+  G.leaving = true; G.fast = true;
+  const me = ME();
+  if (!me.folded) { me.folded = true; me.status = 'Leaves the table'; }
+  if (G.humanResolve) G.humanResolve({ t: 'fold' });
+  if (G.discardResolve) G.discardResolve([]);
+  render();
+}
+function leaveNow() {
+  const end = ME().stack, diff = end - G.startStack;
+  SAVE.stack = end; writeSave();
+  G.seated = false; G.leaving = false; G.fast = false; G.inHand = false; G.msg = '';
+  const how = diff > 0 ? `${diff} chips to the good` : diff < 0 ? `${-diff} chips lighter` : 'even';
+  showMenu(`You push back from the table ${how}.`);
+}
+
+/* ====================================================================
+   Input
+   ==================================================================== */
+$('actions').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]');
+  if (!b) return;
+  b.blur();
+  doAct(b.dataset.a);
+});
+$('seats').addEventListener('click', e => {
+  if (G.mode !== 'draw') return;
+  const c = e.target.closest('.s0 .card[data-k]');
+  if (c) toggleDiscard(+c.dataset.k);
+});
+$('leaveBtn').addEventListener('click', e => { e.currentTarget.blur(); requestLeave(); });
+$('ranksBtn').addEventListener('click', e => { e.currentTarget.blur(); showRankings(); });
+
+document.addEventListener('keydown', e => {
+  if (e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (!overlay.classList.contains('hidden')) {
+    if ((k === 'enter' || k === ' ') && overlayGo) { e.preventDefault(); overlayGo(); }
+    return;
+  }
+  if (G.mode === 'idle' && (k === 'enter' || k === ' ' || k === 'd')) { e.preventDefault(); doAct('deal'); }
+  else if (G.mode === 'act') {
+    if (k === 'f') doAct('fold');
+    else if (k === 'c' || k === 'k') doAct('call');
+    else if (k === 'r' || k === 'b') doAct('raise');
+  } else if (G.mode === 'draw' && (k === 'enter' || k === ' ')) { e.preventDefault(); doAct('draw'); }
+});
+
+/* ====================================================================
+   Sizing: scale the fixed-size table to the window
+   ==================================================================== */
+const stage = $('stage');
+function layout() {
+  const portrait = innerWidth / innerHeight < .85;
+  document.body.classList.toggle('portrait', portrait);
+  const W = portrait ? 560 : 960, H = portrait ? 900 : 640;
+  const k = Math.min(innerWidth / W, innerHeight / H);
+  stage.style.transform = `translate(${(innerWidth - W * k) / 2}px, ${(innerHeight - H * k) / 2}px) scale(${k})`;
+}
+window.addEventListener('resize', layout);
+window.addEventListener('load', () => { layout(); showMenu(); });
+</script>
+
+</body>
+</html>

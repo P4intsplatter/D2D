@@ -26,3 +26,4 @@ minigames/
 | id | Title | Notes |
 |---|---|---|
 | `packing` | Packing the Wagon | Falling-goods packing on a 9 x 16 wagon bed. Every 5 packed rows makes a bundle; 8 bundles loads the wagon. Item footprints are in `ITEMS` in its `index.html`. |
+| `poker` | Poker | Five-Card Stud, Five-Card Draw (limit) and Texas Hold'em (no limit) against three computer players. Two tables, `TABLES` (stakes) with their rosters `TRAIL` and `TOWN`. No `art/` folder: cards, chips and faces are SVG drawn in the page. The player's chips are saved in `localStorage` (`d2d.poker.v1`), separate from the main game's money. |

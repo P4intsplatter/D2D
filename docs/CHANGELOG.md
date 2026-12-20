@@ -2,6 +2,7 @@
 
 ## Unreleased
 - The Saloon's first minigame, Packing the Wagon: fit falling goods into the wagon bed, pack full rows into bundles, and stow eight bundles to load the wagon. It opens full screen from the Saloon tab while the game keeps running.
+- A second Saloon minigame, Poker: Five-Card Stud, Five-Card Draw or Texas Hold'em against three computer players, on the trail or at a town table. It uses its own chips, kept between visits, not the game's money.
 - Minigames live in `minigames/<id>/` (see `minigames/README.md`) and are cached for offline play.
 
 ## 2.0-alpha.10

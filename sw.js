@@ -1,6 +1,6 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v11";
+const VERSION = "dtd-v12";
 
 // The fonts may not exist yet; a missing file is skipped, not fatal.
 const PRECACHE = [
@@ -146,7 +146,8 @@ const PRECACHE = [
   "minigames/packing/index.html",
   ...["wagon.jpg", "bundle.png", "floursack.png", "revolver.png", "pickaxe.png", "gold.png", "copper.png",
     "silver.png", "wagonwheel.png", "ironore.png", "rifle.png", "shovel.png", "silk.png", "denim.png",
-    "watch.png", "medicine.png", "peaches.png", "whiskey.png", "coffee.png"].map((f) => "minigames/packing/art/" + f)
+    "watch.png", "medicine.png", "peaches.png", "whiskey.png", "coffee.png"].map((f) => "minigames/packing/art/" + f),
+  "minigames/poker/index.html"
 ];
 
 self.addEventListener("install", (event) => {

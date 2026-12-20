@@ -7,6 +7,11 @@ const GAMES = [
     title: 'Packing the Wagon',
     blurb: 'Goods come in over the tailgate. Turn them and fit them snug; every full row is lashed and pushed forward. Stow eight bundles to load the wagon.',
   },
+  {
+    id: 'poker',
+    title: 'Poker',
+    blurb: "Five-Card Stud, Five-Card Draw or Texas Hold'em, against fellow travellers on the trail or townsfolk at the saloon table.",
+  },
 ];
 
 let overlay = null;
