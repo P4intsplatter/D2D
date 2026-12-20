@@ -22,7 +22,7 @@ function grant(state, skillId, amount, ups) {
   if ((Number(state.level) || 1) > before) ups.push({ type: 'level', level: state.level });
 }
 
-/** Wagon arrived after `miles`. Returns level-ups for toasts. */
+/** Wagon arrived after `miles`. Returns level-ups. */
 export function forArrival(state, miles) {
   const ups = [];
   const m = Math.max(0, Number(miles) || 0);
@@ -61,7 +61,7 @@ export function forCombat(state, status, strength) {
   return ups;
 }
 
-/** Text for a toast, or '' when nothing leveled. */
+/** Text for the logbook, or '' when nothing leveled. */
 export function describe(ups, skillName = (id) => id) {
   const lines = [];
   for (const u of ups) {

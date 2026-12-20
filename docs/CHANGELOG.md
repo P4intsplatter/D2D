@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0-alpha.10
+- Pop-up messages over the map are gone. Choices (hiring hands, fights) still appear, and the rest is in News, now including level-ups and finished loading and sales.
+- In the Town panel, "Send wagon here" becomes "Wagons ho!" in the same place, so leaving is two taps.
+- The Town panel goes back to the top when a wagon arrives or another town is opened.
+
 ## 2.0-alpha.9
 - The original town icons (normal, boom, bust) are back on the map, replacing the marks drawn in alpha.7.
 - Pause and play are replaced by one button: "Wagons ho!" sets off and time runs until a wagon arrives; with no wagon on a route it reads "Wait a day" and passes 24 hours.

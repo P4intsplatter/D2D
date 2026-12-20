@@ -1,6 +1,6 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v9";
+const VERSION = "dtd-v10";
 
 // The fonts may not exist yet; a missing file is skipped, not fatal.
 const PRECACHE = [

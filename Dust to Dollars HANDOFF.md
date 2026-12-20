@@ -1,4 +1,4 @@
-# Dust to Dollars: handoff (state at 2.0-alpha.9)
+# Dust to Dollars: handoff (state at 2.0-alpha.10)
 
 Paste this into a new conversation. Frontier Freight (old repo) is obsolete. Orientation only; details are in `D2D Bible.md` (§21 status, §22 decisions), `D2D - Visual Style Guide.docx`, and `docs/` (CLOCK, FREIGHT, BALANCE, CHANGELOG, TODO, SYNC_PLAN).
 

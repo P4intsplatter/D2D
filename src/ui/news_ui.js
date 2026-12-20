@@ -2,7 +2,7 @@
 // Headlines and rumors from the world will appear here when they exist; for now it records the player's own news.
 // api needs: news(n), dateOf(hour)
 let root, api, last = '';
-const KIND = { arrival: 'Arrival', trail: 'Trail', crew: 'Crew', world: 'Frontier', trade: 'Trade' };
+const KIND = { arrival: 'Arrival', trail: 'Trail', crew: 'Crew', world: 'Frontier', trade: 'Trade', level: 'Level up' };
 
 export function mount(rootEl, state, a) { root = rootEl; api = a; update(state, 0); }
 

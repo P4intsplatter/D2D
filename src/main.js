@@ -1,6 +1,6 @@
 // main.js: bootstrap, real-time driver for the game clock, and the `api` the UI modules use.
 // The simulation itself lives in sim.js; this file only turns elapsed real time into whole game hours,
-// passes player actions to the engine, and turns the engine's notices into toasts, fights and sounds.
+// passes player actions to the engine, and turns the engine's notices into news, fights and sounds.
 // UI modules receive `now` = the game hour as a number (fractional while time is running, for smooth animation).
 import { townPixel } from './config.js';
 import { rngFor, createDriver, formatDate } from './clock.js';
@@ -96,7 +96,7 @@ const RUN_SPEED = 2; // the one running speed the player has (the old Normal spe
 let autoResumed = false; // the clock was un-paused to let timed handling run, and goes back to paused when it is done
 let waitUntil = null; // game hour at which a "Wait a day" ends
 const driver = createDriver();
-let appEl, toastEl;
+let appEl;
 let staleTab = false; // another tab saved this game: stop saving so we do not overwrite it
 let pendingImport = null;
 let device = '';
@@ -125,16 +125,9 @@ function skillName(id) {
   return sk ? sk.name : id;
 }
 
-function announce(ups) {
-  toast(awards.describe(ups, skillName));
-}
-
-function toast(msg, ms = 4500) {
-  if (!msg || !toastEl) return;
-  toastEl.textContent = msg;
-  toastEl.style.opacity = '1';
-  clearTimeout(toast.t);
-  toast.t = setTimeout(() => (toastEl.style.opacity = '0'), ms);
+// Level-ups go in the News logbook. `ups` comes from awards.js.
+function logLevels(ups) {
+  news.add(state, state.clock.hour, 'level', awards.describe(ups || [], skillName));
 }
 
 // ---------- api for UI modules ----------
@@ -212,7 +205,7 @@ function buildApi() {
     order(uid, kind, goodId, qty, limit = 0, opts = {}) {
       const r = friendly(sim.placeOrder(state, uid, { kind, good: goodId, qty, limit, consign: Boolean(opts.consign) }, { hands: Boolean(opts.hands) }));
       if (r.ok) {
-        if (r.ups && r.ups.length) announce(r.ups);
+        logLevels(r.ups);
         if (r.instant.units > 0 && kind === 'sell') audio.play('cash');
         if (r.timed > 0 && state.clock.speed === 0) { state.clock.speed = RUN_SPEED; autoResumed = true; } // the work needs the clock: un-pause, and pause again when it is done
       }
@@ -275,7 +268,6 @@ function buildApi() {
     },
     startTrip(uid, toId) {
       const r = sim.startTrip(state, uid, toId); // rolls road events and puts them and the arrival on the clock's queue
-      if (r.ok && state.clock.speed === 0) toast('Ready to roll. Press "Wagons ho!" to set off.');
       updateUi();
       return friendly(r);
     },
@@ -348,7 +340,7 @@ function buildApi() {
       for (const w of order) {
         const r = contracts.deliver(state, w.uid, id, state.clock.hour);
         if (r.ok) {
-          announce(awards.forDelivery(state, r.reward));
+          logLevels(awards.forDelivery(state, r.reward));
           audio.play('cash');
           updateUi();
           return r;
@@ -488,12 +480,13 @@ function buildApi() {
       const res = combat.resolve(state, combatUid, cs);
       const xp = awards.combatXp(cs.status, cs.outlawStrength);
       const ups = awards.forCombat(state, cs.status, cs.outlawStrength);
+      logLevels(ups);
       combatState = null;
       combatUid = null;
       combatRng = null;
       save();
       if (res.lootCash) audio.play('cash');
-      // the result screen shows the XP and any level-ups, so no toast here
+      // the result screen shows the XP and any level-ups
       return { ...res, status: cs.status, xp, xpSkill: skillName('marksmanship'), levelUps: awards.describe(ups, skillName) };
     },
   };
@@ -516,9 +509,8 @@ function handleNotices(notices) {
     if (n.type === 'arrival') {
       const aw = wagonByUid(n.uid);
       log('arrival', `${aw ? wagonLabel(aw) : 'A wagon'} reached ${townById(n.to) ? townById(n.to).name : n.to}.`);
-      announce(n.ups);
+      logLevels(n.ups);
       stopClock(); // the player gets their bearings: read the news, look over the town
-      toast(`${aw ? wagonLabel(aw) : 'A wagon'} has reached ${townById(n.to) ? townById(n.to).name : n.to}.`, 8000);
       // Watching the map as your wagon pulls in? Open the market so you can start trading. Not if you are somewhere
       // else in the app, another wagon arrived, or something (title screen, ledger, settings, a fight) is on screen.
       const watched = wagonByUid(activeUid) || state.wagons[0];
@@ -529,36 +521,32 @@ function handleNotices(notices) {
     } else if (n.type === 'event') {
       const msg = flavorEvent(n.messageId) || n.log || n.name;
       log('trail', msg);
-      toast(msg);
     } else if (n.type === 'mishap') {
       log('trail', n.text);
-      toast(n.text, 9000);
     } else if (n.type === 'desertion') {
       const town = townById(n.town);
       const msg = `${n.count === 1 ? 'A guard' : n.count + ' guards'} deserted for the gold fields at ${town ? town.name : n.town}.`;
       log('crew', msg);
-      toast(msg);
     } else if (n.type === 'town_founded') {
       const t = townById(n.id);
       const msg = `${t ? t.name : n.id} has been founded and is now on the map.`;
       log('world', msg);
-      toast(msg, 7000);
-    } else if (n.type === 'xp') {
-      announce(n.ups);
     } else if (n.type === 'agent_done') {
       const g = goodById(n.good), t = townById(n.town);
       const msg = `Your agent in ${t ? t.name : n.town} sold the last ${n.units} ${g ? g.name : n.good} for $${n.money.toLocaleString()} (less 2%).`;
-      log('trade', msg); toast(msg, 6000);
+      log('trade', msg);
+    } else if (n.type === 'xp') {
+      logLevels(n.ups);
     } else if (n.type === 'job_done') {
       if (n.kind === 'sell') audio.play('cash');
       const w = wagonByUid(n.uid);
       const g = goodById(n.good), nm = g ? g.name : n.good;
-      const text = n.kind === 'sell' ? `Sold ${n.units} ${nm} for $${Math.round(n.money).toLocaleString()}.`
-        : n.kind === 'buy' ? `Loaded ${n.units} ${nm} for $${Math.round(n.money).toLocaleString()}.`
+      const money = `$${Math.round(n.money).toLocaleString()}`;
+      const text = n.kind === 'sell' ? `Sold ${n.units} ${nm} for ${money}.`
+        : n.kind === 'buy' ? `Loaded ${n.units} ${nm} for ${money}.`
         : n.kind === 'store' ? `Left ${n.units} ${nm} with an agent, to sell at $${n.limit} or better.`
         : `Took ${n.units} ${nm} back from your agent.`;
-      if (n.kind === 'store' && w) log('trade', `${text} (${townById(w.location) ? townById(w.location).name : ''})`);
-      if (w && activeUid === w.uid) toast(text);
+      if (n.units > 0 && w) log('trade', `${text} (${townById(w.location) ? townById(w.location).name : ''})`);
     } else if (n.type === 'combat') {
       startFight(n.uid, n.strength);
     }
@@ -724,15 +712,6 @@ async function boot() {
   activeUid = state.wagons[0] ? state.wagons[0].uid : null;
 
   appEl = document.getElementById('app');
-  toastEl = document.createElement('div');
-  toastEl.setAttribute('role', 'status');
-  Object.assign(toastEl.style, {
-    position: 'fixed', left: '50%', bottom: 'calc(72px + env(safe-area-inset-bottom))', transform: 'translateX(-50%)',
-    maxWidth: '90%', padding: '8px 14px', background: 'rgba(30,20,10,.92)', color: '#f3e6c8', borderRadius: '6px',
-    font: '15px "Alegreya Sans", sans-serif', opacity: '0', transition: 'opacity .3s', pointerEvents: 'none',
-    zIndex: 50, textAlign: 'center',
-  });
-  document.body.appendChild(toastEl);
 
   const api = buildApi();
   const panel = (id) => appEl.querySelector(`[data-panel="${id}"]`);

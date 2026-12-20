@@ -6,7 +6,7 @@
 import * as marketUi from './market_ui.js';
 import { money, num, durH, agoH, pretty, settlement, ART } from './fmt.js';
 
-let root, api, S, N = 0, head, body, mkt, last = '', note = '';
+let root, api, S, N = 0, head, body, mkt, last = '', note = '', shown = '', wasHere = false;
 
 export function mount(rootEl, state, a) {
   root = rootEl; api = a; S = state;
@@ -20,7 +20,8 @@ export function mount(rootEl, state, a) {
       const w = api.activeWagon(), r = w.trip ? api.reroute(w.uid, id) : api.startTrip(w.uid, id);
       note = r.ok ? '' : (r.error || 'The trip could not start.');
       if (r.ok) api.selectTown(null, false);
-    } else if (b.dataset.open) { api.setActiveWagon(b.dataset.open); note = ''; }
+    } else if (b.dataset.ho !== undefined) api.go();
+    else if (b.dataset.open) { api.setActiveWagon(b.dataset.open); note = ''; }
     else if (b.dataset.ledger !== undefined) api.openLedger(id);
     else if (b.dataset.collect !== undefined) { const r = api.collectProceeds(id); note = r.ok ? '' : (r.error || ''); }
     update(S, N);
@@ -47,6 +48,8 @@ export function update(state, now) {
   const w = api.activeWagon();
   const here = Boolean(id && w && !w.trip && w.location === id);
   mkt.hidden = !here;
+  if ((id !== shown || (here && !wasHere)) && !root.hidden) root.parentElement.scrollTop = 0; // another town, or just pulled in: start at the top
+  shown = id; wasHere = here;
   if (here) marketUi.update(state, now);
   let h = '', b = '';
   if (!id) {
@@ -57,7 +60,7 @@ export function update(state, now) {
     const others = state.wagons.filter(x => x !== w && !x.trip && x.location === id);
     let info = '', can = false;
     if (!w) info = 'Buy a wagon to travel.';
-    else if (w.trip && w.trip.to === id) info = `${api.wagonName(w)} is heading here and arrives in ${durH(w.trip.eta_h - N)}.`;
+    else if (w.trip && w.trip.to === id) info = `Heading here, arrives in ${durH(w.trip.eta_h - N)}.`; // one line, like the one it replaces, so the button below stays in place
     else if (w.trip) { const q = api.quoteTrip(w.uid, id); info = `${api.wagonName(w)} is on the trail. Rerouting from where it is: ${num(q.distanceMiles)} miles, about ${durH(q.etaH - Math.floor(N))}.`; can = true; }
     else if (w.location === id) info = `${api.wagonName(w)} is here.`;
     else { const q = api.quoteTrip(w.uid, id); info = `${num(q.distanceMiles)} miles, about ${durH(q.etaH - Math.floor(N))} to arrive.`; can = true; }
@@ -69,7 +72,7 @@ export function update(state, now) {
       <p class="trip-info"><b>${info}</b></p>
       ${agentLine(id, w)}
       ${others.length || !here ? `<div class="row-btns">${others.map(x => `<button class="btn alt" data-open="${x.uid}">Open ${api.wagonName(x)}</button>`).join('')}
-        ${here ? '' : `<button class="btn" data-go ${can ? '' : 'disabled'}>${w && w.trip ? 'Reroute' : 'Send'} ${w ? api.wagonName(w) : 'wagon'} here</button>`}</div>` : ''}
+        ${here ? '' : w && w.trip && w.trip.to === id ? `<button class="btn" data-ho ${api.goAction().going ? 'disabled' : ''}>Wagons ho!</button>` : `<button class="btn" data-go ${can ? '' : 'disabled'}>${w && w.trip ? 'Reroute' : 'Send'} ${w ? api.wagonName(w) : 'wagon'} here</button>`}</div>` : ''}
       ${note ? `<p class="note neg" role="status">${note}</p>` : ''}`;
     if (!here) {
       if (!e) b = '<h3 class="sec">Local market</h3><p class="empty">No prices known yet. Send a wagon to find out.</p>';
