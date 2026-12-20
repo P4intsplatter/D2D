@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Dust to Dollars — Packing the Wagon</title>
+<style>
+  /* the game's own EB Garamond, shared from the repo's fonts folder */
+  @font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Regular.woff2) format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Italic.woff2) format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+  @font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Bold.woff2) format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+  :root {
+    --gold: #cfa938;
+    --rust: #ad7550;
+    --green: #5a8a5e;
+    --blue: #52879e;
+    --gun: #2b3133;
+    --gun-hi: #3b4447;
+    --ink: #141210;
+    --paper: #eadfc4;
+    --paper-dim: #b3a585;
+    --serif: "EB Garamond", Garamond, "Adobe Garamond Pro", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 40%, #2b2420 0%, #171412 70%, #0e0c0b 100%);
+    color: var(--paper);
+    font-family: var(--serif);
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #app {
+    height: 100%; padding: 12px;
+    display: flex; align-items: center; justify-content: center; gap: 22px;
+  }
+  #stage {
+    position: relative; flex: none;
+    border-radius: 6px; overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(207,169,56,.35), 0 14px 40px rgba(0,0,0,.65);
+  }
+  #game { display: block; }
+
+  /* ---------- side panel ---------- */
+  #side {
+    width: 236px; flex: none;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .title { margin: 0 0 2px; text-align: center; font-weight: normal; line-height: 1.05; }
+  .title small {
+    display: block; font-size: 13px; letter-spacing: .32em; text-transform: uppercase;
+    color: var(--paper-dim); margin-bottom: 4px;
+  }
+  .title span { font-size: 30px; color: var(--gold); font-variant: small-caps; letter-spacing: .03em; }
+  .panel {
+    background: linear-gradient(180deg, var(--gun-hi), var(--gun));
+    border: 1px solid rgba(207,169,56,.45);
+    border-radius: 4px; padding: 10px 14px 12px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 4px 12px rgba(0,0,0,.4);
+  }
+  .panel h2 {
+    margin: 0 0 6px; font-size: 13px; font-weight: normal; letter-spacing: .25em;
+    text-transform: uppercase; color: var(--gold); text-align: center;
+    border-bottom: 1px solid rgba(207,169,56,.3); padding-bottom: 5px;
+  }
+  .next { text-align: center; }
+  #nextCv { display: block; margin: 4px auto 2px; width: 120px; height: 120px; }
+  #nextName { font-size: 18px; font-style: italic; min-height: 22px; }
+  .stat { display: flex; justify-content: space-between; align-items: baseline; padding: 3px 0; }
+  .stat label { font-size: 16px; color: var(--paper-dim); }
+  .stat b { font-size: 22px; font-weight: normal; color: var(--paper); font-variant-numeric: tabular-nums; }
+  .pips { display: flex; gap: 6px; justify-content: center; margin-top: 8px; }
+  .pip {
+    width: 26px; height: 10px; border-radius: 2px;
+    background: rgba(0,0,0,.35); border: 1px solid rgba(207,169,56,.35);
+    transition: background .25s;
+  }
+  .pip.on { background: var(--gold); box-shadow: 0 0 6px rgba(207,169,56,.6); }
+  .pipnote { text-align: center; font-size: 13px; color: var(--paper-dim); margin-top: 4px; font-style: italic; }
+  .keys { font-size: 15px; line-height: 1.5; }
+  .keys div { display: flex; justify-content: space-between; gap: 10px; }
+  .keys kbd {
+    font-family: var(--serif); font-size: 13px; color: var(--ink); background: var(--paper);
+    border-radius: 3px; padding: 0 6px; box-shadow: 0 1px 0 #8f8266;
+  }
+  .btns { display: flex; gap: 8px; }
+  button {
+    font-family: var(--serif); font-size: 17px; color: var(--paper); cursor: pointer;
+    background: linear-gradient(180deg, #b98460, var(--rust));
+    border: 1px solid #6f472e; border-radius: 4px; padding: 6px 12px; flex: 1;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 2px 6px rgba(0,0,0,.4);
+    text-shadow: 0 1px 1px rgba(0,0,0,.45);
+  }
+  button:hover { filter: brightness(1.08); }
+  button:active { transform: translateY(1px); }
+  button.alt { background: linear-gradient(180deg, #4a5457, var(--gun)); border-color: #1c2122; }
+  button.go { background: linear-gradient(180deg, #6c9e70, var(--green)); border-color: #34563a; font-size: 21px; padding: 8px 26px; flex: none; }
+
+  /* ---------- overlay cards ---------- */
+  #overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(14,12,11,.55); padding: 20px;
+  }
+  #overlay.hidden { display: none; }
+  .card {
+    max-width: 380px; text-align: center; padding: 22px 26px 24px;
+    background: linear-gradient(180deg, rgba(43,49,51,.97), rgba(28,32,33,.97));
+    border: 2px solid var(--gold); border-radius: 6px;
+    box-shadow: 0 0 0 4px rgba(20,18,16,.8), 0 16px 40px rgba(0,0,0,.6);
+  }
+  .card h3 { margin: 0 0 4px; font-size: 32px; font-weight: normal; color: var(--gold); font-variant: small-caps; }
+  .card .rule { height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); margin: 8px 0 12px; }
+  .card p { margin: 0 0 10px; font-size: 18px; line-height: 1.4; }
+  .card .tally { font-size: 18px; color: var(--paper-dim); margin: 4px 0 16px; }
+  .card .tally b { color: var(--paper); font-weight: normal; font-size: 22px; }
+
+  /* ---------- touch controls ---------- */
+  #touch { display: none; gap: 8px; }
+  body.touch #touch { display: grid; grid-template-columns: repeat(6, 1fr); }
+  #touch button { font-size: 22px; padding: 10px 0; touch-action: none; }
+
+  /* ---------- short windows (e.g. inside the Saloon frame): drop the key list, which the title card repeats ---------- */
+  body.short .keys { display: none; }
+  body.short .title span { font-size: 24px; }
+  body.short #side { gap: 8px; }
+
+  /* ---------- narrow (phone) layout ---------- */
+  body.narrow #app { flex-direction: column; justify-content: flex-start; gap: 8px; padding: 8px; }
+  body.narrow #side { width: auto; flex-direction: row; gap: 8px; align-items: stretch; }
+  body.narrow .title, body.narrow .keys, body.narrow .pipnote, body.narrow .btns { display: none; }
+  body.narrow .panel { padding: 6px 10px; }
+  body.narrow .panel h2 { font-size: 11px; margin-bottom: 2px; padding-bottom: 2px; }
+  body.narrow #nextCv { width: 60px; height: 60px; margin: 0 auto; }
+  body.narrow #nextName { display: none; }
+  body.narrow .stats { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; column-gap: 10px; align-content: center; }
+  body.narrow .stat { flex-direction: column; align-items: center; padding: 0; }
+  body.narrow .stat label { font-size: 12px; }
+  body.narrow .stat b { font-size: 18px; }
+  body.narrow .pips { grid-column: 1 / -1; margin-top: 4px; }
+  body.narrow #touch { width: 100%; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="game"></canvas>
+    <div id="overlay"></div>
+  </div>
+  <aside id="side">
+    <h1 class="title"><small>Dust to Dollars</small><span>Packing the Wagon</span></h1>
+    <div class="panel next">
+      <h2>Next Up</h2>
+      <canvas id="nextCv"></canvas>
+      <div id="nextName"></div>
+    </div>
+    <div class="panel stats">
+      <div class="stat"><label>Score</label><b id="score">0</b></div>
+      <div class="stat"><label>Rows packed</label><b id="rows">0</b></div>
+      <div class="stat"><label>Bundles</label><b id="bundles">0 / 8</b></div>
+      <div class="pips" id="pips"></div>
+      <div class="pipnote">rows toward the next bundle</div>
+    </div>
+    <div class="panel keys">
+      <h2>Handling</h2>
+      <div><span>Shift left / right</span><span><kbd>&larr;</kbd> <kbd>&rarr;</kbd></span></div>
+      <div><span>Turn</span><span><kbd>&uarr;</kbd> <kbd>Z</kbd></span></div>
+      <div><span>Ease down</span><span><kbd>&darr;</kbd></span></div>
+      <div><span>Drop in place</span><span><kbd>Space</kbd></span></div>
+      <div><span>Pause</span><span><kbd>P</kbd></span></div>
+    </div>
+    <div class="btns">
+      <button id="pauseBtn" class="alt">Pause</button>
+      <button id="restartBtn" class="alt">Repack</button>
+    </div>
+    <div id="touch">
+      <button data-act="left" aria-label="Shift left">&#9664;</button>
+      <button data-act="ccw" aria-label="Turn left">&#10226;</button>
+      <button data-act="cw" aria-label="Turn right">&#10227;</button>
+      <button data-act="right" aria-label="Shift right">&#9654;</button>
+      <button data-act="soft" aria-label="Ease down">&#9660;</button>
+      <button data-act="drop" aria-label="Drop in place">&#10515;</button>
+    </div>
+  </aside>
+</div>
+
+<script>
+'use strict';
+/* Packing the Wagon: a Dust to Dollars Saloon minigame.
+   Plays on its own, or inside the game (src/ui/saloon_ui.js opens it over the map).
+   Art lives in ./art; item footprints are in ITEMS below. */
+
+const ART = {
+  wagon: 'art/wagon.jpg', bundle: 'art/bundle.png',
+  floursack: 'art/floursack.png', revolver: 'art/revolver.png', pickaxe: 'art/pickaxe.png',
+  gold: 'art/gold.png', copper: 'art/copper.png', silver: 'art/silver.png', wagonwheel: 'art/wagonwheel.png',
+  ironore: 'art/ironore.png', rifle: 'art/rifle.png', shovel: 'art/shovel.png', silk: 'art/silk.png',
+  denim: 'art/denim.png', watch: 'art/watch.png', medicine: 'art/medicine.png', peaches: 'art/peaches.png',
+  whiskey: 'art/whiskey.png', coffee: 'art/coffee.png',
+};
+
+/* ====================================================================
+   Layout of the wagon artwork (all in artwork pixels, 542 x 853)
+   ==================================================================== */
+const W = 542, H = 853;
+const COLS = 9, ROWS = 16, CELL = 34;      // the wagon bed grid
+const OX = 132, OY = 81;                    // top-left of the bed grid (bottom edge meets the bench)
+const BUNDLE_SLOT = i => ({ x: 152 + (i % 4) * 70, y: 643 + Math.floor(i / 4) * 30, w: 70, h: 30 });
+
+// The wagon bed floor, softened so the boards don't compete with the goods.
+const BED = { x: 126, y: 68, w: 318, h: 558 };
+const BED_CONTRAST = 0.5;    // 1 = original art, 0 = flat colour
+const BED_FEATHER = 6;       // px of soft edge
+
+/* ====================================================================
+   Tuning
+   ==================================================================== */
+const ROWS_PER_BUNDLE = 5;
+const BUNDLES_TO_FILL = 8;
+const FALL_MS = 850;          // one row per this many ms: slow and steady
+const SOFT_MS = 45;           // while easing down
+const LOCK_MS = 450;          // grace time once an item touches down
+const MAX_LOCK_RESETS = 15;
+const CLEAR_MS = 520;         // row-lashing animation
+const BUNDLE_ANIM_MS = 650;
+const ROW_SCORE = [0, 100, 250, 450, 700];
+
+/* ====================================================================
+   Goods. Each shape is the footprint grid its artwork fills: the art is
+   drawn across the whole grid (one row of the shape per row of cells).
+   ==================================================================== */
+const ITEMS = {
+  sack:     { name: 'Flour Sack',     art: 'floursack',  shape: ['#..', '...', '...'] },
+  revolver: { name: 'Revolver',       art: 'revolver',   shape: ['.##', '..#', '...'] },
+  pickaxe:  { name: 'Pickaxe',        art: 'pickaxe',    shape: ['###', '.#.', '.#.'] },
+  gold:     { name: 'Gold Bars',      art: 'gold',       shape: ['###', '.##', '...'] },
+  copper:   { name: 'Copper Ingots',  art: 'copper',     shape: ['###', '.##', '...'] },
+  silver:   { name: 'Silver Bullion', art: 'silver',     shape: ['##.', '##.', '.#.'] },
+  wheel:    { name: 'Wagon Wheel',    art: 'wagonwheel', shape: ['###', '###', '###'] },
+  ore:      { name: 'Iron Ore',       art: 'ironore',    shape: ['##'] },
+  rifle:    { name: 'Lever Rifle',    art: 'rifle',      shape: ['###'] },
+  shovel:   { name: 'Shovel',         art: 'shovel',     shape: ['#', '#', '#'] },
+  silk:     { name: 'Bolt of Silk',   art: 'silk',       shape: ['##'] },
+  denim:    { name: 'Denim',          art: 'denim',      shape: ['##'] },
+  watch:    { name: 'Pocket Watch',   art: 'watch',      shape: ['#'] },
+  medicine: { name: 'Medicine',       art: 'medicine',   shape: ['#', '#'] },
+  peaches:  { name: 'Canned Peaches', art: 'peaches',    shape: ['#', '#'] },
+  whiskey:  { name: 'Whiskey',        art: 'whiskey',    shape: ['##', '##'] },
+  coffee:   { name: 'Coffee Beans',   art: 'coffee',     shape: ['##', '##'] },
+};
+// One "bag" holding one of every item is shuffled and dealt out before the next bag.
+const BAG_RECIPE = Object.keys(ITEMS);
+
+// Box size [w, h] and footprint cells for each rotation (clockwise quarter turns).
+for (const def of Object.values(ITEMS)) {
+  const h0 = def.shape.length, w0 = def.shape[0].length;
+  def.dims = [0, 1, 2, 3].map(rot => rot % 2 ? [h0, w0] : [w0, h0]);
+  def.rots = [0, 1, 2, 3].map(rot => {
+    const out = [];
+    def.shape.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch !== '#') return;
+      let cx = x, cy = y, h = h0;
+      for (let i = 0; i < rot; i++) {
+        const t = cx; cx = h - 1 - cy; cy = t;
+        h = (i % 2) ? h0 : w0;          // box height after this turn
+      }
+      out.push({ cx, cy });
+    }));
+    return out;
+  });
+}
+
+/* ====================================================================
+   Images
+   ==================================================================== */
+const IMG = {};
+function loadArt() {
+  return Promise.all(Object.entries(ART).map(([k, src]) => new Promise(res => {
+    const im = new Image();
+    im.onload = () => res();
+    im.onerror = () => res();
+    im.src = src;
+    IMG[k] = im;
+  })));
+}
+
+// Background with a softened bed.
+const LAYER = {};
+function buildLayers() {
+  const make = () => Object.assign(document.createElement('canvas'), { width: W, height: H });
+
+  const bg = make(), g = bg.getContext('2d');
+  g.drawImage(IMG.wagon, 0, 0, W, H);
+  LAYER.bg = bg;
+  let img;
+  try {
+    img = g.getImageData(BED.x, BED.y, BED.w, BED.h);
+  } catch (e) {
+    // Opened straight from disk, browsers will not let the page read its own pixels.
+    // Fall back to an even wash of the floor's average colour (the same maths, without the soft edge).
+    g.fillStyle = `rgba(124,90,61,${1 - BED_CONTRAST})`;
+    g.fillRect(BED.x, BED.y, BED.w, BED.h);
+    return;
+  }
+  const d = img.data;
+  let mr = 0, mg = 0, mb = 0;
+  for (let i = 0; i < d.length; i += 4) { mr += d[i]; mg += d[i + 1]; mb += d[i + 2]; }
+  const n = d.length / 4; mr /= n; mg /= n; mb /= n;
+  for (let y = 0; y < BED.h; y++) for (let x = 0; x < BED.w; x++) {
+    const edge = Math.min(x, y, BED.w - 1 - x, BED.h - 1 - y);
+    const k = 1 - (1 - BED_CONTRAST) * Math.min(1, edge / BED_FEATHER);
+    const i = (y * BED.w + x) * 4;
+    d[i] = mr + (d[i] - mr) * k;
+    d[i + 1] = mg + (d[i + 1] - mg) * k;
+    d[i + 2] = mb + (d[i + 2] - mb) * k;
+  }
+  g.putImageData(img, BED.x, BED.y);
+}
+
+/* ====================================================================
+   Game state
+   ==================================================================== */
+let S = null;
+let phase = 'loading';   // loading | title | play | paused | over | won
+
+function newGame() {
+  S = {
+    grid: Array.from({ length: ROWS }, () => Array(COLS).fill(null)),
+    bag: [], next: null, cur: null,
+    score: 0, rows: 0, bundles: 0,
+    fallAcc: 0, lockAcc: 0, lockResets: 0, softDrop: false,
+    clearing: null, bundleAnims: [], winDelay: null,
+    elapsed: 0, nextId: 1,
+  };
+  S.next = deal();
+  spawn();
+}
+
+function deal() {
+  if (!S.bag.length) {
+    S.bag = BAG_RECIPE.slice();
+    for (let i = S.bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [S.bag[i], S.bag[j]] = [S.bag[j], S.bag[i]];
+    }
+  }
+  return S.bag.pop();
+}
+
+function cellsOf(p) {
+  return ITEMS[p.type].rots[p.rot].map(({ cx, cy }) => ({ c: p.x + cx, r: p.y + cy }));
+}
+
+function collides(p) {
+  for (const { c, r } of cellsOf(p)) {
+    if (c < 0 || c >= COLS || r >= ROWS) return true;
+    if (r >= 0 && S.grid[r][c]) return true;
+  }
+  return false;
+}
+
+function canMove(dx, dy) {
+  return S.cur && !collides({ ...S.cur, x: S.cur.x + dx, y: S.cur.y + dy });
+}
+
+function spawn() {
+  const type = S.next;
+  S.next = deal();
+  const top = Math.min(...ITEMS[type].rots[0].map(c => c.cy));
+  S.cur = { type, rot: 0, x: Math.floor((COLS - ITEMS[type].dims[0][0]) / 2), y: -top };
+  S.fallAcc = 0; S.lockAcc = 0; S.lockResets = 0;
+  if (collides(S.cur)) endGame('over');
+}
+
+function touchedLock() {
+  if (!canMove(0, 1) && S.lockResets < MAX_LOCK_RESETS) { S.lockAcc = 0; S.lockResets++; }
+}
+
+function move(dx) {
+  if (phase !== 'play' || !S.cur) return;
+  if (canMove(dx, 0)) { S.cur.x += dx; touchedLock(); }
+}
+
+const KICKS = [[0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [0, -1], [-1, -1], [1, -1]];
+function rotate(dir) {
+  if (phase !== 'play' || !S.cur) return;
+  const rot = (S.cur.rot + dir + 4) % 4;
+  // turn about the item's middle, so long items pivot in place
+  const def = ITEMS[S.cur.type];
+  const [ow, oh] = def.dims[S.cur.rot], [nw, nh] = def.dims[rot];
+  const x0 = S.cur.x + Math.trunc((ow - nw) / 2), y0 = S.cur.y + Math.trunc((oh - nh) / 2);
+  for (const [kx, ky] of KICKS) {
+    const t = { ...S.cur, rot, x: x0 + kx, y: y0 + ky };
+    if (!collides(t)) { S.cur = t; touchedLock(); return; }
+  }
+}
+
+function hardDrop() {
+  if (phase !== 'play' || !S.cur) return;
+  let d = 0;
+  while (canMove(0, 1)) { S.cur.y++; d++; }
+  S.score += d * 2;
+  lockPiece();
+}
+
+function lockPiece() {
+  const p = S.cur, id = S.nextId++;
+  let overflow = false;
+  for (const { c, r } of cellsOf(p)) {
+    if (r < 0) { overflow = true; continue; }
+    S.grid[r][c] = { id, type: p.type, rot: p.rot, ox: p.x, oy: p.y };
+  }
+  S.cur = null;
+  if (overflow) { endGame('over'); return; }
+  const full = [];
+  for (let r = 0; r < ROWS; r++) if (S.grid[r].every(Boolean)) full.push(r);
+  if (full.length) S.clearing = { rows: full, t: 0 };
+  else spawn();
+}
+
+function finishClear() {
+  const full = new Set(S.clearing.rows);
+  const n = full.size;
+  const kept = [];
+  for (let r = 0; r < ROWS; r++) {
+    if (full.has(r)) continue;
+    let shift = 0;
+    for (const fr of full) if (fr > r) shift++;
+    for (const cell of S.grid[r]) if (cell) cell.oy += shift;
+    kept.push(S.grid[r]);
+  }
+  while (kept.length < ROWS) kept.unshift(Array(COLS).fill(null));
+  S.grid = kept;
+  S.clearing = null;
+
+  S.rows += n;
+  S.score += ROW_SCORE[Math.min(n, ROW_SCORE.length - 1)];
+  const earned = Math.min(BUNDLES_TO_FILL, Math.floor(S.rows / ROWS_PER_BUNDLE));
+  while (S.bundles < earned) {
+    S.bundleAnims.push({ i: S.bundles, t: 0 });
+    S.bundles++;
+    S.score += 250;
+  }
+  if (S.bundles >= BUNDLES_TO_FILL) S.winDelay = BUNDLE_ANIM_MS + 500;
+  else spawn();
+}
+
+function update(dt) {
+  if (phase !== 'play') return;
+  S.elapsed += dt;
+  for (const a of S.bundleAnims) a.t += dt;
+  S.bundleAnims = S.bundleAnims.filter(a => a.t < BUNDLE_ANIM_MS + 400);
+
+  if (S.winDelay != null) {
+    S.winDelay -= dt;
+    if (S.winDelay <= 0) endGame('won');
+    return;
+  }
+  if (S.clearing) {
+    S.clearing.t += dt;
+    if (S.clearing.t >= CLEAR_MS) finishClear();
+    return;
+  }
+  if (!S.cur) return;
+
+  const interval = S.softDrop ? SOFT_MS : FALL_MS;
+  if (canMove(0, 1)) {
+    S.lockAcc = 0;
+    S.fallAcc += dt;
+    while (S.fallAcc >= interval && canMove(0, 1)) {
+      S.fallAcc -= interval;
+      S.cur.y++;
+      if (S.softDrop) S.score += 1;
+    }
+    if (!canMove(0, 1)) S.fallAcc = 0;
+  } else {
+    S.fallAcc = 0;
+    S.lockAcc += dt;
+    if (S.lockAcc >= LOCK_MS) lockPiece();
+  }
+}
+
+/* ====================================================================
+   Drawing
+   ==================================================================== */
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+const nextCv = document.getElementById('nextCv');
+const nctx = nextCv.getContext('2d');
+let scale = 1, dpr = 1;
+
+// Draw an item: its footprint tinted, the art clipped to the footprint, and an outline.
+// cells: [{c, r}] in the same units as (bx, by); size: px per cell.
+function drawItem(g, def, rot, bx, by, cells, size, ox, oy, style) {
+  const key = new Set(cells.map(k => k.c + ',' + k.r));
+  const px = c => ox + c * size, py = r => oy + r * size;
+
+  g.save();
+  g.beginPath();
+  for (const { c, r } of cells) g.rect(px(c), py(r), size, size);
+  if (style.fill) { g.fillStyle = style.fill; g.fill(); }
+  if (style.art !== false) {
+    g.clip();
+    g.globalAlpha = style.alpha == null ? 1 : style.alpha;
+    const [rw, rh] = def.dims[rot], [w0, h0] = def.dims[0];
+    g.translate(px(bx) + rw * size / 2, py(by) + rh * size / 2);
+    g.rotate(rot * Math.PI / 2);
+    const im = IMG[def.art];
+    if (im && im.complete) g.drawImage(im, -w0 * size / 2, -h0 * size / 2, w0 * size, h0 * size);
+  }
+  g.restore();
+
+  if (!style.stroke) return;
+  g.save();
+  g.strokeStyle = style.stroke;
+  g.lineWidth = style.lineWidth || 1.5;
+  if (style.dash) g.setLineDash(style.dash);
+  g.lineCap = 'round';
+  g.beginPath();
+  for (const { c, r } of cells) {
+    const x = px(c), y = py(r);
+    if (!key.has(c + ',' + (r - 1))) { g.moveTo(x, y); g.lineTo(x + size, y); }
+    if (!key.has(c + ',' + (r + 1))) { g.moveTo(x, y + size); g.lineTo(x + size, y + size); }
+    if (!key.has((c - 1) + ',' + r)) { g.moveTo(x, y); g.lineTo(x, y + size); }
+    if (!key.has((c + 1) + ',' + r)) { g.moveTo(x + size, y); g.lineTo(x + size, y + size); }
+  }
+  g.stroke();
+  g.restore();
+}
+
+const LOCKED_STYLE = { fill: 'rgba(40,26,14,.22)', stroke: 'rgba(24,15,8,.7)', lineWidth: 1.6 };
+const ACTIVE_STYLE = { fill: 'rgba(207,169,56,.14)', stroke: 'rgba(222,186,74,.95)', lineWidth: 2 };
+const GHOST_STYLE  = { art: false, fill: 'rgba(207,169,56,.10)', stroke: 'rgba(207,169,56,.75)', lineWidth: 1.4, dash: [4, 4] };
+
+function render() {
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  if (LAYER.bg) ctx.drawImage(LAYER.bg, 0, 0, W, H);
+  if (!S) return;
+
+  // faint floor grid so players can read the spaces
+  ctx.save();
+  ctx.strokeStyle = 'rgba(20,12,6,.13)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let c = 1; c < COLS; c++) { ctx.moveTo(OX + c * CELL + .5, OY); ctx.lineTo(OX + c * CELL + .5, OY + ROWS * CELL); }
+  for (let r = 1; r < ROWS; r++) { ctx.moveTo(OX, OY + r * CELL + .5); ctx.lineTo(OX + COLS * CELL, OY + r * CELL + .5); }
+  ctx.stroke();
+  ctx.restore();
+
+  // packed goods, grouped by the item they came from
+  const groups = new Map();
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const k = S.grid[r][c];
+    if (!k) continue;
+    const key = k.id + '|' + k.oy;
+    if (!groups.has(key)) groups.set(key, { k, cells: [] });
+    groups.get(key).cells.push({ c, r });
+  }
+  for (const { k, cells } of groups.values()) drawItem(ctx, ITEMS[k.type], k.rot, k.ox, k.oy, cells, CELL, OX, OY, LOCKED_STYLE);
+
+  // rows being lashed together
+  if (S.clearing) {
+    const p = Math.min(1, S.clearing.t / CLEAR_MS);
+    for (const r of S.clearing.rows) {
+      const y = OY + r * CELL;
+      ctx.fillStyle = `rgba(207,169,56,${0.45 * Math.sin(p * Math.PI)})`;
+      ctx.fillRect(OX, y, COLS * CELL, CELL);
+      const len = COLS * CELL * Math.min(1, p * 1.4);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(60,38,20,.9)'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(OX + 2, y + CELL / 2); ctx.lineTo(OX + 2 + len, y + CELL / 2); ctx.stroke();
+      ctx.strokeStyle = '#e3cf9c'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(OX + 2, y + CELL / 2); ctx.lineTo(OX + 2 + len, y + CELL / 2); ctx.stroke();
+    }
+  }
+
+  // landing guide and the falling item
+  if (S.cur && phase !== 'over') {
+    const def = ITEMS[S.cur.type];
+    const g = { ...S.cur };
+    while (!collides({ ...g, y: g.y + 1 })) g.y++;
+    if (g.y !== S.cur.y) drawItem(ctx, def, g.rot, g.x, g.y, cellsOf(g), CELL, OX, OY, GHOST_STYLE);
+
+    const interval = S.softDrop ? SOFT_MS : FALL_MS;
+    const glide = canMove(0, 1) ? Math.min(.999, S.fallAcc / interval) : 0;
+    drawItem(ctx, def, S.cur.rot, S.cur.x, S.cur.y, cellsOf(S.cur), CELL, OX, OY + glide * CELL, ACTIVE_STYLE);
+  }
+
+  // bundles in the front box
+  for (let i = 0; i < S.bundles; i++) {
+    const s = BUNDLE_SLOT(i);
+    const a = S.bundleAnims.find(b => b.i === i);
+    let dy = 0, alpha = 1, glow = 0;
+    if (a) {
+      const p = Math.min(1, a.t / BUNDLE_ANIM_MS);
+      const e = 1 - Math.pow(1 - p, 3);
+      dy = -46 * (1 - e); alpha = Math.min(1, p * 1.8);
+      glow = a.t > BUNDLE_ANIM_MS ? 1 - (a.t - BUNDLE_ANIM_MS) / 400 : e;
+    }
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (glow > 0) { ctx.shadowColor = `rgba(207,169,56,${0.9 * glow})`; ctx.shadowBlur = 14 * glow; }
+    if (IMG.bundle && IMG.bundle.complete) ctx.drawImage(IMG.bundle, s.x, s.y + dy, s.w, s.h);
+    ctx.restore();
+  }
+}
+
+function renderNext() {
+  const size = 120;
+  nextCv.width = size * dpr; nextCv.height = size * dpr;
+  nctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  nctx.clearRect(0, 0, size, size);
+  if (!S || !S.next) return;
+  const def = ITEMS[S.next];
+  const cells = def.rots[0].map(({ cx, cy }) => ({ c: cx, r: cy }));
+  const cs = 34;
+  const minC = Math.min(...cells.map(k => k.c)), maxC = Math.max(...cells.map(k => k.c));
+  const minR = Math.min(...cells.map(k => k.r)), maxR = Math.max(...cells.map(k => k.r));
+  const ox = (size - (maxC - minC + 1) * cs) / 2 - minC * cs;
+  const oy = (size - (maxR - minR + 1) * cs) / 2 - minR * cs;
+  drawItem(nctx, def, 0, 0, 0, cells, cs, ox, oy, { fill: 'rgba(207,169,56,.10)', stroke: 'rgba(207,169,56,.7)', lineWidth: 1.4 });
+}
+
+/* ====================================================================
+   HUD and overlays
+   ==================================================================== */
+const $ = id => document.getElementById(id);
+const pipsEl = $('pips');
+for (let i = 0; i < ROWS_PER_BUNDLE; i++) pipsEl.appendChild(Object.assign(document.createElement('span'), { className: 'pip' }));
+let lastHud = '';
+function hud() {
+  if (!S) return;
+  const toward = S.bundles >= BUNDLES_TO_FILL ? ROWS_PER_BUNDLE : S.rows % ROWS_PER_BUNDLE;
+  const sig = [S.score, S.rows, S.bundles, toward, S.next].join('|');
+  if (sig === lastHud) return;
+  lastHud = sig;
+  $('score').textContent = S.score.toLocaleString();
+  $('rows').textContent = S.rows;
+  $('bundles').textContent = S.bundles + ' / ' + BUNDLES_TO_FILL;
+  [...pipsEl.children].forEach((p, i) => p.classList.toggle('on', i < toward));
+  $('nextName').textContent = S.next ? ITEMS[S.next].name : '';
+  renderNext();
+}
+
+const overlay = $('overlay');
+function fmtTime(ms) {
+  const s = Math.round(ms / 1000);
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function showCard(html, button, onGo) {
+  overlay.innerHTML = `<div class="card">${html}<button class="go">${button}</button></div>`;
+  overlay.classList.remove('hidden');
+  overlay.querySelector('button').addEventListener('click', onGo);
+  overlayGo = onGo;
+}
+let overlayGo = null;
+function hideCard() { overlay.classList.add('hidden'); overlay.innerHTML = ''; overlayGo = null; }
+
+function showTitle() {
+  phase = 'title';
+  showCard(`
+    <h3>Packing the Wagon</h3>
+    <div class="rule"></div>
+    <p>Goods come in over the tailgate. Turn them and fit them snug. Every row filled wall to wall gets lashed and pushed forward.</p>
+    <p>Five rows make a bundle. Stow <b>${BUNDLES_TO_FILL} bundles</b> in the front box and the wagon is loaded.</p>`,
+    'Start Packing', startGame);
+}
+function startGame() { newGame(); lastHud = ''; hideCard(); phase = 'play'; $('pauseBtn').textContent = 'Pause'; }
+
+function endGame(kind) {
+  phase = kind;
+  const tally = `<div class="tally">Score <b>${S.score.toLocaleString()}</b> &nbsp;·&nbsp; Rows <b>${S.rows}</b> &nbsp;·&nbsp; Bundles <b>${S.bundles}</b><br>Time on the job <b>${fmtTime(S.elapsed)}</b></div>`;
+  if (kind === 'won') {
+    showCard(`<h3>Wagon Loaded!</h3><div class="rule"></div>
+      <p>All ${BUNDLES_TO_FILL} bundles are lashed down in the front box. She's ready to roll.</p>${tally}`,
+      'Pack Another', startGame);
+  } else {
+    showCard(`<h3>The Wagon's Jammed</h3><div class="rule"></div>
+      <p>Goods are piled up past the tailgate. Time to unload and try again.</p>${tally}`,
+      'Repack', startGame);
+  }
+}
+
+function togglePause(force) {
+  if (phase === 'play' && force !== false) {
+    phase = 'paused'; S.softDrop = false;
+    $('pauseBtn').textContent = 'Resume';
+    showCard(`<h3>Taking a Breather</h3><div class="rule"></div><p>The goods will wait.</p>`, 'Back to Work', () => togglePause(false));
+  } else if (phase === 'paused' && force !== true) {
+    phase = 'play'; $('pauseBtn').textContent = 'Pause'; hideCard();
+  }
+}
+
+/* ====================================================================
+   Input
+   ==================================================================== */
+document.addEventListener('keydown', e => {
+  const k = e.key;
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(k)) e.preventDefault();
+  if ((k === 'Enter' || (k === ' ' && phase !== 'play')) && overlayGo && !e.repeat) { overlayGo(); return; }
+  if (k === 'p' || k === 'P' || k === 'Escape') { if (!e.repeat) togglePause(); return; }
+  if (phase !== 'play') return;
+  switch (k) {
+    case 'ArrowLeft': case 'a': case 'A': move(-1); break;
+    case 'ArrowRight': case 'd': case 'D': move(1); break;
+    case 'ArrowUp': case 'x': case 'X': case 'w': case 'W': if (!e.repeat) rotate(1); break;
+    case 'z': case 'Z': case 'q': case 'Q': if (!e.repeat) rotate(-1); break;
+    case 'ArrowDown': case 's': case 'S': S.softDrop = true; break;
+    case ' ': if (!e.repeat) hardDrop(); break;
+  }
+});
+document.addEventListener('keyup', e => {
+  if (S && ['ArrowDown', 's', 'S'].includes(e.key)) S.softDrop = false;
+});
+
+$('pauseBtn').addEventListener('click', e => { e.currentTarget.blur(); togglePause(); });
+$('restartBtn').addEventListener('click', e => { e.currentTarget.blur(); if (phase !== 'loading') startGame(); });
+
+// touch buttons: shifting repeats while held, easing down lasts while held
+for (const b of document.querySelectorAll('#touch button')) {
+  let timer = null;
+  const act = b.dataset.act;
+  const stop = () => { clearTimeout(timer); timer = null; if (act === 'soft' && S) S.softDrop = false; };
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (phase !== 'play') return;
+    if (act === 'left' || act === 'right') {
+      const d = act === 'left' ? -1 : 1;
+      move(d);
+      const rep = delay => { timer = setTimeout(() => { move(d); rep(65); }, delay); };
+      rep(180);
+    } else if (act === 'cw') rotate(1);
+    else if (act === 'ccw') rotate(-1);
+    else if (act === 'soft') S.softDrop = true;
+    else if (act === 'drop') hardDrop();
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+}
+
+document.addEventListener('visibilitychange', () => { if (document.hidden) togglePause(true); });
+window.addEventListener('blur', () => togglePause(true));
+
+/* ====================================================================
+   Sizing
+   ==================================================================== */
+const app = $('app'), side = $('side'), stage = $('stage'), touchEl = $('touch');
+function layout() {
+  const narrow = innerWidth < 720;
+  const touch = narrow || matchMedia('(pointer: coarse)').matches;
+  document.body.classList.toggle('narrow', narrow);
+  document.body.classList.toggle('touch', touch);
+  if (narrow && touchEl.parentElement !== app) app.appendChild(touchEl);
+  if (!narrow && touchEl.parentElement !== side) side.appendChild(touchEl);
+  document.body.classList.remove('short');
+  if (!narrow && side.offsetHeight > innerHeight - 24) document.body.classList.add('short');
+
+  let availW, availH;
+  if (narrow) {
+    availW = innerWidth - 16;
+    availH = innerHeight - 16 - side.offsetHeight - touchEl.offsetHeight - 16;
+  } else {
+    availW = innerWidth - 24 - side.offsetWidth - 22;
+    availH = innerHeight - 24;
+  }
+  scale = Math.max(.3, Math.min(availW / W, availH / H));
+  dpr = Math.min(3, window.devicePixelRatio || 1);
+  const cssW = Math.round(W * scale), cssH = Math.round(H * scale);
+  cv.style.width = cssW + 'px'; cv.style.height = cssH + 'px';
+  cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
+  scale = cssW / W;
+  lastHud = '';
+}
+window.addEventListener('resize', layout);
+
+/* ====================================================================
+   Main loop
+   ==================================================================== */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(100, now - last);
+  last = now;
+  update(dt);
+  render();
+  hud();
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener('load', () => {
+  layout();
+  loadArt().then(() => {
+    buildLayers();
+    S = null;
+    showTitle();
+    requestAnimationFrame(frame);
+  });
+});
+</script>
+
+</body>
+</html>

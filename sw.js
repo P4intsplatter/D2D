@@ -1,6 +1,6 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v10";
+const VERSION = "dtd-v11";
 
 // The fonts may not exist yet; a missing file is skipped, not fatal.
 const PRECACHE = [
@@ -141,7 +141,12 @@ const PRECACHE = [
   "fonts/AlegreyaSans-Regular.woff2",
   "fonts/AlegreyaSans-Bold.woff2",
   "fonts/Caveat-Regular.woff2",
-  "fonts/Caveat-Bold.woff2"
+  "fonts/Caveat-Bold.woff2",
+  // Saloon minigames (minigames/README.md)
+  "minigames/packing/index.html",
+  ...["wagon.jpg", "bundle.png", "floursack.png", "revolver.png", "pickaxe.png", "gold.png", "copper.png",
+    "silver.png", "wagonwheel.png", "ironore.png", "rifle.png", "shovel.png", "silk.png", "denim.png",
+    "watch.png", "medicine.png", "peaches.png", "whiskey.png", "coffee.png"].map((f) => "minigames/packing/art/" + f)
 ];
 
 self.addEventListener("install", (event) => {

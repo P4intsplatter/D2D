@@ -767,7 +767,7 @@ async function boot() {
     const tag = (e.target && e.target.tagName) || '';
     if (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(tag)) return;
     e.preventDefault();
-    if (!clockBlocked() && !document.querySelector('.modal:not([hidden]), .ledger:not([hidden])')) api.go();
+    if (!clockBlocked() && !document.querySelector('.modal:not([hidden]), .ledger:not([hidden]), .mg')) api.go();
   });
   window.addEventListener('pagehide', save);
 

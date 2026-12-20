@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- The Saloon's first minigame, Packing the Wagon: fit falling goods into the wagon bed, pack full rows into bundles, and stow eight bundles to load the wagon. It opens full screen from the Saloon tab while the game keeps running.
+- Minigames live in `minigames/<id>/` (see `minigames/README.md`) and are cached for offline play.
+
 ## 2.0-alpha.10
 - Pop-up messages over the map are gone. Choices (hiring hands, fights) still appear, and the rest is in News, now including level-ups and finished loading and sales.
 - In the Town panel, "Send wagon here" becomes "Wagons ho!" in the same place, so leaving is two taps.
