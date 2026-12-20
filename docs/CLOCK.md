@@ -12,4 +12,4 @@ One simulation clock drives everything. Nothing in `src/` except `main.js` reads
 - **Adding something that happens at a date:** `scheduler.register('my_type', handler)` in `sim.js`, then `schedule(state, 'my_type', hour, data)`. Handlers must be pure functions of `state`, the event and `ctx.rngFor(...)`.
 - **Saves:** key `dtd_save_v2`, version 2. Frontier Freight saves are not read.
 
-**Stopping the clock.** A fight always halts it. When a wagon arrives it also halts, if the player's "Pause when a wagon arrives" setting is on (default on; `sim.advance(state, hour, {stopOnArrival: true})`). Timed handling un-pauses the clock and re-pauses it when the work is done.
+**Stopping the clock.** A fight always halts it. A wagon's arrival always halts it (`sim.advance(state, hour, {stopOnArrival: true})`). There is no pause button: the one clock button (`api.go()`, also the space bar) reads "Wagons ho!" when a wagon has a route and runs until one arrives, or "Wait a day" when none has, and runs 24 hours. Timed handling starts the clock and stops it when the work is done. `settleClock()` in `main.js` stops a clock that has no reason to run.

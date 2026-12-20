@@ -101,29 +101,6 @@ function tap(x, y) {
 
 const pt = id => byId.get(id);
 
-// A town the way an old map prints one: an inked ring with a dot, larger for bigger places and doubled for a hub.
-// Boom = gold with rays, bust = grey and struck through, native settlement = a diamond. Returns the mark's radius.
-function townMark(x, y, t, st, pop) {
-  const tags = t.tags || [], r = pop < 1000 ? 6 : pop < 5000 ? 7 : pop < 15000 ? 8.5 : 10;
-  const shape = (s) => {
-    ctx.beginPath();
-    if (tags.includes('native')) { const d = s * 1.35; ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath(); }
-    else ctx.arc(x, y, s, 0, 6.2832);
-  };
-  ctx.strokeStyle = INK;
-  if (st === 'boom') {
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) { const a = i * 0.7854, c = Math.cos(a), s = Math.sin(a); ctx.moveTo(x + c * (r + 2), y + s * (r + 2)); ctx.lineTo(x + c * (r + 6), y + s * (r + 6)); }
-    ctx.lineWidth = 2; ctx.stroke();
-  }
-  shape(r + 1.5); ctx.fillStyle = PAPER; ctx.fill(); // a paper edge, so the mark stands out on dark or busy parts of the map
-  shape(r); ctx.fillStyle = st === 'boom' ? '#E3AE45' : st === 'bust' ? '#9A958A' : PAPER; ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
-  if (tags.includes('hub')) { shape(r - 3.5); ctx.lineWidth = 1.3; ctx.stroke(); }
-  if (st === 'bust') { ctx.beginPath(); ctx.moveTo(x - r * 0.7, y + r * 0.7); ctx.lineTo(x + r * 0.7, y - r * 0.7); ctx.lineWidth = 2; ctx.stroke(); }
-  else { ctx.beginPath(); ctx.arc(x, y, 2, 0, 6.2832); ctx.fillStyle = INK; ctx.fill(); }
-  return r;
-}
-
 function draw() {
   sel = api.selectedTown();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -156,8 +133,14 @@ function draw() {
     if (!api.isActive(p.t.id)) continue; // not founded yet
     const sx = p.x * k + vx, sy = p.y * k + vy;
     if (sx < -40 || sy < -40 || sx > cw + 40 || sy > ch + 40) continue;
-    const r0 = townMark(sx, sy, p.t, api.townStatus(p.t.id), api.population(p.t.id));
-    if (p.t.id === sel) { ctx.beginPath(); ctx.arc(sx, sy, r0 + 6, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = '#9B4A38'; ctx.stroke(); }
+    const st = api.townStatus(p.t.id), m = img(ART.town[st]), r0 = 13; // r0 = the space names keep clear around the icon
+    if (m) ctx.drawImage(m, sx - 16, sy - 16, 32, 32);
+    else {
+      ctx.beginPath(); ctx.arc(sx, sy, 7, 0, 6.2832);
+      ctx.fillStyle = st === 'boom' ? '#E8B04A' : st === 'bust' ? '#6F7580' : '#E7DDC7'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#393A32'; ctx.stroke();
+    }
+    if (p.t.id === sel) { ctx.beginPath(); ctx.arc(sx, sy, 14, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = '#9B4A38'; ctx.stroke(); }
     // your wagons working at this town: green = loading or unloading, orange = waiting for dock room, grey = stuck
     const wk = api.workAt(p.t.id);
     let bx = sx + 16;

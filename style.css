@@ -56,10 +56,9 @@ h2,h3,h4{font-weight:700}
 .wag span{font-size:14px;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wag:hover b{text-decoration:underline}
 #hud .date{font:700 19px var(--display);white-space:nowrap}
-#hud .speeds{display:flex;gap:6px}
-#hud .speeds button{min-width:48px;min-height:34px;padding:0 6px;border:1px solid var(--gold);border-radius:2px;background:transparent;color:var(--paper);font-size:12px;line-height:1}
-#hud .speeds button:hover{background:rgba(180,154,101,.25)}
-#hud .speeds button[aria-pressed="true"]{background:var(--gold);color:var(--ink)}
+#hud .go{min-width:124px;min-height:36px;padding:0 14px;border:1px solid var(--gold);border-radius:2px;background:var(--gold);color:var(--ink);font:700 18px var(--display);white-space:nowrap}
+#hud .go:hover:not([disabled]){background:#C4AB78}
+#hud .go[disabled]{background:transparent;color:var(--paper);opacity:.7;cursor:default}
 #hud .purse{display:flex;flex-direction:column;align-items:flex-end;line-height:1.05}
 #hud .cash{font:700 22px var(--display);color:var(--paper)}
 #hud .tot{font-size:12px;opacity:.85}
@@ -113,7 +112,7 @@ h2,h3,h4{font-weight:700}
   .sb-left{grid-area:l}.sb-right{grid-area:r;gap:8px}.sb-center{grid-area:c;justify-self:stretch;justify-content:space-between}
   #hud .assets{display:none}
   #hud .cash{font-size:19px}
-  #hud .speeds button{min-width:56px;min-height:40px}
+  #hud .go{min-height:42px}
   .wag b{font-size:16px}
   #game{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto}
   #side{display:contents}
@@ -202,6 +201,8 @@ h2,h3,h4{font-weight:700}
 .modal.settings{position:fixed;z-index:80;justify-content:flex-start;overflow:auto;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 .modal.settings h4{font:700 20px var(--display);color:var(--gold);margin-top:8px}
 .modal textarea{width:100%;padding:8px;border:1px solid var(--gold);border-radius:3px;background:rgba(0,0,0,.25);color:var(--paper);font:13px ui-monospace,Menlo,monospace;resize:vertical}
+.modal .pref{display:flex;align-items:center;gap:10px;min-height:44px}
+.modal .pref input{width:22px;height:22px;accent-color:var(--gold);flex:none}
 .modal .row-btns{display:flex;flex-wrap:wrap;gap:8px}
 .modal .btn{background:var(--oxide);border-color:var(--oxide);color:var(--ink)}
 .modal .btn.alt{background:transparent;border:1px solid var(--gold);color:var(--paper)}

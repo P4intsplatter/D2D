@@ -27,11 +27,8 @@ function fakeEnv({ failFiles = [], noAudioContext = false, storageValue = null }
     async decodeAudioData(buf) { return { id: new TextDecoder().decode(buf) }; }
   }
   const listeners = {};
-  const btn = { style: {}, attrs: {}, text: '', listeners: {}, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(e, f) { this.listeners[e] = f; } };
-  Object.defineProperty(btn, 'textContent', { get() { return this.text; }, set(v) { this.text = v; } });
   const document = {
-    hidden: false, body: { appendChild(el) { document.mounted = el; } },
-    createElement: () => btn,
+    hidden: false,
     addEventListener(e, f) { (listeners[e] ||= []).push(f); },
   };
   const fetchFn = async (url) => {
@@ -40,7 +37,7 @@ function fakeEnv({ failFiles = [], noAudioContext = false, storageValue = null }
   };
   const storage = { getItem: () => store.v, setItem: (k, v) => { assert.equal(k, MUTE_KEY); store.v = v; } };
   const env = { document, window: noAudioContext ? {} : { AudioContext: FakeCtx }, fetch: fetchFn, storage };
-  return { env, sources, listeners, btn, store, ctx: () => FakeCtx.last };
+  return { env, sources, listeners, store, ctx: () => FakeCtx.last };
 }
 const tap = async (f) => { for (const fn of f.listeners.pointerdown || []) await fn(); await new Promise((r) => setTimeout(r, 5)); };
 
@@ -57,11 +54,10 @@ for (const [name, url] of Object.entries(FILES)) {
 {
   const f = fakeEnv();
   const a = createAudio(f.env);
-  const btn = a.mount();
+  a.mount();
   assert.equal(f.sources.length, 0);
   assert.equal(a._state().unlocked, false);
   assert.equal(a.play('cash'), false, 'cannot play before unlock');
-  assert.equal(btn.attrs['aria-pressed'], 'false');
 
   await tap(f);
   assert.deepEqual(a._state().buffers.sort(), Object.keys(FILES).sort());
@@ -96,7 +92,7 @@ for (const [name, url] of Object.entries(FILES)) {
 {
   const f = fakeEnv();
   const a = createAudio(f.env);
-  const btn = a.mount();
+  a.mount();
   await tap(f);
   a.setTraveling(true);
   a.setMuted(true);
@@ -104,10 +100,9 @@ for (const [name, url] of Object.entries(FILES)) {
   assert.equal(f.store.v, '1');
   assert.equal(a.play('gunshot'), false, 'muted effects do not play');
   assert.deepEqual(a._state().loops, ['ambient'], 'travel loop stops while muted');
-  assert.equal(btn.attrs['aria-pressed'], 'true');
   assert.equal(f.ctx().createGain().gain.value, 0); // sanity: fake params start at 0
 
-  await btn.listeners.click(); // the button toggles back on
+  a.setMuted(false);
   assert.equal(a.isMuted(), false);
   assert.equal(f.store.v, '0');
   assert.equal(a.play('gunshot'), true);

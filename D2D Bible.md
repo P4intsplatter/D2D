@@ -1410,7 +1410,7 @@ The world should be historically recognizable, economically believable, and capa
 Live build: https://p4intsplatter.github.io/D2D/ · Repo: https://github.com/P4intsplatter/D2D (Frontier Freight repo is obsolete). Details: `docs/CHANGELOG.md`, `docs/CLOCK.md`, `docs/FREIGHT.md`, `docs/BALANCE.md`, `docs/TODO.md`.
 
 ## Built
-* **Time (§5):** whole game hours since 1 Jan 1860; Pause or Play (1 game day per 5 real seconds). Saved event queue (`src/scheduler.js`), deterministic whatever the advance granularity. Auto-pause on arrival (setting, default on).
+* **Time (§5):** whole game hours since 1 Jan 1860; one clock button, "Wagons ho!" on a route or "Wait a day" (1 game day per 5 real seconds), no pause button. Saved event queue (`src/scheduler.js`), deterministic whatever the advance granularity. Arrivals always stop the clock.
 * **Freight (§6):** wagons with capacity and volume, wages and feed upkeep, guards (rudimentary combat and skills kept), trip events, reroute in transit, cash stays on wagons.
 * **Orders:** small deals (up to $50, or the first 3 items) are instant; larger ones are timed jobs. Hired hands (3%, minimum $5) work 4x faster. Stuck jobs do not block the queue; queued orders can be reordered. Agents take 2% commission, no storage fees, and hold goods for sale or recall.
 * **Markets (§7):** finite stock per town, price by quantity (`quoteLot`), sell multiplier 0.50, towns produce and store goods.
@@ -1448,7 +1448,7 @@ Live build: https://p4intsplatter.github.io/D2D/ · Repo: https://github.com/P4i
 10. Agents charge 2% commission and no storage fees.
 11. Start in Denver.
 12. Small deals instant; larger deals timed, with hired hands (3%, min $5, 4x faster).
-13. Reroute in transit is allowed; auto-pause on arrival is a setting, default on.
+13. Reroute in transit is allowed; arrivals always stop the clock and there is no pause button (replaces "Pausing: Always available" in §5).
 14. Fast speed = 1 game day per 5 real seconds.
 15. Booms and busts are slow (30–60 days, 0.6% per day); hub towns never go bust.
 16. Map art and town placement are redone together as a separate step.

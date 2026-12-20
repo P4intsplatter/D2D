@@ -94,8 +94,7 @@ let lastSave = 0;
 let lastFrame = 0;
 const RUN_SPEED = 2; // the one running speed the player has (the old Normal speed, 1, is only the unit the balance bot counts in)
 let autoResumed = false; // the clock was un-paused to let timed handling run, and goes back to paused when it is done
-const PAUSE_KEY = 'dtd_pause_on_arrival';
-const pauseOnArrival = () => { try { return localStorage.getItem(PAUSE_KEY) !== '0'; } catch { return true; } };
+let waitUntil = null; // game hour at which a "Wait a day" ends
 const driver = createDriver();
 let appEl, toastEl;
 let staleTab = false; // another tab saved this game: stop saving so we do not overwrite it
@@ -149,15 +148,21 @@ function buildApi() {
     townStatus: (id) => status.townStatus(state, id, state.clock.hour),
 
     // ---- game clock ----
-    clock: () => ({ hour: state.clock.hour, speed: state.clock.speed }),
-    setSpeed(n) {
-      state.clock.speed = n > 0 ? RUN_SPEED : 0;
-      autoResumed = false; // the player took the controls
+    // The one clock button. With a wagon on the road it sets off (until one arrives); with none it waits a day.
+    goAction() {
+      const travel = onRoad();
+      return { travel, going: state.clock.speed > 0 && !autoResumed && travel === (waitUntil === null) };
+    },
+    go() {
+      const { travel, going } = api.goAction();
+      if (going) return;
+      waitUntil = travel ? null : state.clock.hour + 24;
+      autoResumed = false;
+      state.clock.speed = RUN_SPEED;
       updateUi();
     },
-    pauseOnArrival,
-    setPauseOnArrival(on) { try { localStorage.setItem(PAUSE_KEY, on ? '1' : '0'); } catch { /* private mode */ } },
-    togglePause() { api.setSpeed(state.clock.speed === 0 ? RUN_SPEED : 0); },
+    soundOn: () => !audio.isMuted(),
+    setSound: (on) => audio.setMuted(!on),
 
     activeWagon: () => activeWagonOf(),
     cycleWagon() {
@@ -270,7 +275,7 @@ function buildApi() {
     },
     startTrip(uid, toId) {
       const r = sim.startTrip(state, uid, toId); // rolls road events and puts them and the arrival on the clock's queue
-      if (r.ok && state.clock.speed === 0) toast('Ready to roll. Press play to set off.');
+      if (r.ok && state.clock.speed === 0) toast('Ready to roll. Press "Wagons ho!" to set off.');
       updateUi();
       return friendly(r);
     },
@@ -512,10 +517,8 @@ function handleNotices(notices) {
       const aw = wagonByUid(n.uid);
       log('arrival', `${aw ? wagonLabel(aw) : 'A wagon'} reached ${townById(n.to) ? townById(n.to).name : n.to}.`);
       announce(n.ups);
-      if (pauseOnArrival()) { // stop the clock so the player can get their bearings: read the news, look over the town
-        state.clock.speed = 0; autoResumed = false;
-        toast(`Paused: ${aw ? wagonLabel(aw) : 'a wagon'} has reached ${townById(n.to) ? townById(n.to).name : n.to}. Press play when you are ready.`, 8000);
-      }
+      stopClock(); // the player gets their bearings: read the news, look over the town
+      toast(`${aw ? wagonLabel(aw) : 'A wagon'} has reached ${townById(n.to) ? townById(n.to).name : n.to}.`, 8000);
       // Watching the map as your wagon pulls in? Open the market so you can start trading. Not if you are somewhere
       // else in the app, another wagon arrived, or something (title screen, ledger, settings, a fight) is on screen.
       const watched = wagonByUid(activeUid) || state.wagons[0];
@@ -617,8 +620,24 @@ function writeBackup() {
   }
 }
 
+const onRoad = () => state.wagons.some((w) => w.trip);
+const anyWorking = () => state.wagons.some((w) => jobs.working(w));
+function stopClock() { state.clock.speed = 0; autoResumed = false; waitUntil = null; }
+
+// There is no pause button, so the clock stops by itself as soon as it has no reason to run:
+// the wait is over, the handling is done (or only stuck jobs are left), or no wagon is on the road.
+function settleClock() {
+  if (state.clock.speed === 0 || (waitUntil !== null && state.clock.hour < waitUntil)) return;
+  if (waitUntil !== null || !onRoad()) { waitUntil = null; autoResumed = true; }
+  if (autoResumed && !anyWorking()) stopClock();
+}
+
 // New games, and games saved at the old Normal speed, open paused so the days do not fly by before the player is ready.
-function holdAtStart() { if (state.clock.speed === 1) state.clock.speed = 0; }
+function holdAtStart() {
+  autoResumed = false; waitUntil = null;
+  if (state.clock.speed === 1) state.clock.speed = 0;
+  settleClock();
+}
 
 function replaceState(next) {
   for (const k of Object.keys(state)) delete state[k];
@@ -648,10 +667,10 @@ function tick() {
     if (!clockBlocked()) {
       const hours = driver.step(dt, state.clock.speed);
       if (hours > 0) {
-        const r = sim.advance(state, state.clock.hour + hours, { stopOnArrival: pauseOnArrival() });
+        const r = sim.advance(state, Math.min(state.clock.hour + hours, waitUntil === null ? Infinity : waitUntil), { stopOnArrival: true });
         if (r.stopped) driver.reset(); // a fight or an arrival halted the clock: no leftover time carries over
         handleNotices(r.notices);
-        if (autoResumed && !state.wagons.some((w) => jobs.working(w))) { state.clock.speed = 0; autoResumed = false; } // the handling is done (or only stuck jobs are left waiting): back to paused
+        settleClock();
       }
     }
     audio.setTraveling(state.wagons.some((w) => w.trip) && !combatState);
@@ -764,17 +783,17 @@ async function boot() {
   } catch (e) { /* not supported */ }
 
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { lastFrame = performance.now(); tick(); } });
-  document.addEventListener('keydown', (e) => { // space pauses, but never while typing or on a focused button
+  document.addEventListener('keydown', (e) => { // space presses the clock button, but never while typing or on a focused button
     if (e.code !== 'Space' || e.repeat) return;
     const tag = (e.target && e.target.tagName) || '';
     if (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(tag)) return;
     e.preventDefault();
-    api.togglePause();
+    if (!clockBlocked() && !document.querySelector('.modal:not([hidden]), .ledger:not([hidden])')) api.go();
   });
   window.addEventListener('pagehide', save);
 
-  install.mount(document.getElementById('map-area')); // these two buttons float over the map, top corners
-  audio.mount(document.getElementById('map-area'));
+  install.mount(document.getElementById('map-area')); // floats over the map, top corner
+  audio.mount();
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

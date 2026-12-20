@@ -1,4 +1,4 @@
-# Dust to Dollars: handoff (state at 2.0-alpha.8)
+# Dust to Dollars: handoff (state at 2.0-alpha.9)
 
 Paste this into a new conversation. Frontier Freight (old repo) is obsolete. Orientation only; details are in `D2D Bible.md` (§21 status, §22 decisions), `D2D - Visual Style Guide.docx`, and `docs/` (CLOCK, FREIGHT, BALANCE, CHANGELOG, TODO, SYNC_PLAN).
 
@@ -32,7 +32,7 @@ A freight and trading economic simulation of the American West, 1860 to 1890, as
 - Tools: `npm test`, `node validate.js`, `node tools/playtest.js --strategy trader|cautious|fighter|casual`, `tools/verify_files.js`, `tools/ui_smoke.py`.
 
 ## Decisions to remember
-See Bible §22. Key: cash on wagons; small deals instant, larger timed; hired hands 3% (min $5); agents 2%; hubs (SF, Salt Lake City, Denver) never bust; auto-pause on arrival default on.
+See Bible §22. Key: cash on wagons; small deals instant, larger timed; hired hands 3% (min $5); agents 2%; hubs (SF, Salt Lake City, Denver) never bust; arrivals always stop the clock; one clock button ("Wagons ho!" / "Wait a day"), no pause.
 
 ## Suggested next
 1. World growth and history after 1876, then news and rumors from the world, then Holdings and settlement.

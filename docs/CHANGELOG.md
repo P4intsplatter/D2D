@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0-alpha.9
+- The original town icons (normal, boom, bust) are back on the map, replacing the marks drawn in alpha.7.
+- Pause and play are replaced by one button: "Wagons ho!" sets off and time runs until a wagon arrives; with no wagon on a route it reads "Wait a day" and passes 24 hours.
+- Arrivals always stop the clock; the setting for it is gone.
+- The sound switch moved from the map into Settings.
+
 ## 2.0-alpha.8 (navigation)
 - Settings moved from the status bar to the end of the tab bar.
 - Holdings now contains Inventory (opens first), Fleet and Warehouses. Picking a wagon in Fleet shows its inventory.
