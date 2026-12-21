@@ -1,10 +1,18 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v15";
+const VERSION = "dtd-v16";
+// The map's files (map/, tiles/) live in their own cache, which a game update keeps: they are frozen, so a tile
+// downloaded once never needs downloading again. Bump MAP_CACHE only when a new map freeze replaces map/ or
+// tiles/streams/ is rebuilt (docs/MAP.md); every other release bumps VERSION alone.
+const MAP_CACHE = "dtd-map-m41r1-s1";
+const MAP_FILE = /^(map|tiles)\//; // path inside the app's scope
+// Overview terrain (zooms 4-7 of the four relief layers, about 850 files, 1.7 MB) is fetched at install, so anything
+// still loading always has a blurred square under it, never bare parchment. Same bounds as the map style's sources.
+const OVERVIEW = { layers: ["summer", "winter", "ocean-depth", "lake-depth"], zooms: [4, 5, 6, 7], bounds: [-125, 25, -93.5, 49] };
 
 // The fonts may not exist yet; a missing file is skipped, not fatal.
-// The map (map/, docs/MAP.md) is 23,000 files: only its core is precached. Terrain tiles, glyphs and the larger
-// GeoJSON layers are cached the first time they are shown (cache-first below), so a region seen once works offline.
+// The map (map/, docs/MAP.md) is 23,000 files: only its core and the overview are precached. Closer terrain tiles,
+// glyphs and the larger layers are cached the first time they are shown, so a region seen once works offline.
 const PRECACHE = [
   "./",
   "index.html",
@@ -164,25 +172,50 @@ const PRECACHE = [
   "minigames/poker/index.html"
 ];
 
+function overviewUrls() {
+  const [w, s, e, n] = OVERVIEW.bounds, urls = [];
+  const tx = (lon, z) => Math.floor(((lon + 180) / 360) * 2 ** z);
+  const ty = (lat, z) => { const r = Math.sin((lat * Math.PI) / 180); return Math.floor((0.5 - Math.log((1 + r) / (1 - r)) / (4 * Math.PI)) * 2 ** z); };
+  for (const layer of OVERVIEW.layers) for (const z of OVERVIEW.zooms)
+    for (let x = tx(w, z); x <= tx(e, z); x++) for (let y = ty(n, z); y <= ty(s, z); y++) urls.push(`map/tiles/${layer}/${z}/${x}/${y}.webp`);
+  return urls;
+}
+
+// Fetch the overview tiles not already kept, a few at a time; a missing tile is skipped.
+async function cacheOverview() {
+  const cache = await caches.open(MAP_CACHE), queue = [];
+  for (const url of overviewUrls()) if (!(await cache.match(url))) queue.push(url);
+  const worker = async () => {
+    while (queue.length) {
+      const url = queue.pop();
+      try { const res = await fetch(url); if (res.ok) await cache.put(url, res); } catch (e) { /* offline: try next install */ }
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(VERSION).then((cache) =>
-      Promise.allSettled(
-        PRECACHE.map((url) =>
-          fetch(url, { cache: "reload" }).then((res) => {
-            if (!res.ok) throw new Error(url + " " + res.status);
-            return cache.put(url, res);
-          })
+    Promise.all([
+      caches.open(VERSION).then((cache) =>
+        Promise.allSettled(
+          PRECACHE.map((url) =>
+            fetch(url, { cache: "reload" }).then((res) => {
+              if (!res.ok) throw new Error(url + " " + res.status);
+              return cache.put(url, res);
+            })
+          )
         )
-      )
-    ).then(() => self.skipWaiting())
+      ),
+      cacheOverview(),
+    ]).then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== MAP_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -209,14 +242,14 @@ function networkFirst(req) {
   return Promise.race([net, slow]).catch(() => fallback(req));
 }
 
-function cacheFirst(req) {
+function cacheFirst(req, cacheName = VERSION) {
   return caches.match(req, { ignoreSearch: true }).then((hit) => {
     if (hit) return hit;
     return fetch(req)
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();
-          caches.open(VERSION).then((c) => c.put(req, copy));
+          caches.open(cacheName).then((c) => c.put(req, copy));
         }
         return res;
       })
@@ -229,5 +262,6 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== self.location.origin) return;
   const code = req.mode === "navigate" || url.pathname.endsWith("/") || CODE.test(url.pathname);
-  event.respondWith(code ? networkFirst(req) : cacheFirst(req));
+  const rel = url.pathname.slice(new URL(self.registration.scope).pathname.length);
+  event.respondWith(code ? networkFirst(req) : cacheFirst(req, MAP_FILE.test(rel) ? MAP_CACHE : VERSION));
 });

@@ -1,4 +1,4 @@
-# Dust to Dollars: handoff (state at 2.0-alpha.13)
+# Dust to Dollars: handoff (state at 2.0-alpha.14)
 
 Paste this into a new conversation. Details are in `D2D Bible.md` (§18 status, §19 decisions) and `docs/`: MAP, CLOCK, FREIGHT, BALANCE, CHANGELOG, TODO, SYNC_PLAN.
 
@@ -12,7 +12,7 @@ A freight and trading economic simulation of the American West, 1860 to 1890, as
 1. Before delivering files or updates, tell the owner what he has not told you (gaps, conflicts, assumptions) and ask the decisions.
 2. If providing individual files, name every file with its full path (`path: root/src/...`) in the reply; attachments show only file names.
 3. Be concise. Explain decisions and numbers, not process. Give an honest opinion on fairness; measure with the bot before recommending numbers; flag side effects.
-4. Every delivery: bump `VERSION` in `sw.js` and `GAME_VERSION` in `src/config.js`; add new files to `PRECACHE`; run `node tools/verify_files.js --write`, `npm test`, `node validate.js`.
+4. Every delivery: bump `VERSION` in `sw.js` and `GAME_VERSION` in `src/config.js` (bump `MAP_CACHE` in `sw.js` only when `map/` or `tiles/streams/` change); add new files to `PRECACHE`; run `node tools/verify_files.js --write`, `npm test`, `node validate.js`.
 5. Test UI in headless Chromium (Playwright) at desktop and phone sizes (`tools/ui_smoke.py`), including console errors and sideways overflow.
 6. New unit tests go in `tests/*.test.js`. Keep `src/` engine modules pure: no DOM, no real time.
 7. Never edit `map/`: it is the frozen Western Atlas (Milestone 4.1 Revision 1, `docs/MAP.md`). Derived data is rebuilt by tools (`node tools/build_roads.js`, `node tools/build_stream_tiles.js`); never edit `data/roads.json` or `tiles/streams/` by hand.

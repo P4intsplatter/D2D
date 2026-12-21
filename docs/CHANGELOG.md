@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0-alpha.14 (map tiles that stay)
+- Map files are kept in their own offline cache (`MAP_CACHE` in `sw.js`), which game updates no longer clear: a region seen once loads instantly from then on. Until now every update threw the map away, so the terrain filled in square by square again.
+- The overview terrain (zooms 4–7, about 850 files, 1.7 MB) is downloaded at install, so a square still loading always has a blurred one under it instead of bare parchment.
+- The map keeps more squares in memory (7 zoom levels' worth, was 5), so zooming out and back in reuses them.
+- Terrain squares fade in over 0.15 s instead of popping in.
+
 ## 2.0-alpha.13
 - The map no longer moves by itself: it used to slide back to the wagon's town or destination when a wagon set off or a pick was cleared, or when the map changed size. It still opens on the wagon, and a town you tap stays in view when the phone's panel slides up over the map.
 - New wagon button at the bottom left of the map: brings the map back to the current wagon, on the road or in town. On a phone it shows while the map fills the screen and hides while the panel is up (town, trading and the other tabs).

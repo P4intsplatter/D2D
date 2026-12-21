@@ -58,6 +58,12 @@ What changed, all in `src/ui/map_view.js` unless named:
 
 `validate.js` checks that `tiles/streams/` was built from the current streams; `node tools/build_stream_tiles.js --check` compares every tile (about 15 s). `.gitattributes` marks `*.pbf` as binary so git never changes them. `tests/stream_tiles.test.js` reads tiles back with its own decoder.
 
+### Offline cache and tile loading (2.0-alpha.14)
+Terrain is about 20,000 small image files, each its own download, so on a phone the squares arrive one by one.
+- `sw.js` keeps every file under `map/` and `tiles/` in `MAP_CACHE`, which survives game updates (only `VERSION` changes per release). **Bump `MAP_CACHE` only when a new map freeze replaces `map/` or `tiles/streams/` is rebuilt**, or players keep the old files.
+- At install the service worker fetches the overview terrain (zooms 4–7 of summer, winter, ocean-depth and lake-depth: 852 files, 1.7 MB), skipping what is already kept.
+- `map_view.js`: `maxTileCacheZoomLevels` 7 (MapLibre's default is 5) and `raster-fade-duration` 150 ms on raster layers.
+
 ## Not done (Milestone 4.2 and later)
 - Road attributes: grades, seasonal closures, capacity, cost.
 - The Galveston Bay ferry and the Columbia River crossing (`roads.crossings`): marked but not yet priced or slowed.

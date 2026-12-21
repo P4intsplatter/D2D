@@ -14,6 +14,10 @@ const ROUTE_MODES = ['rail', 'wagon', 'cattle', 'river', 'coastal'];
 // instead of the map's 29 MB GeoJSON; creek names load only when the map first zooms in far enough to show them.
 const STREAM_TILES = 'tiles/streams/';
 const MAX_DPR = 2; // phones at 2.6-3.5x draw at 2x: far fewer pixels for every layer, lines a little softer there
+const RASTER_FADE_MS = 150;
+// Squares kept in memory per layer, as screens' worth of zoom levels (MapLibre's default is 5): zooming out and back in
+// reuses them instead of fetching again. The map spans zooms 4 to 10.
+const TILE_CACHE_ZOOMS = 7;
 const MOVE_PX = 0.5, MAX_FPS = 30, REFRESH_MS = 500; // overlay: redraw when a wagon moves half a pixel, at most 30 times a second
 
 let api, S, N = 0, wrap, cv, ctx, map = null, ready = false, failed = '';
@@ -158,6 +162,8 @@ async function startMap(holder) {
   }
   style.layers = style.layers.filter((l) => !GAME_TOWN_LAYERS.includes(l.id));
   delete style.sources.towns;
+  // terrain squares that arrive late blend in instead of popping in (the atlas sets no fade)
+  for (const l of style.layers) if (l.type === 'raster') l.paint = { ...l.paint, 'raster-fade-duration': RASTER_FADE_MS };
   political = { boundaries, labels };
   const d = api.mapDate(), day = dayNum(d), b = boundaryOn(boundaries, day);
   style.sources['political-boundaries'].data = b.fc; shownSnapshot = b.id;
@@ -169,6 +175,7 @@ async function startMap(holder) {
     minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM, maxBounds: [[w - 4, s - 3], [e + 4, n + 3]],
     renderWorldCopies: false, maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false,
     attributionControl: { compact: true }, pixelRatio: Math.min(window.devicePixelRatio || 1, MAX_DPR),
+    maxTileCacheZoomLevels: TILE_CACHE_ZOOMS,
   });
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
