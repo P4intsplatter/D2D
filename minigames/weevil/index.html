@@ -137,6 +137,8 @@ const PESTS = {
 };
 // Every sprite is drawn at this fraction of its art size, to match the picture's scale.
 const SPRITE_SIZE = 0.625;
+// Chance that a new pest picks the top shelf, when it is free.
+const TOP_CHANCE = 0.15;
 // Pick a pest by its share.
 function pickKind() {
   let r = Math.random();
@@ -305,13 +307,17 @@ function spawn() {
   const busy = new Set(S.pests.filter((p) => !p.runner).map((p) => p.spot.id));
   const free = SPOTS.filter((s) => !busy.has(s.id));
   if (!free.length) return;
-  // A weevil never comes up by the rifles (noWeevil): it picks from the other spots.
-  const ok = free.filter((s) => !(s.noWeevil && kind === 'weevil'));
-  if (!ok.length) return;
-  const spot = pick(ok);
+  // The top shelf comes up only now and then (TOP_CHANCE). A weevil never comes up by the rifles (noWeevil).
+  const top = free.find((s) => s.stay);
+  const bottom = free.filter((s) => !s.stay && !(s.noWeevil && kind === 'weevil'));
+  let spot = null;
+  if (top && Math.random() < TOP_CHANCE) spot = top;
+  else if (bottom.length) spot = pick(bottom);
+  if (!spot) return;
   const p = { kind, mode: 'rise', pose: 'sit', spot, el: makePestEl(), x: spot.x,
     scale: spot.scale * PESTS[kind].size, z: spot.bottom - 1, clipY: spot.top + PEEK_CLIP, k: 0,
-    up: spot.stay ? Infinity : pc.up * (0.8 + Math.random() * 0.4), flip: Math.random() < 0.5 };
+    // A top-shelf rat or weevil stays until hit; a top-shelf scorpion leaves after 3 seconds.
+    up: spot.stay ? (PESTS[kind].harmful ? 3 : Infinity) : pc.up * (0.8 + Math.random() * 0.4), flip: Math.random() < 0.5 };
   p.y = hideY(p);
   place(p);
   S.pests.push(p);
@@ -336,7 +342,8 @@ function update(dt) {
   const pc = pace(S.t);
   S.nextSpawn -= dt;
   if (S.nextSpawn <= 0) {
-    if (S.pests.filter((p) => !p.hit).length < pc.most) spawn();
+    // Pests on the top shelf don't count toward the cap, so the sacks below keep going.
+    if (S.pests.filter((p) => !p.hit && !(p.spot && p.spot.stay)).length < pc.most) spawn();
     S.nextSpawn = pc.gap * (0.7 + Math.random() * 0.6);
   }
   for (const p of S.pests) {
