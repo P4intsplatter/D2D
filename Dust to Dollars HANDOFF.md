@@ -1,4 +1,4 @@
-# Dust to Dollars: handoff (state at 2.0-alpha.17)
+# Dust to Dollars: handoff (state at 2.0-alpha.19)
 
 Paste this into a new conversation. Details are in `D2D Bible.md` (§18 status, §19 decisions) and `docs/`: MAP, ROADS, CLOCK, FREIGHT, BALANCE, CHANGELOG, TODO, SYNC_PLAN.
 
@@ -49,6 +49,6 @@ A freight and trading economic simulation of the American West, 1860 to 1890, as
 7. Before any commercial release, review railroad-source redistribution rights (`docs/MAP.md`).
 
 ## Suggested next
-1. Road attributes (To Do 4): alpha.18 seasons is built and committed (0199dd8c); the owner reviews its pass list. Next: alpha.19 rivers is built (fords, ferry fees, snowmelt; placeholder numbers; see docs/ROADS.md and docs/BALANCE.md). River events are still paused. Next: the owner plays through and sets the numbers; then push.
+1. Road attributes (To Do 4): alpha.18 seasons is committed (0199dd8c). alpha.19 rivers is committed on local main (ffd347f3 code, c28a4bad docs) and NOT pushed. Next: the owner plays through and sets the ford hours and ferry rate (data/road_rules.json, placeholders); the owner reviews the pass list; River events stay paused until the owner decides; push when ready.
 2. Recovering from $0 (To Do 3).
 3. Saloon games to keep players busy on longer routes.
