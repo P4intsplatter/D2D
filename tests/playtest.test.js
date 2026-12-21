@@ -21,6 +21,8 @@ for (const seed of [101, 303]) {
   const r = simulate({ data, seed, hours: 4, strategy: 'trader' });
   const at = (h) => r.checkpoints.find((c) => c.h >= h);
   assert.ok(r.invariants.cashOk && r.invariants.hpOk && r.invariants.finite, `invariants, seed ${seed}`);
+  // alpha.11 (roads, $2,000 start, Denver-Pueblo-Las Vegas trails open in 1860): measured 106 and 79 trips in 4 h,
+  // net 8.7k and 12.4k at 4 h, farm wagon at 1.0 and 0.9 h, freight wagon at 4.3 and 3.9 h.
   assert.ok(r.counters.trips > 60, `bot actually plays, seed ${seed}`);
   assert.ok(r.counters.softlockH < 5 * 12, `no soft-lock, seed ${seed}`);
   // alpha.7: the nearest town is 89 miles from Denver (it was 28), so there are fewer trips (78-108 in 4 h over 5 seeds) and the
@@ -32,16 +34,17 @@ for (const seed of [101, 303]) {
   // four hours: no runaway economy, no stall
   assert.ok(r.final.net > 8_000 && r.final.net < 150_000, `net after 4h ${r.final.net}, seed ${seed}`);
   // wagon unlocks arrive at a sensible pace
-  const farm = r.milestones.buy_farm_wagon, freight = r.milestones.buy_freight_wagon;
+  const farm = r.milestones.buy_farm_wagon;
   assert.ok(farm >= 0.3 && farm <= 3.0, `farm wagon at ${farm}h, seed ${seed}`);
-  assert.ok(freight >= 1.0 && freight <= 5.0, `freight wagon at ${freight}h, seed ${seed}`);
 }
 
-// one game year of perfect play stays in a believable range
+// one game year of perfect play stays in a believable range, and the freight wagon comes within it
 {
   const r = simulate({ data, seed: 101, hours: 12, strategy: 'trader' });
   assert.ok(r.invariants.cashOk && r.invariants.finite, 'invariants over a game year');
   assert.ok(r.final.net > 25_000 && r.final.net < 300_000, `net after a game year ${r.final.net}`);
+  const freight = r.milestones.buy_freight_wagon;
+  assert.ok(freight >= 1.0 && freight <= 5.0, `freight wagon at ${freight}h`);
 }
 
 // every strategy runs without breaking the engine

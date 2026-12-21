@@ -1,7 +1,7 @@
 // validate.js: checks data/*.json (schemas, ranges, cross-references) and that the art files exist.
 // Run from the repo root:  node validate.js     Exit code 1 if any ERROR; warnings do not fail.
 import fs from 'node:fs';
-import { TERRAINS, MAP_SIZE } from './src/config.js';
+import { TERRAINS } from './src/config.js';
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`./data/${n}.json`, import.meta.url), 'utf8'));
 const exists = (p) => fs.existsSync(new URL(`./${p}`, import.meta.url));
@@ -13,7 +13,6 @@ const warn = (m) => warnings.push(m);
 const SNAKE = /^[a-z][a-z0-9_]*$/;
 const TAGS = ['mining', 'farming', 'ranching', 'railhead', 'fort', 'lumber', 'river_port', 'coastal', 'trading_post', 'boomtown', 'capital', 'hub', 'native'];
 const EVENT_TYPES = ['weather', 'outlaw'];
-const SHEET = MAP_SIZE;
 const MAP = { lonMin: -125, lonMax: -93, latMin: 25.5, latMax: 49.5 };
 const num = (x) => typeof x === 'number' && Number.isFinite(x);
 
@@ -43,7 +42,6 @@ for (const t of towns) {
   if (typeof t.name !== 'string' || !t.name) err(`${w}: missing name`);
   if (!num(t.lat) || t.lat < MAP.latMin || t.lat > MAP.latMax) err(`${w}: lat ${t.lat} outside ${MAP.latMin}..${MAP.latMax}`);
   if (!num(t.lon) || t.lon < MAP.lonMin || t.lon > MAP.lonMax) err(`${w}: lon ${t.lon} outside ${MAP.lonMin}..${MAP.lonMax}`);
-  if (!num(t.x) || !num(t.y) || t.x < 0 || t.y < 0 || t.x > SHEET.w || t.y > SHEET.h) err(`${w}: no place on the map (run node tools/place_towns.js --write)`);
   if (typeof t.region !== 'string' || !t.region) err(`${w}: missing region`);
   if (!num(t.pop) || t.pop <= 0) err(`${w}: pop must be a positive number`);
   if (!TERRAINS.includes(t.terrain)) err(`${w}: terrain ${t.terrain} not in ${TERRAINS.join(', ')}`);
@@ -173,22 +171,36 @@ for (const s of skills) {
 }
 
 // art that every build needs
-const needed = ['art/map.jpg', 'art/icon_192.png', 'art/icon_512.png', 'art/ui_panel.png', 'art/marker_wagon.svg',
+const needed = ['art/icon_192.png', 'art/icon_512.png', 'art/ui_panel.png', 'art/marker_wagon.svg',
   'art/town_normal.svg', 'art/town_boom.svg', 'art/town_bust.svg',
   ...['map', 'town', 'inventory', 'news', 'fleet', 'holdings', 'schedule', 'saloon', 'settings'].map((t) => `art/nav_${t}.svg`),
   'fonts/EBGaramond-Regular.woff2', 'fonts/EBGaramond-Bold.woff2', 'fonts/EBGaramond-Italic.woff2'];
 for (const p of needed) if (!exists(p)) err(`missing ${p}`);
-if (exists('art/map.jpg')) {
-  const kb = fs.statSync(new URL('./art/map.jpg', import.meta.url)).size / 1024;
-  if (kb > 10240) err(`art/map.jpg is ${Math.round(kb)} KB (limit 10240)`);
-}
 for (const f of ['ambient', 'travel', 'gunshot', 'cash']) {
   if (!exists(`audio/${f}.ogg`)) err(`missing audio/${f}.ogg`);
   else if (fs.statSync(new URL(`./audio/${f}.ogg`, import.meta.url)).size > 200 * 1024) err(`audio/${f}.ogg is over 200 KB`);
 }
 for (const f of fs.readdirSync(new URL('./art/', import.meta.url))) {
   const kb = fs.statSync(new URL(`./art/${f}`, import.meta.url)).size / 1024;
-  if (kb > 300 && f !== 'map.jpg') err(`art/${f} is ${Math.round(kb)} KB (limit 300)`);
+  if (kb > 300) err(`art/${f} is ${Math.round(kb)} KB (limit 300)`);
+}
+
+// the map (docs/MAP.md): its core files, and roads that agree with the frozen map files and reach every game town
+for (const p of ['vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'map/styles/west-1860.json', 'map/data/route-graph.json', 'map/data/routes.geojson', 'map/data/towns.geojson', 'map/attribution.json', 'data/roads.json']) if (!exists(p)) err(`missing ${p}`);
+if (exists('data/roads.json') && exists('map/data/towns.geojson')) {
+  const roads = load('roads');
+  const mapTowns = new Map(JSON.parse(fs.readFileSync(new URL('./map/data/towns.geojson', import.meta.url), 'utf8')).features.map((f) => [f.properties.id, f]));
+  if (roads.schema !== 1) err('roads: schema must be 1 (rebuild with node tools/build_roads.js)');
+  for (const t of towns) {
+    const f = mapTowns.get(t.id);
+    if (!f) { err(`towns.${t.id}: not in map/data/towns.geojson (map town ids must not change)`); continue; }
+    const [lon, lat] = f.geometry.coordinates;
+    if (Math.abs(lon - t.lon) > 1e-4 || Math.abs(lat - t.lat) > 1e-4) err(`towns.${t.id}: lat/lon differ from the map (${lat}, ${lon})`);
+    if (f.properties.founded !== t.founded) err(`towns.${t.id}: founded ${t.founded} but the map says ${f.properties.founded}`);
+    if (!roads.access.some((a) => a[0] === t.id)) err(`roads: no road reaches ${t.id}`);
+  }
+  const { build } = await import('./tools/build_roads.js');
+  if (JSON.stringify(build()) !== JSON.stringify(roads)) err('data/roads.json is out of date with map/data: run node tools/build_roads.js');
 }
 
 for (const w of warnings) console.log(`warning: ${w}`);

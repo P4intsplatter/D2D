@@ -2,8 +2,8 @@
 
 Items that are agreed but not scheduled. Move an item into the plan when it is picked up.
 
-## Map (done in 2.0-alpha.7)
-A sharper scan of the same sheet can replace `art/map.jpg` at any size; it is drawn to 2000 x 1730 map units, so towns stay put as long as the crop is the same.
+## Map (Western Atlas, 2.0-alpha.11)
+See `docs/MAP.md` and the To Do list in `Dust to Dollars HANDOFF.md`.
 
 ## Clean-up the owner can do now
 - Delete `docs/PLAYTEST.md` (replaced by `docs/BALANCE.md`).

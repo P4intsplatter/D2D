@@ -1,8 +1,10 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v12";
+const VERSION = "dtd-v13";
 
 // The fonts may not exist yet; a missing file is skipped, not fatal.
+// The map (map/, docs/MAP.md) is 23,000 files: only its core is precached. Terrain tiles, glyphs and the larger
+// GeoJSON layers are cached the first time they are shown (cache-first below), so a region seen once works offline.
 const PRECACHE = [
   "./",
   "index.html",
@@ -36,6 +38,7 @@ const PRECACHE = [
   "src/ui/ledger_ui.js",
   "src/state.js",
   "src/travel.js",
+  "src/routes.js",
   "src/ui/audio.js",
   "src/ui/combat_ui.js",
   "src/ui/contracts_ui.js",
@@ -66,6 +69,17 @@ const PRECACHE = [
   "data/skills.json",
   "data/flavor.json",
   "data/mishaps.json",
+  "data/roads.json",
+  "vendor/maplibre-gl.js",
+  "vendor/maplibre-gl.css",
+  "map/styles/west-1860.json",
+  "map/data/political-boundaries.geojson",
+  "map/data/political-labels.geojson",
+  "map/sprites/parchment-icons.json",
+  "map/sprites/parchment-icons.png",
+  "map/sprites/parchment-icons@2x.json",
+  "map/sprites/parchment-icons@2x.png",
+  "map/texture/parchment.webp",
   "audio/ambient.ogg",
   "audio/cash.ogg",
   "audio/gunshot.ogg",
@@ -114,7 +128,6 @@ const PRECACHE = [
   "art/goods_wool_blankets.svg",
   "art/icon_192.png",
   "art/icon_512.png",
-  "art/map.jpg",
   "art/marker_wagon.svg",
   "art/nav_map.svg",
   "art/nav_town.svg",

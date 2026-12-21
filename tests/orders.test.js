@@ -21,7 +21,7 @@ import { HOURS_PER_DAY, hourOf } from '../src/clock.js';
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`../data/${n}.json`, import.meta.url), 'utf8'));
 const data = {};
-for (const n of ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps']) data[n] = load(n);
+for (const n of ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads']) data[n] = load(n);
 for (const m of [stateMod, economy, travel, events, progression, contracts, repair, status, guards, mishaps, sim, world, jobs, upkeep, agent]) m.init(data);
 const T = 'denver';
 const fresh = (seed = 3) => { const s = stateMod.newGame(seed); sim.start(s); return s; };
@@ -98,19 +98,22 @@ function bigSale(hands) {
   assert.equal(sim.reroute(s, w.uid, 'santa_fe').error, 'SAME_DESTINATION');
   assert.equal(sim.reroute(s, w.uid, 'nowhere').ok, false);
   assert.equal(sim.reroute(s, w.uid, 'deadwood').error, 'TOWN_NOT_FOUNDED');
-  const q = sim.quoteTrip(s, w.uid, 'pueblo');
-  const r = sim.reroute(s, w.uid, 'pueblo');
+  assert.equal(sim.reroute(s, w.uid, 'yankton').error, 'NO_ROAD', 'Yankton has no wagon road in 1860 (it opens in 1861)');
+  const q = sim.quoteTrip(s, w.uid, 'omaha');
+  const r = sim.reroute(s, w.uid, 'omaha');
   assert.equal(r.ok, true);
   assert.equal(r.etaH, q.etaH, 'the quote matched');
-  assert.deepEqual({ x: Math.round(w.trip.origin.x), y: Math.round(w.trip.origin.y) }, { x: Math.round(where.x), y: Math.round(where.y) }, 'the new leg starts where the wagon was');
-  assert.equal(w.trip.to, 'pueblo'); assert.ok(w.trip.milesBefore > 0);
+  assert.ok(Math.abs(w.trip.origin.lon - where.lon) < 1e-6 && Math.abs(w.trip.origin.lat - where.lat) < 1e-6, 'the new leg starts where the wagon was');
+  assert.ok(Math.abs(w.trip.road.pts[0] - where.lon) < 1e-4 && Math.abs(w.trip.road.pts[1] - where.lat) < 1e-4, 'and its road starts there too');
+  assert.ok(Math.abs(travel.tripPoint(w.trip, s.clock.hour).lon - where.lon) < 1e-4, 'the wagon does not jump when it turns');
+  assert.equal(w.trip.to, 'omaha'); assert.ok(w.trip.milesBefore > 0);
   const queued = s.queue.filter((e) => e.data && e.data.uid === w.uid && (e.type === 'arrive' || e.type === 'trip_event'));
   assert.ok(queued.every((e) => e.data.depart === w.trip.depart_h), 'old trip events are gone');
   assert.equal(queued.filter((e) => e.type === 'arrive').length, 1);
-  // it ends up in Pueblo, not Santa Fe, and gets credit for the miles it really travelled
+  // it ends up in Omaha, not Santa Fe, and gets credit for the miles it really travelled
   const xp0 = s.xp;
   runTo(s, r.etaH + 1);
-  assert.equal(w.location, 'pueblo'); assert.equal(w.trip, null);
+  assert.equal(w.location, 'omaha'); assert.equal(w.trip, null);
   assert.ok(s.xp >= xp0);
   // heading straight back to where it came from works too
   const x = fresh(); const v = x.wagons[0];
@@ -118,7 +121,7 @@ function bigSale(hands) {
   assert.equal(sim.reroute(x, v.uid, 'denver').ok, true, 'turn back to the start');
   // and rerouting is deterministic however time is advanced afterwards
   const a = fresh(7), b = fresh(7);
-  for (const z of [a, b]) { sim.startTrip(z, z.wagons[0].uid, 'santa_fe'); hours(z, 10); sim.reroute(z, z.wagons[0].uid, 'pueblo'); }
+  for (const z of [a, b]) { sim.startTrip(z, z.wagons[0].uid, 'santa_fe'); hours(z, 10); sim.reroute(z, z.wagons[0].uid, 'omaha'); }
   runTo(a, a.clock.hour + HOURS_PER_DAY * 30);
   for (let i = 0; i < HOURS_PER_DAY * 30; i++) sim.advance(b, b.clock.hour + 1);
   assert.deepEqual(a, b);
@@ -128,13 +131,13 @@ function bigSale(hands) {
 
 // ---- stopping on arrival (so the player can look around) is optional and exact ----
 {
-  const mk = () => { const s = fresh(); sim.startTrip(s, s.wagons[0].uid, 'pueblo'); return s; };
+  const mk = () => { const s = fresh(); sim.startTrip(s, s.wagons[0].uid, 'fort_kearny'); return s; };
   const a = mk(), eta = a.wagons[0].trip.eta_h;
   let all = [], guard = 0;
   while (!all.some((n) => n.type === 'arrival') && guard++ < 10) all.push(...sim.advance(a, eta + 50, { stopOnArrival: true }).notices); // (a fight on the way can halt it first)
   assert.ok(all.some((n) => n.type === 'arrival'));
   assert.equal(a.clock.hour, eta, 'the clock stops at the arrival hour');
-  assert.equal(a.wagons[0].location, 'pueblo');
+  assert.equal(a.wagons[0].location, 'fort_kearny');
   const b = mk(); let got = false;
   for (let g = 0; g < 10 && b.clock.hour < eta + 50; g++) { const r2 = sim.advance(b, eta + 50); if (r2.notices.some((n) => n.type === 'arrival')) got = true; }
   assert.equal(b.clock.hour, eta + 50, 'without the option the clock runs straight on'); assert.ok(got);

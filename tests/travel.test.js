@@ -3,24 +3,28 @@ import fs from 'node:fs';
 import * as travel from '../src/travel.js';
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`../data/${n}.json`, import.meta.url), 'utf8'));
-const data = { towns: load('towns'), wagons: load('wagons') };
+const data = { towns: load('towns'), wagons: load('wagons'), roads: load('roads') };
 travel.init(data);
 
-const T0 = 1_000_000;
+const T0 = 24 * 365 * 10; // 1870: every game town has a road by then
 const mkState = (typeId = 'buckboard', location = 'denver') => ({
   version: 1, seed: 1, cash: 500, level: 1, xp: 0, skills: {},
   wagons: [{ uid: 'w1', type_id: typeId, hp: 80, guards: 0, cargo: {}, location, trip: null }],
   towns: {}, contracts: { active: [], available: [] }, clock: { hour: T0, speed: 1 }, log: [],
 });
 
-const dest = data.towns.find((t) => t.id !== 'denver' && travel.distanceMiles('denver', t.id) > 100);
+const dest = data.towns.find((t) => t.id !== 'denver' && t.founded <= 1870 && travel.distanceMiles('denver', t.id) > 100);
 
-// distance: symmetric, zero to self, positive between towns
+// distance as the crow flies: symmetric, zero to self, positive between towns; the road is at least as long
 {
   assert.equal(travel.distanceMiles('denver', 'denver'), 0);
   const d = travel.distanceMiles('denver', dest.id);
   assert.ok(d > 0);
   assert.equal(d, travel.distanceMiles(dest.id, 'denver'));
+  const s0 = mkState();
+  const road = travel.roadMiles(s0, 'denver', dest.id);
+  assert.ok(road >= d * 0.999, 'a road is never shorter than the straight line');
+  assert.ok(Math.abs(road - travel.roadMiles(s0, dest.id, 'denver')) < 1e-6, 'roads are the same length both ways');
 }
 
 // progress is 0 at depart and 1 at ETA, and lands the wagon at ETA
@@ -99,11 +103,12 @@ const dest = data.towns.find((t) => t.id !== 'denver' && travel.distanceMiles('d
 
 // trip terrain is the destination town's terrain
 {
-  const town = data.towns.find((t) => t.terrain === 'mountain');
+  const town = data.towns.find((t) => t.terrain === 'mountain' && t.founded <= 1870);
   const s = mkState('buckboard', 'denver');
   const r = travel.startTrip(s, 'w1', town.id, T0);
   const mph = travel.speedFor(mkState(), 'w1', 'mountain');
-  const miles = travel.distanceMiles('denver', town.id);
+  const miles = travel.roadMiles(s, 'denver', town.id);
+  assert.ok(Math.abs(r.miles - miles) < 1e-9, 'the trip is as long as its road');
   const expectedH = Math.max(1, Math.ceil(miles / mph));
   assert.equal(r.etaH - T0, expectedH, 'whole game hours on the road');
 }

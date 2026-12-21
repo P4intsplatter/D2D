@@ -4,12 +4,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
-  MILES_PER_PIXEL,
   STARTING_CASH,
   TERRAINS,
-  CAL,
-  toPixel,
-  townPixel,
   mulberry32,
   CLOCK,
 } from "../src/config.js";
@@ -27,18 +23,13 @@ assert.ok(economy && typeof economy === "object", "Expected economy.json object"
 assert.ok(Array.isArray(wagons) && wagons.length > 0, "Expected wagons array in wagons.json");
 
 // Config tests
-assert.equal(MILES_PER_PIXEL, 1.03);
 for (const gone of ["ogden", "central_city", "virginia_city_nv"]) assert.ok(!towns.some((t) => t.id === gone), `${gone} was replaced`);
-for (const t of towns) assert.deepEqual(townPixel(t), { x: t.x, y: t.y }, `${t.id} stands where the map puts it`);
+for (const t of towns) assert.ok(Number.isFinite(t.lat) && Number.isFinite(t.lon), `${t.id} has a lat/lon`);
 assert.equal(CLOCK.startYear, 1860);
 assert.ok(CLOCK.secondsPerDay[1] > CLOCK.secondsPerDay[2] && CLOCK.secondsPerDay[2] > 0);
 assert.equal(typeof STARTING_CASH, "number");
 assert.ok(STARTING_CASH > 0);
 assert.deepEqual(TERRAINS, ["plains", "desert", "mountain", "forest", "river"]);
-assert.deepEqual(CAL, { dx: 0, dy: 0 });
-
-const px = toPixel(49.5, -125);
-assert.deepEqual(px, { x: 0, y: 0 });
 
 const rngA = mulberry32(42);
 const rngB = mulberry32(42);

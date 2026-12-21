@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0-alpha.11 (the Western Atlas)
+- New map: the frozen Western Atlas (Milestone 4.1 Revision 1) replaces the 1849 scan. Terrain to zoom 10, rivers and streams, dated borders, snow by month and the period's roads, all following the game date. See `docs/MAP.md`.
+- Wagons follow roads: wagon roads, the new freight trails and cattle trails, along the shortest road open that year. The Town panel shows road miles and the dashed preview follows the road. A town no road reaches says so.
+- Rerouting leaves from where the wagon is: it carries on or turns back to a junction, then takes the shortest road.
+- Balance for roads: a game starts with $2,000 (was $800), and the fictional Denver–Pueblo and Pueblo–Las Vegas trails open in 1860 (the map has 1861 and 1862), so Denver reaches Pueblo (118 mi) and Santa Fe (439 mi) from the start. The change lives in `data/road_overrides.json`; `map/` is unchanged. Yankton still has no road until 1861. See `docs/BALANCE.md`.
+- Removed `art/map.jpg`, `art/MAP_CREDIT.txt` and `tools/place_towns.js`; towns no longer store map pixels.
+- New: `src/routes.js`, `data/roads.json` (built by `tools/build_roads.js` from the map and `data/road_overrides.json`), `tests/routes.test.js`. `validate.js` checks the towns against the map and that the roads are up to date. `tools/verify_files.js` checks `map/tiles` as one entry.
+
 ## Unreleased
 - The Saloon's first minigame, Packing the Wagon: fit falling goods into the wagon bed, pack full rows into bundles, and stow eight bundles to load the wagon. It opens full screen from the Saloon tab while the game keeps running.
 - A second Saloon minigame, Poker: Five-Card Stud, Five-Card Draw or Texas Hold'em against three computer players, on the trail or at a town table. It uses its own chips, kept between visits, not the game's money.

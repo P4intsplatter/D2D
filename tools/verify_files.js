@@ -10,12 +10,16 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MANIFEST = path.join(root, 'tools', 'file_hashes.json'); // not named manifest.json: that is the app's PWA manifest
 const SKIP = new Set(['node_modules', '.git']);
-const TEXT = /\.(js|json|css|html|md|txt|svg|webmanifest)$/;
+// Folders with thousands of files are checked as one entry: a fingerprint of every file's path and hash, in order.
+const BUNDLES = ['map/tiles'];
+const TEXT = /\.(js|json|geojson|css|html|md|txt|svg|webmanifest)$/;
 
 function walk(dir, out = []) {
   for (const name of fs.readdirSync(dir)) {
     if (SKIP.has(name)) continue;
     const full = path.join(dir, name);
+    const rel = path.relative(root, full).split(path.sep).join('/');
+    if (BUNDLES.includes(rel)) { out.push(rel + '/'); continue; }
     if (fs.statSync(full).isDirectory()) walk(full, out);
     else out.push(path.relative(root, full).split(path.sep).join('/'));
   }
@@ -23,9 +27,23 @@ function walk(dir, out = []) {
 }
 
 function hash(rel) {
+  if (rel.endsWith('/')) { // a bundle
+    const h = crypto.createHash('sha256');
+    for (const f of walkAll(path.join(root, rel))) h.update(f + ':' + hash(f) + '\n');
+    return h.digest('hex').slice(0, 16);
+  }
   let buf = fs.readFileSync(path.join(root, rel));
   if (TEXT.test(rel)) buf = Buffer.from(buf.toString('utf8').replace(/\r\n/g, '\n'));
   return crypto.createHash('sha256').update(buf).digest('hex').slice(0, 16);
+}
+
+function walkAll(dir, out = []) {
+  for (const name of fs.readdirSync(dir).sort()) {
+    const full = path.join(dir, name);
+    if (fs.statSync(full).isDirectory()) walkAll(full, out);
+    else out.push(path.relative(root, full).split(path.sep).join('/'));
+  }
+  return out;
 }
 
 if (process.argv.includes('--write')) {

@@ -1082,20 +1082,22 @@ Live build: https://p4intsplatter.github.io/D2D/ · Repo: https://github.com/P4i
 ## Built
 * **Time (§5):** whole game hours since 1 Jan 1860; one clock button, "Wagons ho!" on a route or "Wait a day" (1 game day per 5 real seconds), no pause button. Saved event queue (`src/scheduler.js`), deterministic whatever the advance granularity. Arrivals always stop the clock.
 * **Freight (§6):** wagons with capacity and volume, wages and feed upkeep, guards (rudimentary combat and skills kept), trip events, reroute in transit, cash stays on wagons.
+* **Map and roads (§14):** the frozen Western Atlas (Milestone 4.1 Revision 1, `map/`, MapLibre in `vendor/`, see `docs/MAP.md`) follows the game date: borders by day, snow by month, roads by year. Wagons travel the shortest open road (wagon roads, fictional freight trails and cattle trails; `src/routes.js`, `data/roads.json`), and reroutes leave from where the wagon is. Distances are the map's road miles; speed is unchanged.
 * **Orders:** small deals (up to $50, or the first 3 items) are instant; larger ones are timed jobs. Hired hands (3%, minimum $5) work 4x faster. Stuck jobs do not block the queue; queued orders can be reordered. Agents take 2% commission, no storage fees, and hold goods for sale or recall.
 * **Markets (§7):** finite stock per town, price by quantity (`quoteLot`), sell multiplier 0.50, towns produce and store goods.
 * **Towns (§8):** 45 towns appear in their founding year; population grows from founding to 1876; slow booms and busts (30–60 days); hubs (San Francisco, Salt Lake City, Denver) never go bust. Start in Denver, 1860.
 * **Information (§11):** News logbook of the player's own journeys and events.
 * **Interface (§14):** status bar, map, and seven tabs (Map, Town, Holdings, News, Saloon, Schedule, Settings); Holdings contains Inventory, Fleet and Warehouses; the Saloon is an empty page awaiting minigames. Three layouts: desktop two-column, phone portrait (bottom tab bar, slide-up panel, tap map to put panel away), phone landscape (icon-only tabs). Ledger opens from a book icon beside the town name.
 * **Saves:** key `dtd_save_v2`, version 2; Frontier Freight saves are refused; transfer codes prefix `DD2`.
-* **Tooling:** `npm test` (26 suites), `validate.js`, balance bot `tools/playtest.js`, `tools/verify_files.js`, Playwright smoke `tools/ui_smoke.py`.
+* **Tooling:** `npm test` (27 suites), `validate.js`, `tools/build_roads.js`, balance bot `tools/playtest.js`, `tools/verify_files.js`, Playwright smoke `tools/ui_smoke.py`.
 
 ## Not built
 * Wagon unlock by capital and infrastructure (decided; `wagons.json` still uses `unlock_level`).
 * World history and alternate-history events (§10), news and rumors fed by the world, competitors, railroads and telegraph (§11).
 * Holdings (warehouses and buildings): tab is a placeholder. Settlement and Schedule are minimal.
 * Population growth stops at 1876 although the campaign runs to 1890; economy data is scaled to 1876.
-* A sharper scan of the 1849 map, if one is found (the map and town positions were done in alpha.7).
+* Road attributes (Milestone 4.2): terrain and season on the road, ferries (Galveston Bay, Columbia River), capacity, rail/river/coastal shipping, player-built roads.
+* The map's 30 extra settlements (they are road junctions only until they get population and economy data).
 * Money sinks (theatre, bank, mansion, rail-station commission); cloud sync (`docs/SYNC_PLAN.md`).
 
 ## Known limits
@@ -1117,6 +1119,10 @@ Live build: https://p4intsplatter.github.io/D2D/ · Repo: https://github.com/P4i
 9. Small deals instant; larger deals timed, with hired hands (3%, min $5, 4x faster).
 10. Reroute in transit is allowed; arrivals always stop the clock and there is no pause button (replaces "Pausing: Always available" in §5).
 11. Booms and busts are slow (30–60 days, 0.6% per day); hub towns never go bust.
+12. The 1849 scan is replaced by the frozen Western Atlas (Milestone 4.1 Revision 1). Map files are not edited in the game; anything derived from them is rebuilt by a tool.
+13. Player wagons use wagon roads, the fictional freight trails and cattle trails. They change between them only at towns. Roads may pass through a founded town the game does not trade at yet.
+14. The game keeps its 45 towns for now; the map's other 30 come later.
+15. Balance for roads: a game starts with $2,000, and the game may open fictional gameplay trails earlier than the map does (`data/road_overrides.json`; Denver–Pueblo and Pueblo–Las Vegas open in 1860). Historical road dates are never moved.
 
 ---
 

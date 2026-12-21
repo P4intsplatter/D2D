@@ -1,6 +1,5 @@
 // Shared UI helpers. All art is referenced through ART (handoff D8): changing a format is a one-line edit.
 export const ART = {
-  map: 'art/map.jpg',
   wagon: 'art/marker_wagon.svg',
   town: { normal: 'art/town_normal.svg', boom: 'art/town_boom.svg', bust: 'art/town_bust.svg' },
   good: id => `art/goods_${id}.svg`,

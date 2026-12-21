@@ -18,7 +18,7 @@
 
 **Local agents (`src/agent.js`).** A sell order with "leave unsold goods with a local agent" on hands what it cannot sell at your price to the agent: the goods are unloaded (dock time) into the town warehouse as a lot with your price. Each hour the agent sells at that price or better, at up to a quarter of the town's dock pace, and takes 2% commission (`AGENT.commission`); there are no storage fees yet. Proceeds stay in the town until one of your wagons there collects them. You may fill 20% of a town's warehouse room (`AGENT.spaceShare`). Goods spoil there like cargo. Lots can be repriced or recalled to a parked wagon in the Holdings panel. A gold diamond on the map marks a town where your agent holds goods or money.
 
-**Start town.** New games begin in Denver (`START_TOWN` in `config.js`): Pueblo is 89 miles away, Fort Laramie 186, Santa Fe 230. Since alpha.7 the dealer's cut (`sellMult`) is 0.50 and a game starts with $800; see `docs/BALANCE.md`. On the old map (alpha.3) the perfect-play bot from Denver: second wagon about day 46, about 215k net at the peak (game year 2), settling to 140-190k for the rest of 20 game-years.
+**Start town.** New games begin in Denver (`START_TOWN` in `config.js`). By road in 1860: Pueblo 118 miles, Santa Fe 439, Fort Laramie 678. Since alpha.7 the dealer's cut (`sellMult`) is 0.50; since alpha.11 a game starts with $2,000 (was $800); see `docs/BALANCE.md`. On the old map (alpha.3) the perfect-play bot from Denver: second wagon about day 46, about 215k net at the peak (game year 2), settling to 140-190k for the rest of 20 game-years.
 
 ## Update: orders, rerouting, moods (2.0-alpha.4)
 

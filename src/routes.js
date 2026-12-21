@@ -1,0 +1,236 @@
+// routes.js: pure. Finds the road a wagon takes between two towns in a given year (data/roads.json, built from the map
+// freeze by tools/build_roads.js). No DOM, no real time.
+//
+// Rules (docs/MAP.md):
+// - Only wagon roads (historical and the fictional freight trails) and cattle trails; edges are usable in
+//   fromYear <= year < toYearExclusive.
+// - Lines join only where the map graph says they do: at a shared node of the same mode, or at a town. Two lines that
+//   merely cross on the map do not connect, and nothing is inferred between modes.
+// - A town is a junction (the wagon may pass through it, and change between a wagon road and a cattle trail there) once
+//   its road access opens, which is its founding/reference year. That holds for all 75 map settlements, including the
+//   30 the game does not trade at yet; whether you can trade somewhere is world.isActive's business, not this module's.
+// - Distances are the map's own km. Water crossings (crossingRequirement) are reported, not yet priced (Milestone 4.2).
+//
+// A road ("road" object, stored on trips) is { km, pts: [lon, lat, lon, lat, ...], marks: [[ptIndex, kmAlong, vertex]], crossings: [text] }.
+// Marks are the graph vertices the road passes ("n<node>" or "t:<townId>"), so a reroute can leave the road at any of them.
+
+export const KM_PER_MILE = 1.609344;
+
+let R = null;        // roads.json
+let N = 0;           // node count; vertex index >= N is a town
+let townIx = new Map(), townIds = [];
+const adjCache = new Map(); // year -> adjacency
+
+export function init(roads) {
+  R = roads && Array.isArray(roads.edges) ? roads : null;
+  adjCache.clear();
+  townIx = new Map(); townIds = [];
+  if (!R) return;
+  N = R.nodes.length;
+  for (const id of Object.keys(R.places || {})) { townIx.set(id, N + townIds.length); townIds.push(id); }
+  for (const a of R.access) if (!townIx.has(a[0])) { townIx.set(a[0], N + townIds.length); townIds.push(a[0]); }
+}
+
+export const loaded = () => Boolean(R);
+
+/** [lon, lat] of a map settlement, or null. */
+export function placeOf(id) {
+  const p = R && R.places && R.places[id];
+  return p ? p.lonlat : null;
+}
+
+const vKey = (v) => (v < N ? 'n' + v : 't:' + townIds[v - N]);
+function vIndex(key) {
+  if (key.startsWith('t:')) return townIx.has(key.slice(2)) ? townIx.get(key.slice(2)) : -1;
+  const n = Number(key.slice(1));
+  return Number.isInteger(n) && n >= 0 && n < N ? n : -1;
+}
+const vCoord = (v) => (v < N ? R.nodes[v] : placeOf(townIds[v - N]));
+
+function adjacency(year) {
+  if (adjCache.has(year)) return adjCache.get(year);
+  const adj = Array.from({ length: N + townIds.length }, () => []);
+  R.edges.forEach((e, i) => {
+    if (!(e[2] <= year && year < e[3])) return;
+    adj[e[0]].push([e[1], e[4], i, 1]);
+    adj[e[1]].push([e[0], e[4], i, -1]);
+  });
+  for (const [town, node, y0, y1, km] of R.access) {
+    if (!(y0 <= year && year < y1)) continue;
+    const t = townIx.get(town);
+    adj[t].push([node, km, -1, 0]);
+    adj[node].push([t, km, -1, 0]);
+  }
+  if (adjCache.size > 40) adjCache.clear();
+  adjCache.set(year, adj);
+  return adj;
+}
+
+// Small binary heap of [cost, vertex].
+function heap() {
+  const a = [];
+  return {
+    get size() { return a.length; },
+    push(c, v) { a.push([c, v]); let i = a.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (a[p][0] <= a[i][0]) break; [a[p], a[i]] = [a[i], a[p]]; i = p; } },
+    pop() {
+      const top = a[0], last = a.pop();
+      if (a.length) { a[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < a.length && a[l][0] < a[m][0]) m = l; if (r < a.length && a[r][0] < a[m][0]) m = r; if (m === i) break; [a[m], a[i]] = [a[i], a[m]]; i = m; } }
+      return top;
+    },
+  };
+}
+
+/** Shortest path from seed vertices ({v, km}) to vertex `goal`. Returns {km, seed, hops:[{v, edge, dir, km}]} or null. */
+function shortest(year, seeds, goal) {
+  const adj = adjacency(year);
+  const dist = new Map(), prev = new Map(), h = heap();
+  for (const s of seeds) if (s.v >= 0 && (!dist.has(s.v) || s.km < dist.get(s.v))) { dist.set(s.v, s.km); prev.set(s.v, null); h.push(s.km, s.v); }
+  while (h.size) {
+    const [d, v] = h.pop();
+    if (d > dist.get(v)) continue;
+    if (v === goal) break;
+    // a town is only a junction if its road access is open this year: the adjacency already leaves closed ones out
+    for (const [w, km, edge, dir] of adj[v]) {
+      const nd = d + km;
+      if (!dist.has(w) || nd < dist.get(w) - 1e-9) { dist.set(w, nd); prev.set(w, { v, edge, dir, km }); h.push(nd, w); }
+    }
+  }
+  if (!dist.has(goal)) return null;
+  const hops = [];
+  let v = goal;
+  while (prev.get(v)) { const p = prev.get(v); hops.push({ v, edge: p.edge, dir: p.dir, km: p.km, from: p.v }); v = p.v; }
+  hops.reverse();
+  return { km: dist.get(goal), seed: v, hops };
+}
+
+function edgeShape(i, dir) {
+  const s = R.shapes[i], pts = [];
+  for (let k = 0; k < s.length; k += 2) pts.push([s[k], s[k + 1]]);
+  return dir < 0 ? pts.reverse() : pts;
+}
+
+/** Build a road object from a start vertex and its hops (optionally prefixed by points already on the road). */
+function assemble(startV, hops, prefix = null) {
+  const pts = prefix ? prefix.pts.slice() : [];
+  const marks = prefix ? prefix.marks.slice() : [];
+  let km = prefix ? prefix.km : 0;
+  const crossings = prefix ? prefix.crossings.slice() : [];
+  const push = (p) => { const n = pts.length; if (n >= 2 && pts[n - 2] === p[0] && pts[n - 1] === p[1]) return; pts.push(p[0], p[1]); };
+  push(vCoord(startV));
+  marks.push([pts.length / 2 - 1, km, vKey(startV)]);
+  for (const h of hops) {
+    if (h.edge >= 0) {
+      for (const p of edgeShape(h.edge, h.dir)) push(p);
+      if (R.crossings && R.crossings[h.edge] && !crossings.includes(R.crossings[h.edge])) crossings.push(R.crossings[h.edge]);
+    } else push(vCoord(h.v)); // a town's local access: a short straight link
+    km += h.km;
+    push(vCoord(h.v));
+    marks.push([pts.length / 2 - 1, km, vKey(h.v)]);
+  }
+  return { km: Math.round(km * 1000) / 1000, pts, marks, crossings };
+}
+
+/** The road from one town to another in `year`, or null if none is open. */
+export function find(year, fromId, toId) {
+  if (!R || !townIx.has(fromId) || !townIx.has(toId) || fromId === toId) return null;
+  const goal = townIx.get(toId);
+  const r = shortest(year, [{ v: townIx.get(fromId), km: 0 }], goal);
+  if (!r || !r.hops.length) return null;
+  return assemble(townIx.get(fromId), r.hops);
+}
+
+/** Road km between two towns in `year`, or null. */
+export function km(year, fromId, toId) {
+  const r = find(year, fromId, toId);
+  return r ? r.km : null;
+}
+
+// ---- geometry along a road ----
+const segLen = (pts, i) => Math.hypot(pts[2 * i + 2] - pts[2 * i], (pts[2 * i + 3] - pts[2 * i + 1]) * 1); // degrees, only for shares within a leg
+
+/** [lon, lat] at `kmAlong` on a road. Within a leg (mark to mark) the share of km follows the shape's length. */
+export function pointAt(road, kmAlong) {
+  const { pts, marks } = road;
+  if (!pts || pts.length < 2) return null;
+  if (!marks || marks.length < 2) return [pts[0], pts[1]];
+  const k = Math.max(0, Math.min(road.km, kmAlong));
+  let m = 0;
+  while (m < marks.length - 2 && marks[m + 1][1] < k) m++;
+  const [i0, k0] = marks[m], [i1, k1] = marks[m + 1];
+  const share = k1 > k0 ? (k - k0) / (k1 - k0) : 1;
+  let total = 0;
+  for (let i = i0; i < i1; i++) total += segLen(pts, i);
+  let want = share * total;
+  for (let i = i0; i < i1; i++) {
+    const l = segLen(pts, i);
+    if (want <= l || i === i1 - 1) {
+      const f = l > 0 ? Math.min(1, want / l) : 0;
+      return [pts[2 * i] + (pts[2 * i + 2] - pts[2 * i]) * f, pts[2 * i + 1] + (pts[2 * i + 3] - pts[2 * i + 1]) * f];
+    }
+    want -= l;
+  }
+  return [pts[2 * i1], pts[2 * i1 + 1]];
+}
+
+/** Points of the road between two km positions, in travel order (reversed if kmB < kmA). */
+function slice(road, kmA, kmB) {
+  const lo = Math.min(kmA, kmB), hi = Math.max(kmA, kmB);
+  const out = [pointAt(road, lo)];
+  // vertices strictly inside (lo, hi): walk marks and the points between them
+  const { pts, marks } = road;
+  for (let m = 0; m < marks.length - 1; m++) {
+    const [i0, k0] = marks[m], [i1, k1] = marks[m + 1];
+    if (k1 <= lo || k0 >= hi) continue;
+    let total = 0; for (let i = i0; i < i1; i++) total += segLen(pts, i);
+    let acc = 0;
+    for (let i = i0 + 1; i <= i1; i++) {
+      acc += segLen(pts, i - 1);
+      const kk = k0 + (total > 0 ? acc / total : 1) * (k1 - k0);
+      if (kk > lo + 1e-9 && kk < hi - 1e-9) out.push([pts[2 * i], pts[2 * i + 1]]);
+    }
+  }
+  out.push(pointAt(road, hi));
+  return kmB < kmA ? out.reverse() : out;
+}
+
+/**
+ * The road from a point part-way along `road` (at `kmAlong`) to a town: the wagon may carry on or turn back to any
+ * junction it has passed or is heading for, then take the shortest open road. Returns a road or null.
+ */
+export function fromRoad(year, road, kmAlong, toId) {
+  if (!R || !townIx.has(toId) || !road || !road.marks) return null;
+  const here = Math.max(0, Math.min(road.km, kmAlong));
+  const seeds = [];
+  for (const [, k, key] of road.marks) { const v = key ? vIndex(key) : -1; if (v >= 0) seeds.push({ v, km: Math.abs(k - here), k }); }
+  const goal = townIx.get(toId);
+  const r = shortest(year, seeds, goal);
+  if (!r) return null;
+  const seed = seeds.filter((s) => s.v === r.seed).sort((a, b) => a.km - b.km)[0];
+  const prefix = { pts: [], marks: [], km: Math.abs(seed.k - here), crossings: [] };
+  if (prefix.km > 1e-9) {
+    // the stretch of the old road from where the wagon is to the junction it leaves by; it starts at an unnamed mark
+    for (const p of slice(road, here, seed.k).slice(0, -1)) prefix.pts.push(p[0], p[1]);
+    prefix.marks.push([0, 0, null]);
+  }
+  return assemble(r.seed, r.hops, prefix);
+}
+
+/** A straight stand-in road between two [lon, lat] points (used when no road data is loaded, e.g. engine tests). */
+export function straight(a, b, fromKey, toKey) {
+  const km = greatCircleKm(a, b);
+  return { km: Math.round(km * 1000) / 1000, pts: [a[0], a[1], b[0], b[1]], marks: [[0, 0, fromKey], [1, km, toKey]], crossings: [] };
+}
+
+export function greatCircleKm(a, b) {
+  const r = Math.PI / 180, dLat = (b[1] - a[1]) * r, dLon = (b[0] - a[0]) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371.0088 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** Towns reachable from `fromId` in `year` (ids), for tests and tools. */
+export function reachable(year, fromId) {
+  if (!R || !townIx.has(fromId)) return [];
+  const adj = adjacency(year), seen = new Set([townIx.get(fromId)]), q = [townIx.get(fromId)];
+  while (q.length) { const v = q.pop(); for (const [w] of adj[v]) if (!seen.has(w)) { seen.add(w); q.push(w); } }
+  return townIds.filter((id) => seen.has(townIx.get(id)));
+}

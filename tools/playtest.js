@@ -37,7 +37,7 @@ import * as guards from '../src/guards.js';
 const MIN = (HOURS_PER_DAY * 60) / CLOCK.secondsPerDay[1];
 const HOUR = MIN * 60;
 const T0 = 0;
-const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps'];
+const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads'];
 
 export const STRATEGIES = {
   trader:   { combat: 'smart',   hireGuards: true,  maxWagons: 6, minMarginRatio: 0.8, session: null },
@@ -122,7 +122,8 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', chec
 
   // ---------- trip maths (same formula as travel.startTrip) ----------
   const tripH = (w, toId) => {
-    const miles = travel.distanceMiles(w.location, toId);
+    const miles = travel.roadMiles(state, w.location, toId); // along the roads open this year (null: no road)
+    if (miles === null) return Infinity;
     const terrain = allTowns.find((x) => x.id === toId).terrain;
     const mph = travel.speedFor(state, w.uid, terrain);
     return Math.max(1, Math.ceil(miles / mph));
@@ -174,7 +175,9 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', chec
       let follow = { profit: 0, ms: 0 };
       for (const e of towns) {
         if (e.id === D.id) continue;
-        const m2 = Math.max(1, Math.ceil(travel.distanceMiles(D.id, e.id) / travel.speedFor(state, w.uid, e.terrain)));
+        const road = travel.roadMiles(state, D.id, e.id);
+        if (road === null) continue;
+        const m2 = Math.max(1, Math.ceil(road / travel.speedFor(state, w.uid, e.terrain)));
         if (m2 > maxH) continue;
         const f = bestFill(D.id, e.id, def.capacity, afterCash, null, def.volume);
         const m2h = m2 + handle(f.lbs, D.id) + handle(f.lbs, e.id);
@@ -332,7 +335,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', chec
     if (trace) trace(`t+${round((t - T0) / MIN, 1)}min ${w.uid} ${from} -> ${plan.D.id} load ${JSON.stringify(plan.direct.load)} plannedProfit ${round(plan.direct.profit)} cash ${purse.cashOf(w)}`);
     const r = sim.startTrip(state, w.uid, plan.D.id); // rolls road events and queues them and the arrival
     if (!r.ok) { w.idleUntil = t + MIN; return 'idle'; }
-    C.trips++; C.miles += travel.distanceMiles(from, plan.D.id);
+    C.trips++; C.miles += r.miles || 0;
     const key = [from, plan.D.id].sort().join('~');
     const rp = routePairs.get(key) || { n: 0, profit: 0 };
     rp.n++; rp.profit += plan.direct.profit; routePairs.set(key, rp);

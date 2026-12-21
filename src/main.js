@@ -2,8 +2,7 @@
 // The simulation itself lives in sim.js; this file only turns elapsed real time into whole game hours,
 // passes player actions to the engine, and turns the engine's notices into news, fights and sounds.
 // UI modules receive `now` = the game hour as a number (fractional while time is running, for smooth animation).
-import { townPixel } from './config.js';
-import { rngFor, createDriver, formatDate } from './clock.js';
+import { rngFor, createDriver, formatDate, dateOf } from './clock.js';
 import * as sim from './sim.js';
 import * as world from './world.js';
 import * as jobs from './jobs.js';
@@ -43,7 +42,7 @@ import * as install from './ui/install.js';
 import { createAudio } from './ui/audio.js';
 import * as combatUi from './ui/combat_ui.js';
 
-const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps'];
+const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads'];
 const SAVE_KEY = stateMod.STORAGE_KEY;
 const BACKUP_KEY = 'dtd_save_backup';
 const DEVICE_KEY = 'dtd_device_id';
@@ -76,6 +75,7 @@ const ERRORS = {
   INVALID_ORIGIN: 'This wagon is not in a town.',
   INVALID_DESTINATION: 'Unknown destination.',
   SAME_TOWN: 'The wagon is already there.',
+  NO_ROAD: 'No wagon road or cattle trail reaches that town yet.',
   WAGON_TOO_DAMAGED: 'This wagon is too damaged to travel. Repair it, or wait while it heals.',
   NOT_IN_TOWN: 'The wagon must be in a town to be repaired.',
   ALREADY_FULL: 'This wagon needs no repairs.',
@@ -117,7 +117,7 @@ function wagonLabel(w) {
 const activeWagonOf = () => wagonByUid(activeUid) || state.wagons[0] || null;
 const wagonType = (id) => data.wagons.find((w) => w.id === id) || null;
 const wagonByUid = (uid) => state.wagons.find((w) => w.uid === uid) || null;
-const pixelOf = (id) => townPixel(townById(id));
+const lonLatOf = (id) => travel.lonLatOf(id); // [lon, lat]
 const flavorEvent = (msgId) => (data.flavor && data.flavor.events && data.flavor.events[msgId]) || '';
 
 function skillName(id) {
@@ -133,8 +133,8 @@ function logLevels(ups) {
 // ---------- api for UI modules ----------
 function buildApi() {
   const api = {
-    data: { towns: data.towns, goods: data.goods, wagons: data.wagons },
-    pixelOf,
+    data: { towns: data.towns, goods: data.goods, wagons: data.wagons, roadOverrides: (data.roads && data.roads.overrides) || [] },
+    lonLatOf,
     town: townById,
     townName: (id) => (townById(id) ? townById(id).name : id),
     blurb: (id) => (data.flavor && data.flavor.towns && data.flavor.towns[id] ? data.flavor.towns[id].desc : ''),
@@ -271,19 +271,28 @@ function buildApi() {
       updateUi();
       return friendly(r);
     },
-    // Pure: where the wagon is at game hour `h` (fractional for smooth movement).
+    // Pure: where the wagon is at game hour `h` (fractional for smooth movement), along its road: {fraction, lon, lat, arrived}.
     progress(uid, h = hourNow()) {
       const w = wagonByUid(uid);
-      if (!w) return { fraction: 0, x: 0, y: 0, arrived: false };
+      if (!w) return { fraction: 0, lon: 0, lat: 0, arrived: false };
       if (!w.trip) {
-        const p = pixelOf(w.location);
-        return { fraction: 1, x: p.x, y: p.y, arrived: Boolean(w.location) };
+        const p = lonLatOf(w.location) || [0, 0];
+        return { fraction: 1, lon: p[0], lat: p[1], arrived: Boolean(w.location) };
       }
-      const a = w.trip.origin || pixelOf(w.trip.from), b = pixelOf(w.trip.to); // after a reroute the leg starts mid-road
       const span = Math.max(1, w.trip.eta_h - w.trip.depart_h);
       const f = Math.max(0, Math.min(1, (h - w.trip.depart_h) / span));
-      return { fraction: f, x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, arrived: h >= w.trip.eta_h };
+      const p = travel.tripPoint(w.trip, h);
+      return { fraction: f, lon: p.lon, lat: p.lat, arrived: h >= w.trip.eta_h };
     },
+    // Points just ahead of a travelling wagon, used to turn its marker along the road: [lon, lat] or null.
+    heading(uid, h = hourNow()) {
+      const w = wagonByUid(uid);
+      if (!w || !w.trip) return null;
+      const p = travel.tripPoint(w.trip, Math.min(w.trip.eta_h, h + 0.5));
+      return [p.lon, p.lat];
+    },
+    // The game date, for the map's borders, snow and roads: {year, month 1-12, day}.
+    mapDate: () => { const d = dateOf(state.clock.hour); return { year: d.year, month: d.month, day: d.day }; },
 
     // Buying a wagon is paid from the active wagon's own money, and the new wagon starts in its town with none of its own.
     buyWagon(typeId) {

@@ -1,137 +1,200 @@
+// map_view.js: the map. The frozen Western Atlas (map/, MapLibre GL in vendor/) is the base: terrain, seasonal snow,
+// water, dated borders and the period's roads. On top sits a 2D canvas with the game's own marks: towns, your wagons
+// and what they are doing, agents' goods, and the road a trip would take. The base follows the game date.
+// MapLibre handles panning and zooming; the overlay only draws and lets taps through.
 import { ART } from './fmt.js';
-import { MAP_SIZE } from '../config.js';
 
-const W = MAP_SIZE.w, H = MAP_SIZE.h, MAX_K = 3, OPEN_K = 0.85;
 const INK = '#2E2A22', PAPER = '#F0E4C6', LABEL = '700 15px "EB Garamond", Garamond, Georgia, serif';
-let api, S, N = 0, wrap, cv, ctx, lastSel = null, lastFocus = null;
-let cw = 0, ch = 0, dpr = 1, k = 1, vx = 0, vy = 0, minK = 0.2;
-let sel = null, dirty = true, moved = 0, pts = [], byId = new Map();
-const ptr = new Map(), imgs = {};
+const STYLE_URL = 'map/styles/west-1860.json';
+const OPEN_ZOOM = 6, MIN_ZOOM = 4, MAX_ZOOM = 10;
+const WINTER = [1, .94, .72, .42, .14, .02, 0, 0, .08, .30, .68, .94]; // seasonal snow by month (from the atlas)
+const GAME_TOWN_LAYERS = ['towns', 'future-towns', 'town-labels-major', 'town-labels']; // the game draws its own towns
+const ROUTE_MODES = ['rail', 'wagon', 'cattle', 'river', 'coastal'];
+
+let api, S, N = 0, wrap, cv, ctx, map = null, ready = false, failed = '';
+let cw = 0, ch = 0, dpr = 1, dirty = true, lastSel = null, lastFocus = null, opened = false;
+let pts = [], byId = new Map(), political = null, shownYear = 0, shownMonth = 0, shownSnapshot = null;
+let preview = { key: '', road: null };
+let bounds = [[-125, 25], [-93.5, 49]];
+const imgs = {};
 
 function img(src) {
   if (!imgs[src]) { const i = new Image(); i.onload = () => { i.ok = true; dirty = true; }; i.src = src; imgs[src] = i; }
   return imgs[src].ok ? imgs[src] : null;
 }
 
-function clamp() {
-  k = Math.min(MAX_K, Math.max(minK, k));
-  const mw = W * k, mh = H * k;
-  vx = mw <= cw ? (cw - mw) / 2 : Math.min(0, Math.max(cw - mw, vx));
-  vy = mh <= ch ? (ch - mh) / 2 : Math.min(0, Math.max(ch - mh, vy));
+// ---- projection: MapLibre when it is running, else a plain fit of the map's bounds (no WebGL) ----
+function project(lonlat) {
+  if (map && ready) { const p = map.project(lonlat); return { x: p.x, y: p.y }; }
+  const [[w, s], [e, n]] = bounds, k = Math.min(cw / (e - w), ch / (n - s));
+  return { x: (cw - (e - w) * k) / 2 + (lonlat[0] - w) * k, y: (ch - (n - s) * k) / 2 + (n - lonlat[1]) * k };
 }
+const zoom = () => (map && ready ? map.getZoom() : MIN_ZOOM);
 
 function resize() {
   const r = wrap.getBoundingClientRect();
   if (!r.width || !r.height) return;
-  const first = !cw;
   cw = r.width; ch = r.height; dpr = window.devicePixelRatio || 1;
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
-  minK = Math.max(cw / W, ch / H); // the map always fills the view: zoom out stops when it covers it, then you pan
-  if (first || k < minK) k = minK;
-  if (first) { // open on the active wagon
-    const w = api.activeWagon(), p = w && byId.get(w.trip ? w.trip.to : w.location);
-    if (p) { k = Math.max(minK, Math.min(MAX_K, OPEN_K)); vx = cw / 2 - p.x * k; vy = ch / 2 - p.y * k; }
-  }
-  clamp(); ensureVisible(); dirty = true;
+  if (map) map.resize();
+  if (ready && !opened) openOnWagon();
+  ensureVisible(); dirty = true;
+}
+
+function openOnWagon() {
+  const w = api.activeWagon(), id = w && (w.trip ? w.trip.to : w.location), p = id && api.lonLatOf(id);
+  if (p) map.jumpTo({ center: p, zoom: OPEN_ZOOM });
+  opened = true;
 }
 
 // If the picked town is off screen (the panel on a phone takes space), bring it back into view.
 function ensureVisible() {
-  const id = api && api.townInFocus(); const p = id && byId.get(id);
-  if (!p || !cw) return;
-  const x = p.x * k + vx, y = p.y * k + vy;
-  if (x < 24 || y < 24 || x > cw - 24 || y > ch - 24) { vx = cw / 2 - p.x * k; vy = ch / 2 - p.y * k; clamp(); }
+  const id = api && api.townInFocus(), ll = id && api.lonLatOf(id);
+  if (!ll || !cw || !map || !ready) return;
+  const { x, y } = project(ll);
+  if (x < 24 || y < 24 || x > cw - 24 || y > ch - 24) map.easeTo({ center: ll, duration: 300 });
+}
+
+// ---- the atlas style, with the game's date applied ----
+const dayNum = (d) => d.year * 10000 + d.month * 100 + d.day;
+const activeOn = (fc, day) => ({ type: 'FeatureCollection', features: fc.features.filter((f) => f.properties.fromDay <= day && day < f.properties.toDay) });
+// Borders are stored once per unique line (format dated-lines-v1); decode only the snapshot in force on `day`.
+function boundaryOn(data, day) {
+  const s = data.snapshots.find((f) => f.properties.fromDay <= day && day < f.properties.toDay);
+  if (!s) return { id: null, fc: { type: 'FeatureCollection', features: [] } };
+  return { id: s.properties.id, fc: { type: 'FeatureCollection', features: [{ type: 'Feature', id: s.id, properties: s.properties, geometry: { type: 'MultiLineString', coordinates: s.lineIds.map((i) => data.features[i].geometry.coordinates) } }] } };
+}
+
+const routeFilter = (mode, year) => ['all', ['==', ['get', 'mode'], mode], ['!=', ['get', 'basis'], 'schematic-rail-reference'], ['!=', ['get', 'basis'], 'gameplay-corridor'], ['<=', ['get', 'fromYear'], year], ['>', ['get', 'toYear'], year]];
+const basisFilter = (basis, year) => ['all', ['==', ['get', 'basis'], basis], ['<=', ['get', 'fromYear'], year], ['>', ['get', 'toYear'], year]];
+// The fictional trails, with the game's own opening years (data/road_overrides.json) taking the place of the map's.
+function gameplayFilter(year) {
+  const early = (api.data.roadOverrides || []).filter((o) => o.fromYear <= year).map((o) => o.sourceId + ':' + o.sourceKey);
+  const opened = early.length
+    ? ['any', ['<=', ['get', 'fromYear'], year], ['in', ['concat', ['get', 'sourceId'], ':', ['to-string', ['get', 'sourceKey']]], ['literal', early]]]
+    : ['<=', ['get', 'fromYear'], year];
+  return ['all', ['==', ['get', 'basis'], 'gameplay-corridor'], opened, ['>', ['get', 'toYear'], year]];
+}
+
+function applyDate(force = false) {
+  if (!map || !ready) return;
+  const d = api.mapDate(), day = dayNum(d);
+  if (force || d.year !== shownYear) {
+    for (const m of ROUTE_MODES) map.setFilter('route-' + m, routeFilter(m, d.year));
+    map.setFilter('route-rail-reference', basisFilter('schematic-rail-reference', d.year));
+    map.setFilter('route-gameplay', gameplayFilter(d.year));
+    shownYear = d.year;
+  }
+  if (force || d.month !== shownMonth) { map.setPaintProperty('winter', 'raster-opacity', WINTER[d.month - 1]); shownMonth = d.month; }
+  if (political) {
+    const b = boundaryOn(political.boundaries, day);
+    if (force || b.id !== shownSnapshot) {
+      shownSnapshot = b.id;
+      map.getSource('political-boundaries').setData(b.fc);
+      map.getSource('political-labels').setData(activeOn(political.labels, day));
+      const historical = ['all', ['<=', ['get', 'fromDay'], day], ['>', ['get', 'toDay'], day]];
+      map.setFilter('political-boundaries', historical);
+      for (const z of [4, 6]) map.setFilter('political-labels-' + z, ['all', historical, ['==', ['get', 'minZoom'], z]]);
+    }
+  }
+}
+
+async function startMap(holder) {
+  if (!window.maplibregl) throw new Error('The map library did not load.');
+  if (maplibregl.supported && !maplibregl.supported()) throw new Error('This browser cannot draw the map (WebGL is off or unsupported).');
+  const get = async (p) => { const r = await fetch(p); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); };
+  const [style, boundaries, labels] = await Promise.all([STYLE_URL, 'map/data/political-boundaries.geojson', 'map/data/political-labels.geojson'].map(get));
+  const base = new URL('./', document.baseURI).href;
+  style.glyphs = base + style.glyphs; style.sprite = base + style.sprite;
+  for (const src of Object.values(style.sources)) {
+    if (typeof src.data === 'string') src.data = base + src.data;
+    if (src.tiles) src.tiles = src.tiles.map((t) => base + t);
+  }
+  style.layers = style.layers.filter((l) => !GAME_TOWN_LAYERS.includes(l.id));
+  delete style.sources.towns;
+  political = { boundaries, labels };
+  const d = api.mapDate(), day = dayNum(d), b = boundaryOn(boundaries, day);
+  style.sources['political-boundaries'].data = b.fc; shownSnapshot = b.id;
+  style.sources['political-labels'].data = activeOn(labels, day);
+  const [w, s, e, n] = style.sources.summer.bounds; bounds = [[w, s], [e, n]];
+
+  map = new maplibregl.Map({
+    container: holder, style, bounds, fitBoundsOptions: { padding: 10 },
+    minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM, maxBounds: [[w - 4, s - 3], [e + 4, n + 3]],
+    renderWorldCopies: false, maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false,
+    attributionControl: { compact: true },
+  });
+  map.touchZoomRotate.disableRotation();
+  map.keyboard.disableRotation();
+  map.on('move', () => { dirty = true; });
+  map.on('render', () => { if (dirty) { draw(); dirty = false; } }); // keep the marks glued to the base while it moves
+  map.on('click', (ev) => tap(ev.point.x, ev.point.y));
+  map.on('error', (ev) => console.error('Map:', (ev && ev.error) || ev));
+  map.on('load', () => {
+    ready = true; applyDate(true); if (cw) openOnWagon(); dirty = true;
+    // sources stay one tap away (the (i) button); open, they would cover the bottom of the map
+    holder.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
+  });
 }
 
 export function mount(root, state, a) {
   api = a; S = state; wrap = root;
-  root.innerHTML = '<canvas aria-label="Map of the frontier"></canvas>';
+  root.innerHTML = '<div class="map-base" aria-label="Map of the frontier"></div><canvas class="map-marks" aria-hidden="true"></canvas><p class="map-error" hidden></p>';
+  const holder = root.querySelector('.map-base');
   cv = root.querySelector('canvas'); ctx = cv.getContext('2d');
-  pts = api.data.towns.map(t => ({ t, ...api.pixelOf(t.id) })).sort((x, y) => y.t.pop - x.t.pop);
-  byId = new Map(pts.map(p => [p.t.id, p]));
+  pts = api.data.towns.map((t) => ({ t, ll: api.lonLatOf(t.id) })).filter((p) => p.ll).sort((x, y) => y.t.pop - x.t.pop);
+  byId = new Map(pts.map((p) => [p.t.id, p]));
   new ResizeObserver(resize).observe(root);
   if (document.fonts) document.fonts.load(LABEL).then(() => { dirty = true; }, () => {}); // canvas text does not wait for a web font
-
-  cv.addEventListener('pointerdown', e => {
-    cv.setPointerCapture(e.pointerId);
-    ptr.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
-    if (ptr.size === 1) moved = 0;
+  startMap(holder).catch((e) => {
+    console.error(e);
+    failed = e.message; map = null; ready = false;
+    const p = root.querySelector('.map-error'); p.textContent = `${failed} Towns are still shown and can be picked.`; p.hidden = false;
+    cv.style.pointerEvents = 'auto';
+    cv.addEventListener('click', (ev) => { const r = cv.getBoundingClientRect(); tap(ev.clientX - r.left, ev.clientY - r.top); });
+    dirty = true;
   });
-  cv.addEventListener('pointermove', e => {
-    const p = ptr.get(e.pointerId); if (!p) return;
-    const nx = e.offsetX, ny = e.offsetY;
-    if (ptr.size === 1) {
-      vx += nx - p.x; vy += ny - p.y; moved += Math.abs(nx - p.x) + Math.abs(ny - p.y);
-    } else {
-      const [a1, b1] = [...ptr.values()].map(q => ({ x: q.x, y: q.y }));
-      p.x = nx; p.y = ny;
-      const [a2, b2] = [...ptr.values()];
-      const d0 = Math.hypot(a1.x - b1.x, a1.y - b1.y) || 1, d1 = Math.hypot(a2.x - b2.x, a2.y - b2.y) || 1;
-      const m0 = { x: (a1.x + b1.x) / 2, y: (a1.y + b1.y) / 2 }, m1 = { x: (a2.x + b2.x) / 2, y: (a2.y + b2.y) / 2 };
-      const wx = (m0.x - vx) / k, wy = (m0.y - vy) / k;
-      k = Math.min(MAX_K, Math.max(minK, k * d1 / d0));
-      vx = m1.x - wx * k; vy = m1.y - wy * k; moved += 99;
-    }
-    p.x = nx; p.y = ny; clamp(); dirty = true;
-  });
-  const end = e => {
-    const p = ptr.get(e.pointerId); if (!p) return;
-    const wasTap = ptr.size === 1 && moved < 8 && e.type === 'pointerup';
-    ptr.delete(e.pointerId);
-    if (wasTap) tap(p.x, p.y);
-  };
-  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-  cv.addEventListener('wheel', e => { // desktop testing
-    e.preventDefault();
-    const wx = (e.offsetX - vx) / k, wy = (e.offsetY - vy) / k;
-    k *= e.deltaY < 0 ? 1.15 : 1 / 1.15; k = Math.min(MAX_K, Math.max(minK, k));
-    vx = e.offsetX - wx * k; vy = e.offsetY - wy * k; clamp(); dirty = true;
-  }, { passive: false });
-
 }
 
 function tap(x, y) {
   let best = null, bd = 24; // 24 px radius = 48 px tap target
-  for (const p of pts) { if (!api.isActive(p.t.id)) continue; const d = Math.hypot(p.x * k + vx - x, p.y * k + vy - y); if (d < bd) { bd = d; best = p; } }
+  for (const p of pts) { if (!api.isActive(p.t.id)) continue; const q = project(p.ll), d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; best = p; } }
   if (best) { api.selectTown(best.t.id); ensureVisible(); dirty = true; } // the Town panel shows it
   else if (window.matchMedia('(max-width: 699px)').matches) { // phone held upright: the panel covers the map, so a tap on open map puts it away
     api.selectTown(null, false); api.showTab('map'); dirty = true;
   }
 }
 
-const pt = id => byId.get(id);
+// The road the active wagon would take to the picked town: recomputed when the wagon, the destination or the hour changes.
+function previewRoad(aw, sel) {
+  const key = `${aw.uid}|${sel}|${aw.location || ''}|${aw.trip ? aw.trip.depart_h + ':' + Math.floor(N) : ''}`;
+  if (key !== preview.key) { const q = api.quoteTrip(aw.uid, sel); preview = { key, road: q && q.road }; }
+  return preview.road;
+}
 
 function draw() {
-  sel = api.selectedTown();
+  const sel = api.selectedTown();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#655344'; ctx.fillRect(0, 0, cw, ch);
-  ctx.save(); ctx.translate(vx, vy); ctx.scale(k, k);
-  const bg = img(ART.map);
-  if (bg) {
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(bg, 0, 0, W, H); // a sharper scan of the same sheet can be any size: it is drawn to W x H
-  }
-  else { // placeholder until map.jpg exists: plains with a one-degree grid
-    ctx.fillStyle = '#8A8A3E'; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(224,196,142,.35)'; ctx.lineWidth = 1 / k; ctx.beginPath();
-    for (let x = 0; x <= W; x += 64) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
-    for (let y = 0; y <= H; y += 64) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
-    ctx.stroke();
-  }
-  const aw = api.activeWagon();
-  if (sel && aw && (aw.trip ? aw.trip.to !== sel : pt(aw.location)) && pt(sel)) { // route preview (for a wagon on the road: a reroute from where it is)
-    const a = aw.trip ? api.progress(aw.uid, N) : pt(aw.location), b = pt(sel);
-    ctx.strokeStyle = '#9B4A38'; ctx.lineWidth = 3 / k; ctx.setLineDash([8 / k, 6 / k]);
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.setLineDash([]);
-  }
-  ctx.restore();
+  ctx.clearRect(0, 0, cw, ch);
+  if (!map || !ready) { ctx.fillStyle = failed ? '#D8C9A3' : 'rgba(0,0,0,0)'; ctx.fillRect(0, 0, cw, ch); if (!failed) return; }
 
-  const minPop = k < 0.6 ? 1500 : 0, taken = [], names = [];
-  const home = new Set(S.wagons.filter(w => !w.trip).map(w => w.location));
+  const aw = api.activeWagon();
+  if (sel && aw && (aw.trip ? aw.trip.to !== sel : aw.location && aw.location !== sel) && byId.get(sel)) { // route preview (for a wagon on the road: a reroute from where it is)
+    const road = previewRoad(aw, sel);
+    if (road && road.pts.length >= 4) {
+      ctx.strokeStyle = '#9B4A38'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < road.pts.length; i += 2) { const q = project([road.pts[i], road.pts[i + 1]]); if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+
+  const minPop = zoom() < 5.5 ? 1500 : 0, taken = [], names = [];
+  const home = new Set(S.wagons.filter((w) => !w.trip).map((w) => w.location));
   ctx.font = LABEL; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   for (const p of pts) {
     if (!api.isActive(p.t.id)) continue; // not founded yet
-    const sx = p.x * k + vx, sy = p.y * k + vy;
+    const { x: sx, y: sy } = project(p.ll);
     if (sx < -40 || sy < -40 || sx > cw + 40 || sy > ch + 40) continue;
     const st = api.townStatus(p.t.id), m = img(ART.town[st]), r0 = 13; // r0 = the space names keep clear around the icon
     if (m) ctx.drawImage(m, sx - 16, sy - 16, 32, 32);
@@ -166,7 +229,7 @@ function draw() {
   for (const n of names.sort((a, b) => b.first - a.first)) {
     const name = n.p.t.name, w = ctx.measureText(name).width + 6, dy = n.r0 + 11, dx = n.r0 + 4 + w / 2;
     const spots = [[0, -dy], [0, dy], [dx, 0], [-dx, 0]].map(([ox, oy]) => ({ x: n.sx + ox - w / 2, y: n.sy + oy - 9, w, h: 18 }));
-    const r = spots.find(s => !taken.some(o => s.x < o.x + o.w && o.x < s.x + s.w && s.y < o.y + o.h && o.y < s.y + s.h)) || (n.first ? spots[0] : null);
+    const r = spots.find((s) => !taken.some((o) => s.x < o.x + o.w && o.x < s.x + s.w && s.y < o.y + o.h && o.y < s.y + s.h)) || (n.first ? spots[0] : null);
     if (!r) continue;
     taken.push(r);
     ctx.lineWidth = 5; ctx.strokeStyle = PAPER; ctx.strokeText(name, r.x + w / 2, r.y + 9);
@@ -176,9 +239,10 @@ function draw() {
   for (const wg of S.wagons) {
     let x, y, ang = 0;
     if (wg.trip) {
-      const pr = api.progress(wg.uid, N), a = wg.trip.origin || pt(wg.trip.from), b = pt(wg.trip.to);
-      x = pr.x * k + vx; y = pr.y * k + vy; ang = Math.atan2(b.y - a.y, b.x - a.x); // the wagon art faces right (+x), so this points the oxen at the destination
-    } else { const p = pt(wg.location); x = p.x * k + vx + 24; y = p.y * k + vy + 12; } // beside the town's mark, not on it
+      const pr = api.progress(wg.uid, N), q = project([pr.lon, pr.lat]), ahead = api.heading(wg.uid, N);
+      x = q.x; y = q.y;
+      if (ahead) { const a = project(ahead); if (Math.hypot(a.x - x, a.y - y) > 0.5) ang = Math.atan2(a.y - y, a.x - x); } // the wagon art faces right (+x): point the oxen along the road
+    } else { const p = byId.get(wg.location); if (!p) continue; const q = project(p.ll); x = q.x + 24; y = q.y + 12; } // beside the town's mark, not on it
     ctx.save(); ctx.translate(x, y);
     if (aw && wg.uid === aw.uid) { ctx.beginPath(); ctx.arc(0, 0, 16, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = '#E8B04A'; ctx.stroke(); }
     ctx.rotate(ang);
@@ -193,12 +257,13 @@ function draw() {
   }
 }
 
-// Redraws only when something changed or a wagon is moving (D11).
+// Redraws only when something changed or a wagon is moving (D11); the base map follows the game date.
 export function update(state, now) {
   S = state; N = now;
   if (!wrap || !wrap.offsetWidth || !cw) return;
+  applyDate();
   const cur = api.selectedTown();
   const focus = api.townInFocus();
   if (cur !== lastSel || focus !== lastFocus) { lastSel = cur; lastFocus = focus; dirty = true; ensureVisible(); }
-  if (dirty || S.wagons.some(w => w.trip)) { draw(); dirty = false; }
+  if (dirty || S.wagons.some((w) => w.trip)) { draw(); dirty = false; }
 }
