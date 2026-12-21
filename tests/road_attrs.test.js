@@ -99,7 +99,9 @@ for (const type of ['buckboard', 'freight_wagon', 'mule_team']) {
   assert.ok(Math.abs(w.trip.road.km - q.road.km) < 1e-6 && w.trip.eta_h === q.etaH);
   const hp0 = w.hp, trip = w.trip;
   const lost = travel.wearOnArrival(w, trip);
-  assert.ok(Math.abs(lost - q.wear * repair.maxHp(w)) < 0.02, `wear charged (${lost} HP for ${q.wear})`);
+  // a wear share above what the wagon has left is cut at the floor (road_rules wear.minHp)
+  const expect = Math.min(q.wear * repair.maxHp(w), hp0 - Math.min(hp0, Number(data.road_rules.wear.minHp) || 1));
+  assert.ok(Math.abs(lost - expect) < 0.02, `wear charged (${lost} HP for ${q.wear}, expected ${expect})`);
   assert.ok(w.hp < hp0);
   w.hp = 2; travel.applyWear(w, 0.9);
   assert.equal(w.hp, 1, 'wear never takes a wagon below 1 HP');

@@ -173,6 +173,28 @@ function passWaits(road, departH, roadH) {
   return out;
 }
 
+/**
+ * The closed passes at game hour `hour`, for the map: [{ name, at, a, b }], where at is the road point nearest the
+ * summit and a, b are the road points just either side of it ([lon, lat] each).
+ */
+export function passMarksAt(hour) {
+  if (!PASSES) return [];
+  const out = [];
+  PASSES.passes.forEach((p, idx) => {
+    if (!passClosedAt(idx, hour) || !p.edges.length) return;
+    const pts = routes.edgePoints(p.edges[0].i);
+    if (!pts || pts.length < 4) return;
+    let best = 0, bd = Infinity;
+    for (let k = 0; k + 1 < pts.length; k += 2) {
+      const d = Math.hypot(pts[k] - p.summit[0], pts[k + 1] - p.summit[1]);
+      if (d < bd) { bd = d; best = k; }
+    }
+    const k0 = Math.max(0, best - 2), k1 = Math.min(pts.length - 2, best + 2);
+    out.push({ name: p.name, at: [pts[best], pts[best + 1]], a: [pts[k0], pts[k0 + 1]], b: [pts[k1], pts[k1 + 1]] });
+  });
+  return out;
+}
+
 /** Why no road can be found: { error: "PASS_CLOSED", pass, reopens } when a closed pass is the only way, else null. */
 function passBlock(fromId, toId, now) {
   if (!PASSES) return null;

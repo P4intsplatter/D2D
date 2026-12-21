@@ -219,6 +219,24 @@ if (exists('data/roads.json') && exists('map/data/towns.geojson')) {
       if (!(a.level > 0) || !(a.from >= 1860 && a.to >= a.from)) err(`${w}: level above 0, years from 1860 with to >= from`);
       if (!Array.isArray(a.ring) || a.ring.length < 3) err(`${w}: ring needs 3 or more points`);
     }
+    // passes that close for the season (2.0-alpha.18): each edge exists with the source key it was drafted with
+    if (!exists('data/road_passes.json')) err('missing data/road_passes.json');
+    else {
+      const rp = load('road_passes'), pids = new Set();
+      if (!Array.isArray(rp.passes)) err('road_passes: passes must be a list');
+      else for (const p of rp.passes) {
+        const w = `road_passes.${p.id}`;
+        if (pids.has(p.id)) err(`${w}: duplicate id`); pids.add(p.id);
+        if (!Array.isArray(p.closed) || !p.closed.every((m) => Number.isInteger(m) && m >= 1 && m <= 12)) err(`${w}: closed must be months 1 to 12`);
+        if (!Array.isArray(p.summit) || p.summit.length !== 2) err(`${w}: summit must be [lon, lat]`);
+        if (!Array.isArray(p.edges) || !p.edges.length) err(`${w}: needs edges`);
+        else for (const e of p.edges) {
+          const edge = roads.edges[e.i];
+          if (!edge) err(`${w}: no road edge ${e.i}`);
+          else if (edge[7] !== e.key) err(`${w}: edge ${e.i} has source key ${edge[7]}, not ${e.key}`);
+        }
+      }
+    }
   }
 }
 

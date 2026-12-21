@@ -65,6 +65,8 @@ export const hasMix = () => Boolean(MIX);
 /** [[mixKey, km], ...] for one edge (edge -1: a town's access link of `km`). */
 export const edgeMix = (edge, km) => (edge >= 0 && MIX ? MIX[edge] : [[ACCESS_MIX, km]]);
 export const hasZones = () => Boolean(ZONES);
+/** The flat [lon, lat, ...] shape of an edge, as the map draws it (null without road data). */
+export const edgePoints = (edge) => (R && R.shapes[edge] ? R.shapes[edge].slice() : null);
 /** The pass (index into data/road_passes.json's passes) an edge crosses, or -1. */
 export const passOfEdge = (edge) => (PASS_OF && PASS_OF.has(edge) ? PASS_OF.get(edge) : -1);
 /** [["areaId|class", km], ...] for one edge: its km inside each danger area (none for access links and safe edges). */

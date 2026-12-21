@@ -266,6 +266,13 @@ function draw() {
     ctx.setLineDash([]);
   }
 
+  // a passes closed for the season (2.0-alpha.18): a short dark-red bar across the road at its summit
+  for (const m of (api.passMarks && api.passMarks(N)) || []) {
+    const c = project(m.at), a = project(m.a), b = project(m.b);
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, r = 8;
+    ctx.strokeStyle = '#7A1F1F'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(c.x - (-dy / len) * r, c.y - (dx / len) * r); ctx.lineTo(c.x + (-dy / len) * r, c.y + (dx / len) * r); ctx.stroke();
+  }
   const minPop = zoom() < 5.5 ? 1500 : 0, taken = [], names = [];
   const home = new Set(S.wagons.filter((w) => !w.trip).map((w) => w.location));
   ctx.font = LABEL; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';

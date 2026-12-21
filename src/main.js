@@ -174,6 +174,7 @@ function buildApi() {
       updateUi();
     },
     selectedTown: () => (selectedTown && world.isActive(state, selectedTown) ? selectedTown : null),
+    passMarks: (hour) => travel.passMarksAt(hour), // closed passes on the map (2.0-alpha.18)
     townInFocus() {
       if (selectedTown && world.isActive(state, selectedTown)) return selectedTown;
       const w = activeWagonOf();
