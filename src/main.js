@@ -42,7 +42,7 @@ import * as install from './ui/install.js';
 import { createAudio } from './ui/audio.js';
 import * as combatUi from './ui/combat_ui.js';
 
-const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers'];
+const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes'];
 const SAVE_KEY = stateMod.STORAGE_KEY;
 const BACKUP_KEY = 'dtd_save_backup';
 const DEVICE_KEY = 'dtd_device_id';
@@ -82,7 +82,7 @@ const ERRORS = {
   NO_SLOTS: 'This wagon has no room for guards.',
   FULL: 'All guard slots are filled.',
 };
-const friendly = (r) => (r && r.ok === false && ERRORS[r.error] ? { ...r, error: ERRORS[r.error] } : r);
+const friendly = (r) => (r && r.ok === false && r.error === 'PASS_CLOSED' ? { ...r, error: `${r.pass} is snowed in. No road until ${r.reopens}.` } : r && r.ok === false && ERRORS[r.error] ? { ...r, error: ERRORS[r.error] } : r);
 
 let data, state, hadSave = false;
 let activeUid = null;

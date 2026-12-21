@@ -81,6 +81,7 @@ const PRECACHE = [
   "data/road_attrs.json",
   "data/road_rules.json",
   "data/road_dangers.json",
+  "data/road_passes.json",
   "tiles/streams/meta.json",
   "vendor/maplibre-gl.js",
   "vendor/maplibre-gl.css",

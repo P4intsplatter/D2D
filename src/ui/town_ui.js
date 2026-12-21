@@ -88,7 +88,7 @@ export function update(state, now) {
     else if (w.location === id && !w.trip) info = `${api.wagonName(w)} is here.`;
     else {
       const q = api.quoteTrip(w.uid, id);
-      if (!q.road) info = 'No wagon road or cattle trail reaches here yet.';
+      if (!q.road) info = q.error === 'PASS_CLOSED' ? `${q.pass} is snowed in. No road until ${q.reopens}.` : 'No wagon road or cattle trail reaches here yet.';
       else if (q.options && q.options.length) { routes = routeList(q, w, Boolean(w.trip), N); can = true; }
       else { info = `${num(q.distanceMiles)} miles by road, about ${durH(q.etaH - Math.floor(N))} to arrive.`; can = true; }
     }

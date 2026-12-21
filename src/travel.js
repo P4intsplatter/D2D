@@ -17,7 +17,7 @@
 // what happens from the same parts. Waits on the road (unrest delays) push the arrival back; the wagon stands still.
 import * as world from "./world.js";
 import * as routes from "./routes.js";
-import { dateOf } from "./clock.js";
+import { dateOf, hourOf } from "./clock.js";
 import { skillBonus, skillLevelFromXp } from "./progression.js";
 import { canTravel, maxHp } from "./repair.js";
 
@@ -39,7 +39,8 @@ export function init(data) {
   if (Array.isArray(data.towns)) for (const town of data.towns) if (town && town.id) townsById.set(town.id, { ...town });
   if (Array.isArray(data.wagons)) for (const wagon of data.wagons) if (wagon && wagon.id) wagonsById.set(wagon.id, { ...wagon });
   RULES = data.road_rules && data.road_rules.classes ? data.road_rules : null;
-  routes.init(data.roads || null, RULES ? data.road_attrs || null : null); // without road data (some engine tests) trips run in straight lines
+  PASSES = data.road_passes && Array.isArray(data.road_passes.passes) ? data.road_passes : null;
+  routes.init(data.roads || null, RULES ? data.road_attrs || null : null, PASSES); // without road data (some engine tests) trips run in straight lines
   const d = data.road_dangers;
   DANGER = d && d.base && Array.isArray(d.areas) && routes.hasZones() ? { ...d, areasById: new Map(d.areas.map((a) => [a.id, a])) } : null;
 }
@@ -116,6 +117,75 @@ export function addWait(trip, startH, hours) {
 const waited = (trip, from, to) => (trip.waits || []).reduce((s, [a, h]) => s + Math.max(0, Math.min(to, a + h) - Math.max(from, a)), 0);
 
 const yearAt = (now) => dateOf(Number(now) || 0).year;
+
+// ---- passes closed for the season (2.0-alpha.18, data/road_passes.json) ----
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const NOMINAL_MPH = 6; // the planner's speed for the time a wagon reaches a pass, when it does not know the wagon
+let PASSES = null;
+
+/** True if pass `idx` is closed in the calendar month of game hour `hour`. */
+export function passClosedAt(idx, hour) {
+  const p = PASSES && PASSES.passes[idx];
+  return Boolean(p) && (p.closed || []).includes(dateOf(Number(hour) || 0).month);
+}
+
+/** The first game hour from `hour` on when pass `idx` is open (`hour` itself if it is open). */
+export function passReopenAt(idx, hour) {
+  let h = Number(hour) || 0;
+  for (let i = 0; i < 24 && passClosedAt(idx, h); i++) {
+    const { year, month } = dateOf(h);
+    h = month === 12 ? hourOf(year + 1, 1, 1) : hourOf(year, month + 1, 1);
+  }
+  return h;
+}
+
+/**
+ * Closes the passes a wagon would reach while they are shut: (edge, kmAt) => boolean, kmAt being the road km it has
+ * covered when it reaches the edge. The time it reaches there is estimated at the wagon's plains speed (or the
+ * nominal speed without a wagon). Null when there are no passes.
+ */
+function closedTest(state, uid, now) {
+  if (!PASSES) return null;
+  const t = Number(now) || 0;
+  const mph = state && uid != null ? speedFor(state, uid, "plains") : NOMINAL_MPH;
+  return (edge, kmAt) => {
+    const idx = routes.passOfEdge(edge);
+    return idx >= 0 && passClosedAt(idx, t + (kmAt / KM) / mph);
+  };
+}
+
+/**
+ * The waits a trip needs at passes it reaches while they are shut: [[hour, hours], ...]. The wagon waits at the pass
+ * until it reopens, if the planner's estimate of its time there was wrong. `departH` is when it starts moving on this
+ * road, `roadH` the game hours the road takes without waits.
+ */
+function passWaits(road, departH, roadH) {
+  if (!PASSES || !road || !Array.isArray(road.passes) || !road.passes.length || !(road.km > 0)) return [];
+  const out = [];
+  let shift = 0;
+  for (const [kmAt, idx] of road.passes.slice().sort((a, b) => a[0] - b[0])) {
+    const at = departH + roadH * (kmAt / road.km) + shift;
+    if (!passClosedAt(idx, at)) continue;
+    const wait = passReopenAt(idx, at) - at;
+    out.push([at, wait]);
+    shift += wait;
+  }
+  return out;
+}
+
+/** Why no road can be found: { error: "PASS_CLOSED", pass, reopens } when a closed pass is the only way, else null. */
+function passBlock(fromId, toId, now) {
+  if (!PASSES) return null;
+  const road = routes.find(yearAt(now), fromId, toId); // every road, closed passes included
+  if (!road || !Array.isArray(road.passes)) return null;
+  for (const [kmAt, idx] of road.passes.slice().sort((a, b) => a[0] - b[0])) {
+    const at = (Number(now) || 0) + (kmAt / KM) / NOMINAL_MPH;
+    if (passClosedAt(idx, at)) {
+      return { error: "PASS_CLOSED", pass: PASSES.passes[idx].name, reopens: MONTHS[dateOf(passReopenAt(idx, at)).month - 1] };
+    }
+  }
+  return null;
+}
 const wagonOf = (state, uid) => (Array.isArray(state?.wagons) ? state.wagons.find((w) => w && w.uid === uid) : null);
 const costScale = (def) => Math.max(0, Math.min(1, Number(def?.road_cost_scale) || 0));
 
@@ -193,11 +263,14 @@ export function distanceMiles(townA, townB) {
 export function roadBetween(fromId, toId, now, kind = "shortest", state = null, uid = null) {
   const year = yearAt(now);
   const k = kind === "shortest" || !state ? "shortest" : kind;
-  const key = `${year}|${k}|${k === "shortest" ? "" : wagonOf(state, uid)?.type_id}|${fromId}|${toId}`;
+  // the closed passes depend on the day (the month, and the hour the wagon reaches each pass), so the memo is per day
+  const key = `${year}|${Math.floor((Number(now) || 0) / 24)}|${k}|${k === "shortest" ? "" : wagonOf(state, uid)?.type_id}|${fromId}|${toId}`;
   if (memo.has(key)) return memo.get(key);
   let road = null;
   if (fromId !== toId && lonLatOf(fromId) && lonLatOf(toId)) {
-    road = routes.loaded() ? routes.find(year, fromId, toId, k === "shortest" ? null : weightFor(state, uid, k, year)) : routes.straight(lonLatOf(fromId), lonLatOf(toId), "t:" + fromId, "t:" + toId);
+    road = routes.loaded()
+      ? routes.find(year, fromId, toId, k === "shortest" ? null : weightFor(state, uid, k, year), k === "shortest" ? closedTest(null, null, now) : closedTest(state, uid, now))
+      : routes.straight(lonLatOf(fromId), lonLatOf(toId), "t:" + fromId, "t:" + toId);
   }
   if (memo.size > 5000) memo.clear();
   memo.set(key, road);
@@ -289,7 +362,7 @@ function roadFrom(state, wagon, toId, now, kind = "shortest") {
   let rate = 1;
   if (weight && kind === "safest") { const dd = roadDanger(road, year); rate = dd && road.km > 0 ? dd.total / road.km : 1; }
   else if (weight && road.mix && road.km > 0) rate = sumMix(road.mix, (k) => (kind === "fastest" ? hoursPerKm(state, wagon.uid, k) : wearPerKm(k))) / road.km;
-  return routes.fromRoad(year, road, here, toId, weight, rate);
+  return routes.fromRoad(year, road, here, toId, weight, rate, closedTest(state, wagon.uid, now));
 }
 
 /** Wear for the stretch of the current trip already travelled (charged when the wagon is rerouted). */
@@ -324,14 +397,15 @@ export function startTrip(state, wagonUid, toId, now = state?.clock?.hour, kind 
 
   const route = kindOf(kind);
   const road = roadBetween(fromId, toId, currentNow, route, state, wagonUid);
-  if (!road) return { ok: false, etaH: 0, error: "NO_ROAD" };
+  if (!road) return { ok: false, etaH: 0, ...(passBlock(fromId, toId, currentNow) || { error: "NO_ROAD" }) };
   const miles = road.km / KM;
-  const etaH = currentNow + roadHours(state, wagonUid, road, toId);
+  const roadH = roadHours(state, wagonUid, road, toId);
 
   wagon.location = null;
-  wagon.trip = { from: fromId, to: toId, depart_h: currentNow, eta_h: etaH, events: [], road };
+  wagon.trip = { from: fromId, to: toId, depart_h: currentNow, eta_h: currentNow + roadH, events: [], road };
+  for (const [at, h] of passWaits(road, currentNow, roadH)) addWait(wagon.trip, at, h);
   if (route !== "shortest") wagon.trip.route = route;
-  return { ok: true, etaH, miles };
+  return { ok: true, etaH: wagon.trip.eta_h, miles };
 }
 
 /**
@@ -358,7 +432,7 @@ export function reroute(state, wagonUid, toId, now = state?.clock?.hour, kind = 
   const miles = road.km / KM;
   // a wait under way goes on: the wagon cannot leave before the road reopens or its escort comes
   const waitLeft = (old.waits || []).reduce((s, [a, h]) => s + (a <= t ? Math.max(0, a + h - t) : 0), 0);
-  const durationH = roadHours(state, wagonUid, road, toId) + waitLeft;
+  const roadH = roadHours(state, wagonUid, road, toId);
   const fired = (old.events || []).filter((e) => e && e.resolved);
   wagon.trip = {
     from: old.from,
@@ -366,13 +440,14 @@ export function reroute(state, wagonUid, toId, now = state?.clock?.hour, kind = 
     origin: here,
     milesBefore: (Number(old.milesBefore) || 0) + legDone,
     depart_h: t,
-    eta_h: t + durationH,
+    eta_h: t + roadH + waitLeft,
     events: fired,
     road,
   };
   if (waitLeft > 0) wagon.trip.waits = [[t, waitLeft]];
+  for (const [at, h] of passWaits(road, t + waitLeft, roadH)) addWait(wagon.trip, at, h);
   if (route !== "shortest") wagon.trip.route = route;
-  return { ok: true, etaH: t + durationH, miles };
+  return { ok: true, etaH: wagon.trip.eta_h, miles };
 }
 
 /** Charge the wear of a finished trip's road (called on arrival). Returns the HP lost. */
@@ -419,7 +494,10 @@ export function quote(state, wagonUid, toId, now = state?.clock?.hour, kind = "s
     if (first) first.same.push(k);
     options.push(o);
   }
-  if (!options.length) return { distanceMiles: null, etaH: null, road: null, options: [], error: "NO_ROAD" };
+  if (!options.length) {
+    const block = wagon.location ? passBlock(wagon.location, toId, t) : null;
+    return { distanceMiles: null, etaH: null, road: null, options: [], ...(block || { error: "NO_ROAD" }) };
+  }
   const pick = options.find((o) => o.kind === kindOf(kind)) || options[0];
   return { distanceMiles: pick.distanceMiles, etaH: pick.etaH, road: pick.road, kind: pick.kind, wear: pick.wear, danger: pick.danger, options };
 }

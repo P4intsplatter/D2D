@@ -31,16 +31,21 @@ let townIx = new Map(), townIds = [];
 const adjCache = new Map(); // year -> adjacency
 let MIX = null;      // edge -> [[mixKey, km], ...] from road_attrs.json (null without it)
 let ZONES = null;    // edge -> [["areaId|class", km], ...] (edges outside every danger area have none)
+let PASS_OF = null;  // edge -> index into data/road_passes.json's passes (2.0-alpha.18), null without it
 
-export function init(roads, attrs = null) {
+export function init(roads, attrs = null, passes = null) {
   R = roads && Array.isArray(roads.edges) ? roads : null;
   adjCache.clear();
   townIx = new Map(); townIds = [];
-  MIX = null; ZONES = null;
+  MIX = null; ZONES = null; PASS_OF = null;
   if (!R) return;
   N = R.nodes.length;
   for (const id of Object.keys(R.places || {})) { townIx.set(id, N + townIds.length); townIds.push(id); }
   for (const a of R.access) if (!townIx.has(a[0])) { townIx.set(a[0], N + townIds.length); townIds.push(a[0]); }
+  if (passes && Array.isArray(passes.passes)) {
+    PASS_OF = new Map();
+    passes.passes.forEach((p, idx) => { for (const e of p.edges || []) if (e && R.edges[e.i]) PASS_OF.set(e.i, idx); });
+  }
   if (attrs && Array.isArray(attrs.edges) && attrs.edges.length === R.edges.length) {
     MIX = attrs.edges.map((row) => {
       const cls = attrs.classes[row[0]], out = [];
@@ -60,6 +65,8 @@ export const hasMix = () => Boolean(MIX);
 /** [[mixKey, km], ...] for one edge (edge -1: a town's access link of `km`). */
 export const edgeMix = (edge, km) => (edge >= 0 && MIX ? MIX[edge] : [[ACCESS_MIX, km]]);
 export const hasZones = () => Boolean(ZONES);
+/** The pass (index into data/road_passes.json's passes) an edge crosses, or -1. */
+export const passOfEdge = (edge) => (PASS_OF && PASS_OF.has(edge) ? PASS_OF.get(edge) : -1);
 /** [["areaId|class", km], ...] for one edge: its km inside each danger area (none for access links and safe edges). */
 export const edgeZones = (edge) => (edge >= 0 && ZONES && ZONES.get(edge)) || [];
 
@@ -111,21 +118,24 @@ function heap() {
 }
 
 /**
- * Cheapest path from seed vertices ({v, cost}) to vertex `goal`, by `weight` (km if none).
+ * Cheapest path from seed vertices ({v, cost, km}) to vertex `goal`, by `weight` (km if none). `blocked(edge, kmAt)`,
+ * if given, closes an edge to a wagon that would reach it `kmAt` road km from where it set off (passes closed for the
+ * season, 2.0-alpha.18).
  * Returns {cost, seed, hops:[{v, edge, dir, km}]} or null.
  */
-function shortest(year, seeds, goal, weight = null) {
+function shortest(year, seeds, goal, weight = null, blocked = null) {
   const adj = adjacency(year);
-  const dist = new Map(), prev = new Map(), h = heap();
-  for (const s of seeds) if (s.v >= 0 && (!dist.has(s.v) || s.cost < dist.get(s.v))) { dist.set(s.v, s.cost); prev.set(s.v, null); h.push(s.cost, s.v); }
+  const dist = new Map(), kmTo = new Map(), prev = new Map(), h = heap();
+  for (const s of seeds) if (s.v >= 0 && (!dist.has(s.v) || s.cost < dist.get(s.v))) { dist.set(s.v, s.cost); kmTo.set(s.v, s.km || 0); prev.set(s.v, null); h.push(s.cost, s.v); }
   while (h.size) {
     const [d, v] = h.pop();
     if (d > dist.get(v)) continue;
     if (v === goal) break;
     // a town is only a junction if its road access is open this year: the adjacency already leaves closed ones out
     for (const [w, km, edge, dir] of adj[v]) {
+      if (blocked && edge >= 0 && blocked(edge, kmTo.get(v))) continue;
       const nd = d + (weight ? weight(edge, km) : km);
-      if (!dist.has(w) || nd < dist.get(w) - 1e-9) { dist.set(w, nd); prev.set(w, { v, edge, dir, km }); h.push(nd, w); }
+      if (!dist.has(w) || nd < dist.get(w) - 1e-9) { dist.set(w, nd); kmTo.set(w, kmTo.get(v) + km); prev.set(w, { v, edge, dir, km }); h.push(nd, w); }
     }
   }
   if (!dist.has(goal)) return null;
@@ -150,6 +160,7 @@ function assemble(startV, hops, prefix = null) {
   const crossings = prefix ? prefix.crossings.slice() : [];
   const mix = MIX ? { ...(prefix && prefix.mix) } : null;
   const zones = ZONES ? { ...(prefix && prefix.zones) } : null;
+  const passes = PASS_OF ? (prefix && prefix.passes ? prefix.passes.slice() : []) : null; // [[kmAlong, passIdx], ...]
   const push = (p) => { const n = pts.length; if (n >= 2 && pts[n - 2] === p[0] && pts[n - 1] === p[1]) return; pts.push(p[0], p[1]); };
   push(vCoord(startV));
   marks.push([pts.length / 2 - 1, km, vKey(startV)]);
@@ -160,6 +171,7 @@ function assemble(startV, hops, prefix = null) {
     } else push(vCoord(h.v)); // a town's local access: a short straight link
     if (mix) for (const [k, x] of edgeMix(h.edge, h.km)) mix[k] = (mix[k] || 0) + x;
     if (zones) for (const [k, x] of edgeZones(h.edge)) zones[k] = (zones[k] || 0) + x;
+    if (passes && h.edge >= 0 && PASS_OF.has(h.edge)) passes.push([Math.round(km * 1000) / 1000, PASS_OF.get(h.edge)]);
     km += h.km;
     push(vCoord(h.v));
     marks.push([pts.length / 2 - 1, km, vKey(h.v)]);
@@ -167,14 +179,18 @@ function assemble(startV, hops, prefix = null) {
   const road = { km: Math.round(km * 1000) / 1000, pts, marks, crossings };
   if (mix) { for (const k of Object.keys(mix)) mix[k] = Math.round(mix[k] * 1000) / 1000; road.mix = mix; }
   if (zones) { for (const k of Object.keys(zones)) zones[k] = Math.round(zones[k] * 1000) / 1000; road.zones = zones; }
+  if (passes) road.passes = passes; // where the road crosses a pass that can close, from the road's start
   return road;
 }
 
-/** The road from one town to another in `year` (the shortest, or the cheapest by `weight`), or null if none is open. */
-export function find(year, fromId, toId, weight = null) {
+/**
+ * The road from one town to another in `year` (the shortest, or the cheapest by `weight`), or null if none is open.
+ * `blocked(edge, kmAt)` closes edges as in `shortest`.
+ */
+export function find(year, fromId, toId, weight = null, blocked = null) {
   if (!R || !townIx.has(fromId) || !townIx.has(toId) || fromId === toId) return null;
   const goal = townIx.get(toId);
-  const r = shortest(year, [{ v: townIx.get(fromId), cost: 0 }], goal, weight);
+  const r = shortest(year, [{ v: townIx.get(fromId), cost: 0, km: 0 }], goal, weight, blocked);
   if (!r || !r.hops.length) return null;
   return assemble(townIx.get(fromId), r.hops);
 }
@@ -238,16 +254,21 @@ function slice(road, kmA, kmB) {
  * junction it has passed or is heading for, then take the shortest open road (or the cheapest by `weight`; the stretch
  * back along the old road then costs `prefixRate` per km). Returns a road or null.
  */
-export function fromRoad(year, road, kmAlong, toId, weight = null, prefixRate = 1) {
+export function fromRoad(year, road, kmAlong, toId, weight = null, prefixRate = 1, blocked = null) {
   if (!R || !townIx.has(toId) || !road || !road.marks) return null;
   const here = Math.max(0, Math.min(road.km, kmAlong));
   const seeds = [];
   for (const [, k, key] of road.marks) { const v = key ? vIndex(key) : -1; if (v >= 0) seeds.push({ v, km: Math.abs(k - here), cost: Math.abs(k - here) * (weight ? prefixRate : 1), k }); }
   const goal = townIx.get(toId);
-  const r = shortest(year, seeds, goal, weight);
+  const r = shortest(year, seeds, goal, weight, blocked);
   if (!r) return null;
   const seed = seeds.filter((s) => s.v === r.seed).sort((a, b) => a.km - b.km)[0];
-  const prefix = { pts: [], marks: [], km: Math.abs(seed.k - here), crossings: [] };
+  const prefix = { pts: [], marks: [], km: Math.abs(seed.k - here), crossings: [], passes: [] };
+  // passes on the old road between the wagon and the junction it turns to, measured from the wagon
+  if (PASS_OF && road.passes) {
+    const lo = Math.min(here, seed.k), hi = Math.max(here, seed.k);
+    prefix.passes = road.passes.filter(([k]) => k >= lo && k <= hi).map(([k, idx]) => [Math.round(Math.abs(k - here) * 1000) / 1000, idx]);
+  }
   // the stretch of the old road it uses has the old road's mix, in proportion
   if (MIX && road.mix && road.km > 0) prefix.mix = Object.fromEntries(Object.entries(road.mix).map(([k, x]) => [k, (x * prefix.km) / road.km]));
   else if (MIX && prefix.km > 0) prefix.mix = { [ACCESS_MIX]: prefix.km };

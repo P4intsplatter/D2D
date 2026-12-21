@@ -8,7 +8,7 @@ import * as routes from '../src/routes.js';
 import { build, terrainLookup, classOf } from '../tools/build_road_attrs.js';
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`../data/${n}.json`, import.meta.url), 'utf8'));
-const data = { towns: load('towns'), wagons: load('wagons'), roads: load('roads'), road_attrs: load('road_attrs'), road_rules: load('road_rules'), road_dangers: load('road_dangers') };
+const data = { towns: load('towns'), wagons: load('wagons'), roads: load('roads'), road_attrs: load('road_attrs'), road_rules: load('road_rules'), road_dangers: load('road_dangers'), road_passes: load('road_passes') };
 const regions = load('road_regions');
 travel.init(data); repair.init(data);
 const KM = routes.KM_PER_MILE;

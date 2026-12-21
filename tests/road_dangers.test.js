@@ -18,7 +18,7 @@ import { mulberry32 } from '../src/config.js';
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`../data/${n}.json`, import.meta.url), 'utf8'));
 const data = {};
-for (const n of ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers']) data[n] = load(n);
+for (const n of ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes']) data[n] = load(n);
 for (const m of [stateMod, economy, travel, events, progression, contracts, repair, status, guards, mishaps, sim]) m.init(data);
 const D = data.road_dangers;
 const hourOfYear = (y) => (y - 1860) * 365 * 24 + 24 * 180;
