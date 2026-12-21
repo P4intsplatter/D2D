@@ -1,6 +1,27 @@
 # Road attributes (Milestone 4.2): plan
 
-Status: **release 1 (alpha.16) built**, 21 Dec 2026: terrain areas, road classes, speed and wear per stretch, Shortest / Fastest / Easiest routes. Its faster early game (`docs/BALANCE.md`) is accepted by the owner until the fords in alpha.19. Releases 2–4 not started.
+Status: **release 1 (alpha.16) built**, 21 Dec 2026: terrain areas, road classes, speed and wear per stretch, Shortest / Fastest / Easiest routes. Its faster early game (`docs/BALANCE.md`) is accepted by the owner until the fords in alpha.19.
+
+**Release 2 (alpha.17) built**, 21 Dec 2026: danger areas by period (`data/road_dangers.json`, 25 areas: 14 unrest, 11 outlaw), events from the road's danger, unrest delays, the Safest route. The area list was approved by the owner (21 Dec 2026); review it in `tools/regions_preview.html` (Dangers, with a year slider). Releases 3–4 not started.
+
+Owner's decisions for release 2 (21 Dec 2026):
+- The Indian Wars appear as **unrest**: in documented war years, roads through contested country bring delays (Army road closures, escort waits, wagons gathering to go on together), **never fights**. Fights stay outlaws only.
+- **Fewer fights** (owner, 21 Dec 2026): all outlaw danger was halved after the first measurement (fights rose about 45%), so a trip meets outlaws about as often as in alpha.16.
+- **Main roads are safer**: outlaw and unrest danger ×0.7 on the five National Historic Trails (forts, stage stations).
+- **River events are paused** until fords place them at real crossings (alpha.19).
+- Danger is shown on each route as a **word**: low, fair, high, very high.
+
+How it works:
+- Each km of road carries danger: weather by terrain (plains 1, desert 1, mountain 1.3, forest 1.1), outlaws 0.2 everywhere (an outlaw area's level replaces it: 0.65 to 1.25), unrest at an area's level in its years. Outlaw and unrest ×0.7 on main roads.
+- Chance of trouble on a trip = 1 − exp(−rate × danger km), rate 0.00125, so the bot's median trip keeps 40% (`docs/BALANCE.md`). Trailcraft takes 7.5% of the chance a level (the old 3 points of 40%), never below a quarter. A second event at a quarter of the chance, as before (10% of 40%).
+- What happens: weather, outlaws or unrest in proportion to the road's danger of each; weather and outlaws by a terrain picked in proportion to the road's weather danger.
+- Unrest events add a wait (`delay_h`): the wagon stands still and arrives later; a reroute during a wait keeps what is left of it.
+- Safest = least danger in all. The network has few real alternatives and the areas are large, so Safest is another road for 65–77% of town pairs but saves only 1–4% of the danger (mostly by keeping to main roads). Leaving weather out of the search, or main roads at ×0.5, changed little.
+- Trips saved before alpha.17 roll events as before (flat 40%, by the destination's terrain).
+
+Built differently from the plan below: no per-period danger "plus terrain" table; terrain enters through weather danger. Events still fire at a random point of the trip (25–70% of the way, a second at 72–92%), not at the place on the road whose danger picked them.
+
+Not changed, found while building: weather events' slowdowns (`speed_mult`) never move a trip's arrival; they only slow a reroute quote while they last. Only unrest delays move the arrival.
 
 Built differently from the plan below:
 - Terrain areas have no swamp (none of the game's roads needed it); 37 areas: mountain, desert, forest, plains elsewhere.

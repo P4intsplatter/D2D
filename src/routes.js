@@ -16,7 +16,8 @@
 // crossings: [text], mix: { "terrain|class": km } }. Marks are the graph vertices the road passes ("n<node>" or
 // "t:<townId>"), so a reroute can leave the road at any of them. The mix (2.0-alpha.16, from data/road_attrs.json) is how
 // many km of the road run through each terrain on each class of road; travel.js turns it into time and wear. Roads
-// saved before alpha.16 have no mix.
+// saved before alpha.16 have no mix. The zones (2.0-alpha.17) are its km inside each danger area of road_dangers.json,
+// { "areaId|class": km }, whatever the year: travel.js applies the years. Roads saved before alpha.17 have no zones.
 //
 // Searches take an optional weight(edge, km): the cost of one hop (edge is -1 for a town's short access link). Without
 // one the cost is km (the shortest road).
@@ -29,12 +30,13 @@ let N = 0;           // node count; vertex index >= N is a town
 let townIx = new Map(), townIds = [];
 const adjCache = new Map(); // year -> adjacency
 let MIX = null;      // edge -> [[mixKey, km], ...] from road_attrs.json (null without it)
+let ZONES = null;    // edge -> [["areaId|class", km], ...] (edges outside every danger area have none)
 
 export function init(roads, attrs = null) {
   R = roads && Array.isArray(roads.edges) ? roads : null;
   adjCache.clear();
   townIx = new Map(); townIds = [];
-  MIX = null;
+  MIX = null; ZONES = null;
   if (!R) return;
   N = R.nodes.length;
   for (const id of Object.keys(R.places || {})) { townIx.set(id, N + townIds.length); townIds.push(id); }
@@ -45,6 +47,11 @@ export function init(roads, attrs = null) {
       attrs.terrains.forEach((t, k) => { if (row[k + 1] > 0) out.push([t + '|' + cls, row[k + 1]]); });
       return out;
     });
+    if (Array.isArray(attrs.areas) && attrs.zones) {
+      ZONES = new Map();
+      // keyed "areaId|class", since main roads are safer than the country around them
+      for (const [e, z] of Object.entries(attrs.zones)) ZONES.set(Number(e), z.map(([ai, km]) => [attrs.areas[ai] + '|' + attrs.classes[attrs.edges[e][0]], km]));
+    }
   }
 }
 
@@ -52,6 +59,9 @@ export const loaded = () => Boolean(R);
 export const hasMix = () => Boolean(MIX);
 /** [[mixKey, km], ...] for one edge (edge -1: a town's access link of `km`). */
 export const edgeMix = (edge, km) => (edge >= 0 && MIX ? MIX[edge] : [[ACCESS_MIX, km]]);
+export const hasZones = () => Boolean(ZONES);
+/** [["areaId|class", km], ...] for one edge: its km inside each danger area (none for access links and safe edges). */
+export const edgeZones = (edge) => (edge >= 0 && ZONES && ZONES.get(edge)) || [];
 
 /** [lon, lat] of a map settlement, or null. */
 export function placeOf(id) {
@@ -139,6 +149,7 @@ function assemble(startV, hops, prefix = null) {
   let km = prefix ? prefix.km : 0;
   const crossings = prefix ? prefix.crossings.slice() : [];
   const mix = MIX ? { ...(prefix && prefix.mix) } : null;
+  const zones = ZONES ? { ...(prefix && prefix.zones) } : null;
   const push = (p) => { const n = pts.length; if (n >= 2 && pts[n - 2] === p[0] && pts[n - 1] === p[1]) return; pts.push(p[0], p[1]); };
   push(vCoord(startV));
   marks.push([pts.length / 2 - 1, km, vKey(startV)]);
@@ -148,12 +159,14 @@ function assemble(startV, hops, prefix = null) {
       if (R.crossings && R.crossings[h.edge] && !crossings.includes(R.crossings[h.edge])) crossings.push(R.crossings[h.edge]);
     } else push(vCoord(h.v)); // a town's local access: a short straight link
     if (mix) for (const [k, x] of edgeMix(h.edge, h.km)) mix[k] = (mix[k] || 0) + x;
+    if (zones) for (const [k, x] of edgeZones(h.edge)) zones[k] = (zones[k] || 0) + x;
     km += h.km;
     push(vCoord(h.v));
     marks.push([pts.length / 2 - 1, km, vKey(h.v)]);
   }
   const road = { km: Math.round(km * 1000) / 1000, pts, marks, crossings };
   if (mix) { for (const k of Object.keys(mix)) mix[k] = Math.round(mix[k] * 1000) / 1000; road.mix = mix; }
+  if (zones) { for (const k of Object.keys(zones)) zones[k] = Math.round(zones[k] * 1000) / 1000; road.zones = zones; }
   return road;
 }
 
@@ -238,6 +251,7 @@ export function fromRoad(year, road, kmAlong, toId, weight = null, prefixRate = 
   // the stretch of the old road it uses has the old road's mix, in proportion
   if (MIX && road.mix && road.km > 0) prefix.mix = Object.fromEntries(Object.entries(road.mix).map(([k, x]) => [k, (x * prefix.km) / road.km]));
   else if (MIX && prefix.km > 0) prefix.mix = { [ACCESS_MIX]: prefix.km };
+  if (ZONES && road.zones && road.km > 0) prefix.zones = Object.fromEntries(Object.entries(road.zones).map(([k, x]) => [k, (x * prefix.km) / road.km]));
   if (prefix.km > 1e-9) {
     // the stretch of the old road from where the wagon is to the junction it leaves by; it starts at an unnamed mark
     for (const p of slice(road, here, seed.k).slice(0, -1)) prefix.pts.push(p[0], p[1]);

@@ -73,7 +73,13 @@ sched.register('trip_event', (state, ev, ctx) => {
     return;
   }
   const r = events.applyEvent(state, uid, e);
-  ctx.notice({ type: 'event', uid, id: e.id, name: e.name, messageId: e.message_id, log: r && r.log });
+  const delay = Number(e.effects && e.effects.delay_h) || 0;
+  if (delay > 0) { // an unrest delay: the wagon waits where it is and arrives that much later
+    sched.cancel(state, (x) => x.type === 'arrive' && x.data.uid === uid && x.data.depart === depart);
+    travel.addWait(trip, ev.at, delay);
+    sched.schedule(state, 'arrive', trip.eta_h, { uid, depart });
+  }
+  ctx.notice({ type: 'event', uid, id: e.id, name: e.name, messageId: e.message_id, log: r && r.log, delayH: delay || undefined });
   const pc = trip.pendingCombat;
   if (pc) {
     delete trip.pendingCombat;
@@ -119,7 +125,8 @@ export function startTrip(state, uid, toId, kind = 'shortest') {
   const r = travel.startTrip(state, uid, toId, hour, kind);
   if (!r.ok) return r;
   if (hadJobs) jobs.cancelJob(state, uid, null); // leaving with business unfinished: the goods stay on the wagon
-  events.rollEvents(state, uid, hour, rngFor(state.seed, 'trip', uid, hour));
+  const trip0 = wagonOf(state, uid).trip; // trouble from the road's danger (docs/ROADS.md), or as before for old roads
+  events.rollEvents(state, uid, hour, rngFor(state.seed, 'trip', uid, hour), travel.tripDanger(trip0, hour), travel.trailcraftFactor(state));
   mishaps.rollTripMishap(state, uid, hour, rngFor(state.seed, 'tripmishap', uid, hour));
   const trip = wagonOf(state, uid).trip;
   (trip.events || []).forEach((e, i) => {
@@ -143,7 +150,7 @@ export function reroute(state, uid, toId, kind = 'shortest') {
   if (!r.ok) return r;
   sched.cancel(state, (e) => (e.type === 'trip_event' || e.type === 'arrive') && e.data.uid === uid && e.data.depart === oldDepart);
   const fired = w.trip.events; // what has already happened on the road stays
-  events.rollEvents(state, uid, hour, rngFor(state.seed, 'reroute', uid, hour));
+  events.rollEvents(state, uid, hour, rngFor(state.seed, 'reroute', uid, hour), travel.tripDanger(w.trip, hour), travel.trailcraftFactor(state));
   w.trip.events = [...fired, ...(w.trip.events || [])];
   mishaps.rollTripMishap(state, uid, hour, rngFor(state.seed, 'reroutemishap', uid, hour));
   w.trip.events.forEach((e, i) => {

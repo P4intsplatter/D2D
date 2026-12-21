@@ -34,7 +34,7 @@ export function mount(rootEl, state, a) {
   };
 }
 
-const ROUTE_NAME = { shortest: 'Shortest', fastest: 'Fastest', easiest: 'Easiest on the wagon' };
+const ROUTE_NAME = { shortest: 'Shortest', fastest: 'Fastest', easiest: 'Easiest on the wagon', safest: 'Safest' };
 
 // The route list (docs/ROADS.md): each distinct road once, the kinds it also is noted below the list.
 function routeList(q, w, rerouting, now) {
@@ -44,9 +44,11 @@ function routeList(q, w, rerouting, now) {
   const names = (list) => list.filter(x => x.share >= 0.1).map(x => x.label || x.id).join(', ');
   const items = rows.map(o => `<label class="route${o === picked ? ' on' : ''}"><input type="radio" name="route" data-route="${o.kind}" ${o === picked ? 'checked' : ''}>
       <span class="rt-name">${ROUTE_NAME[o.kind]}</span>
-      <span class="rt-fig">${num(o.distanceMiles)} mi · ${durH(o.etaH - Math.floor(now))} · wear ${Math.round(o.wear * 100)}%</span>
+      <span class="rt-fig">${num(o.distanceMiles)} mi · ${durH(o.etaH - Math.floor(now))}</span>
+      <span class="rt-fig">wear ${Math.round(o.wear * 100)}%${o.danger ? ` · danger: ${o.danger.word}` : ''}</span>
       <span class="rt-desc">${names(o.classes)} · ${names(o.terrain)}</span></label>`).join('');
-  const same = rows.filter(o => o.same.length).map(o => `<p class="rt-same">${o.same.map(k => ROUTE_NAME[k]).join(' and ')}: same as ${ROUTE_NAME[o.kind]}</p>`).join('');
+  const list = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0]);
+  const same = rows.filter(o => o.same.length).map(o => `<p class="rt-same">${list(o.same.map(k => ROUTE_NAME[k]))}: same as ${ROUTE_NAME[o.kind]}</p>`).join('');
   return `<div class="routes"><p class="rt-head"><b>${rerouting ? `Reroute ${api.wagonName(w)} from where it is` : `Routes for ${api.wagonName(w)}`}</b></p>${items}${same}</div>`;
 }
 

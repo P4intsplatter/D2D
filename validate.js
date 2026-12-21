@@ -12,7 +12,7 @@ const warn = (m) => warnings.push(m);
 
 const SNAKE = /^[a-z][a-z0-9_]*$/;
 const TAGS = ['mining', 'farming', 'ranching', 'railhead', 'fort', 'lumber', 'river_port', 'coastal', 'trading_post', 'boomtown', 'capital', 'hub', 'native'];
-const EVENT_TYPES = ['weather', 'outlaw'];
+const EVENT_TYPES = ['weather', 'outlaw', 'unrest']; // unrest (2.0-alpha.17): delays only, never fights
 const MAP = { lonMin: -125, lonMax: -93, latMin: 25.5, latMax: 49.5 };
 const num = (x) => typeof x === 'number' && Number.isFinite(x);
 
@@ -116,6 +116,7 @@ for (const e of events) {
   else for (const t of e.terrains) if (!TERRAINS.includes(t)) err(`${w}: unknown terrain ${t}`);
   if (!e.effects || typeof e.effects !== 'object') err(`${w}: missing effects`);
   else if (e.type === 'outlaw' && !(num(e.effects.outlaw_strength) && e.effects.outlaw_strength >= 1 && e.effects.outlaw_strength <= 10)) err(`${w}: outlaw_strength must be 1..10`);
+  else if (e.type === 'unrest' && (!(num(e.effects.delay_h) && e.effects.delay_h > 0 && e.effects.delay_h <= 72) || e.effects.outlaw_strength || e.effects.damage)) err(`${w}: an unrest event delays (delay_h 1..72) and never fights or damages`);
   if (!e.message_id || !(flavor.events || {})[e.message_id]) err(`${w}: message_id ${e.message_id} has no text in flavor.events`);
 }
 for (const mid of Object.keys(flavor.events || {})) if (!events.some((e) => e.message_id === mid)) warn(`flavor.events.${mid}: no event uses it`);
@@ -202,13 +203,22 @@ if (exists('data/roads.json') && exists('map/data/towns.geojson')) {
   const { build } = await import('./tools/build_roads.js');
   if (JSON.stringify(build()) !== JSON.stringify(roads)) err('data/roads.json is out of date with map/data: run node tools/build_roads.js');
   // road attributes (docs/ROADS.md): built from roads, the terrain areas and the road rules
-  if (!exists('data/road_attrs.json') || !exists('data/road_rules.json') || !exists('data/road_regions.json')) err('missing data/road_attrs.json, road_rules.json or road_regions.json');
+  if (!exists('data/road_attrs.json') || !exists('data/road_rules.json') || !exists('data/road_regions.json') || !exists('data/road_dangers.json')) err('missing data/road_attrs.json, road_rules.json, road_regions.json or road_dangers.json');
   else {
     const { build: buildAttrs } = await import('./tools/build_road_attrs.js');
     if (JSON.stringify(buildAttrs()) !== JSON.stringify(load('road_attrs'))) err('data/road_attrs.json is out of date: run node tools/build_road_attrs.js');
     const rules = load('road_rules');
     for (const w of wagons) if (!(Number(w.road_cost_scale) >= 0 && Number(w.road_cost_scale) <= 1)) err(`wagons.${w.id}: road_cost_scale must be 0 to 1`);
     for (const [id, c] of Object.entries(rules.classes)) if (!(c.slow >= 0 && c.slow < 1 && c.wear > 0)) err(`road_rules.classes.${id}: slow must be 0 to below 1, wear above 0`);
+    const dz = load('road_dangers'), ids = new Set();
+    if (!(dz.rate > 0) || !dz.base || !(dz.base.outlaw >= 0) || !(dz.base.mainRoad > 0 && dz.base.mainRoad <= 1)) err('road_dangers: rate above 0, base.outlaw 0 or more, base.mainRoad above 0 and at most 1');
+    for (const a of dz.areas) {
+      const w = `road_dangers.${a.id}`;
+      if (ids.has(a.id)) err(`${w}: duplicate id`); ids.add(a.id);
+      if (!['outlaw', 'unrest'].includes(a.kind)) err(`${w}: kind must be outlaw or unrest`);
+      if (!(a.level > 0) || !(a.from >= 1860 && a.to >= a.from)) err(`${w}: level above 0, years from 1860 with to >= from`);
+      if (!Array.isArray(a.ring) || a.ring.length < 3) err(`${w}: ring needs 3 or more points`);
+    }
   }
 }
 

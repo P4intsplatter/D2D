@@ -100,7 +100,7 @@ h2,h3,h4{font-weight:700}
 .rt-head{margin:0 0 4px}
 .route{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:6px;align-items:baseline;padding:6px 8px;border:1px solid var(--rule);border-radius:3px;margin:0 0 4px;cursor:pointer}
 .route.on{border-color:var(--leather);box-shadow:inset 3px 0 0 var(--gold)}
-.route input{grid-row:1/span 3;margin:3px 0 0;width:18px;height:18px;accent-color:var(--leather)}
+.route input{grid-row:1/span 4;margin:3px 0 0;width:18px;height:18px;accent-color:var(--leather)}
 .rt-name{font:700 17px var(--display)}
 .rt-fig{font-size:15px}
 .rt-desc{font-size:14px;color:var(--leather)}

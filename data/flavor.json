@@ -156,6 +156,9 @@
     "evt_badlands_desperadoes": "Sunburned desperadoes ride out from behind red sandstone buttes to cut off your trail.",
     "evt_canyon_toll_gang": "A well-armed gang barricades the narrow canyon pass, trapping your team between sheer rock walls.",
     "evt_border_renegades": "Hard-riding borderland renegades charge across the scrubland, firing wildly as they close in.",
-    "evt_notorious_syndicate": "The feared Black Hills Syndicate ambushes your outfit with disciplined crossfire from high ground."
+    "evt_notorious_syndicate": "The feared Black Hills Syndicate ambushes your outfit with disciplined crossfire from high ground.",
+    "evt_army_road_closure": "A cavalry patrol turns you back at the crossing: the Army has closed the road until the country is quiet again.",
+    "evt_escort_wait": "The post commander will not let freighters go on alone. You wait at the fort for the next escort.",
+    "evt_wagons_gather": "Word of trouble ahead runs down the road. Outfits pull up and wait to go on together as one large train."
   }
 }

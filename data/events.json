@@ -305,5 +305,32 @@
       "outlaw_strength": 5
     },
     "message_id": "evt_notorious_syndicate"
+  },
+  {
+    "id": "army_road_closure",
+    "type": "unrest",
+    "name": "Road Closed by the Army",
+    "terrains": ["plains", "mountain", "desert", "forest", "river"],
+    "weight": 5,
+    "effects": { "delay_h": 18 },
+    "message_id": "evt_army_road_closure"
+  },
+  {
+    "id": "escort_wait",
+    "type": "unrest",
+    "name": "Waiting for an Escort",
+    "terrains": ["plains", "mountain", "desert", "forest", "river"],
+    "weight": 6,
+    "effects": { "delay_h": 10 },
+    "message_id": "evt_escort_wait"
+  },
+  {
+    "id": "wagons_gather",
+    "type": "unrest",
+    "name": "Wagons Gather to Go On Together",
+    "terrains": ["plains", "mountain", "desert", "forest", "river"],
+    "weight": 6,
+    "effects": { "delay_h": 8 },
+    "message_id": "evt_wagons_gather"
   }
 ]

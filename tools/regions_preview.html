@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Road regions preview (developer tool)</title>
+<title>Road regions and dangers preview (developer tool)</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="../vendor/maplibre-gl.css">
 <style>
@@ -11,12 +11,20 @@
   #legend i { display: inline-block; width: 14px; height: 10px; margin-right: 6px; vertical-align: middle; }
   #legend b { display: block; margin-top: 4px; }
   #info { margin-top: 6px; font-size: 12px; color: #4a3b22; }
+  #legend label { display: block; }
+  #year { width: 100%; }
 </style>
 </head>
 <body>
 <div id="map"></div>
 <div id="legend">
-  <strong>Road regions (alpha.16 draft)</strong>
+  <strong>Road regions and dangers</strong>
+  <label><input type="radio" name="show" value="terrain" checked> Terrain (alpha.16)</label>
+  <label><input type="radio" name="show" value="danger"> Dangers (alpha.17) in <span id="yearOut">1860</span></label>
+  <input id="year" type="range" min="1860" max="1890" value="1860" step="1">
+  <b>Dangers</b>
+  <div><i style="background:#b0303099"></i>Outlaw country</div>
+  <div><i style="background:#3f51b599"></i>Unrest (war years: delays)</div>
   <b>Terrain</b>
   <div><i style="background:#8b5a2b99"></i>Mountain</div>
   <div><i style="background:#e0a84099"></i>Desert</div>
@@ -30,11 +38,11 @@
 </div>
 <script src="../vendor/maplibre-gl.js"></script>
 <script type="module">
-// Developer tool: draws data/road_regions.json and data/roads.json over the frozen atlas so the terrain areas can be
-// checked by eye. Not part of the game and not cached by sw.js. Serve the repo root and open /tools/regions_preview.html.
+// Developer tool: draws data/road_regions.json, data/road_dangers.json (by year) and data/roads.json over the frozen
+// atlas so the terrain and danger areas can be checked by eye. Not part of the game and not cached by sw.js. Serve the repo root and open /tools/regions_preview.html.
 const base = new URL('../', location.href).href;
 const get = async (p) => (await fetch(base + p)).json();
-const [style, regions, roads] = await Promise.all([get('map/styles/west-1860.json'), get('data/road_regions.json'), get('data/roads.json')]);
+const [style, regions, roads, dangers] = await Promise.all([get('map/styles/west-1860.json'), get('data/road_regions.json'), get('data/roads.json'), get('data/road_dangers.json')]);
 style.glyphs = base + style.glyphs; style.sprite = base + style.sprite;
 const heavy = new Set(['streams', 'stream-name-anchors', 'towns']); // not needed to judge terrain; streams are 29 MB
 style.layers = style.layers.filter((l) => !heavy.has(l.source) && l.type !== 'symbol' || l.source === 'political-labels');
@@ -51,22 +59,36 @@ const roadFeatures = roads.edges.map((e, i) => {
   return { type: 'Feature', properties: { cls: roadClass(e[6], e[8]) }, geometry: { type: 'LineString', coordinates: coords } };
 });
 const areaFeatures = regions.areas.map((a) => ({ type: 'Feature', properties: { name: a.name, terrain: a.terrain }, geometry: { type: 'Polygon', coordinates: [[...a.ring, a.ring[0]]] } }));
+const dangerFeatures = dangers.areas.map((a) => ({ type: 'Feature', properties: { name: a.name, kind: a.kind, level: a.level, from: a.from, to: a.to }, geometry: { type: 'Polygon', coordinates: [[...a.ring, a.ring[0]]] } }));
 const townFeatures = Object.entries(roads.places).map(([id, p]) => ({ type: 'Feature', properties: { name: p.name }, geometry: { type: 'Point', coordinates: p.lonlat } }));
 const [w, s, e, n] = style.sources.summer.bounds;
 const map = new maplibregl.Map({ container: 'map', style, bounds: [[w, s], [e, n]], renderWorldCopies: false, dragRotate: false });
 map.on('load', () => {
   map.addSource('areas', { type: 'geojson', data: { type: 'FeatureCollection', features: areaFeatures } });
   map.addSource('roads-game', { type: 'geojson', data: { type: 'FeatureCollection', features: roadFeatures } });
+  map.addSource('dangers', { type: 'geojson', data: { type: 'FeatureCollection', features: dangerFeatures } });
   map.addSource('places', { type: 'geojson', data: { type: 'FeatureCollection', features: townFeatures } });
   const color = ['match', ['get', 'terrain'], 'mountain', '#8b5a2b', 'desert', '#e0a840', 'forest', '#2e7d32', '#999'];
   map.addLayer({ id: 'areas-fill', type: 'fill', source: 'areas', paint: { 'fill-color': color, 'fill-opacity': 0.4 } });
   map.addLayer({ id: 'areas-line', type: 'line', source: 'areas', paint: { 'line-color': color, 'line-width': 1.5 } });
+  const dcolor = ['match', ['get', 'kind'], 'outlaw', '#b03030', '#3f51b5'];
+  map.addLayer({ id: 'dangers-fill', type: 'fill', source: 'dangers', layout: { visibility: 'none' }, paint: { 'fill-color': dcolor, 'fill-opacity': ['*', 0.15, ['get', 'level']] } });
+  map.addLayer({ id: 'dangers-line', type: 'line', source: 'dangers', layout: { visibility: 'none' }, paint: { 'line-color': dcolor, 'line-width': 1.5 } });
   map.addLayer({ id: 'roads-game', type: 'line', source: 'roads-game', paint: {
     'line-color': ['match', ['get', 'cls'], 'main', '#7a1f1f', 'wagon', '#c0602a', '#6a5acd'],
     'line-width': ['match', ['get', 'cls'], 'main', 2.5, 'wagon', 2, 1.2] } });
   map.addLayer({ id: 'places', type: 'circle', source: 'places', paint: { 'circle-radius': 3.5, 'circle-color': '#222', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1 } });
   map.addLayer({ id: 'place-names', type: 'symbol', source: 'places', layout: { 'text-field': ['get', 'name'], 'text-size': 11, 'text-offset': [0, 0.9], 'text-anchor': 'top', 'text-font': style.layers.find((l) => l.layout && l.layout['text-font'])?.layout['text-font'] || ['Open Sans Regular'] }, paint: { 'text-halo-color': '#fff', 'text-halo-width': 1.2 } });
   map.on('click', 'areas-fill', (ev) => { document.getElementById('info').textContent = ev.features.map((f) => `${f.properties.name} (${f.properties.terrain})`).join('; '); });
+  map.on('click', 'dangers-fill', (ev) => { document.getElementById('info').textContent = ev.features.map((f) => `${f.properties.name}: ${f.properties.kind} ${f.properties.level}, ${f.properties.from}-${f.properties.to}`).join('; '); });
+  const show = () => {
+    const danger = document.querySelector('input[name=show]:checked').value === 'danger', y = Number(document.getElementById('year').value);
+    document.getElementById('yearOut').textContent = y;
+    for (const id of ['areas-fill', 'areas-line']) map.setLayoutProperty(id, 'visibility', danger ? 'none' : 'visible');
+    for (const id of ['dangers-fill', 'dangers-line']) { map.setLayoutProperty(id, 'visibility', danger ? 'visible' : 'none'); map.setFilter(id, ['all', ['<=', ['get', 'from'], y], ['>=', ['get', 'to'], y]]); }
+  };
+  for (const el of document.querySelectorAll('input[name=show], #year')) el.addEventListener('input', show);
+  window.showPreview = (mode, year) => { document.querySelector(`input[name=show][value=${mode}]`).checked = true; document.getElementById('year').value = year; show(); };
   window.previewReady = true;
 });
 </script>

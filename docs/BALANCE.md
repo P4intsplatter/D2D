@@ -1,5 +1,24 @@
 # Balance measurements
 
+## 2.0-alpha.17: dangers along the road
+Events now come from each road's danger (`docs/ROADS.md`). The bot takes the shortest road. "Without" = the same build with `road_dangers` left out (flat 40% by destination terrain).
+
+**As shipped** (all outlaw danger halved, rate 0.00125), 30 seeds (101–3030), 12 h:
+
+| Strategy | 12 h mean | 12 h median | 12 h lowest | 4 h median | Fights a game | Repairs |
+|---|---|---|---|---|---|---|
+| Trader | $114.9k → $117.8k | $115.1k → $118.4k | $95.7k → $66.7k | $13.0k → $12.9k | 17 → 16 | $65 → $74 |
+| Cautious | $112.9k → $110.5k | $112.9k → $107.3k | $73.1k → $63.8k | $15.2k → $13.5k | 18 → 16 | $56 → $76 |
+| Fighter | $112.1k → $112.2k | $113.0k → $111.1k | $78.4k → $76.0k | $11.5k → $11.0k | 17 → 15 | $126 → $138 |
+| Casual | $15.2k → $14.8k | $15.3k → $14.8k | $4.6k → $5.6k | $2.4k → $2.5k | 6 → 7 | $1 → $0 |
+
+- **Calibration:** rate 0.00125 gives the median bot trip (15,883 trips, all in 1860) a 40% chance before trailcraft. Spread: 13% (10th percentile) to 77% (90th). Of the danger: weather 76%, outlaws 22%, unrest 2%.
+- **Fights:** the first draft (outlaws 0.4 everywhere, area levels 1.3–2.5, rate 0.00096) raised fights about 45% (18 → 26 a game, 10 seeds) with income unchanged. The owner asked for fewer (21 Dec 2026). Expected outlaw events per bot trip were 0.187 against alpha.16's 0.122; the California gold country alone carried 36% of the outlaw danger. Halving every outlaw number (0.2 everywhere, areas 0.65–1.25, same contrasts) gives 0.120, and fights measure back at alpha.16 levels.
+- **Events overall:** about 0.52 events a trip, against 0.44 in alpha.16. Long hauls meet more trouble, short hops less; weather fills the place of the outlaws taken out.
+- **Lowest games:** the trader's worst of 30 fell ($95.7k → $66.7k) and the cautious one too ($73.1k → $63.8k); single seeds, within the spread seen before.
+- **Long hauls:** across all town pairs the median chance is 96–99% (first draft), because a typical pair is over 1,000 miles apart. A trip still has at most two events.
+- **Later years** (not reached by the 12 h bot; first draft): unrest is 12–15% of all danger in 1864–1868, 5–6% in 1876–1878, under 3% otherwise.
+- Status: fights tuned down at the owner's request.
 ## 2.0-alpha.16: terrain along the road, road class, wear
 Trips are timed stretch by stretch (terrain areas, road class × `road_cost_scale`) instead of the destination's terrain for the whole road, and every road wears the wagon. The bot takes the shortest road, like autoroute. Net worth, "without" = alpha.15 timing and no wear (same code, `road_attrs` left out).
 

@@ -42,7 +42,7 @@ import * as install from './ui/install.js';
 import { createAudio } from './ui/audio.js';
 import * as combatUi from './ui/combat_ui.js';
 
-const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules'];
+const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers'];
 const SAVE_KEY = stateMod.STORAGE_KEY;
 const BACKUP_KEY = 'dtd_save_backup';
 const DEVICE_KEY = 'dtd_device_id';
@@ -548,7 +548,7 @@ function handleNotices(notices) {
       }
     } else if (n.type === 'event') {
       const msg = flavorEvent(n.messageId) || n.log || n.name;
-      log('trail', msg);
+      log('trail', n.delayH > 0 ? `${msg} Delayed ${n.delayH} hours.` : msg);
     } else if (n.type === 'mishap') {
       log('trail', n.text);
     } else if (n.type === 'desertion') {

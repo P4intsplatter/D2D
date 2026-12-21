@@ -58,7 +58,44 @@ function pickWeightedEvent(candidates, rng) {
   return candidates[candidates.length - 1];
 }
 
-export function rollEvents(state, wagonUid, now, rng) {
+const toRolled = (def, frac, triggerH) => ({
+  id: def.id, type: def.type, name: def.name, message_id: def.message_id,
+  fraction: frac, trigger_h: triggerH, effects: { ...def.effects }, resolved: false,
+});
+
+// a key of `parts` ({ key: weight }) picked in proportion to its weight
+function pickPart(parts, rng) {
+  const entries = Object.entries(parts).filter(([, w]) => w > 0);
+  const total = entries.reduce((s, [, w]) => s + w, 0);
+  if (total <= 0) return null;
+  let r = rng() * total;
+  for (const [k, w] of entries) { r -= w; if (r <= 0) return k; }
+  return entries[entries.length - 1][0];
+}
+
+/**
+ * One event along the road (2.0-alpha.17): weather, outlaws or unrest in proportion to the road's danger of each, and
+ * for weather and outlaws a terrain in proportion to the road's weather danger there. River events are paused until
+ * fords place them at real crossings (alpha.19): road terrain is never "river".
+ */
+function pickAlongRoad(danger, rng) {
+  const weatherTotal = Object.values(danger.weather || {}).reduce((a, b) => a + b, 0);
+  const cat = pickPart({ weather: weatherTotal, outlaw: danger.outlaw, unrest: danger.unrest }, rng);
+  if (!cat) return null;
+  const ofType = eventsList.filter((ev) => ev.type === cat);
+  if (cat === "unrest") return pickWeightedEvent(ofType, rng);
+  const terrain = pickPart(danger.weather || {}, rng);
+  const here = ofType.filter((ev) => ev.terrains.includes(terrain));
+  return pickWeightedEvent(here.length ? here : ofType, rng);
+}
+
+/**
+ * Roll what will happen on a trip, at departure. With `danger` (travel.roadDanger, 2.0-alpha.17) the chance comes
+ * from the road: `danger.chance` (before trailcraft) times trailcraftFactor; a second event at a quarter of that.
+ * Without it (roads saved before alpha.17, or no road data) as before: 40% less 3 points a trailcraft level, by the
+ * destination's terrain.
+ */
+export function rollEvents(state, wagonUid, now, rng, danger = null, trailcraftFactor = 1) {
   if (!state || typeof state !== "object" || typeof rng !== "function") {
     return [];
   }
@@ -71,10 +108,29 @@ export function rollEvents(state, wagonUid, now, rng) {
     return [];
   }
 
+  if (danger && Number.isFinite(danger.chance)) {
+    const departH = Number.isFinite(Number(now)) ? Number(now) : Number(trip.depart_h) || 0;
+    const durationH = Math.max(1, (Number(trip.eta_h) || departH + 1) - departH);
+    const p = Math.max(0, Math.min(0.95, danger.chance * trailcraftFactor));
+    const rolled = [];
+    if (rng() < p) {
+      const first = pickAlongRoad(danger, rng);
+      if (first) { const frac = 0.25 + rng() * 0.45; rolled.push(toRolled(first, frac, Math.round(departH + durationH * frac))); }
+      if (durationH >= 3 && rng() < p * 0.25) {
+        const second = pickAlongRoad(danger, rng);
+        if (second) { const frac = 0.72 + rng() * 0.2; rolled.push(toRolled(second, frac, Math.round(departH + durationH * frac))); }
+      }
+    }
+    rolled.sort((a, b) => a.trigger_h - b.trigger_h);
+    trip.events = rolled;
+    return rolled;
+  }
+
   const destTown = trip.to ? townsById.get(trip.to) : null;
   const terrain = destTown?.terrain || trip.terrain || null;
 
   const candidates = eventsList.filter((ev) => {
+    if (ev.type === "unrest") return false; // unrest follows the road's danger areas only
     if (!Array.isArray(ev.terrains) || ev.terrains.length === 0) return true;
     return terrain ? ev.terrains.includes(terrain) : true;
   });
@@ -178,6 +234,10 @@ export function applyEvent(state, wagonUid, event) {
         ? `speed x${Number(effects.speed_mult)} for ${dur}m`
         : `speed x${Number(effects.speed_mult)}`
     );
+  }
+
+  if (Number.isFinite(Number(effects.delay_h)) && Number(effects.delay_h) > 0) {
+    parts.push(`delayed ${Number(effects.delay_h)} hours`); // sim.js adds the wait to the trip
   }
 
   if (Number.isFinite(Number(effects.spoil_mult)) && Number(effects.spoil_mult) > 0) {

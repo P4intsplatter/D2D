@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0-alpha.17 (dangers along the road; the Safest route)
+- Trouble follows the road: every mile carries some danger from weather (more in the mountains), outlaws (more in outlaw country in its years: the Missouri–Kansas border, Indian Territory, the Nueces Strip, Kansas cattle towns, the Cheyenne–Deadwood road, Cochise County and others) and unrest in documented war years. A trip's chance of trouble grows with its danger; the typical trip keeps 40%, short safe hops less, long hauls through rough country more. Trailcraft still lowers it.
+- Unrest brings delays, never fights: the Army closes the road, a post holds freighters for an escort, or outfits wait to go on together. The wagon waits where it is and arrives later; the news says how long.
+- Main roads are safer: outlaw and unrest danger is lower on the National Historic Trails.
+- The route list adds **Safest**, and every route shows its danger: low, fair, high or very high.
+- River events (freshets, ford ambushes, river miasma) are paused until fords come in alpha.19.
+- New: `data/road_dangers.json` (25 areas, reviewed in `tools/regions_preview.html`), `tests/road_dangers.test.js`; `data/road_attrs.json` now holds each road's km in each danger area.
+
 ## 2.0-alpha.16 (terrain along the road; route choice; wear)
 - Trips are timed along the road: each stretch at the wagon's speed for its terrain (mountain, desert, forest or plains, from hand-drawn areas in `data/road_regions.json`), instead of the destination's terrain for the whole trip. Most trips are a little quicker, trips to river towns much quicker (until fords arrive in alpha.19). See `docs/MAP.md` and `docs/BALANCE.md`.
 - Road classes: main roads (the five National Historic Trails), wagon roads and cattle trails. Heavier wagons are slowed on lesser roads (trail 30%, wagon road 10%, × the wagon's new `road_cost_scale`: Buckboard 0, farm wagon and stagecoach 0.25, freight wagon 0.5, Conestoga 0.75, mule team 1). The Buckboard is never slowed.

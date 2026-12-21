@@ -33,7 +33,8 @@
 - **Speed, time and wear** (2.0-alpha.16, `docs/ROADS.md`): each stretch of road is timed at the wagon's speed for the terrain it crosses, slowed on wagon roads and trails for heavier wagons, plus skills and trail events. Every road wears the wagon a little, by road class and terrain. The map's terrain, snow and water depth are pictures, not measured slopes, so terrain comes from hand-drawn areas:
   - `data/road_regions.json` (37 areas, reviewed by the owner in `tools/regions_preview.html`): mountain, desert or forest; everywhere else is plains. Where areas overlap, the first terrain in `order` wins.
   - `data/road_rules.json`: road classes (main road: the five National Historic Trails; trail: cattle trails; wagon road: everything else), their slowdown and wear, and wear by terrain.
-  - `data/road_attrs.json`, built by `node tools/build_road_attrs.js` from `roads.json`, the areas and the rules: each edge's class and km in each terrain. **Rebuild it after `tools/build_roads.js`.** `validate.js` checks it is up to date.
+  - `data/road_dangers.json` (2.0-alpha.17, 25 areas by period, approved by the owner, shown in `tools/regions_preview.html`, Dangers): outlaw country and war-year unrest; see `docs/ROADS.md`.
+  - `data/road_attrs.json`, built by `node tools/build_road_attrs.js` from `roads.json`, the areas, the rules and the danger areas: each edge's class, km in each terrain, and km inside each danger area (`zones`; the years apply in play). **Rebuild it after `tools/build_roads.js`.** `validate.js` checks it is up to date.
   - Totals: plains 14,606 mi, desert 3,896, mountain 1,438, forest 456; main roads 9,173 mi, wagon roads 9,722, trails 1,501.
   - There is no river terrain along the road: river towns are slow to reach only through fords and ferries, which come in alpha.19.
 
@@ -80,7 +81,7 @@ Terrain is about 20,000 small image files, each its own download, so on a phone 
 - `map_view.js`: `maxTileCacheZoomLevels` 7 (MapLibre's default is 5) and `raster-fade-duration` 150 ms on raster layers.
 
 ## Not done (Milestone 4.2 and later)
-- Road attributes still to come (`docs/ROADS.md`): dangers along the road (alpha.17), seasonal pass closures (alpha.18), fords and ferry fees (alpha.19).
+- Road attributes still to come (`docs/ROADS.md`): seasonal pass closures (alpha.18), fords and ferry fees (alpha.19).
 - The Galveston Bay ferry and the Columbia River crossing (`roads.crossings`): marked but not yet priced or slowed.
 - Rail, river and coastal shipping as paid services; player-built or upgraded roads; closures.
 - Railroad source redistribution rights are unverified for commercial release.

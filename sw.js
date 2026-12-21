@@ -1,6 +1,6 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v20";
+const VERSION = "dtd-v21";
 // The map's files (map/, tiles/) live in their own cache, which a game update keeps: they are frozen, so a tile
 // downloaded once never needs downloading again. Bump MAP_CACHE only when a new map freeze replaces map/ or
 // tiles/streams/ is rebuilt (docs/MAP.md); every other release bumps VERSION alone.
@@ -80,6 +80,7 @@ const PRECACHE = [
   "data/roads.json",
   "data/road_attrs.json",
   "data/road_rules.json",
+  "data/road_dangers.json",
   "tiles/streams/meta.json",
   "vendor/maplibre-gl.js",
   "vendor/maplibre-gl.css",
