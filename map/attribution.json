@@ -1,0 +1,177 @@
+{
+  "physical": {
+    "provider": "Natural Earth",
+    "scale": "1:10m",
+    "url": "https://www.naturalearthdata.com/downloads/10m-physical-vectors/",
+    "rights": "Public domain",
+    "contents": [
+      "rivers",
+      "lakes",
+      "coastline",
+      "ocean"
+    ],
+    "historicalLimit": "Modern source; filtered for obvious post-1890 reservoirs, but remaining shorelines and names are provisional."
+  },
+  "terrain": {
+    "provider": "AWS Open Data Terrain Tiles / Tilezen",
+    "url": "https://registry.opendata.aws/terrain-tiles/",
+    "format": "Terrarium RGB",
+    "processing": "Native z10 Terrarium meter elevations, cross-tile latitude-adjusted hillshade, seasonal snow and climate-driven vegetation/dry-land washes. Native elevation tiles: 8008; climate interpolation from the z8 PRISM-aligned raster."
+  },
+  "towns": {
+    "provider": "User-supplied towns.geojson",
+    "policy": "All 45 original features preserved exactly and followed by 30 source-backed expansion features. Legacy population values retained without interpretation."
+  },
+  "fonts": {
+    "provider": "Google Fonts / Libre Baskerville project",
+    "url": "https://github.com/google/fonts/tree/main/ofl/librebaskerville",
+    "rights": "SIL Open Font License 1.1"
+  },
+  "mapEngine": {
+    "provider": "MapLibre GL JS",
+    "version": "5.6.2",
+    "rights": "BSD-3-Clause"
+  },
+  "naturalLabels": {
+    "provider": "Curated geographic label anchors",
+    "historicalLimit": "General locations; not a full archival reconstruction of period toponyms."
+  },
+  "waterTint": {
+    "provider": "Procedural, based on Natural Earth water polygons",
+    "processing": "Distance-to-shore gradient with different transition scales for ocean and lakes. Not bathymetry."
+  },
+  "precipitation": {
+    "provider": "PRISM Group, Oregon State University",
+    "url": "https://prism.oregonstate.edu",
+    "accessed": "20 Dec 2026",
+    "source": "https://ftp.prism.oregonstate.edu/normals/us/800m/ppt/monthly/prism_ppt_us_30s_2020_avg_30y.zip",
+    "period": "1991–2020 annual precipitation normals",
+    "resolution": "800 m (30 arc seconds), CONUS",
+    "terms": "https://prism.oregonstate.edu/terms/",
+    "processing": "Precipitation controls woodland potential and dry terrain tint. Elevation and latitude moderate moisture requirements and timberline; outside CONUS, nearest values fade into illustrative regional prior. A visual proxy, not historical vegetation or rainfall for 1860–1890."
+  },
+  "hydrography": {
+    "provider": "USGS National Atlas of the United States, Water Feature Lines, 2012",
+    "url": "https://purl.stanford.edu/sj960cq3203",
+    "download": "https://stacks.stanford.edu/file/druid:sj960cq3203/hydroln.fgb",
+    "scale": "1:1,000,000",
+    "rights": "Public domain",
+    "processing": "Clipped to map bounds; natural Stream and Stream Intermittent features only; source names retained; generalized linework. Canals, aqueducts, intracoastal waterways and artificial paths excluded. Modern classification does not certify historic or year-round flow."
+  },
+  "watersheds": {
+    "provider": "USGS Watershed Boundary Dataset (WBD)",
+    "url": "https://www.usgs.gov/national-hydrography/watershed-boundary-dataset",
+    "service": "https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer/2",
+    "level": "HUC4 hydrologic subregions",
+    "rights": "Public domain",
+    "processing": "Simplified and clipped boundaries, optional layer; some coverage extends across the international border; not political boundaries."
+  },
+  "newberryStates": {
+    "provider": "Peter Siczewicz, U.S. Historical States and Territories, Atlas of Historical County Boundaries, Newberry Library, 2010 (generalized 2011 release)",
+    "url": "https://publications.newberry.org/ahcb/pages/United_States.html",
+    "download": "https://publications.newberry.org/ahcb/downloads/gis/US_AtlasHCB_StateTerr_Gen001.zip",
+    "rights": "Newberry explicitly permits commercial and noncommercial reuse without fees; legacy licensing notices superseded. https://publications.newberry.org/ahcb/downloads/states.html",
+    "accessed": "20 Dec 2026",
+    "sourceResolution": "0.001 degree generalized shapefile",
+    "processing": "Exact source validity dates (inclusive end converted to exclusive); WGS84 polygons clipped to bounds; original polygon outlines clipped then unioned by exact effective date, joined at degree-two vertices and simplified 0.002 degrees; modern ocean mask plus 0.012-degree shoreline tolerance; largest land polygon centroid/interior anchor, with verified cartographic overrides for labels.",
+    "historicalLimit": "Administrative geography only; does not model Confederate changes, Indigenous sovereignty or effective control. No Mexican administrative subdivisions or Canadian provinces digitized. Small coastal segments can be masked; source geometry is generalized."
+  },
+  "greerDispute": {
+    "provider": "U.S. Supreme Court, United States v. Texas, 162 U.S. 1 (1896); Texas State Historical Association, Handbook of Texas, Greer County",
+    "url": "https://www.law.cornell.edu/supremecourt/text/162/1",
+    "secondary": "https://www.tshaonline.org/handbook/entries/greer-county",
+    "processing": "Used to verify and explain the overlap of Texas and Indian/Oklahoma Territory in the Newberry source. No separate manually reconstructed geometry. Both source claims retained; not a unique tax or market jurisdiction for simulation."
+  },
+  "settlementsExpansion": {
+    "provider": "Curated public historical references per record",
+    "source": "pipeline/raw/settlements/expansion.json",
+    "processing": "30 added rounded settlement anchors, chronological activation basis and historical profile with source URLs. Rename dates provided for City of Kansas and Paso del Norte; names evaluated in preview.",
+    "limitations": "Coordinates are approximate public town centers; dates use documented settlements, plats or selected commercial establishment rather than uniform legal founding dates. Tags are not dated services or market capacities. No invented population values. Mexican records are candidate cross-border markets, not simulated customs or routes."
+  },
+  "transportation": {
+    "rail": {
+      "provider": "Jeremy Atack, Vanderbilt University",
+      "url": "https://my.vanderbilt.edu/jeremyatack/data-downloads/",
+      "download": "https://cdn.vanderbilt.edu/t2-my/my-prd/wp-content/uploads/sites/133/2024/09/RR1826-1911Modified103123.zip",
+      "sha256": "884c56054b798073ed71f7f7a05ddbb5af4b4336fd48dd68397df384058dff65",
+      "note": "ExactDate when available; otherwise InOpBy is the map evidence year, not an opening year; abandonment and company changes not established.",
+      "rights": "Citation requested; commercial redistribution rights not verified."
+    },
+    "river": {
+      "provider": "Jeremy Atack, Vanderbilt University",
+      "url": "https://my.vanderbilt.edu/jeremyatack/data-downloads/",
+      "download": "https://cdn.vanderbilt.edu/t2-my/my-prd/wp-content/uploads/sites/133/2016/02/SteamboatNavigatedRiverContigUSAprojection.zip",
+      "sha256": "a7a15651361f4d8cdb28161bc6489ae5703b7cfedab1f3b332d07a439aeddd4d",
+      "note": "Recorded navigation ranges; 2100/2101 treated as open-ended source sentinel. No guarantee of continuous, seasonal, or bidirectional navigation.",
+      "rights": "Citation requested; commercial redistribution rights not verified."
+    },
+    "oregon": {
+      "provider": "National Park Service, National Trails",
+      "url": "https://www.nps.gov/orgs/1453/gis-data.htm",
+      "service": "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/OREG_NHT/FeatureServer/0",
+      "note": "Public historic alignment; dates are preview/reference windows, not verified segment-level operational dates.",
+      "rights": "NPS GIS catalog permits public download and use."
+    },
+    "california": {
+      "provider": "National Park Service, National Trails",
+      "url": "https://www.nps.gov/orgs/1453/gis-data.htm",
+      "service": "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/CALI_NHT/FeatureServer/0",
+      "note": "Public historic alignment; dates are preview/reference windows, not verified segment-level operational dates.",
+      "rights": "NPS GIS catalog permits public download and use."
+    },
+    "santa_fe": {
+      "provider": "National Park Service, National Trails",
+      "url": "https://www.nps.gov/orgs/1453/gis-data.htm",
+      "service": "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/SAFE_NHT/FeatureServer/0",
+      "note": "Public historic alignment; dates are preview/reference windows, not verified segment-level operational dates.",
+      "rights": "NPS GIS catalog permits public download and use."
+    },
+    "camino_real": {
+      "provider": "National Park Service, National Trails",
+      "url": "https://www.nps.gov/orgs/1453/gis-data.htm",
+      "service": "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/ELCA_NHT/FeatureServer/0",
+      "note": "Public historic alignment; dates are preview/reference windows, not verified segment-level operational dates.",
+      "rights": "NPS GIS catalog permits public download and use."
+    },
+    "butterfield": {
+      "provider": "National Park Service, National Trails",
+      "url": "https://www.nps.gov/orgs/1453/gis-data.htm",
+      "service": "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/BUOV_Congressionally_Designated_Alignment/FeatureServer/0",
+      "note": "Public historic alignment; dates are preview/reference windows, not verified segment-level operational dates.",
+      "rights": "NPS GIS catalog permits public download and use."
+    },
+    "cattle": {
+      "provider": "National Park Service, National Trails",
+      "url": "https://www.nps.gov/orgs/1453/gis-data.htm",
+      "service": "https://services1.arcgis.com/fBc8EJBxQRMcHlei/arcgis/rest/services/NTIR_OTHER_ChisholmGreatWesternNHTFSEA_ln/FeatureServer/0",
+      "note": "Public historic alignment; dates are preview/reference windows, not verified segment-level operational dates.",
+      "rights": "NPS GIS catalog permits public download and use."
+    },
+    "pacific-mail": {
+      "provider": "Western Cover Society, Mails of the Westward Expansion",
+      "url": "https://www.westerncoversociety.org/literature/books/mails-of-the-westward-expansion-1803-to-1861/mails-of-the-westward-expansion-1803-to-1861-chapter-6/",
+      "note": "Illustrative offshore alignment for documented mail corridor; 1860–61 display evidence window only."
+    },
+    "pacific-1886": {
+      "provider": "Pacific Coast Steamship Co. schedule, 1886",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/79/Register_of_the_Department_of_California%2C_Grand_army_of_the_republic%2C_1886_%28IA_registerofdepart00gran%29.pdf#page=118",
+      "note": "1886 advertised ports, schematic alignment and year-only observation, not a surveyed shipping track."
+    },
+    "transcontinental": {
+      "provider": "Utah Division of State History, Spike 150 historical map; National Park Service, Golden Spike",
+      "url": "https://history.utah.gov/wp-content/uploads/2019/03/MAPS_TranscontinentalRailroad_MOTH_Reduced.pdf",
+      "note": "First transcontinental railroad completed May 10, 1869. Generalized reference through historic route towns and Promontory, not surveyed track. Does not amend Atack segment dates.",
+      "rights": "Original schematic interpretation of historical geographic facts."
+    },
+    "gameplay-trails": {
+      "provider": "Dust to Dollars gameplay design (derived from Atack 1890 corridor geography)",
+      "url": "https://my.vanderbilt.edu/jeremyatack/data-downloads/",
+      "note": "Fictional wagon opening, not documented historical road or early railroad. Later rail alignment is a geographic proxy; local approaches, grades, crossings and seasonal viability are not surveyed."
+    },
+    "connectivity-corridors": {
+      "provider": "Dust to Dollars gameplay design, original schematic valley and pass waypoints",
+      "url": "",
+      "note": "Not documented historical roads or opening years. Approximate geography and fictional opening defaults. River crossings/grades/land access and ferry operation require the next attributes milestone. Galveston island approach explicitly requires a wagon ferry."
+    }
+  }
+}
