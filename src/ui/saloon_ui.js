@@ -20,27 +20,35 @@ const GAMES = [
       return `?where=${where}&place=${encodeURIComponent(place)}`;
     },
   },
+  {
+    id: 'weevil',
+    title: 'Whack-a-Weevil',
+    blurb: 'Varmints are into the storeroom flour. Whack the weevils and rats as they poke out from behind the sacks or dash across the floor, but leave the scorpions be. They come faster the longer you last; let five get away and the storeroom is theirs.',
+  },
 ];
 
-// Poker chips cashed out for goods that go into the active wagon. The poker page shows the same
-// prizes (PRIZES in minigames/poker/index.html): keep the two in step.
+// Minigame winnings cashed out for goods that go into the active wagon. Each game's page shows its own
+// prizes (PRIZES in minigames/<game>/index.html): keep them in step. A game can claim only its own.
 const PRIZES = {
-  whiskey: { good: 'gateway_whiskey', chips: 150, label: 'a case of Frontier Whiskey' },
-  watch:   { good: 'pocket_watches',  chips: 250, label: 'a Railroad Watch' },
+  whiskey: { game: 'poker',  good: 'gateway_whiskey', cost: 150, unit: 'poker chips', label: 'a case of Frontier Whiskey' },
+  watch:   { game: 'poker',  good: 'pocket_watches',  cost: 250, unit: 'poker chips', label: 'a Railroad Watch' },
+  peaches: { game: 'weevil', good: 'canned_peaches',  cost: 400, unit: 'points of rat bounty', label: 'a case of Canned Peaches' },
+  coffee:  { game: 'weevil', good: 'coffee_beans',    cost: 500, unit: 'points of rat bounty', label: 'a sack of Roasted Coffee' },
 };
 
 let overlay = null;
+let openGame = null;   // id of the game in the overlay
 let api = null;
 
 // The open minigame asks to cash out: { type: 'd2d-cashout', id, prize }. We answer
-// { type: 'd2d-cashout-result', id, ok, error?, wagon? }; the game takes the chips only on ok.
+// { type: 'd2d-cashout-result', id, ok, error?, wagon? }; the game takes its chips or points only on ok.
 function onMessage(e) {
   const frame = overlay && overlay.querySelector('iframe');
   if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin) return;
   const m = e.data;
   if (!m || m.type !== 'd2d-cashout') return;
-  const p = PRIZES[m.prize];
-  const r = p ? api.grantPrize(p.good, `Traded ${p.chips} poker chips for ${p.label}.`) : { ok: false, error: 'No such prize.' };
+  const p = Object.hasOwn(PRIZES, m.prize) && PRIZES[m.prize].game === openGame ? PRIZES[m.prize] : null;
+  const r = p ? api.grantPrize(p.good, `Traded ${p.cost} ${p.unit} for ${p.label}.`) : { ok: false, error: 'No such prize.' };
   frame.contentWindow.postMessage({ type: 'd2d-cashout-result', id: m.id, ...r }, location.origin);
 }
 
@@ -68,6 +76,7 @@ function onKey(e) {
 function open(game) {
   if (!game) return;
   close();
+  openGame = game.id;
   overlay = document.createElement('div');
   overlay.className = 'mg';
   overlay.setAttribute('role', 'dialog');
@@ -88,4 +97,5 @@ function close() {
   document.removeEventListener('keydown', onKey, true);
   overlay.remove();
   overlay = null;
+  openGame = null;
 }

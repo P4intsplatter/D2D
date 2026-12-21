@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- New Saloon minigame, **Whack-a-Weevil**: rats raid the storeroom flour; tap them as they peek from behind the sacks or scurry across the floor. Endless and speeding up; five escapes end the round. Best score is kept. (`minigames/weevil/`)
+- Weevils (half of all pests, 5 points, half a rat's size) and scorpions (1 in 10). Don't whack a scorpion: it lashes back and takes 25 points off the score and the bounty. One left alone costs nothing.
+- Every pest whacked adds to a bounty, kept between rounds. Cash it out with the storekeeper: 400 points for a case of Canned Peaches or 500 for a sack of Roasted Coffee, loaded on the active wagon like Poker's prizes.
+
 ## 2.0-alpha.17 (dangers along the road; the Safest route)
 - Trouble follows the road: every mile carries some danger from weather (more in the mountains), outlaws (more in outlaw country in its years: the Missouri–Kansas border, Indian Territory, the Nueces Strip, Kansas cattle towns, the Cheyenne–Deadwood road, Cochise County and others) and unrest in documented war years. A trip's chance of trouble grows with its danger; the typical trip keeps 40%, short safe hops less, long hauls through rough country more. Trailcraft still lowers it.
 - Unrest brings delays, never fights: the Army closes the road, a post holds freighters for an escort, or outfits wait to go on together. The wagon waits where it is and arrives later; the news says how long.

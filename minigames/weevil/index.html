@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Whack-a-Weevil</title>
+<style>
+@font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Regular.woff2) format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Italic.woff2) format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Bold.woff2) format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1a130e; }
+body {
+  font-family: 'EB Garamond', Georgia, serif; color: #f1e4c4;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+#stage { position: absolute; left: 0; top: 0; width: 864px; height: 1152px; transform-origin: 0 0; overflow: hidden; cursor: pointer; }
+#bg, .occ { position: absolute; inset: 0; background: url(art/storeroom.webp) 0 0 / 864px 1152px no-repeat; pointer-events: none; }
+#bg { z-index: 0; }
+
+/* A pest: positioned by its feet; the picture inside can be mirrored. */
+.pest { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; }
+.pest img { display: block; width: 100%; height: 100%; }
+.pest.flip img { transform: scaleX(-1); }
+.pest.fade { transition: opacity .5s ease-in; opacity: 0; }
+
+/* Floating score and tap marks */
+.pop { position: absolute; z-index: 4000; pointer-events: none; font-weight: 700; font-size: 40px; color: #cfa938;
+  text-shadow: 0 2px 0 #3a2614, 0 0 6px rgba(0,0,0,.6); animation: rise .8s ease-out forwards; transform: translate(-50%, -50%); }
+.pop.bad { color: #e08a5c; font-size: 46px; }
+@keyframes rise { from { opacity: 1; margin-top: 0; } to { opacity: 0; margin-top: -70px; } }
+.tap { position: absolute; z-index: 3999; pointer-events: none; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%;
+  border: 4px solid rgba(241, 228, 196, .85); animation: tap .3s ease-out forwards; }
+@keyframes tap { from { transform: scale(.3); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+
+/* Heads-up bar over the rafters */
+#hud { position: absolute; left: 0; right: 0; top: 0; z-index: 5000; height: 96px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 28px; box-sizing: border-box; background: linear-gradient(rgba(26,19,14,.88), rgba(26,19,14,.6) 75%, rgba(26,19,14,0)); }
+.stat { font-size: 30px; line-height: 1; min-width: 200px; }
+.stat b { display: block; font-size: 46px; color: #cfa938; }
+.stat.right { text-align: right; }
+#lives { display: flex; gap: 6px; align-items: center; }
+#lives img { width: 42px; height: 49px; transition: opacity .3s, filter .3s; }
+#lives img.lost { opacity: .35; filter: grayscale(1) brightness(.5); }
+#pause { position: absolute; z-index: 5001; right: 22px; top: 106px; width: 64px; height: 64px; border-radius: 50%;
+  border: 3px solid #cfa938; background: rgba(26,19,14,.8); color: #cfa938; font: 700 28px 'EB Garamond', Georgia, serif; cursor: pointer; }
+
+/* Title, pause and game-over card */
+#card { position: absolute; z-index: 6000; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(15,10,6,.55); }
+#card.hide { display: none; }
+#card .box { width: 640px; box-sizing: border-box; padding: 40px 48px 44px; text-align: center; background: #2b1e14;
+  border: 4px solid #cfa938; border-radius: 14px; box-shadow: 0 0 0 8px rgba(43,30,20,.85), 0 20px 50px rgba(0,0,0,.6); }
+#card h1 { margin: 0 0 6px; font-size: 76px; line-height: 1; color: #cfa938; letter-spacing: 1px; }
+#card .sub { margin: 0 0 22px; font-style: italic; font-size: 30px; color: #d9b98f; }
+#card p { margin: 0 0 18px; font-size: 30px; line-height: 1.3; }
+#card .scores { font-size: 34px; margin: 8px 0 26px; }
+#card .scores b { color: #cfa938; }
+#card button { font: 700 38px 'EB Garamond', Georgia, serif; color: #1a130e; background: #cfa938; border: 0; border-radius: 10px;
+  padding: 12px 56px; cursor: pointer; box-shadow: 0 4px 0 #7d6420; }
+#card button:active { transform: translateY(3px); box-shadow: 0 1px 0 #7d6420; }
+#card .keys { margin-top: 18px; font-size: 22px; color: #a8916e; }
+#card .note { font-style: italic; color: #d9b98f; }
+#card .cash { margin: 0 0 28px; }
+#card .label { font-size: 22px; letter-spacing: 3px; text-transform: uppercase; color: #a8916e; margin-bottom: 10px; }
+#card .prizes { display: flex; gap: 16px; justify-content: center; }
+#card .prizes button { font-size: 28px; padding: 8px 22px; color: #cfa938; background: transparent; border: 3px solid #cfa938; box-shadow: none; }
+#card .prizes button small { display: block; font-size: 22px; font-weight: 400; color: #d9b98f; }
+#card .prizes button:disabled { opacity: .4; cursor: default; transform: none; }
+#card .desc { margin-top: 10px; font-size: 22px; font-style: italic; color: #a8916e; }
+
+#debug { position: absolute; inset: 0; z-index: 4500; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg"></div>
+  <div id="hud">
+    <div class="stat">Score<b id="score">0</b></div>
+    <div id="lives"></div>
+    <div class="stat right">Best<b id="best">0</b></div>
+  </div>
+  <button id="pause" title="Pause (P)">❚❚</button>
+  <div id="card"><div class="box" id="cardBox"></div></div>
+</div>
+<script>
+/* Whack-a-Weevil: varmints poke out from behind the flour sacks in a general store's
+   storeroom; tap them before they get away. Endless, and it speeds up. Let LIVES get
+   away and the round is over. The best score is kept in localStorage. */
+
+const W = 864, H = 1152;
+const SAVE_KEY = 'd2d.weevil.v1';
+const LIVES = 5;
+const DEBUG = /[?&]debug\b/.test(location.search);
+// Cashing out: every point scored goes into a saved bounty, traded for goods loaded on the active
+// wagon. The Saloon (src/ui/saloon_ui.js, PRIZES) decides which good each prize is and adds it;
+// keep the two lists in step. Only offered inside the game.
+const PRIZES = {
+  peaches: { cost: 400, name: 'Canned Peaches', label: 'a case of Canned Peaches' },
+  coffee:  { cost: 500, name: 'Roasted Coffee', label: 'a sack of Roasted Coffee' },
+};
+const IN_GAME = window.parent !== window;
+
+/* Pests. share: how often each turns up (out of 1). points: for a whack (a harmful pest
+   takes them away instead, and losing it costs no life). size: drawn at this times the
+   rat's scale. show: how much of the sitting picture shows above a sack when it peeks.
+   Each pose: its picture, its size in the art, and where its feet are (fractions).
+   Harmless pests: sit, run, dizzy (hit), out (knocked out). Harmful: sit, run, angry
+   (hit), lash (strikes back, then it retreats). */
+const PESTS = {
+  weevil: {
+    share: 0.5, points: 5, size: 0.63, show: 0.75,
+    poses: {
+      sit:   { src: 'art/weevil_sit.png',   w: 343, h: 263, fx: 0.50, fy: 0.93 },
+      run:   { src: 'art/weevil_run.png',   w: 432, h: 247, fx: 0.50, fy: 0.94 },
+      dizzy: { src: 'art/weevil_dizzy.png', w: 337, h: 349, fx: 0.50, fy: 0.95 },
+      out:   { src: 'art/weevil_out.png',   w: 419, h: 242, fx: 0.50, fy: 0.90 },
+    },
+  },
+  rat: {
+    share: 0.4, points: 10, size: 1, show: 0.43,
+    poses: {
+      sit:   { src: 'art/rat_sit.png',   w: 283, h: 331, fx: 0.42, fy: 0.88 },
+      run:   { src: 'art/rat_run.png',   w: 468, h: 260, fx: 0.55, fy: 0.93 },
+      dizzy: { src: 'art/rat_dizzy.png', w: 386, h: 317, fx: 0.45, fy: 0.95 },
+      out:   { src: 'art/rat_out.png',   w: 446, h: 246, fx: 0.52, fy: 0.88 },
+    },
+  },
+  scorpion: {
+    share: 0.1, points: 25, harmful: true, size: 0.9, show: 0.85,
+    poses: {
+      sit:   { src: 'art/scorpion_sit.png',   w: 343, h: 323, fx: 0.50, fy: 0.95 },
+      run:   { src: 'art/scorpion_run.png',   w: 425, h: 307, fx: 0.45, fy: 0.95 },
+      angry: { src: 'art/scorpion_angry.png', w: 405, h: 323, fx: 0.50, fy: 0.96 },
+      lash:  { src: 'art/scorpion_lash.png',  w: 450, h: 324, fx: 0.47, fy: 0.96 },
+    },
+  },
+};
+// Every sprite is drawn at this fraction of its art size, to match the picture's scale.
+const SPRITE_SIZE = 0.5;
+// Pick a pest by its share.
+function pickKind() {
+  let r = Math.random();
+  for (const [kind, p] of Object.entries(PESTS)) { r -= p.share; if (r < 0) return kind; }
+  return 'rat';
+}
+
+/* Hiding spots, in storeroom picture pixels (864 x 1152).
+   poly: the outline of the sack (or stack) that a pest hides behind; it is drawn again
+   over the pest. x, top: where a pest peeks out (top = the sack's upper edge there).
+   bottom: the sack's foot on the floor, used for what-is-in-front-of-what.
+   scale: pest size there (smaller further back). */
+const SPOTS = [
+  { id: 'backLeft',   x: 190, top: 556, bottom: 850,  scale: 0.38,
+    poly: [[55,575],[90,556],[200,550],[262,560],[322,585],[326,650],[322,850],[55,850]] },
+  { id: 'backMiddle', x: 520, top: 618, bottom: 762,  scale: 0.38,
+    poly: [[378,640],[420,620],[500,616],[560,616],[630,626],[642,650],[640,762],[378,762]] },
+  { id: 'openLeft',   x: 85,  top: 700, bottom: 905,  scale: 0.46,
+    poly: [[0,735],[10,715],[40,700],[80,695],[125,700],[155,712],[166,740],[168,800],[165,880],[150,905],[0,905]] },
+  { id: 'fineWheat',  x: 340, top: 658, bottom: 852,  scale: 0.44,
+    poly: [[268,690],[285,668],[320,655],[360,657],[395,668],[410,690],[412,760],[415,840],[400,852],[270,852],[262,840],[265,760]] },
+  { id: 'rightStack', x: 640, top: 700, bottom: 890,  scale: 0.46,
+    poly: [[440,720],[470,700],[560,700],[600,695],[700,693],[780,700],[795,730],[790,800],[800,880],[440,890]] },
+  { id: 'center',     x: 480, top: 824, bottom: 1022, scale: 0.50,
+    poly: [[400,830],[430,820],[480,826],[530,822],[565,830],[560,900],[570,1000],[555,1022],[400,1022],[392,1000],[398,900]] },
+  { id: 'tippedLeft', x: 195, top: 903, bottom: 1062, scale: 0.54,
+    poly: [[0,925],[40,895],[150,885],[240,920],[275,965],[265,990],[150,1000],[120,1060],[0,1065]] },
+  { id: 'tippedRight', x: 780, top: 902, bottom: 1075, scale: 0.54,
+    poly: [[640,975],[700,925],[800,900],[864,895],[864,1075],[700,1080],[645,1040]] },
+];
+// A peeking pest is cut off this far below its sack's top, so it never shows under the sack.
+const PEEK_CLIP = 34;
+
+/* Dens for scurrying: places on the floor where a running pest is out of sight, behind
+   something wide or past the edge of the room. A scurry runs from one den to another.
+   behind: the spot whose sack hides the den (none: off the edge of the picture). */
+const DENS = [
+  { id: 'offLeft',     x: -140, y: 1110 },
+  { id: 'offRight',    x: 1004, y: 1125 },
+  { id: 'tippedLeft',  x: 130,  y: 985,  behind: 'tippedLeft' },
+  { id: 'tippedRight', x: 800,  y: 1045, behind: 'tippedRight' },
+  { id: 'rightStack',  x: 630,  y: 878,  behind: 'rightStack' },
+];
+// Running pests are drawn smaller further back: scale by how far down the floor they are.
+const runScale = (y) => 0.32 + Math.max(0, Math.min(1, (y - 870) / 260)) * 0.14;
+
+const stage = document.getElementById('stage');
+const $ = (id) => document.getElementById(id);
+
+/* ---------- saved best score ---------- */
+function readSave() {
+  const base = { best: 0, bounty: 0 };
+  try { return Object.assign(base, JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch (e) { return base; }
+}
+function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* storage blocked */ } }
+const SAVE = readSave();
+
+/* ---------- the sacks drawn over the pests ---------- */
+for (const s of SPOTS) {
+  const d = document.createElement('div');
+  d.className = 'occ';
+  d.style.clipPath = 'polygon(' + s.poly.map(([x, y]) => `${x}px ${y}px`).join(',') + ')';
+  d.style.zIndex = s.bottom;
+  stage.appendChild(d);
+  s.el = d;
+}
+
+// Preload every pose so a hit never flashes blank.
+for (const p of Object.values(PESTS)) for (const pose of Object.values(p.poses)) { const i = new Image(); i.src = pose.src; }
+
+/* ---------- game state ---------- */
+let S = null;          // the round in play, or null on the title card
+let paused = false;
+
+function newRound() {
+  return { t: 0, score: 0, escaped: 0, pests: [], nextSpawn: 0.6, over: false };
+}
+
+// How hard it is t seconds in: it keeps getting faster, gently.
+function pace(t) {
+  const level = 1 + t / 60;
+  return {
+    up: Math.max(0.55, 1.6 / Math.pow(level, 0.6)),       // seconds a peeking pest stays up
+    gap: Math.max(0.3, 1.25 / Math.pow(level, 0.75)),     // seconds between new pests
+    most: Math.min(6, 1 + Math.floor(t / 30)),           // pests out at once
+    run: 240 * Math.pow(level, 0.4),                     // scurrying speed, px a second
+    runChance: Math.min(0.4, 0.15 + t / 600),
+  };
+}
+
+/* ---------- pests ---------- */
+function makePestEl() {
+  const el = document.createElement('div');
+  el.className = 'pest';
+  el.appendChild(new Image());
+  stage.appendChild(el);
+  return el;
+}
+
+// Draw pest p: pose, feet at (p.x, p.y), size p.scale, layer p.z.
+function place(p) {
+  const pose = PESTS[p.kind].poses[p.pose];
+  const w = pose.w * p.scale * SPRITE_SIZE, h = pose.h * p.scale * SPRITE_SIZE;
+  const fx = p.flip ? 1 - pose.fx : pose.fx;
+  const img = p.el.firstChild;
+  if (img.getAttribute('src') !== pose.src) img.src = pose.src;
+  p.el.style.width = w + 'px';
+  p.el.style.height = h + 'px';
+  p.el.style.transform = `translate(${p.x - fx * w}px, ${p.y - pose.fy * h}px)`;
+  p.el.style.zIndex = Math.round(p.z);
+  p.el.classList.toggle('flip', !!p.flip);
+  p.box = { x: p.x - fx * w, y: p.y - pose.fy * h, w, h };
+  // Cut off below clipY (a peeking pest's lower half, which is behind the sack anyway).
+  const cut = p.clipY == null ? 0 : Math.max(0, p.box.y + h - p.clipY);
+  p.el.style.clipPath = cut > 0 ? `inset(0 0 ${Math.min(h, cut)}px 0)` : 'none';
+}
+
+function sitHeight(p) { return PESTS[p.kind].poses.sit.h * p.scale * SPRITE_SIZE; }
+
+// Feet positions for a pest behind its spot: hidden (fully below the sack's top) and peeking.
+function hideY(p) { return p.spot.top + 8 + PESTS[p.kind].poses.sit.fy * sitHeight(p); }
+function peekY(p) { const k = PESTS[p.kind]; return p.spot.top + (k.poses.sit.fy - k.show) * sitHeight(p); }
+
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+function spawn() {
+  const kind = pickKind();
+  const pc = pace(S.t);
+  if (Math.random() < pc.runChance) {
+    // Scurry: out of one den, across the floor, into another.
+    const busyDens = new Set(S.pests.filter((p) => p.runner).flatMap((p) => [p.from.id, p.to.id]));
+    const dens = DENS.filter((d) => !busyDens.has(d.id));
+    if (dens.length >= 2) {
+      const from = pick(dens);
+      // Not straight along the same edge: an off-screen den goes to one on the far side.
+      const to = pick(dens.filter((d) => d !== from && Math.abs(d.x - from.x) > 250));
+      if (to) {
+        const p = { kind, runner: true, mode: 'run', pose: 'run', from, to, el: makePestEl(),
+          k: 0, flip: to.x < from.x, speed: pc.run * (0.9 + Math.random() * 0.2) };
+        p.len = Math.hypot(to.x - from.x, to.y - from.y);
+        stepRun(p, 0);
+        S.pests.push(p);
+        return;
+      }
+    }
+  }
+  const busy = new Set(S.pests.filter((p) => !p.runner).map((p) => p.spot.id));
+  const free = SPOTS.filter((s) => !busy.has(s.id));
+  if (!free.length) return;
+  const spot = pick(free);
+  const p = { kind, mode: 'rise', pose: 'sit', spot, el: makePestEl(), x: spot.x,
+    scale: spot.scale * PESTS[kind].size, z: spot.bottom - 1, clipY: spot.top + PEEK_CLIP, k: 0,
+    up: pc.up * (0.8 + Math.random() * 0.4), flip: Math.random() < 0.5 };
+  p.y = hideY(p);
+  place(p);
+  S.pests.push(p);
+}
+
+function stepRun(p, dt) {
+  p.k = Math.min(1, p.k + (dt * p.speed) / p.len);
+  p.x = p.from.x + (p.to.x - p.from.x) * p.k;
+  p.y = p.from.y + (p.to.y - p.from.y) * p.k;
+  p.scale = runScale(p.y) * PESTS[p.kind].size;
+  p.z = p.y;
+  place(p);
+}
+
+function sink(p) { p.mode = 'sink'; p.k = 0; p.sinkFrom = p.y; }
+
+const ease = (k) => 1 - Math.pow(1 - k, 3);
+const RISE = 0.16, SINK = 0.2, DIZZY = 0.45, OUT = 0.7, ANGRY = 0.4, LASH = 0.45;
+
+function update(dt) {
+  S.t += dt;
+  const pc = pace(S.t);
+  S.nextSpawn -= dt;
+  if (S.nextSpawn <= 0) {
+    if (S.pests.filter((p) => !p.hit).length < pc.most) spawn();
+    S.nextSpawn = pc.gap * (0.7 + Math.random() * 0.6);
+  }
+  for (const p of S.pests) {
+    switch (p.mode) {
+      case 'rise':
+        p.k = Math.min(1, p.k + dt / RISE);
+        p.y = hideY(p) + (peekY(p) - hideY(p)) * ease(p.k);
+        if (p.k >= 1) { p.mode = 'up'; p.k = 0; }
+        place(p);
+        break;
+      case 'up':
+        p.k += dt;
+        if (p.k >= p.up) sink(p);
+        break;
+      case 'sink':
+        p.k = Math.min(1, p.k + dt / SINK);
+        p.y = p.sinkFrom + (hideY(p) - p.sinkFrom) * p.k;
+        place(p);
+        if (p.k >= 1) escape(p);
+        break;
+      case 'angry':
+        p.k += dt;
+        if (p.k >= ANGRY) { p.mode = 'lash'; p.k = 0; p.pose = 'lash'; place(p); }
+        break;
+      case 'lash':
+        // Strikes back, then retreats: behind its sack, or on along the floor, quicker.
+        p.k += dt;
+        if (p.k >= LASH) {
+          if (p.runner) { p.mode = 'run'; p.pose = 'run'; p.speed *= 1.5; } else sink(p);
+        }
+        break;
+      case 'run':
+        stepRun(p, dt);
+        if (p.k >= 1) escape(p);
+        break;
+      case 'dizzy':
+        p.k += dt;
+        if (p.k >= DIZZY) knockOut(p);
+        break;
+      case 'out':
+        p.k += dt;
+        if (p.k >= OUT) p.done = true;
+        break;
+    }
+  }
+  for (const p of S.pests) if (p.done) p.el.remove();
+  S.pests = S.pests.filter((p) => !p.done);
+  if (S.escaped >= LIVES && !S.over) gameOver();
+}
+
+// Gone back into hiding. A harmful pest left alone is the right play: it costs no life.
+function escape(p) {
+  p.done = true;
+  if (PESTS[p.kind].harmful) return;
+  S.escaped++;
+  drawHud();
+}
+
+function whack(p) {
+  p.hit = true;
+  const pest = PESTS[p.kind];
+  const pts = pest.points;
+  if (pest.harmful) {
+    // Stung: it rears up angry, lashes its tail and retreats. The points come off the
+    // score and the bounty (neither below 0).
+    p.mode = 'angry'; p.k = 0; p.pose = 'angry';
+    place(p);
+    S.score = Math.max(0, S.score - pts);
+    SAVE.bounty = Math.max(0, SAVE.bounty - pts);
+    writeSave();
+    pop(`−${pts}`, p.box.x + p.box.w / 2, p.box.y + p.box.h * 0.25, true);
+    drawHud();
+    return;
+  }
+  p.mode = 'dizzy'; p.k = 0; p.pose = 'dizzy';
+  if (!p.runner) {
+    // Knocked up out of hiding a little, still behind the sack.
+    p.y = Math.min(p.y, peekY(p)) - 0.12 * sitHeight(p);
+  }
+  place(p);
+  S.score += pts;
+  SAVE.bounty += pts;   // banked at once, so leaving mid-round keeps it
+  writeSave();
+  pop(`+${pts}`, p.box.x + p.box.w / 2, p.box.y + p.box.h * 0.25);
+  drawHud();
+}
+
+function knockOut(p) {
+  p.mode = 'out'; p.k = 0; p.pose = 'out';
+  if (!p.runner) {
+    // Flat on its back on top of the sack it was hiding behind.
+    p.y = p.spot.top + 0.05 * sitHeight(p);
+    p.z = p.spot.bottom + 1;
+    p.clipY = null;
+  }
+  place(p);
+  p.el.classList.add('fade');
+}
+
+/* ---------- taps ---------- */
+let view = { k: 1, ox: 0, oy: 0 };
+function toStage(e) { return { x: (e.clientX - view.ox) / view.k, y: (e.clientY - view.oy) / view.k }; }
+
+stage.addEventListener('pointerdown', (e) => {
+  if (!S || S.over || paused) return;
+  if (e.target.closest('#hud, #pause, #card')) return;
+  const { x, y } = toStage(e);
+  mark(x, y);
+  // Forgiving hit: the pest's visible picture plus a margin; the front-most one wins.
+  const PAD = 18;
+  let best = null;
+  for (const p of S.pests) {
+    if (p.hit || !p.box || p.mode === 'sink' && p.k > 0.7) continue;
+    const b = p.box;
+    const visBottom = p.runner ? b.y + b.h : Math.min(b.y + b.h, p.spot.top + 10);
+    if (x >= b.x - PAD && x <= b.x + b.w + PAD && y >= b.y - PAD && y <= visBottom + PAD) {
+      if (!best || p.z > best.z) best = p;
+    }
+  }
+  if (best) whack(best);
+});
+
+function mark(x, y) {
+  const d = document.createElement('div');
+  d.className = 'tap'; d.style.left = x + 'px'; d.style.top = y + 'px';
+  stage.appendChild(d); setTimeout(() => d.remove(), 320);
+}
+function pop(text, x, y, bad) {
+  const d = document.createElement('div');
+  d.className = bad ? 'pop bad' : 'pop'; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px';
+  stage.appendChild(d); setTimeout(() => d.remove(), 820);
+}
+
+/* ---------- heads-up bar and cards ---------- */
+const lifeImgs = [];
+for (let i = 0; i < LIVES; i++) { const im = new Image(); im.src = 'art/rat_sit.png'; im.alt = ''; $('lives').appendChild(im); lifeImgs.push(im); }
+
+function drawHud() {
+  $('score').textContent = S ? S.score : 0;
+  $('best').textContent = Math.max(SAVE.best, S ? S.score : 0);
+  // A rat icon greys out for each pest that got away.
+  lifeImgs.forEach((im, i) => im.classList.toggle('lost', !!S && i < S.escaped));
+}
+
+function card(html) { $('cardBox').innerHTML = html; $('card').classList.remove('hide'); }
+function hideCard() { $('card').classList.add('hide'); }
+
+function titleCard(note) {
+  card(`<h1>Whack-a-Weevil</h1>
+    <div class="sub">The storeroom has varmints</div>
+    ${note ? `<p class="note">${note}</p>` : `
+    <p>Weevils and rats are into the flour. Tap them as they poke out from behind the sacks or dash across the floor.</p>
+    <p>Leave the scorpions be: a sting costs ${PESTS.scorpion.points} points.</p>
+    <p>They come faster the longer you last. Let ${LIVES} get away and the storeroom is theirs.</p>`}
+    <div class="scores">Best: <b>${SAVE.best}</b> &nbsp; Bounty: <b>${SAVE.bounty}</b></div>
+    ${cashHtml()}
+    <button id="go">Start</button>
+    <div class="keys">P pauses</div>`);
+  $('go').onclick = start;
+  wireCash();
+}
+
+/* ---------- cashing out the bounty ---------- */
+// The storekeeper pays the bounty in goods off the shelves (only inside the game).
+function cashHtml() {
+  if (!IN_GAME) return '';
+  return `<div class="cash"><div class="label">Cash Out</div><div class="prizes">${Object.entries(PRIZES).map(([id, p]) =>
+    `<button data-prize="${id}"${SAVE.bounty < p.cost || cashing ? ' disabled' : ''}>${p.name}<small>${p.cost} points</small></button>`).join('')}</div>
+    <div class="desc">The storekeeper pays the bounty in goods, loaded on your wagon to sell.</div></div>`;
+}
+function wireCash() { document.querySelectorAll('[data-prize]').forEach((b) => b.addEventListener('click', () => cashOut(b.dataset.prize))); }
+
+// Ask the Saloon to load the prize; take the points only once it says it did.
+let cashing = null;
+function cashOut(id) {
+  const p = PRIZES[id];
+  if (!IN_GAME || cashing || !p || SAVE.bounty < p.cost) return;
+  cashing = { id, ask: Math.random().toString(36).slice(2) };
+  cashing.timer = setTimeout(() => { cashing = null; titleCard('No answer from the Saloon. Your bounty is as it was.'); }, 4000);
+  window.parent.postMessage({ type: 'd2d-cashout', id: cashing.ask, prize: id }, location.origin);
+  titleCard('Trading…');
+}
+window.addEventListener('message', (e) => {
+  const m = e.data;
+  if (e.source !== window.parent || e.origin !== location.origin || !m || m.type !== 'd2d-cashout-result') return;
+  if (!cashing || m.id !== cashing.ask) return;
+  const p = PRIZES[cashing.id];
+  clearTimeout(cashing.timer);
+  cashing = null;
+  if (m.ok) {
+    SAVE.bounty -= p.cost; writeSave();
+    titleCard(`You trade ${p.cost} points of bounty for ${p.label}. It's loaded on your ${m.wagon}.`);
+  } else titleCard(`${m.error || 'The trade fell through.'} Your bounty is as it was.`);
+});
+
+function start() {
+  clearPests();
+  S = newRound();
+  paused = false;
+  hideCard();
+  drawHud();
+  last = performance.now();
+}
+
+function clearPests() { if (S) for (const p of S.pests) p.el.remove(); }
+
+function gameOver() {
+  S.over = true;
+  const record = S.score > SAVE.best;
+  if (record) { SAVE.best = S.score; writeSave(); }
+  drawHud();
+  setTimeout(() => {
+    card(`<h1>Overrun!</h1>
+      <div class="sub">${record ? 'A new best' : 'The rats have the run of the storeroom'}</div>
+      <div class="scores">Score: <b>${S.score}</b> &nbsp; Best: <b>${SAVE.best}</b> &nbsp; Bounty: <b>${SAVE.bounty}</b></div>
+      ${cashHtml()}
+      <button id="go">Again</button>`);
+    $('go').onclick = start;
+    wireCash();
+  }, 500);
+}
+
+function setPaused(on) {
+  if (!S || S.over) return;
+  paused = on;
+  if (on) {
+    card(`<h1>Paused</h1><div class="sub">The rats will wait</div><button id="go">Resume</button>`);
+    $('go').onclick = () => setPaused(false);
+  } else { hideCard(); last = performance.now(); }
+}
+$('pause').addEventListener('click', () => setPaused(!paused));
+window.addEventListener('keydown', (e) => { if (e.key === 'p' || e.key === 'P') setPaused(!paused); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
+
+/* ---------- loop ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (S && !S.over && !paused) update(dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- fit the stage to the window ---------- */
+function layout() {
+  const k = Math.min(innerWidth / W, innerHeight / H);
+  view = { k, ox: (innerWidth - W * k) / 2, oy: (innerHeight - H * k) / 2 };
+  stage.style.transform = `translate(${view.ox}px, ${view.oy}px) scale(${k})`;
+}
+window.addEventListener('resize', layout);
+layout();
+
+/* ---------- ?debug: grid and hiding-spot outlines, for tracing the sacks ---------- */
+if (DEBUG) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.id = 'debug'; svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let g = '';
+  for (let x = 0; x <= W; x += 50) g += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="${x % 100 ? '#0ff4' : '#0ff9'}"/>` + (x % 100 ? '' : `<text x="${x + 2}" y="12" fill="#0ff" font-size="12">${x}</text>`);
+  for (let y = 0; y <= H; y += 50) g += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="${y % 100 ? '#0ff4' : '#0ff9'}"/>` + (y % 100 ? '' : `<text x="2" y="${y - 2}" fill="#0ff" font-size="12">${y}</text>`);
+  for (const s of SPOTS) {
+    g += `<polygon points="${s.poly.map((p) => p.join(',')).join(' ')}" fill="#f0f2" stroke="#f0f" stroke-width="2"/>`;
+    g += `<circle cx="${s.x}" cy="${s.top}" r="5" fill="#ff0"/><text x="${s.x + 8}" y="${s.top - 6}" fill="#ff0" font-size="16">${s.id}</text>`;
+  }
+  for (const d of DENS) g += `<circle cx="${d.x}" cy="${d.y}" r="7" fill="#0f0"/><text x="${d.x + 9}" y="${d.y + 5}" fill="#0f0" font-size="16">den ${d.id}</text>`;
+  svg.innerHTML = g;
+  stage.appendChild(svg);
+}
+
+drawHud();
+titleCard();
+</script>
+</body>
+</html>

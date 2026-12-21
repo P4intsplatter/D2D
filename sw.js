@@ -1,6 +1,6 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v21";
+const VERSION = "dtd-v22";
 // The map's files (map/, tiles/) live in their own cache, which a game update keeps: they are frozen, so a tile
 // downloaded once never needs downloading again. Bump MAP_CACHE only when a new map freeze replaces map/ or
 // tiles/streams/ is rebuilt (docs/MAP.md); every other release bumps VERSION alone.
@@ -172,7 +172,11 @@ const PRECACHE = [
   ...["wagon.jpg", "bundle.png", "floursack.png", "revolver.png", "pickaxe.png", "gold.png", "copper.png",
     "silver.png", "wagonwheel.png", "ironore.png", "rifle.png", "shovel.png", "silk.png", "denim.png",
     "watch.png", "medicine.png", "peaches.png", "whiskey.png", "coffee.png"].map((f) => "minigames/packing/art/" + f),
-  "minigames/poker/index.html"
+  "minigames/poker/index.html",
+  "minigames/weevil/index.html",
+  ...["storeroom.webp", "rat_sit.png", "rat_run.png", "rat_dizzy.png", "rat_out.png",
+    "weevil_sit.png", "weevil_run.png", "weevil_dizzy.png", "weevil_out.png",
+    "scorpion_sit.png", "scorpion_run.png", "scorpion_angry.png", "scorpion_lash.png"].map((f) => "minigames/weevil/art/" + f)
 ];
 
 function overviewUrls() {

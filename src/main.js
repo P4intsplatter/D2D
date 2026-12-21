@@ -238,7 +238,7 @@ function buildApi() {
       updateUi();
       return friendly(r);
     },
-    // ---- Saloon prizes: poker chips cashed out for goods (saloon_ui.js) ----
+    // ---- Saloon prizes: minigame chips or points cashed out for goods (saloon_ui.js) ----
     // Put one unit of goodId into the active wagon for free, and note it in News. {ok, wagon} or {ok:false, error}
     grantPrize(goodId, note) {
       const w = activeWagonOf();
