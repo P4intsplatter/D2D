@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Dust to Dollars — Atłʼóóh</title>
+<style>
+  /* the game's own EB Garamond, shared from the repo's fonts folder */
+  @font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Regular.woff2) format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Italic.woff2) format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+  @font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Bold.woff2) format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+  :root {
+    --gold: #cfa938; --rust: #ad7550; --green: #5a8a5e; --gun: #2b3133;
+    --ink: #2a1d12; --ink-dim: #75603f; --paper: #eadfc4;
+    --serif: "EB Garamond", Garamond, "Adobe Garamond Pro", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #4a3220; color: var(--paper); font-family: var(--serif);
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  }
+  #boards { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* Everything is laid out at a fixed design size and scaled to fit the window. */
+  #stage { position: absolute; left: 0; top: 0; width: 960px; height: 640px; transform-origin: 0 0; }
+  body.portrait #stage { width: 560px; height: 900px; }
+  #stage > * { position: absolute; }
+
+  /* EB Garamond as bundled has no l-with-stroke, so the title draws the stroke over its own l. */
+  .title { margin: 0; font-weight: normal; font-size: 32px; line-height: 40px; color: var(--gold); white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+  .lstroke { position: relative; display: inline-block; margin: 0 .05em 0 .03em; }
+  .lstroke::after {
+    content: ''; position: absolute; left: -.04em; right: -.04em; top: 54%; height: .055em; background: currentColor;
+    transform: rotate(-32deg);
+  }
+
+  .paper {
+    background: radial-gradient(ellipse at 50% 40%, #f1e6cb 0%, #e6d9b8 65%, #d5c49c 100%);
+    color: var(--ink); box-shadow: 0 4px 12px rgba(0,0,0,.55);
+  }
+
+  #card { left: 10px; top: 10px; width: 280px; height: 178px; padding: 16px 16px 10px; }
+  #card::before {
+    content: ''; position: absolute; left: 50%; top: 5px; width: 11px; height: 11px; margin-left: -6px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #f3dc95, #9c7a24); box-shadow: 0 2px 3px rgba(0,0,0,.4);
+  }
+  #card i { color: var(--ink-dim); font-size: 15px; }
+  #card h2 { margin: 0 0 4px; font-size: 24px; line-height: 1.1; }
+  #card p { margin: 0; font-size: 16px; line-height: 1.22; }
+  #card .foot { position: absolute; left: 16px; right: 16px; bottom: 8px; display: flex; justify-content: space-between; font-size: 15px; color: var(--ink-dim); }
+  .stars { color: #b48a1f; letter-spacing: .08em; }
+
+  .cap { font-style: italic; font-size: 17px; text-align: center; text-shadow: 0 1px 2px rgba(0,0,0,.7); }
+  #orderCap { left: 10px; top: 196px; width: 280px; }
+  #order { left: 10px; top: 220px; width: 280px; height: 290px; }
+  #basketCap { left: 10px; top: 520px; width: 280px; }
+  #basket { left: 10px; top: 546px; width: 280px; height: 84px; display: flex; justify-content: center; gap: 8px; }
+
+  #top { left: 306px; top: 4px; width: 644px; height: 42px; display: flex; align-items: center; gap: 14px; }
+  #count { flex: 1; text-align: right; font-size: 18px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 2px rgba(0,0,0,.7); }
+  #sheet { left: 304px; top: 50px; width: 646px; height: 510px; }
+  #msg { left: 316px; top: 56px; width: 622px; height: 26px; line-height: 26px; text-align: center; font-size: 18px; font-style: italic; color: var(--ink); }
+  #msg.bad { color: #96281f; }
+  #loom { left: 316px; top: 84px; width: 622px; height: 404px; cursor: pointer; }
+  #groups { left: 316px; top: 494px; width: 622px; height: 60px; display: flex; justify-content: center; gap: 10px; align-items: flex-end; }
+  #actions { left: 304px; top: 572px; width: 646px; height: 58px; display: flex; gap: 8px; }
+
+  body.portrait #top { left: 14px; top: 4px; width: 532px; }
+  body.portrait #card { left: 10px; top: 50px; width: 320px; height: 190px; }
+  body.portrait #orderCap { left: 340px; top: 48px; width: 210px; }
+  body.portrait #order { left: 340px; top: 72px; width: 210px; height: 168px; }
+  body.portrait #sheet { left: 10px; top: 250px; width: 540px; height: 480px; }
+  body.portrait #msg { left: 14px; top: 254px; width: 532px; font-size: 17px; }
+  body.portrait #loom { left: 20px; top: 282px; width: 520px; height: 376px; }
+  body.portrait #groups { left: 20px; top: 664px; width: 520px; }
+  body.portrait #basketCap { display: none; }
+  body.portrait #basket { left: 10px; top: 738px; width: 540px; height: 84px; }
+  body.portrait #actions { left: 10px; top: 830px; width: 540px; height: 60px; }
+
+  button { font-family: var(--serif); cursor: pointer; color: var(--paper); }
+  button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .btn {
+    font-size: 18px; padding: 6px 14px; border: 1px solid #3a2413; border-radius: 5px;
+    background: linear-gradient(180deg, #8d5c34, #67401f);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 2px 6px rgba(0,0,0,.45); text-shadow: 0 1px 1px rgba(0,0,0,.5);
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .45; filter: none; cursor: default; }
+  #actions .btn { flex: 1; }
+  .btn.go {
+    color: var(--ink); text-shadow: none; font-weight: 700; border-color: #7d5f16;
+    background: linear-gradient(180deg, #e6c869, #bb9229);
+  }
+  #actions .go { flex: 2; font-size: 24px; letter-spacing: .12em; }
+
+  .group {
+    width: 60px; height: 46px; font-size: 24px; font-weight: 700; border-radius: 6px 6px 3px 3px; color: #fff;
+    border: 1px solid rgba(0,0,0,.45); background: var(--c); box-shadow: 0 2px 4px rgba(0,0,0,.35); text-shadow: 0 1px 2px rgba(0,0,0,.6);
+    transition: transform .12s;
+  }
+  .group.up { transform: translateY(-11px); box-shadow: 0 0 0 3px #fff6da, 0 11px 7px rgba(0,0,0,.3); }
+
+  .yarn { width: 66px; padding: 0; border: 0; background: none; font-size: 15px; font-style: italic; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+  .yarn svg { display: block; width: 54px; height: 54px; margin: 0 auto 2px; border-radius: 50%; }
+  .yarn.on svg { box-shadow: 0 0 0 3px #f3dc95; }
+
+  #overlay { inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20,12,6,.6); z-index: 5; }
+  #overlay.hidden { display: none; }
+  .panel { position: relative; width: 480px; max-width: 94%; padding: 22px 28px 24px; text-align: center; }
+  .panel h3 { margin: 0 0 6px; font-size: 32px; }
+  .panel p { margin: 0 0 10px; font-size: 18px; line-height: 1.35; }
+  .panel .stars { font-size: 40px; line-height: 1; margin: 4px 0 10px; }
+  .panel .row { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+  .panel .rug { display: flex; justify-content: space-between; width: 100%; margin-top: 8px; font-size: 20px; }
+  .panel .rug .stars { font-size: 20px; margin: 0; line-height: inherit; color: #f0d078; }
+</style>
+</head>
+<body>
+<canvas id="boards"></canvas>
+<div id="stage">
+  <div id="card" class="paper"></div>
+  <div id="orderCap" class="cap">the order</div>
+  <canvas id="order" role="img" aria-label="The rug to copy"></canvas>
+  <div id="basketCap" class="cap">yarn basket</div>
+  <div id="basket"></div>
+  <div id="top">
+    <h1 class="title" aria-label="Atłʼóóh"><span aria-hidden="true">At<span class="lstroke">l</span>ʼóóh</span></h1>
+    <div id="count"></div>
+    <button id="orders" class="btn">Orders</button>
+  </div>
+  <div id="sheet" class="paper"></div>
+  <div id="msg" role="status"></div>
+  <canvas id="loom" aria-label="The loom"></canvas>
+  <div id="groups"></div>
+  <div id="actions">
+    <button id="undo" class="btn" title="Undo (Z)">Undo</button>
+    <button id="clear" class="btn">Clear</button>
+    <button id="mirror" class="btn" title="Mirror (M)">Mirror</button>
+    <button id="weave" class="btn go" title="Weave (Space or Enter)">WEAVE</button>
+  </div>
+  <div id="overlay" class="hidden"></div>
+</div>
+
+<script>
+'use strict';
+/* Atłʼóóh: a Dust to Dollars Saloon minigame. PROTOTYPE: three rugs, nothing saved yet.
+
+   The warp threads are tied in mirrored groups: group 1 in the middle, the rest outward on both sides.
+   A throw lays the yarn in hand on every lifted thread that is still bare in the current row. A row is
+   finished when no thread is bare; lifted groups and the yarn carry over to the next row. Each lift, drop,
+   yarn change and throw is a move, and a wrong throw is unpicked for one more. Counting stops at the middle
+   row: the second half repeats the first, so it can be woven by hand or with Mirror. */
+
+const YARNS = {
+  W: { name: 'white',  c: '#e9dfc8' },
+  K: { name: 'black',  c: '#33261f' },
+  B: { name: 'indigo', c: '#2c4468' },
+  R: { name: 'red',    c: '#97352a' },
+};
+const GROUP_COLOURS = ['#c1952a', '#4f7f55', '#a8643c', '#6b7679', '#4a7f97', '#7d5a78'];
+
+/* half: rows from the bottom edge up to and including the middle row. Each letter is a group's yarn,
+   group 1 first. widths: how many cells wide each group is (group 1 once, the others on each side). */
+const RUGS = [
+  { name: 'First Bands', widths: [3, 2],
+    text: 'Every rug grows from the bottom up. Lift thread groups, choose a yarn, and weave.',
+    half: ['WW', 'KK', 'WW', 'BW', 'BW'] },
+  { name: 'Bars and Stripes', widths: [3, 2, 3, 2],
+    text: 'Yarn only takes to threads that are still bare, so what you have laid is safe. Lay the bars, then lift the rest.',
+    half: ['BBBB', 'RBBR', 'BBBB', 'WWWW', 'KKKK', 'WWWW', 'KKKK', 'BBBB', 'RRBR'] },
+  { name: 'Stepped Diamond', widths: [1, 1, 1, 1, 1],
+    text: 'Each step moves the edge by one group. Think about which yarn to finish a row with.',
+    half: ['WWKRR', 'WWWKR', 'WWWWK', 'KWWWW', 'RKWWW', 'RRKWW', 'BRRKW', 'BBRRK'] },
+];
+for (const rug of RUGS) {
+  rug.n = rug.widths.length;
+  rug.rows = rug.half.concat(rug.half.slice(0, -1).reverse());
+  rug.yarns = Object.keys(YARNS).filter(k => rug.half.join('').includes(k));
+  rug.cells = [];                                             // group of each cell, left to right
+  for (let g = rug.n - 1; g > 0; g--) for (let i = 0; i < rug.widths[g]; i++) rug.cells.push(g);
+  rug.cells = [...rug.cells, ...Array(rug.widths[0]).fill(0), ...rug.cells.slice().reverse()];
+  rug.par = solve(rug);
+  rug.best = 0;
+}
+
+/* Fewest moves for the counted half: breadth-first over (row, lifted, yarn, filled). */
+function solve(rug) {
+  const n = rug.n, full = (1 << n) - 1, ys = rug.yarns;
+  const mask = rug.half.map(r => ys.map(y => [...r].reduce((m, c, g) => c === y ? m | 1 << g : m, 0)));
+  const key = (r, l, y, f) => (((r << n | l) << 3 | y + 1) << n) | f;
+  const seen = new Set([key(0, 0, -1, 0)]);
+  let cur = [[0, 0, -1, 0]];
+  for (let moves = 1; cur.length; moves++) {
+    const next = [];
+    const add = (r, l, y, f) => { const k = key(r, l, y, f); if (!seen.has(k)) { seen.add(k); next.push([r, l, y, f]); } };
+    for (const [r, l, y, f] of cur) {
+      for (let g = 0; g < n; g++) add(r, l ^ 1 << g, y, f);
+      for (let c = 0; c < ys.length; c++) if (c !== y) add(r, l, c, f);
+      const lay = l & ~f;
+      if (y < 0 || !lay || lay & ~mask[r][y]) continue;
+      if ((f | lay) !== full) add(r, l, y, f | lay);
+      else if (r + 1 === rug.half.length) return moves;
+      else add(r + 1, l, y, 0);
+    }
+    cur = next;
+  }
+  throw new Error('No solution: ' + rug.name);
+}
+
+/* ---------- state ---------- */
+let rug, S, past, penalty, anim = null;
+// S: r = row being woven, l = lifted groups, y = yarn in hand, f = groups already filled in this row, m = moves
+const $ = id => document.getElementById(id);
+const full = () => (1 << rug.n) - 1;
+const counting = () => S.r < rug.half.length;
+const finished = () => S.r >= rug.rows.length;
+const moves = () => S.m + penalty;
+
+function start(k) {
+  rug = RUGS[k];
+  S = { r: 0, l: 0, y: null, f: 0, m: 0 };
+  past = []; penalty = 0; anim = null;
+  $('overlay').classList.add('hidden');
+  buildControls(); say(''); render();
+}
+function step(change) {
+  past.push(S);
+  S = { ...S, ...change, m: S.m + (counting() ? 1 : 0) };
+}
+function toggle(g) {
+  if (finished() || g >= rug.n) return;
+  step({ l: S.l ^ 1 << g }); say(''); render();
+}
+function pick(y) {
+  if (finished() || !y || y === S.y) return;
+  step({ y }); say(''); render();
+}
+function weave() {
+  if (finished()) return;
+  if (!S.y) return say('Pick a yarn from the basket first.', true);
+  const lay = S.l & ~S.f;
+  if (!lay) return say(S.l ? 'Those threads are already woven in this row.' : 'Lift a group of threads first.', true);
+  const row = rug.rows[S.r];
+  const wrong = [...row].findIndex((c, g) => lay >> g & 1 && c !== S.y);
+  if (wrong >= 0) {
+    if (counting()) penalty += 2;
+    say(`Group ${wrong + 1} is ${YARNS[row[wrong]].name} in this row. Unpicked${counting() ? ', for two moves in all' : ''}.`, true);
+    return render();
+  }
+  const wasCounting = counting();
+  anim = { r: S.r, lay, t: performance.now() };
+  const f = S.f | lay;
+  step(f === full() ? { r: S.r + 1, f: 0 } : { f });
+  say(wasCounting && !counting() && !finished() ? 'Halfway, and the counting is done. Press Mirror to weave the rest.' : '');
+  if (finished()) done();
+  render();
+}
+function mirror() {
+  if (counting() || finished()) return;
+  past.push(S);
+  S = { ...S, r: rug.rows.length, f: 0 };
+  anim = null; done(); render();
+}
+function undo() {
+  if (!past.length) return;
+  S = past.pop(); anim = null; say(''); render();
+}
+
+/* ---------- words and panels ---------- */
+let note = '', noteBad = false;
+function say(t, bad = false) { note = t; noteBad = bad; showMsg(); }
+function tip() {
+  if (finished()) return 'Finished.';
+  if (rug === RUGS[0] && S.r === 0) {
+    if (!S.y) return 'Pick the white yarn from the basket.';
+    if (S.l !== full()) return 'The bottom row is all white: lift groups 1 and 2.';
+    return 'Now press Weave.';
+  }
+  if (S.f) return 'Some threads in this row are still bare.';
+  return `Row ${S.r + 1} of ${rug.rows.length}`;
+}
+function showMsg() {
+  $('msg').textContent = note || tip();
+  $('msg').classList.toggle('bad', noteBad && !!note);
+}
+const starText = k => '★'.repeat(k) + '☆'.repeat(3 - k);
+const starsFor = (m, par) => m <= par ? 3 : m <= Math.ceil(par * 1.25) ? 2 : 1;
+
+function done() {
+  const m = moves(), k = starsFor(m, rug.par), i = RUGS.indexOf(rug);
+  rug.best = Math.max(rug.best, k);
+  $('overlay').innerHTML = `<div class="panel paper"><h3>${rug.name}</h3><div class="stars" aria-label="${k} of 3 stars">${starText(k)}</div>
+    <p>Woven in ${m} moves. ${m <= rug.par ? 'It cannot be done in fewer.' : `The fewest possible is ${rug.par}.`}</p>
+    <div class="row"><button class="btn" data-rug="${i}">Weave again</button>
+    ${RUGS[i + 1] ? `<button class="btn go" data-rug="${i + 1}">Next rug</button>` : '<button class="btn go" data-orders>Orders</button>'}</div></div>`;
+  $('overlay').classList.remove('hidden');
+}
+function showOrders() {
+  $('overlay').innerHTML = `<div class="panel paper"><h3>Orders</h3>
+    ${RUGS.map((r, i) => `<button class="btn rug" data-rug="${i}"><span>${i + 1}. ${r.name}</span><span class="stars">${starText(r.best)}</span></button>`).join('')}
+    <div class="row"><button class="btn" data-close>Back to the loom</button></div></div>`;
+  $('overlay').classList.remove('hidden');
+}
+$('overlay').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.rug) start(+b.dataset.rug);
+  else if ('orders' in b.dataset) showOrders();
+  else if (finished()) start(RUGS.indexOf(rug));
+  else $('overlay').classList.add('hidden');
+});
+
+function ballSVG(c) {
+  const strand = d => `<path d="${d}" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="1.6"/>`;
+  return `<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="27" fill="${c}"/>
+    ${[10, 17, 24, 31, 38].map(y => strand(`M5 ${y + 8}Q28 ${y - 10} 55 ${y + 6}`)).join('')}
+    ${[14, 22, 30].map(x => strand(`M${x} 54Q${x + 4} 40 ${x + 22} 34`)).join('')}
+    <circle cx="30" cy="30" r="27" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="2"/>
+    <ellipse cx="21" cy="17" rx="10" ry="6" fill="#fff" opacity=".16"/></svg>`;
+}
+function buildControls() {
+  const i = RUGS.indexOf(rug);
+  $('card').innerHTML = `<i>No. ${i + 1} · for your teacher</i><h2>${rug.name}</h2><p>${rug.text}</p>
+    <div class="foot"><span>Fewest moves: ${rug.par}</span><span class="stars">${starText(rug.best)}</span></div>`;
+  $('basket').innerHTML = rug.yarns.map(y => `<button class="yarn" data-y="${y}">${ballSVG(YARNS[y].c)}${YARNS[y].name}</button>`).join('');
+  $('groups').innerHTML = rug.widths.map((_, g) =>
+    `<button class="group" data-g="${g}" style="--c:${GROUP_COLOURS[g]}" aria-label="Thread group ${g + 1}">${g + 1}</button>`).join('');
+}
+function render() {
+  document.querySelectorAll('.yarn').forEach(b => { b.classList.toggle('on', b.dataset.y === S.y); b.setAttribute('aria-pressed', b.dataset.y === S.y); });
+  document.querySelectorAll('.group').forEach(b => { const up = !!(S.l >> b.dataset.g & 1); b.classList.toggle('up', up); b.setAttribute('aria-pressed', up); });
+  $('count').textContent = `Moves ${moves()}`;
+  $('undo').disabled = !past.length || finished();
+  $('clear').disabled = !past.length && !penalty;
+  $('mirror').disabled = counting() || finished();
+  $('weave').disabled = finished();
+  showMsg(); draw();
+}
+
+/* ---------- drawing ---------- */
+let zoom = 1;
+function prep(cv) {
+  const w = cv.offsetWidth, h = cv.offsetHeight, k = zoom * (devicePixelRatio || 1);
+  const W = Math.round(w * k), H = Math.round(h * k);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const c = cv.getContext('2d');
+  c.setTransform(W / w, 0, 0, H / h, 0, 0);
+  c.clearRect(0, 0, w, h);
+  return [c, w, h];
+}
+const rnd = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+
+// One cell of cloth: packed weft hiding the warp, with faint ribs where the warp runs beneath.
+function cell(c, x, y, w, h, colour, seed) {
+  c.fillStyle = colour; c.fillRect(x, y, w + .4, h + .4);
+  const picks = Math.max(2, Math.round(h / 5)), ph = h / picks;
+  for (let i = 0; i < picks; i++) {
+    const v = rnd(seed, i);
+    c.fillStyle = v > .5 ? `rgba(255,240,210,${(v - .5) * .2})` : `rgba(0,0,0,${(.5 - v) * .24})`;
+    c.fillRect(x, y + i * ph, w + .4, ph);
+    c.fillStyle = 'rgba(0,0,0,.17)'; c.fillRect(x, y + (i + 1) * ph - .7, w + .4, .7);
+  }
+  const ribs = Math.max(2, Math.round(w / 9));
+  c.fillStyle = 'rgba(0,0,0,.09)';
+  for (let i = 0; i < ribs; i++) c.fillRect(x + (i + .8) * w / ribs, y, w / ribs * .28, h);
+}
+// How big to draw the rug in a w x h space. Cells keep one shape, so the loom and the order match.
+function fit(w, h) {
+  const cols = rug.cells.length, rows = rug.rows.length;
+  const cw = Math.min(w / cols, h / rows * 1.6), ch = cw / 1.6;
+  return { cw, ch, W: cw * cols, H: ch * rows };
+}
+function draw() { drawOrder(); drawLoom(); }
+
+function drawOrder() {
+  const [c, w, h] = prep($('order'));
+  const { cw, ch, W, H } = fit(w - 48, h - 24), x0 = (w - W) / 2, y0 = (h - H) / 2;
+  c.save(); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 12 * zoom; c.shadowOffsetY = 4 * zoom;
+  c.fillStyle = '#33261f'; c.fillRect(x0, y0, W, H); c.restore();
+  rug.rows.forEach((row, r) => rug.cells.forEach((g, i) =>
+    cell(c, x0 + i * cw, y0 + H - (r + 1) * ch, cw, ch, YARNS[row[g]].c, r)));
+  c.strokeStyle = '#e9dfc8'; c.lineWidth = 1.5;                 // corner tassels
+  for (const [x, y, dx, dy] of [[x0, y0, -1, -1], [x0 + W, y0, 1, -1], [x0, y0 + H, -1, 1], [x0 + W, y0 + H, 1, 1]])
+    for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx * (3 + k * 3), y + dy * (9 - k * 3)); c.stroke(); }
+  if (!finished()) {                                            // the row being woven
+    const y = y0 + H - (S.r + .5) * ch;
+    c.fillStyle = '#f0d078';
+    for (const d of [-1, 1]) {
+      const x = d < 0 ? x0 - 5 : x0 + W + 5;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + d * 10, y - 6); c.lineTo(x + d * 10, y + 6); c.fill();
+    }
+  }
+}
+
+let geo = null;      // where the cloth sits on the loom canvas, for clicks
+function pole(c, x, y, w, h) {
+  const g = w > h ? c.createLinearGradient(0, y, 0, y + h) : c.createLinearGradient(x, 0, x + w, 0);
+  g.addColorStop(0, '#a87a4c'); g.addColorStop(.35, '#8c6038'); g.addColorStop(1, '#53351b');
+  c.save(); c.shadowColor = 'rgba(40,20,5,.45)'; c.shadowBlur = 6 * zoom; c.shadowOffsetY = 2 * zoom;
+  c.fillStyle = g; c.beginPath(); c.roundRect(x, y, w, h, Math.min(w, h) / 2); c.fill(); c.restore();
+}
+function drawLoom() {
+  const [c, w, h] = prep($('loom'));
+  const top = 58, bottom = 24;
+  const { cw, ch, W, H } = fit(w - 90, h - top - bottom), x0 = (w - W) / 2, y0 = top + (h - top - bottom - H) / 2;
+  geo = { x0, cw };
+  pole(c, x0 - 38, 2, 14, h - 4); pole(c, x0 + W + 24, 2, 14, h - 4);
+  const beam = y0 - 50;
+
+  // warp threads, with a numbered tag for each group; lifted ones stand out
+  const per = Math.max(2, Math.round(cw / 12));
+  rug.cells.forEach((g, i) => {
+    const up = S.l >> g & 1 && !finished();
+    for (let t = 0; t < per; t++) {
+      const x = x0 + (i + (t + .5) / per) * cw;
+      c.strokeStyle = up ? GROUP_COLOURS[g] : '#b5a27a'; c.lineWidth = up ? 2.6 : 1.3;
+      c.beginPath(); c.moveTo(x, beam + 6); c.lineTo(x, y0 + H + 8); c.stroke();
+    }
+  });
+  pole(c, x0 - 50, beam - 4, W + 100, 14); pole(c, x0 - 50, y0 + H + 6, W + 100, 14);
+  for (let i = 0; i < rug.cells.length;) {
+    const g = rug.cells[i]; let j = i; while (rug.cells[j] === g) j++;
+    const up = S.l >> g & 1 && !finished(), x = x0 + (i + j) / 2 * cw, y = beam + (up ? 21 : 29);
+    c.fillStyle = GROUP_COLOURS[g]; c.strokeStyle = up ? '#fff6da' : 'rgba(0,0,0,.4)'; c.lineWidth = up ? 2.5 : 1;
+    c.beginPath(); c.arc(x, y, 10, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = '#fff'; c.font = '700 14px "EB Garamond", Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(g + 1, x, y + 1);
+    i = j;
+  }
+
+  // the cloth so far
+  const sweep = anim ? Math.min(1, (performance.now() - anim.t) / 260) : 1;
+  const edge = x0 + W * sweep;
+  for (let r = 0; r <= S.r && r < rug.rows.length; r++) {
+    const filled = r < S.r ? full() : S.f, y = y0 + H - (r + 1) * ch;
+    rug.cells.forEach((g, i) => {
+      if (!(filled >> g & 1)) return;
+      if (anim && anim.r === r && anim.lay >> g & 1 && x0 + (i + .5) * cw > edge) return;
+      cell(c, x0 + i * cw, y, cw, ch, YARNS[rug.rows[r][g]].c, r);
+    });
+  }
+  if (!finished()) {
+    const y = y0 + H - (S.r + 1) * ch;
+    if (S.y && sweep === 1) {                                   // where the yarn in hand would go
+      c.globalAlpha = .4; c.fillStyle = YARNS[S.y].c;
+      rug.cells.forEach((g, i) => { if (S.l & ~S.f & 1 << g) c.fillRect(x0 + i * cw, y, cw, ch); });
+      c.globalAlpha = 1;
+    }
+    c.setLineDash([5, 4]); c.strokeStyle = '#7a5a2a'; c.lineWidth = 1.5;
+    c.strokeRect(x0 - 4, y - 1, W + 8, ch + 2); c.setLineDash([]);
+  }
+  if (anim) { if (sweep < 1) requestAnimationFrame(drawLoom); else { anim = null; requestAnimationFrame(drawLoom); } }
+}
+
+// Brown boards behind everything, drawn once per window size.
+function drawBoards() {
+  const cv = $('boards'), k = devicePixelRatio || 1, w = innerWidth, h = innerHeight;
+  cv.width = w * k; cv.height = h * k;
+  const c = cv.getContext('2d'); c.scale(k, k);
+  const bh = Math.max(70, h / 6);
+  for (let b = 0, y = 0; y < h; b++, y += bh) {
+    const t = rnd(b, 5) * 10 - 5;
+    c.fillStyle = `rgb(${104 + t},${72 + t},${45 + t})`; c.fillRect(0, y, w, bh);
+    for (let i = 0; i < 26; i++) {                              // grain
+      const gy = y + rnd(b, i) * bh, sway = (rnd(i, b) - .5) * 8;
+      c.strokeStyle = rnd(b + 3, i) > .35 ? 'rgba(45,25,10,.15)' : 'rgba(190,140,90,.1)';
+      c.lineWidth = .6 + rnd(i, b + 9) * 1.4;
+      c.beginPath(); c.moveTo(0, gy); c.bezierCurveTo(w * .3, gy + sway, w * .6, gy - sway, w, gy + sway / 2); c.stroke();
+    }
+    c.fillStyle = 'rgba(25,12,4,.7)'; c.fillRect(0, y, w, 2);
+    c.fillStyle = 'rgba(220,170,115,.13)'; c.fillRect(0, y + 2, w, 1.5);
+  }
+  const g = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .3, w / 2, h / 2, Math.max(w, h) * .75);
+  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)');
+  c.fillStyle = g; c.fillRect(0, 0, w, h);
+}
+function layout() {
+  const portrait = innerWidth / innerHeight < .85;
+  document.body.classList.toggle('portrait', portrait);
+  const W = portrait ? 560 : 960, H = portrait ? 900 : 640;
+  zoom = Math.min(innerWidth / W, innerHeight / H) || 1;
+  $('stage').style.transform = `translate(${(innerWidth - W * zoom) / 2}px, ${(innerHeight - H * zoom) / 2}px) scale(${zoom})`;
+  drawBoards(); draw();
+}
+
+/* ---------- input ---------- */
+$('basket').addEventListener('click', e => { const b = e.target.closest('.yarn'); if (b) pick(b.dataset.y); });
+$('groups').addEventListener('click', e => { const b = e.target.closest('.group'); if (b) toggle(+b.dataset.g); });
+$('loom').addEventListener('click', e => {
+  const x = (e.clientX - $('loom').getBoundingClientRect().left) / zoom;
+  const g = rug.cells[Math.floor((x - geo.x0) / geo.cw)];
+  if (g !== undefined) toggle(g);
+});
+$('weave').addEventListener('click', weave);
+$('undo').addEventListener('click', undo);
+$('mirror').addEventListener('click', mirror);
+$('clear').addEventListener('click', () => start(RUGS.indexOf(rug)));
+$('orders').addEventListener('click', showOrders);
+window.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || !$('overlay').classList.contains('hidden')) return;
+  if (e.key >= '1' && e.key <= '6') toggle(e.key - 1);
+  else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) weave(); }
+  else if (e.key.toLowerCase() === 'z') undo();
+  else if (e.key.toLowerCase() === 'm') mirror();
+});
+window.addEventListener('resize', layout);
+
+start(0);
+layout();
+document.fonts.ready.then(draw);
+</script>
+</body>
+</html>
