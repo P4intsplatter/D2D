@@ -115,9 +115,17 @@
   .card .tally b { color: var(--paper); font-weight: normal; font-size: 22px; }
 
   /* ---------- touch controls ---------- */
-  #touch { display: none; gap: 8px; }
-  body.touch #touch { display: grid; grid-template-columns: repeat(5, 1fr); }
-  #touch button { font-size: 22px; padding: 10px 0; touch-action: none; }
+  /* a star: turn on top, left and right at the sides, down at the bottom */
+  #touch { --key: min(54px, 13.5vw); display: none; gap: 4px; justify-content: center; }
+  body.touch #touch {
+    display: grid; grid-template: repeat(3, var(--key)) / repeat(3, var(--key));
+    grid-template-areas: ". turn ." "left . right" ". down .";
+  }
+  #touch button { font-size: 22px; padding: 0; touch-action: none; }
+  #touch [data-act=cw] { grid-area: turn; }
+  #touch [data-act=left] { grid-area: left; }
+  #touch [data-act=right] { grid-area: right; }
+  #touch [data-act=down] { grid-area: down; }
 
   /* ---------- short windows (e.g. inside the Saloon frame): drop the key list, which the title card repeats ---------- */
   body.short .keys { display: none; }
@@ -125,19 +133,20 @@
   body.short #side { gap: 8px; }
 
   /* ---------- narrow (phone) layout ---------- */
-  body.narrow #app { flex-direction: column; justify-content: flex-start; gap: 8px; padding: 8px; }
-  body.narrow #side { width: auto; flex-direction: row; gap: 8px; align-items: stretch; }
+  body.narrow #app { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; align-items: center; gap: 8px; padding: 8px; }
+  body.narrow #stage { grid-column: 1 / -1; justify-self: center; }
+  body.narrow #side { width: auto; gap: 6px; }
+  body.narrow .next { align-self: center; }
   body.narrow .title, body.narrow .keys, body.narrow .pipnote, body.narrow .btns { display: none; }
   body.narrow .panel { padding: 6px 10px; }
   body.narrow .panel h2 { font-size: 11px; margin-bottom: 2px; padding-bottom: 2px; }
-  body.narrow #nextCv { width: 60px; height: 60px; margin: 0 auto; }
+  body.narrow #nextCv { width: 54px; height: 54px; margin: 0 auto; }
   body.narrow #nextName { display: none; }
-  body.narrow .stats { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; column-gap: 10px; align-content: center; }
+  body.narrow .stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; column-gap: 6px; }
   body.narrow .stat { flex-direction: column; align-items: center; padding: 0; }
-  body.narrow .stat label { font-size: 12px; }
+  body.narrow .stat label { font-size: 12px; white-space: nowrap; }
   body.narrow .stat b { font-size: 18px; }
   body.narrow .pips { grid-column: 1 / -1; margin-top: 4px; }
-  body.narrow #touch { width: 100%; }
 </style>
 </head>
 <body>
@@ -173,11 +182,10 @@
       <button id="restartBtn" class="alt">Repack</button>
     </div>
     <div id="touch">
+      <button data-act="cw" aria-label="Turn">&#10227;</button>
       <button data-act="left" aria-label="Shift left">&#9664;</button>
-      <button data-act="ccw" aria-label="Turn left">&#10226;</button>
-      <button data-act="soft" aria-label="Ease down">&#9660;</button>
-      <button data-act="cw" aria-label="Turn right">&#10227;</button>
       <button data-act="right" aria-label="Shift right">&#9654;</button>
+      <button data-act="down" aria-label="Hurry down">&#9660;</button>
     </div>
   </aside>
 </div>
@@ -201,6 +209,7 @@ const ART = {
    Layout of the wagon artwork (all in artwork pixels, 542 x 853)
    ==================================================================== */
 const W = 542, H = 853;
+const PHONE_CROP_TOP = 26;                  // bare ground trimmed above the tailgate on phones
 const COLS = 9, ROWS = 16, CELL = 34;      // the wagon bed grid
 const OX = 132, OY = 81;                    // top-left of the bed grid (bottom edge meets the bench)
 const BUNDLE_SLOT = i => ({ x: 152 + (i % 4) * 70, y: 643 + Math.floor(i / 4) * 30, w: 70, h: 30 });
@@ -218,7 +227,8 @@ const BUNDLES_TO_FILL = 8;
 const FALL_MS = 850;          // one row per this many ms at the start: slow and steady
 const SPEEDUP_PER_BUNDLE = 0.1; // each stowed bundle makes goods fall 10% faster (of the starting speed)
 const LATE_SPEEDUP_AFTER = BUNDLES_TO_FILL / 2; // past halfway, each bundle adds that 10% again
-const SOFT_MS = 45;           // while easing down
+const SOFT_MS = 45;           // while easing down (keyboard)
+const TOUCH_DOWN_SPEED = 2;   // the touch down button: this many times the current speed
 const LOCK_MS = 450;          // grace time once an item touches down
 const MAX_LOCK_RESETS = 15;
 const CLEAR_MS = 520;         // row-lashing animation
@@ -328,7 +338,7 @@ function newGame() {
     grid: Array.from({ length: ROWS }, () => Array(COLS).fill(null)),
     bag: [], next: null, cur: null,
     score: 0, rows: 0, bundles: 0,
-    fallAcc: 0, lockAcc: 0, lockResets: 0, softDrop: false,
+    fallAcc: 0, lockAcc: 0, lockResets: 0, softDrop: false,    // false | 'key' | 'touch'
     clearing: null, bundleAnims: [], winDelay: null,
     elapsed: 0, nextId: 1,
   };
@@ -452,6 +462,17 @@ function fallMs() {
   return FALL_MS / (1 + SPEEDUP_PER_BUNDLE * (S.bundles + late));
 }
 
+function fallInterval() {
+  if (S.softDrop === 'key') return SOFT_MS;
+  return S.softDrop === 'touch' ? fallMs() / TOUCH_DOWN_SPEED : fallMs();
+}
+// Change how fast the item is being hurried, keeping its place between two rows so it doesn't jump.
+function setSoftDrop(mode) {
+  const before = fallInterval();
+  S.softDrop = mode;
+  S.fallAcc *= fallInterval() / before;
+}
+
 function update(dt) {
   if (phase !== 'play') return;
   S.elapsed += dt;
@@ -470,7 +491,7 @@ function update(dt) {
   }
   if (!S.cur) return;
 
-  const interval = S.softDrop ? SOFT_MS : fallMs();
+  const interval = fallInterval();
   if (canMove(0, 1)) {
     S.lockAcc = 0;
     S.fallAcc += dt;
@@ -494,7 +515,7 @@ const cv = document.getElementById('game');
 const ctx = cv.getContext('2d');
 const nextCv = document.getElementById('nextCv');
 const nctx = nextCv.getContext('2d');
-let scale = 1, dpr = 1;
+let scale = 1, dpr = 1, cropTop = 0;
 
 // Draw an item: its footprint tinted, the art clipped to the footprint, and an outline.
 // cells: [{c, r}] in the same units as (bx, by); size: px per cell.
@@ -540,7 +561,7 @@ const ACTIVE_STYLE = { fill: 'rgba(207,169,56,.14)', stroke: 'rgba(222,186,74,.9
 const GHOST_STYLE  = { art: false, fill: 'rgba(207,169,56,.10)', stroke: 'rgba(207,169,56,.75)', lineWidth: 1.4, dash: [4, 4] };
 
 function render() {
-  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+  ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, -cropTop * scale * dpr);
   ctx.clearRect(0, 0, W, H);
   if (LAYER.bg) ctx.drawImage(LAYER.bg, 0, 0, W, H);
   if (!S) return;
@@ -589,7 +610,7 @@ function render() {
     while (!collides({ ...g, y: g.y + 1 })) g.y++;
     if (g.y !== S.cur.y) drawItem(ctx, def, g.rot, g.x, g.y, cellsOf(g), CELL, OX, OY, GHOST_STYLE);
 
-    const interval = S.softDrop ? SOFT_MS : fallMs();
+    const interval = fallInterval();
     const glide = canMove(0, 1) ? Math.min(.999, S.fallAcc / interval) : 0;
     drawItem(ctx, def, S.cur.rot, S.cur.x, S.cur.y, cellsOf(S.cur), CELL, OX, OY + glide * CELL, ACTIVE_STYLE);
   }
@@ -691,7 +712,7 @@ function endGame(kind) {
 
 function togglePause(force) {
   if (phase === 'play' && force !== false) {
-    phase = 'paused'; S.softDrop = false;
+    phase = 'paused'; setSoftDrop(false);
     $('pauseBtn').textContent = 'Resume';
     showCard(`<h3>Taking a Breather</h3><div class="rule"></div><p>The goods will wait.</p>`, 'Back to Work', () => togglePause(false));
   } else if (phase === 'paused' && force !== true) {
@@ -713,22 +734,22 @@ document.addEventListener('keydown', e => {
     case 'ArrowRight': case 'd': case 'D': move(1); break;
     case 'ArrowUp': case 'x': case 'X': case 'w': case 'W': if (!e.repeat) rotate(1); break;
     case 'z': case 'Z': case 'q': case 'Q': if (!e.repeat) rotate(-1); break;
-    case 'ArrowDown': case 's': case 'S': S.softDrop = true; break;
+    case 'ArrowDown': case 's': case 'S': setSoftDrop('key'); break;
     case ' ': if (!e.repeat) hardDrop(); break;
   }
 });
 document.addEventListener('keyup', e => {
-  if (S && ['ArrowDown', 's', 'S'].includes(e.key)) S.softDrop = false;
+  if (S && ['ArrowDown', 's', 'S'].includes(e.key)) setSoftDrop(false);
 });
 
 $('pauseBtn').addEventListener('click', e => { e.currentTarget.blur(); togglePause(); });
 $('restartBtn').addEventListener('click', e => { e.currentTarget.blur(); if (phase !== 'loading') startGame(); });
 
-// touch buttons: left, turn left, ease down, turn right, right. Shifting repeats while held; easing down lasts while held.
+// touch buttons: turn, left, right, down. Shifting repeats while held; hurrying down lasts while held.
 for (const b of document.querySelectorAll('#touch button')) {
   let timer = null;
   const act = b.dataset.act;
-  const stop = () => { clearTimeout(timer); timer = null; if (act === 'soft' && S) S.softDrop = false; };
+  const stop = () => { clearTimeout(timer); timer = null; if (act === 'down' && S) setSoftDrop(false); };
   b.addEventListener('pointerdown', e => {
     e.preventDefault();
     if (phase !== 'play') return;
@@ -738,8 +759,7 @@ for (const b of document.querySelectorAll('#touch button')) {
       const rep = delay => { timer = setTimeout(() => { move(d); rep(65); }, delay); };
       rep(180);
     } else if (act === 'cw') rotate(1);
-    else if (act === 'ccw') rotate(-1);
-    else if (act === 'soft') S.softDrop = true;
+    else if (act === 'down') setSoftDrop('touch');
   });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
 }
@@ -764,14 +784,16 @@ function layout() {
   let availW, availH;
   if (narrow) {
     availW = innerWidth - 16;
-    availH = innerHeight - 16 - side.offsetHeight - touchEl.offsetHeight - 16;
+    availH = innerHeight - 16 - Math.max(side.offsetHeight, touchEl.offsetHeight) - 8;
   } else {
     availW = innerWidth - 24 - side.offsetWidth - 22;
     availH = innerHeight - 24;
   }
-  scale = Math.max(.3, Math.min(availW / W, availH / H));
+  cropTop = narrow ? PHONE_CROP_TOP : 0;
+  const viewH = H - cropTop;
+  scale = Math.max(.3, Math.min(availW / W, availH / viewH));
   dpr = Math.min(3, window.devicePixelRatio || 1);
-  const cssW = Math.round(W * scale), cssH = Math.round(H * scale);
+  const cssW = Math.round(W * scale), cssH = Math.round(viewH * scale);
   cv.style.width = cssW + 'px'; cv.style.height = cssH + 'px';
   cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
   scale = cssW / W;

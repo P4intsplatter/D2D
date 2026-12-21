@@ -341,7 +341,9 @@ h2,h3,h4{font-weight:700}
 #p-saloon .card{margin:10px 0}
 #p-saloon .card .btn{min-height:36px;flex:none}
 .mg{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;background:#141210}
-.mg-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;padding-top:calc(6px + env(safe-area-inset-top));background:var(--leather);color:var(--paper)}
+.mg-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;background:var(--leather);color:var(--paper)}
+/* Only the installed app sits under the status bar. Some Android browsers report that inset below their own address bar too, which left an empty strip. */
+@media (display-mode:standalone),(display-mode:fullscreen){.mg-bar{padding-top:calc(6px + env(safe-area-inset-top))}}
 .mg-title{font:700 20px var(--display);color:var(--paper);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mg .btn.alt{min-height:36px;flex:none;color:var(--paper);border-color:var(--paper)}
 .mg .btn.alt:hover{background:rgba(231,221,199,.12)}
