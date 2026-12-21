@@ -163,13 +163,28 @@ const SPOTS = [
   { id: 'center',     x: 480, top: 824, bottom: 1022, scale: 0.50,
     poly: [[400,830],[430,820],[480,826],[530,822],[565,830],[560,900],[570,1000],[555,1022],[400,1022],[392,1000],[398,900]] },
   { id: 'tippedLeft', x: 195, top: 903, bottom: 1062, scale: 0.54,
-    poly: [[0,925],[40,895],[150,885],[240,920],[275,965],[265,990],[150,1000],[120,1060],[0,1065]] },
+    poly: [[0,925],[40,895],[150,885],[240,920],[275,965],[265,985],[140,985],[110,1040],[0,1050]] },
   { id: 'tippedRight', x: 780, top: 902, bottom: 1075, scale: 0.54,
-    poly: [[640,975],[700,925],[800,900],[864,895],[864,1075],[700,1080],[645,1040]] },
-  // On the top shelf beside the spilling sack: a pest peeks up from behind it.
-  { id: 'flourSpill', x: 400, top: 212, bottom: 296, scale: 0.36,
+    poly: [[640,975],[700,925],[800,900],[864,895],[864,1020],[700,1020],[645,1010]] },
+  // Top shelf beside the spilling sack: this pest stays up until it is hit.
+  { id: 'flourSpill', x: 400, top: 212, bottom: 296, scale: 0.36, stay: true,
     poly: [[336,236],[352,216],[400,206],[448,212],[470,236],[466,262],[440,288],[380,294],[340,284],[330,260]] },
 ];
+// Rifles on the wall: no sack hides this one, so a pest stands in front of the guns.
+SPOTS.push({ id: 'rifles', x: 495, top: 590, bottom: 610, scale: 0.36, poly: null, noWeevil: true });
+// Each peek point sits on the hard outline edge of its sack, right above the sack's top edge at that x.
+function edgeTop(poly, x) {
+  let best = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    if (Math.min(a[0], b[0]) <= x && x <= Math.max(a[0], b[0]) && a[0] !== b[0]) {
+      const y = a[1] + ((x - a[0]) / (b[0] - a[0])) * (b[1] - a[1]);
+      if (y < best) best = y;
+    }
+  }
+  return best;
+}
+for (const s of SPOTS) if (s.poly) { const e = edgeTop(s.poly, s.x); if (e < Infinity) s.top = e + 2; }
 // A peeking pest is cut off this far below its sack's top, so it never shows under the sack.
 const PEEK_CLIP = 34;
 
@@ -179,8 +194,8 @@ const PEEK_CLIP = 34;
 const DENS = [
   { id: 'offLeft',     x: -140, y: 1110 },
   { id: 'offRight',    x: 1004, y: 1125 },
-  { id: 'tippedLeft',  x: 130,  y: 985,  behind: 'tippedLeft' },
-  { id: 'tippedRight', x: 800,  y: 1045, behind: 'tippedRight' },
+  { id: 'tippedLeft',  x: 230,  y: 1040,  behind: 'tippedLeft' },
+  { id: 'tippedRight', x: 660,  y: 1072, behind: 'tippedRight' },
   { id: 'rightStack',  x: 630,  y: 878,  behind: 'rightStack' },
 ];
 // Running pests are drawn smaller further back: scale by how far down the floor they are.
@@ -199,6 +214,7 @@ const SAVE = readSave();
 
 /* ---------- the sacks drawn over the pests ---------- */
 for (const s of SPOTS) {
+  if (!s.poly) continue;
   const d = document.createElement('div');
   d.className = 'occ';
   d.style.clipPath = 'polygon(' + s.poly.map(([x, y]) => `${x}px ${y}px`).join(',') + ')';
@@ -220,13 +236,13 @@ function newRound() {
 
 // How hard it is t seconds in: it keeps getting faster, gently.
 function pace(t) {
-  const level = 1 + t / 60;
+  const level = 1 + t / 90;
   return {
     up: Math.max(0.55, 1.6 / Math.pow(level, 0.6)),       // seconds a peeking pest stays up
     gap: Math.max(0.3, 1.25 / Math.pow(level, 0.75)),     // seconds between new pests
-    most: Math.min(6, 1 + Math.floor(t / 30)),           // pests out at once
+    most: Math.min(6, 1 + Math.floor(t / 45)),           // pests out at once
     run: 240 * Math.pow(level, 0.4),                     // scurrying speed, px a second
-    runChance: Math.min(0.6, 1.5 * (0.15 + t / 600)),
+    runChance: Math.min(0.6, 1.5 * (0.15 + t / 900)),
   };
 }
 
@@ -289,10 +305,13 @@ function spawn() {
   const busy = new Set(S.pests.filter((p) => !p.runner).map((p) => p.spot.id));
   const free = SPOTS.filter((s) => !busy.has(s.id));
   if (!free.length) return;
-  const spot = pick(free);
+  // A weevil never comes up by the rifles (noWeevil): it picks from the other spots.
+  const ok = free.filter((s) => !(s.noWeevil && kind === 'weevil'));
+  if (!ok.length) return;
+  const spot = pick(ok);
   const p = { kind, mode: 'rise', pose: 'sit', spot, el: makePestEl(), x: spot.x,
     scale: spot.scale * PESTS[kind].size, z: spot.bottom - 1, clipY: spot.top + PEEK_CLIP, k: 0,
-    up: pc.up * (0.8 + Math.random() * 0.4), flip: Math.random() < 0.5 };
+    up: spot.stay ? Infinity : pc.up * (0.8 + Math.random() * 0.4), flip: Math.random() < 0.5 };
   p.y = hideY(p);
   place(p);
   S.pests.push(p);
@@ -580,7 +599,7 @@ if (DEBUG) {
   for (let x = 0; x <= W; x += 50) g += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="${x % 100 ? '#0ff4' : '#0ff9'}"/>` + (x % 100 ? '' : `<text x="${x + 2}" y="12" fill="#0ff" font-size="12">${x}</text>`);
   for (let y = 0; y <= H; y += 50) g += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="${y % 100 ? '#0ff4' : '#0ff9'}"/>` + (y % 100 ? '' : `<text x="2" y="${y - 2}" fill="#0ff" font-size="12">${y}</text>`);
   for (const s of SPOTS) {
-    g += `<polygon points="${s.poly.map((p) => p.join(',')).join(' ')}" fill="#f0f2" stroke="#f0f" stroke-width="2"/>`;
+    if (s.poly) g += `<polygon points="${s.poly.map((p) => p.join(',')).join(' ')}" fill="#f0f2" stroke="#f0f" stroke-width="2"/>`;
     g += `<circle cx="${s.x}" cy="${s.top}" r="5" fill="#ff0"/><text x="${s.x + 8}" y="${s.top - 6}" fill="#ff0" font-size="16">${s.id}</text>`;
   }
   for (const d of DENS) g += `<circle cx="${d.x}" cy="${d.y}" r="7" fill="#0f0"/><text x="${d.x + 9}" y="${d.y + 5}" fill="#0f0" font-size="16">den ${d.id}</text>`;
