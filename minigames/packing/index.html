@@ -116,7 +116,7 @@
 
   /* ---------- touch controls ---------- */
   #touch { display: none; gap: 8px; }
-  body.touch #touch { display: grid; grid-template-columns: repeat(6, 1fr); }
+  body.touch #touch { display: grid; grid-template-columns: repeat(5, 1fr); }
   #touch button { font-size: 22px; padding: 10px 0; touch-action: none; }
 
   /* ---------- short windows (e.g. inside the Saloon frame): drop the key list, which the title card repeats ---------- */
@@ -175,10 +175,9 @@
     <div id="touch">
       <button data-act="left" aria-label="Shift left">&#9664;</button>
       <button data-act="ccw" aria-label="Turn left">&#10226;</button>
+      <button data-act="drop" aria-label="Drop in place">&#10515;</button>
       <button data-act="cw" aria-label="Turn right">&#10227;</button>
       <button data-act="right" aria-label="Shift right">&#9654;</button>
-      <button data-act="soft" aria-label="Ease down">&#9660;</button>
-      <button data-act="drop" aria-label="Drop in place">&#10515;</button>
     </div>
   </aside>
 </div>
@@ -716,11 +715,11 @@ document.addEventListener('keyup', e => {
 $('pauseBtn').addEventListener('click', e => { e.currentTarget.blur(); togglePause(); });
 $('restartBtn').addEventListener('click', e => { e.currentTarget.blur(); if (phase !== 'loading') startGame(); });
 
-// touch buttons: shifting repeats while held, easing down lasts while held
+// touch buttons: left, turn left, drop, turn right, right. Shifting repeats while held; no slow drop on touch.
 for (const b of document.querySelectorAll('#touch button')) {
   let timer = null;
   const act = b.dataset.act;
-  const stop = () => { clearTimeout(timer); timer = null; if (act === 'soft' && S) S.softDrop = false; };
+  const stop = () => { clearTimeout(timer); timer = null; };
   b.addEventListener('pointerdown', e => {
     e.preventDefault();
     if (phase !== 'play') return;
@@ -731,7 +730,6 @@ for (const b of document.querySelectorAll('#touch button')) {
       rep(180);
     } else if (act === 'cw') rotate(1);
     else if (act === 'ccw') rotate(-1);
-    else if (act === 'soft') S.softDrop = true;
     else if (act === 'drop') hardDrop();
   });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
