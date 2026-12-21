@@ -53,7 +53,7 @@ const mk = (loc, hour) => {
   const s = mk('denver', hourOf(1870, 7, 1));
   const r = travel.startTrip(s, 'w1', 'santa_fe', s.clock.hour);
   assert.ok(r.ok, 'July: the trip starts');
-  assert.ok(!(s.wagons[0].trip.waits || []).length, 'July: no wait');
+  assert.ok(!(s.wagons[0].trip.waits || []).some(([at]) => travel.passClosedAt(raton, at)), 'July: no wait at a pass');
 }
 {
   const s = mk('denver', hourOf(1870, 1, 15));
@@ -79,6 +79,18 @@ const mk = (loc, hour) => {
 }
 
 // no wagon waits past a pass that is open when it leaves the pass: every pass wait ends when the pass reopens
+// a wagon that reaches a shut pass waits at that pass until it reopens: the wait at the pass's position ends open
+const waitAtPass = (trip, idx) => {
+  const f = (kmAt) => trip.depart_h + (trip.eta_h - trip.depart_h - (trip.waits || []).reduce((s, [, h]) => s + h, 0)) * (kmAt / trip.road.km);
+  for (const [kmAt, i] of trip.road.passes || []) {
+    if (i !== idx) continue;
+    let at = f(kmAt);
+    for (let r = 0; r < 3; r++) at = f(kmAt) + (trip.waits || []).reduce((s, [st, h]) => s + (st <= at + 1e-6 ? h : 0), 0);
+    const w = (trip.waits || []).find(([st]) => Math.abs(st - at) < 1e-3);
+    if (w && travel.passClosedAt(idx, at)) return w;
+  }
+  return null;
+};
 for (const hour of [hourOf(1870, 1, 15), hourOf(1870, 2, 20), hourOf(1870, 12, 10), hourOf(1871, 1, 3)]) {
   const probe = mk('denver', hour);
   const towns = world.activeTowns(probe).map((t) => t.id);
@@ -89,12 +101,11 @@ for (const hour of [hourOf(1870, 1, 15), hourOf(1870, 2, 20), hourOf(1870, 12, 1
     const r = travel.startTrip(s, 'w1', b, hour);
     if (!r.ok) { assert.ok(r.error === 'PASS_CLOSED' || r.error === 'NO_ROAD', `${a}-${b}: a reason`); continue; }
     const trip = s.wagons[0].trip;
-    for (const [start, h] of trip.waits || []) {
-      for (const [, idx] of trip.road.passes || []) {
-        if (!travel.passClosedAt(idx, start)) continue;
-        assert.ok(!travel.passClosedAt(idx, start + h), `${a}-${b} at ${hour}: the wait at ${P.passes[idx].name} ends when it reopens`);
-        checked++;
-      }
+    for (const [, idx] of trip.road.passes || []) {
+      const w = waitAtPass(trip, idx);
+      if (!w) continue;
+      assert.ok(!travel.passClosedAt(idx, w[0] + w[1]), `${a}-${b} at ${hour}: the wait at ${P.passes[idx].name} ends when it reopens`);
+      checked++;
     }
   }
   assert.ok(towns.length > 20, 'the probe covers the active towns');

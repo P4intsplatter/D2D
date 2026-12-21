@@ -82,7 +82,7 @@ const ERRORS = {
   NO_SLOTS: 'This wagon has no room for guards.',
   FULL: 'All guard slots are filled.',
 };
-const friendly = (r) => (r && r.ok === false && r.error === 'PASS_CLOSED' ? { ...r, error: `${r.pass} is snowed in. No road until ${r.reopens}.` } : r && r.ok === false && ERRORS[r.error] ? { ...r, error: ERRORS[r.error] } : r);
+const friendly = (r) => (r && r.ok === false && r.error === 'PASS_CLOSED' ? { ...r, error: `${r.pass} is snowed in. No road until ${r.reopens}.` } : r && r.ok === false && r.error === 'NO_MONEY_FOR_FERRY' ? { ...r, error: `The ferry costs $${r.fee}. This wagon cannot pay it.` } : r && r.ok === false && ERRORS[r.error] ? { ...r, error: ERRORS[r.error] } : r);
 
 let data, state, hadSave = false;
 let activeUid = null;

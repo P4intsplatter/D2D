@@ -3,6 +3,7 @@
 //   node tools/playtest.js                          default: 12 game-hours, 5 seeds, every strategy
 //   node tools/playtest.js --hours 24 --seeds 3 --strategy trader
 //   node tools/playtest.js --strategy casual --hours 72     a 15-minute session every 4 hours (6 a day, 90 minutes of play)
+//   node tools/playtest.js --no-crossings           the same, with no fords or ferries (the alpha.18 baseline)
 //   node tools/playtest.js --json                   machine-readable output
 //   node tools/playtest.js --tune '{"economy":{"priceMax":1.6},"awards":{"payoutPerBargainXp":40}}'   try balance numbers without editing files
 //
@@ -539,6 +540,8 @@ function main() {
   const names = which === 'all' ? ['trader', 'cautious', 'fighter'] : which.split(',');
   const json = args.includes('--json');
   const data = loadData();
+  // --no-crossings: a baseline without fords and ferries (the same engine; their data is emptied)
+  if (args.includes('--no-crossings') && data.road_attrs) data.road_attrs = { ...data.road_attrs, fords: {}, ferries: [] };
   initEngine(data);
   const tune = opt('tune', null);
   if (tune) {

@@ -40,6 +40,8 @@ export function init(data) {
   if (Array.isArray(data.wagons)) for (const wagon of data.wagons) if (wagon && wagon.id) wagonsById.set(wagon.id, { ...wagon });
   RULES = data.road_rules && data.road_rules.classes ? data.road_rules : null;
   PASSES = data.road_passes && Array.isArray(data.road_passes.passes) ? data.road_passes : null;
+  goodsWeight = new Map((Array.isArray(data.goods) ? data.goods : []).map((g) => [g.id, Number(g.weight) || 0]));
+  FORD_SIZES = Array.isArray(data.road_attrs?.fordSizes) ? data.road_attrs.fordSizes : ['small', 'medium', 'large'];
   routes.init(data.roads || null, RULES ? data.road_attrs || null : null, PASSES); // without road data (some engine tests) trips run in straight lines
   const d = data.road_dangers;
   DANGER = d && d.base && Array.isArray(d.areas) && routes.hasZones() ? { ...d, areasById: new Map(d.areas.map((a) => [a.id, a])) } : null;
@@ -122,6 +124,8 @@ const yearAt = (now) => dateOf(Number(now) || 0).year;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const NOMINAL_MPH = 6; // the planner's speed for the time a wagon reaches a pass, when it does not know the wagon
 let PASSES = null;
+let goodsWeight = new Map(); // goods id -> pounds per unit (data/goods.json)
+let FORD_SIZES = ['small', 'medium', 'large']; // road_attrs fordSizes, by index
 
 /** True if pass `idx` is closed in the calendar month of game hour `hour`. */
 export function passClosedAt(idx, hour) {
@@ -159,18 +163,63 @@ function closedTest(state, uid, now) {
  * until it reopens, if the planner's estimate of its time there was wrong. `departH` is when it starts moving on this
  * road, `roadH` the game hours the road takes without waits.
  */
-function passWaits(road, departH, roadH) {
-  if (!PASSES || !road || !Array.isArray(road.passes) || !road.passes.length || !(road.km > 0)) return [];
+function crossingWaits(state, uid, road, departH, roadH) {
+  if (!road || !(road.km > 0)) return [];
+  const passes = Array.isArray(road.passes) ? road.passes : [], fords = Array.isArray(road.fords) ? road.fords : [];
+  if (!passes.length && !fords.length) return [];
+  const scale = costScale(wagonsById.get(wagonOf(state, uid)?.type_id));
+  const events = [...passes.map(([kmAt, idx]) => ({ kmAt, pass: idx })), ...fords.map(([kmAt, size]) => ({ kmAt, size }))];
+  events.sort((a, b) => a.kmAt - b.kmAt);
   const out = [];
   let shift = 0;
-  for (const [kmAt, idx] of road.passes.slice().sort((a, b) => a[0] - b[0])) {
-    const at = departH + roadH * (kmAt / road.km) + shift;
-    if (!passClosedAt(idx, at)) continue;
-    const wait = passReopenAt(idx, at) - at;
-    out.push([at, wait]);
-    shift += wait;
+  for (const ev of events) {
+    const at = departH + roadH * (ev.kmAt / road.km) + shift;
+    let hours;
+    if (ev.pass !== undefined) {
+      if (!PASSES || !passClosedAt(ev.pass, at)) continue;
+      hours = passReopenAt(ev.pass, at) - at;
+    } else {
+      hours = fordHours(ev.size, at) * scale;
+    }
+    if (!(hours > 0)) continue;
+    out.push([at, hours]);
+    shift += hours;
   }
   return out;
+}
+
+/** Hours a ford of this size costs at game hour `hour`, before road_cost_scale (road_rules fords; snowmelt months longer). */
+function fordHours(size, hour) {
+  const f = RULES && RULES.fords;
+  if (!f || !f.hours) return 0;
+  const base = Number(f.hours[FORD_SIZES[size]]) || 0;
+  const melt = Array.isArray(f.snowmelt?.months) && f.snowmelt.months.includes(dateOf(Number(hour) || 0).month);
+  return base * (melt ? Number(f.snowmelt.mult) || 1 : 1);
+}
+
+/** Cargo weight of a wagon in hundredweight (goods weight is in pounds). */
+function cargoCwt(wagon) {
+  let lb = 0;
+  for (const [id, q] of Object.entries(wagon?.cargo || {})) lb += (Number(q) || 0) * (goodsWeight.get(id) || 0);
+  return lb / 100;
+}
+
+/** What crossing the road's ferries costs this wagon: fee per cwt x cargo cwt x road_cost_scale, per crossing. */
+export function ferryFee(state, uid, road) {
+  const n = road && Array.isArray(road.ferries) ? road.ferries.length : 0;
+  if (!n || !RULES?.ferries) return 0;
+  const wagon = wagonOf(state, uid);
+  const scale = costScale(wagonsById.get(wagon?.type_id));
+  return Math.round(n * cargoCwt(wagon) * (Number(RULES.ferries.fee_per_cwt) || 0) * scale);
+}
+
+/** Pays the ferry fee of a leg from the wagon's cash. Returns the fee, or null if the wagon cannot pay it. */
+function payFerry(state, uid, road) {
+  const fee = ferryFee(state, uid, road);
+  const wagon = wagonOf(state, uid);
+  if (fee > 0 && (Number(wagon.cash) || 0) < fee) return null;
+  if (fee > 0) wagon.cash = Math.round((Number(wagon.cash) || 0) - fee);
+  return fee;
 }
 
 /**
@@ -237,8 +286,11 @@ function weightFor(state, uid, kind, year) {
   if (kind === "safest") return DANGER ? (edge, km) => edgeDanger(edge, km, year) + km * 1e-9 : null;
   const per = new Map(); // mix key -> cost per km, for this search
   const rate = (k) => { if (!per.has(k)) per.set(k, kind === "fastest" ? hoursPerKm(state, uid, k) : wearPerKm(k)); return per.get(k); };
+  // the fastest route counts the hours of the fords on it (for this wagon's cost scale, not the month)
+  const scale = kind === "fastest" ? costScale(wagonsById.get(wagonOf(state, uid)?.type_id)) : 0;
+  const fordH = (edge) => (kind === "fastest" ? routes.fordsOf(edge).reduce((s, [, size]) => s + fordHours(size, 0) * scale, 0) : 0);
   // a hair of distance in every cost, so that of two equally good roads the shorter wins
-  return (edge, km) => routes.edgeMix(edge, km).reduce((s, [k, x]) => s + x * rate(k), 0) + km * 1e-9;
+  return (edge, km) => routes.edgeMix(edge, km).reduce((s, [k, x]) => s + x * rate(k), 0) + fordH(edge) + km * 1e-9;
 }
 
 /** Game hours for a road: its stretches at their own speeds (or, without a mix, all at the destination's terrain). */
@@ -250,7 +302,15 @@ export function roadHours(state, uid, road, toId) {
 
 /** Share of the wagon's durability a road wears (0 without a mix). */
 export function roadWear(road) {
-  return road && road.mix && RULES ? sumMix(road.mix, wearPerKm) : 0;
+  if (!road || !road.mix || !RULES) return 0;
+  // a detour forced by a shut pass wears less (road_rules wear.detour), since the wagon had no better road
+  return sumMix(road.mix, wearPerKm) * (road.detour ? Number(RULES.wear?.detour) || 1 : 1);
+}
+
+/** Marks a road as a detour when the closed passes changed it: `open` is the same search with no passes shut. */
+function markDetour(road, open) {
+  if (road && open && road.km !== open.km) road.detour = true;
+  return road;
 }
 
 /** Take `share` of durability off a wagon, never below road_rules wear.minHp. Returns the HP lost. */
@@ -290,9 +350,11 @@ export function roadBetween(fromId, toId, now, kind = "shortest", state = null, 
   if (memo.has(key)) return memo.get(key);
   let road = null;
   if (fromId !== toId && lonLatOf(fromId) && lonLatOf(toId)) {
-    road = routes.loaded()
-      ? routes.find(year, fromId, toId, k === "shortest" ? null : weightFor(state, uid, k, year), k === "shortest" ? closedTest(null, null, now) : closedTest(state, uid, now))
-      : routes.straight(lonLatOf(fromId), lonLatOf(toId), "t:" + fromId, "t:" + toId);
+    if (routes.loaded()) {
+      const w = k === "shortest" ? null : weightFor(state, uid, k, year);
+      road = routes.find(year, fromId, toId, w, k === "shortest" ? closedTest(null, null, now) : closedTest(state, uid, now));
+      if (road && PASSES) markDetour(road, routes.find(year, fromId, toId, w));
+    } else road = routes.straight(lonLatOf(fromId), lonLatOf(toId), "t:" + fromId, "t:" + toId);
   }
   if (memo.size > 5000) memo.clear();
   memo.set(key, road);
@@ -302,7 +364,9 @@ export function roadBetween(fromId, toId, now, kind = "shortest", state = null, 
 /** Game hours for a wagon to go from one town to another by the shortest road at `now`, or Infinity (no road). */
 export function hoursBetween(state, uid, fromId, toId, now = state?.clock?.hour) {
   const road = roadBetween(fromId, toId, now);
-  return road ? roadHours(state, uid, road, toId) : Infinity;
+  if (!road) return Infinity;
+  const h = roadHours(state, uid, road, toId);
+  return h + crossingWaits(state, uid, road, Number(now) || 0, h).reduce((s, [, w]) => s + w, 0); // waits at passes and fords count
 }
 
 /** Road miles between two towns at game hour `now` (default: the state's clock), or null if there is no road. */
@@ -384,7 +448,9 @@ function roadFrom(state, wagon, toId, now, kind = "shortest") {
   let rate = 1;
   if (weight && kind === "safest") { const dd = roadDanger(road, year); rate = dd && road.km > 0 ? dd.total / road.km : 1; }
   else if (weight && road.mix && road.km > 0) rate = sumMix(road.mix, (k) => (kind === "fastest" ? hoursPerKm(state, wagon.uid, k) : wearPerKm(k))) / road.km;
-  return routes.fromRoad(year, road, here, toId, weight, rate, closedTest(state, wagon.uid, now));
+  const block = closedTest(state, wagon.uid, now);
+  const r = routes.fromRoad(year, road, here, toId, weight, rate, block);
+  return block && r ? markDetour(r, routes.fromRoad(year, road, here, toId, weight, rate)) : r;
 }
 
 /** Wear for the stretch of the current trip already travelled (charged when the wagon is rerouted). */
@@ -422,10 +488,12 @@ export function startTrip(state, wagonUid, toId, now = state?.clock?.hour, kind 
   if (!road) return { ok: false, etaH: 0, ...(passBlock(fromId, toId, currentNow) || { error: "NO_ROAD" }) };
   const miles = road.km / KM;
   const roadH = roadHours(state, wagonUid, road, toId);
+  const fee = payFerry(state, wagonUid, road);
+  if (fee === null) return { ok: false, etaH: 0, error: "NO_MONEY_FOR_FERRY", fee: ferryFee(state, wagonUid, road) };
 
   wagon.location = null;
   wagon.trip = { from: fromId, to: toId, depart_h: currentNow, eta_h: currentNow + roadH, events: [], road };
-  for (const [at, h] of passWaits(road, currentNow, roadH)) addWait(wagon.trip, at, h);
+  for (const [at, h] of crossingWaits(state, wagonUid, road, currentNow, roadH)) addWait(wagon.trip, at, h);
   if (route !== "shortest") wagon.trip.route = route;
   return { ok: true, etaH: wagon.trip.eta_h, miles };
 }
@@ -450,6 +518,7 @@ export function reroute(state, wagonUid, toId, now = state?.clock?.hour, kind = 
   const legDone = fractionAt(old, t) * roadOf(old).km / KM;
   const road = roadFrom(state, wagon, toId, t, route);
   if (!road) return { ok: false, etaH: 0, error: "NO_ROAD" };
+  if (payFerry(state, wagonUid, road) === null) return { ok: false, etaH: 0, error: "NO_MONEY_FOR_FERRY", fee: ferryFee(state, wagonUid, road) };
   applyWear(wagon, wearSoFar(old, t)); // the stretch already behind it
   const miles = road.km / KM;
   // a wait under way goes on: the wagon cannot leave before the road reopens or its escort comes
@@ -467,7 +536,7 @@ export function reroute(state, wagonUid, toId, now = state?.clock?.hour, kind = 
     road,
   };
   if (waitLeft > 0) wagon.trip.waits = [[t, waitLeft]];
-  for (const [at, h] of passWaits(road, t + waitLeft, roadH)) addWait(wagon.trip, at, h);
+  for (const [at, h] of crossingWaits(state, wagonUid, road, t + waitLeft, roadH)) addWait(wagon.trip, at, h);
   if (route !== "shortest") wagon.trip.route = route;
   return { ok: true, etaH: wagon.trip.eta_h, miles };
 }
@@ -508,11 +577,14 @@ export function quote(state, wagonUid, toId, now = state?.clock?.hour, kind = "s
   for (const k of kinds) {
     const road = roadFrom(state, wagon, toId, t, k);
     if (!road) continue;
-    const wear = roadWear(road), etaH = t + roadHours(state, wagonUid, road, toId);
+    // the arrival includes the waits at shut passes and fords, as the trip itself will have them
+    const roadH = roadHours(state, wagonUid, road, toId);
+    const waitH = crossingWaits(state, wagonUid, road, t, roadH).reduce((s, [, h]) => s + h, 0);
+    const wear = roadWear(road), etaH = t + roadH + waitH;
     const dd = roadDanger(road, year);
     const danger = dd ? { ...dd, chance: dd.chance * tf, word: dangerWord(dd.chance * tf) } : null;
     const first = options.find((o) => !o.dup && looksSame(o, road, etaH, wear, danger));
-    const o = { kind: k, road, distanceMiles: road.km / KM, etaH, wear, wearHp: wear * maxHp(wagon), danger, ...describe(road), same: [], dup: Boolean(first) };
+    const o = { kind: k, road, distanceMiles: road.km / KM, etaH, wear, wearHp: wear * maxHp(wagon), danger, ferryFee: ferryFee(state, wagonUid, road), ...describe(road), same: [], dup: Boolean(first) };
     if (first) first.same.push(k);
     options.push(o);
   }

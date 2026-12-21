@@ -65,9 +65,31 @@ export function areaLookup(areas) {
   };
 }
 
+// ---- river crossings (2.0-alpha.19): fords by the river's size, and ferries where the road notes one ----
+export const RIVER_SIZES = ['small', 'medium', 'large']; // index in road_attrs fords
+const sizeOfRank = (rank) => (rank <= 3 ? 2 : rank <= 6 ? 1 : 0); // map river ranks: 1-3 large, 4-6 medium, 7-10 small
+const segCross = (p1, p2, p3, p4) => {
+  const d = (a, b, c) => (c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0]);
+  return d(p3, p4, p1) * d(p3, p4, p2) < 0 && d(p1, p2, p3) * d(p1, p2, p4) < 0;
+};
+/** The river lines of the map (featureClass River; lakes are not crossed by fords): { name, rank, c: [[lon, lat]...] }. */
+function riverLines() {
+  const g = JSON.parse(fs.readFileSync(path.join(root, 'map', 'data', 'rivers.geojson'), 'utf8'));
+  const out = [];
+  for (const f of g.features) {
+    if (f.properties?.featureClass !== 'River') continue;
+    const geom = f.geometry;
+    const parts = geom.type === 'LineString' ? [geom.coordinates] : geom.type === 'MultiLineString' ? geom.coordinates : [];
+    for (const c of parts) out.push({ name: f.properties.name || '', rank: Number(f.properties.rank) || 10, c });
+  }
+  return out;
+}
+
 export function build() {
   const roads = read('data/roads.json'), regions = read('data/road_regions.json'), rules = read('data/road_rules.json');
   const dangers = read('data/road_dangers.json');
+  const rivers = riverLines();
+  const isFerry = (i) => Boolean(roads.crossings && roads.crossings[i] && /ferry|crossing/i.test(roads.crossings[i]));
   for (const a of regions.areas) if (!TERRAINS.includes(a.terrain)) throw new Error(`road_regions: ${a.name} has unknown terrain ${a.terrain}`);
   const terrainAt = terrainLookup(regions), areasAt = areaLookup(dangers.areas);
   const classes = Object.keys(rules.classes);
@@ -98,9 +120,36 @@ export function build() {
     out[last] = Math.round((km - out.reduce((x, y, j) => (j === last ? x : x + y), 0)) * 1000) / 1000;
     return [classes.indexOf(classOf(rules, e[6], e[8])), ...out];
   });
+  // fords: where each non-ferry road crosses a mapped river, [kmAlong, size index, river name] (size: RIVER_SIZES)
+  const fords = {}, ferries = [];
+  roads.edges.forEach((e, i) => {
+    if (isFerry(i)) { ferries.push(i); return; }
+    const s = roads.shapes[i], km = e[4];
+    if (!(km > 0) || s.length < 4) return;
+    const pts = [], cum = [0];
+    for (let k = 0; k + 1 < s.length; k += 2) pts.push([s[k], s[k + 1]]);
+    for (let a = 1; a < pts.length; a++) cum.push(cum[a - 1] + kmBetween(pts[a - 1], pts[a]));
+    const total = cum[cum.length - 1];
+    if (!(total > 0)) return;
+    const list = [];
+    for (const ln of rivers) {
+      for (let a = 1; a < pts.length; a++) {
+        let hit = false;
+        for (let b = 1; b < ln.c.length && !hit; b++) hit = segCross(pts[a - 1], pts[a], ln.c[b - 1], ln.c[b]);
+        if (!hit) continue;
+        const at = Math.round((km * cum[a - 1] / total) * 1000) / 1000;
+        // at a junction the same crossing would be on two edges: only fords well inside an edge count
+        if (at < 0.5 || at > km - 0.5) continue;
+        // one river can wiggle across a road several times in a few km: one ford
+        if (!list.some((x) => x[2] === ln.name && Math.abs(x[0] - at) < 2)) list.push([at, sizeOfRank(ln.rank), ln.name]);
+      }
+    }
+    if (list.length) fords[i] = list.sort((x, y) => x[0] - y[0]);
+  });
   return {
     schema: 1,
-    note: 'Built by tools/build_road_attrs.js from data/roads.json, data/road_regions.json, data/road_rules.json and data/road_dangers.json. Do not edit by hand.',
+    note: 'Built by tools/build_road_attrs.js from data/roads.json, data/road_regions.json, data/road_rules.json, data/road_dangers.json and the map rivers. Do not edit by hand.',
+    fordSizes: RIVER_SIZES, fords, ferries, // river crossings (alpha.19)
     edgeCount: roads.edges.length,
     classes, terrains: TERRAINS,
     columns: ['class', ...TERRAINS.map((t) => t + 'Km')],

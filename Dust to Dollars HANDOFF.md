@@ -49,6 +49,6 @@ A freight and trading economic simulation of the American West, 1860 to 1890, as
 7. Before any commercial release, review railroad-source redistribution rights (`docs/MAP.md`).
 
 ## Suggested next
-1. Road attributes (To Do 4): alpha.18 seasons (the pass list needs the owner), then alpha.19 rivers.
+1. Road attributes (To Do 4): alpha.18 seasons is built and committed (0199dd8c); the owner reviews its pass list. Next: alpha.19 rivers (ferry fees, fords, snowmelt; see docs/ROADS.md).
 2. Recovering from $0 (To Do 3).
 3. Saloon games to keep players busy on longer routes.
