@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0-alpha.19 (fords and ferries; detours wear less)
+- Fords: 184 places where a wagon road crosses a mapped river (98 roads). A ford holds a wagon by the river's size: small 2 h, medium 6 h, large 12 h, doubled in May and June. Placeholder numbers in `data/road_rules.json` until the owner has played through.
+- Ferries: the Galveston Bay and Columbia crossings charge $0.20 per hundredweight of cargo, per crossing, paid from the wagon's cash when the leg starts. A wagon that cannot pay is refused: "The ferry costs $N. This wagon cannot pay it." An empty wagon pays nothing; the Buckboard crosses free.
+- Route options show the ferry fee. Waits at fords and shut passes now count in the quoted arrival time and in the bot's planned times.
+- A detour forced by a shut pass wears half as much (`wear.detour` in `data/road_rules.json`), since the wagon had no better road.
+- Known limit: river events are still paused, as in alpha.17 and alpha.18. Fords are timed but not drawn on the map.
+
 ## 2.0-alpha.18 (seasons: mountain passes close)
 - Eight mountain passes close for the season (data/road_passes.json): Raton, Lookout, Mullan, Blue Mountains, Monida, Bear River Divide, Trinity Summit and Siskiyou in January and February, because each one cuts a region off; the Carson route over the Sierra from November to April, because it has a detour. South Pass never closes.
 - A route over a shut pass is not offered: the route list and the trip say "Raton Pass is snowed in. No road until March." A wagon that still reaches a shut pass waits there until it reopens.

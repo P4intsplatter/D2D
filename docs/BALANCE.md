@@ -1,5 +1,20 @@
 # Balance measurements
 
+## 2.0-alpha.19: fords and ferries (placeholder numbers)
+12 h, trader, seeds 101, 303, 505, 707, 909 (five seeds), the bot on the shortest road:
+
+| | With fords and ferries | Without (`playtest --no-crossings`) |
+|---|---|---|
+| Median net worth at 12 h | $93.9k | $97.7k (-3.9%) |
+| Median net at 8 h | $59.5k | $57.4k |
+| Trips (12 h median) | 448 | 443 |
+| Fights (12 h) | 13 | 18 |
+| Final net range across seeds | $84k to $103k | $65k to $105k |
+
+- Placeholders: ford hours 2 / 6 / 12 (small / medium / large), doubled in May and June; ferries $0.20 per cwt per crossing. Owner to play through before these are set.
+- The cost is about 4% of median net at 12 h, inside the seed spread. Fights fell in this sample; five seeds are too few to read that as an effect.
+- The "without" build is not comparable to the alpha.18 table below: it already has the half-wear detours and pass waits in the planned times.
+
 ## 2.0-alpha.18: seasons (passes close January and February)
 12 h, trader, seeds 101, 303, 505, 707, 909 (one game year):
 

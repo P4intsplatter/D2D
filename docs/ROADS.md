@@ -2,15 +2,17 @@
 
 Status: **release 1 (alpha.16) built**, 21 Dec 2026: terrain areas, road classes, speed and wear per stretch, Shortest / Fastest / Easiest routes. Its faster early game (`docs/BALANCE.md`) is accepted by the owner until the fords in alpha.19.
 
-**Release 2 (alpha.17) built**, 21 Dec 2026: danger areas by period (`data/road_dangers.json`, 25 areas: 14 unrest, 11 outlaw), events from the road's danger, unrest delays, the Safest route. The area list was approved by the owner (21 Dec 2026); review it in `tools/regions_preview.html` (Dangers, with a year slider). Releases 3–4 not started.
+**Release 2 (alpha.17) built**, 21 Dec 2026: danger areas by period (`data/road_dangers.json`, 25 areas: 14 unrest, 11 outlaw), events from the road's danger, unrest delays, the Safest route. The area list was approved by the owner (21 Dec 2026); review it in `tools/regions_preview.html` (Dangers, with a year slider). Releases 3 and 4 are built (see below).
 
 **Release 3 (alpha.18) built**, 21 Dec 2026: 8 passes close in January and February (those that cut a region off), the Carson route in November to April (it has a detour), South Pass never. Route list and trip say "X Pass is snowed in. No road until March." Wagons that reach a shut pass wait there. Owner kept Jan-Feb after measuring (docs/BALANCE.md). Passes listed in data/road_passes.json; review the list and the summits in tools/regions_preview.html.
+
+**Release 4 (alpha.19) built**: fords where roads cross mapped rivers (184 on 98 edges, sized by river rank: 1-3 large, 4-6 medium, 7-10 small; `fords` in data/road_attrs.json), two ferries (edges 4276 Galveston Bay and 4328 Columbia, `ferries`), each priced per cwt of cargo. Ford hours, snowmelt and the ferry rate are placeholders in data/road_rules.json, to be set after the owner plays through. A closure-forced detour wears half (`wear.detour`). Waits at fords and passes count in the quote and in planned times. Fords are not yet drawn on the map.
 
 Owner's decisions for release 2 (21 Dec 2026):
 - The Indian Wars appear as **unrest**: in documented war years, roads through contested country bring delays (Army road closures, escort waits, wagons gathering to go on together), **never fights**. Fights stay outlaws only.
 - **Fewer fights** (owner, 21 Dec 2026): all outlaw danger was halved after the first measurement (fights rose about 45%), so a trip meets outlaws about as often as in alpha.16.
 - **Main roads are safer**: outlaw and unrest danger ×0.7 on the five National Historic Trails (forts, stage stations).
-- **River events are paused** until fords place them at real crossings (alpha.19).
+- **River events are still paused** in alpha.19. Fords now sit at real crossings, but re-enabling river events is the owner's call.
 - Danger is shown on each route as a **word**: low, fair, high, very high.
 
 How it works:
@@ -120,7 +122,7 @@ Today a trip has one flat chance of an event (40%, less with trailcraft), picked
 1. **alpha.16, terrain, road class and route choice:** regions file (terrain), build tool, speed and wear per segment, `road_cost_scale`, shortest autoroute plus the Fastest and Easiest options in the quote.
 2. **alpha.17, dangers:** danger regions by period, events along the road, the Safest option.
 3. **alpha.18, seasons:** passes, monthly closures, planner and map marks.
-4. **alpha.19, rivers:** ferry fees, fords, snowmelt.
+4. **alpha.19, rivers (built):** ferry fees, fords, snowmelt. Placeholder numbers until the owner plays.
 
 Each release: bot measurement against `docs/BALANCE.md` (4 strategies × 12 h, seeds 6–15). The goal is that the first game year stays within 10% of alpha.15: if it drops further, the penalties come down before any other number moves.
 
