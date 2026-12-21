@@ -367,3 +367,7 @@ h2,h3,h4{font-weight:700}
 .ledger-btn{flex:none;width:46px;height:46px;display:flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:4px;background:none;padding:0}
 .ledger-btn:hover{background:rgba(101,83,68,.14);border-color:var(--leather)}
 .ledger-btn:active{transform:translateY(1px)}
+
+/* l with a stroke, for Atłʼóóh (src/ui/saloon_ui.js): the bundled EB Garamond has no such letter */
+.l-stroke{position:relative;display:inline-block;margin:0 .05em 0 .03em}
+.l-stroke::after{content:'';position:absolute;left:-.04em;right:-.04em;top:54%;height:.055em;background:currentColor;transform:rotate(-32deg)}

@@ -101,9 +101,13 @@
   }
   .group.up { transform: translateY(-11px); box-shadow: 0 0 0 3px #fff6da, 0 11px 7px rgba(0,0,0,.3); }
 
-  .yarn { width: 66px; padding: 0; border: 0; background: none; font-size: 15px; font-style: italic; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
-  .yarn svg { display: block; width: 54px; height: 54px; margin: 0 auto 2px; border-radius: 50%; }
+  .yarn { flex: 0 1 66px; min-width: 0; padding: 0; border: 0; background: none; font-size: 15px; font-style: italic; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+  .yarn svg { display: block; width: 100%; max-width: 54px; height: auto; margin: 0 auto 2px; border-radius: 50%; }
   .yarn.on svg { box-shadow: 0 0 0 3px #f3dc95; }
+
+  .hinted, .yarn.hinted svg { animation: hint 1s ease-in-out infinite alternate; }
+  .yarn.hinted { animation: none; }
+  @keyframes hint { from { box-shadow: 0 0 0 2px #ffe08a; } to { box-shadow: 0 0 0 5px #ffd45c, 0 0 18px 6px rgba(255,212,92,.85); } }
 
   #overlay { inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20,12,6,.6); z-index: 5; }
   #overlay.hidden { display: none; }
@@ -112,8 +116,17 @@
   .panel p { margin: 0 0 10px; font-size: 18px; line-height: 1.35; }
   .panel .stars { font-size: 40px; line-height: 1; margin: 4px 0 10px; }
   .panel .row { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
-  .panel .rug { display: flex; justify-content: space-between; width: 100%; margin-top: 8px; font-size: 20px; }
-  .panel .rug .stars { font-size: 20px; margin: 0; line-height: inherit; color: #f0d078; }
+  .panel.wide { width: 920px; }
+  .sets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  body.portrait .sets { grid-template-columns: repeat(2, 1fr); }
+  .sets h4 { margin: 0; font-size: 20px; font-style: italic; font-weight: normal; color: var(--ink-dim); }
+  .panel .rug { display: block; width: 100%; margin-top: 8px; padding: 5px 4px 7px; line-height: 1.2; }
+  .panel .rug span { display: block; }
+  .claim { margin-top: 10px; font-size: 16px; }
+  div.claim { font-style: italic; color: var(--ink-dim); line-height: 34px; }
+  .sets .claim { width: 100%; padding: 5px 4px; }
+  .panel .rug .locked { font-size: 15px; font-style: italic; line-height: 17px; }
+  .panel .rug .stars { font-size: 17px; margin: 0; line-height: 1; color: #f0d078; }
 </style>
 </head>
 <body>
@@ -127,6 +140,7 @@
   <div id="top">
     <h1 class="title" aria-label="Atłʼóóh"><span aria-hidden="true">At<span class="lstroke">l</span>ʼóóh</span></h1>
     <div id="count"></div>
+    <button id="sound" class="btn" title="Sound (S)"></button>
     <button id="orders" class="btn">Orders</button>
   </div>
   <div id="sheet" class="paper"></div>
@@ -137,6 +151,7 @@
     <button id="undo" class="btn" title="Undo (Z)">Undo</button>
     <button id="clear" class="btn">Clear</button>
     <button id="mirror" class="btn" title="Mirror (M)">Mirror</button>
+    <button id="hint" class="btn" title="Hint (H): costs a move">Hint</button>
     <button id="weave" class="btn go" title="Weave (Space or Enter)">WEAVE</button>
   </div>
   <div id="overlay" class="hidden"></div>
@@ -144,34 +159,98 @@
 
 <script>
 'use strict';
-/* Atłʼóóh: a Dust to Dollars Saloon minigame. PROTOTYPE: three rugs, nothing saved yet.
+/* Atłʼóóh: a Dust to Dollars Saloon minigame. Twenty rugs, opened in order.
 
    The warp threads are tied in mirrored groups: group 1 in the middle, the rest outward on both sides.
    A throw lays the yarn in hand on every lifted thread that is still bare in the current row. A row is
    finished when no thread is bare; lifted groups and the yarn carry over to the next row. Each lift, drop,
    yarn change and throw is a move, and a wrong throw is unpicked for one more. Counting stops at the middle
-   row: the second half repeats the first, so it can be woven by hand or with Mirror. */
+   row: the second half repeats the first, so it can be woven by hand or with Mirror. A hint costs a move.
+   Stars, half-woven rugs and the sound switch are kept in localStorage. */
 
 const YARNS = {
   W: { name: 'white',  c: '#e9dfc8' },
   K: { name: 'black',  c: '#33261f' },
   B: { name: 'indigo', c: '#2c4468' },
   R: { name: 'red',    c: '#97352a' },
+  G: { name: 'grey',   c: '#8b8175' },
+  O: { name: 'orange', c: '#c06a2b' },
+  Y: { name: 'yellow', c: '#cf9f3a' },
+  E: { name: 'green',  c: '#4b6d48' },
 };
 const GROUP_COLOURS = ['#c1952a', '#4f7f55', '#a8643c', '#6b7679', '#4a7f97', '#7d5a78'];
 
 /* half: rows from the bottom edge up to and including the middle row. Each letter is a group's yarn,
    group 1 first. widths: how many cells wide each group is (group 1 once, the others on each side). */
+const SETS = ['Bands', 'Blankets', 'Diamonds', 'Eyedazzlers'];      // five rugs each, in order
 const RUGS = [
+  // Bands: natural wool and indigo
   { name: 'First Bands', widths: [3, 2],
     text: 'Every rug grows from the bottom up. Lift thread groups, choose a yarn, and weave.',
     half: ['WW', 'KK', 'WW', 'BW', 'BW'] },
+  { name: 'Night and Snow', widths: [3, 2, 2],
+    text: 'Lifted threads stay up for the next row. Only move the ones that must change.',
+    half: ['KKK', 'WWW', 'WWK', 'WWW', 'KWW', 'KKW'] },
+  { name: 'Narrow Stripes', widths: [3, 3, 2],
+    text: 'The yarn stays in your hand from one row to the next, too. Finish a row with the one you need after.',
+    half: ['KKK', 'BBB', 'KKK', 'WWW', 'BKB', 'WWW', 'KKK', 'BWB'] },
+  { name: 'Blue Beads', widths: [1, 2, 1, 2],
+    text: 'Lay the beads first. Then lift everything, and the ground fills in around them.',
+    half: ['WWWW', 'KKKK', 'BWBW', 'KKKK', 'WWWW', 'WBWB'] },
+  { name: "Shepherd's Grey", widths: [2, 1, 2, 1],
+    text: 'White and black fleece carded together make grey. No dye needed.',
+    half: ['GGGG', 'WWWW', 'GWGW', 'KKKK', 'GGGG', 'WKWK', 'KWKW'] },
+
+  // Blankets: broad stripes with bars of red
   { name: 'Bars and Stripes', widths: [3, 2, 3, 2],
     text: 'Yarn only takes to threads that are still bare, so what you have laid is safe. Lay the bars, then lift the rest.',
     half: ['BBBB', 'RBBR', 'BBBB', 'WWWW', 'KKKK', 'WWWW', 'KKKK', 'BBBB', 'RRBR'] },
-  { name: 'Stepped Diamond', widths: [1, 1, 1, 1, 1],
+  { name: 'Shoulder Blanket', widths: [3, 3, 3],
+    text: 'Made to be worn. The bars meet in front when it is wrapped about the shoulders.',
+    half: ['KKK', 'RBR', 'KKK', 'WWW', 'KKK', 'WWW', 'RBR', 'BBB', 'RRB'] },
+  { name: 'Red Bars', widths: [2, 3, 3, 2],
+    text: 'Red yarn is dear, raveled from trade cloth and spun again. Waste none of it.',
+    half: ['BRBR', 'BBBB', 'KKKK', 'WWWW', 'KKKK', 'WWWW', 'BRBR', 'BBBB', 'RBRB'] },
+  { name: 'Nine Blocks', widths: [3, 3, 2],
+    text: 'Blocks in the middle, at the sides and in the corners, with the stripes running behind.',
+    half: ['RWR', 'RKR', 'WWW', 'KKK', 'WWW', 'KKK', 'RWR', 'RKR', 'RBR'] },
+  { name: 'Evening Blanket', widths: [1, 2, 2, 2],
+    text: 'The blocks are starting to step. Look for groups that stay up from row to row.',
+    half: ['RRBR', 'RBBB', 'BBBB', 'WWWW', 'KKKK', 'WWWW', 'KKKK', 'RBBB', 'RRBB', 'RRBR'] },
+
+  // Diamonds: stepped shapes
+  { name: 'First Diamond', widths: [1, 1, 1, 1],
     text: 'Each step moves the edge by one group. Think about which yarn to finish a row with.',
+    half: ['WWWW', 'KWWW', 'RKWW', 'RRKW', 'BRRK'] },
+  { name: 'Banded Diamond', widths: [2, 1, 1, 1],
+    text: 'An old blanket with a new diamond laid over it. The stripes carry on behind.',
+    half: ['RRBR', 'RBBB', 'WWWW', 'KKKK', 'WWWW', 'RKKK', 'RRWW', 'BRRK'] },
+  { name: 'Twin Diamonds', widths: [1, 1, 1, 1, 1, 1],
+    text: 'One diamond on each side. Both are woven at once, so there is only half as much to think about.',
+    half: ['KKKKKK', 'WWWWWW', 'WWWRWW', 'WWRBRW', 'WRBKBR'] },
+  { name: 'Corner Steps', widths: [1, 1, 1, 1, 1],
+    text: 'Quarter diamonds sit in the corners. Four rugs side by side would make them whole.',
+    half: ['KKKRR', 'WWWKR', 'WWWWK', 'WWWWW', 'RWWWW', 'RRWWW', 'BRRWW'] },
+  { name: 'Stepped Diamond', widths: [1, 1, 1, 1, 1],
+    text: 'Centre, corners and outlines together. Plan each row before you lift a thread.',
     half: ['WWKRR', 'WWWKR', 'WWWWK', 'KWWWW', 'RKWWW', 'RRKWW', 'BRRKW', 'BBRRK'] },
+
+  // Eyedazzlers: bright ready-dyed yarn of the 1880s
+  { name: 'Railroad Yarn', widths: [1, 1, 1, 1],
+    text: 'Bright yarn, dyed and spun back East, comes in on the railroad. Try it out.',
+    half: ['RYKR', 'YKRY', 'KRYK', 'RYKR', 'YKRY', 'KRYK'] },
+  { name: 'Saw Teeth', widths: [1, 1, 1, 1, 1, 1],
+    text: 'Every other group, again and again. Change your yarn less often than your threads.',
+    half: ['KKKKKK', 'EKEKEK', 'EEEEEE', 'YEYEYE', 'KKKKKK', 'RKRKRK', 'RRRRRR', 'YRYRYR'] },
+  { name: 'Lightning', widths: [1, 1, 1, 1, 1],
+    text: 'The bolts run up the rug, out and back again.',
+    half: ['WKKKR', 'RWKKK', 'KRWKK', 'KKRWK', 'KKKRW', 'KKRWK', 'KRWKK', 'RWKKK'] },
+  { name: 'Eyedazzler', widths: [1, 1, 1, 1, 1],
+    text: 'Rings within rings, each brighter than the last. Look at it too long and it moves.',
+    half: ['KYORK', 'YORKY', 'ORKYO', 'RKYOR', 'KYORK', 'YORKY'] },
+  { name: "Weaver's Own", widths: [1, 1, 1, 1, 1, 1],
+    text: 'I have no order for this one. Weave it well and it is yours to keep.',
+    half: ['KKKKKK', 'WWWWKY', 'KWWWWK', 'RKWWWW', 'YRKWWW', 'EYRKWW', 'YEYRKW'] },
 ];
 for (const rug of RUGS) {
   rug.n = rug.widths.length;
@@ -180,32 +259,130 @@ for (const rug of RUGS) {
   rug.cells = [];                                             // group of each cell, left to right
   for (let g = rug.n - 1; g > 0; g--) for (let i = 0; i < rug.widths[g]; i++) rug.cells.push(g);
   rug.cells = [...rug.cells, ...Array(rug.widths[0]).fill(0), ...rug.cells.slice().reverse()];
-  rug.par = solve(rug);
-  rug.best = 0;
 }
 
-/* Fewest moves for the counted half: breadth-first over (row, lifted, yarn, filled). */
-function solve(rug) {
+/* Prizes, only inside the game: each set woven through earns a good once, loaded on the active wagon.
+   The Saloon (src/ui/saloon_ui.js, PRIZES) decides which good it is and adds it; keep the ids in step. */
+const PRIZES = ['bands', 'blankets', 'diamonds', 'eyedazzlers'];    // in the order of SETS
+const PRIZE = { name: 'Wool Blankets', label: 'a bale of Wool Blankets' };
+const IN_GAME = window.parent !== window;
+
+/* ---------- saved progress ---------- */
+const SAVE_KEY = 'd2d.weaving.v1';
+// best: stars by rug name. work: half-woven rugs by name. now: the rug last on the loom.
+// prizes: ids of the set prizes already taken.
+// mute: null until the player chooses here; until then the main game's own sound setting is followed.
+function loadSave() {
+  const obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+  let d = {};
+  try { d = obj(JSON.parse(localStorage.getItem(SAVE_KEY))); } catch (e) { /* storage blocked or damaged */ }
+  return { best: obj(d.best), work: obj(d.work), now: d.now,
+    prizes: Array.isArray(d.prizes) ? PRIZES.filter(id => d.prizes.includes(id)) : [], mute: typeof d.mute === 'boolean' ? d.mute : null };
+}
+const SAVE = loadSave();
+function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* storage blocked */ } }
+for (const r of RUGS) r.best = [1, 2, 3].includes(SAVE.best[r.name]) ? SAVE.best[r.name] : 0;
+const isOpen = i => i === 0 || RUGS[i].best > 0 || RUGS[i - 1].best > 0;
+
+const pack = s => [s.r, s.l, s.y, s.f, s.m];
+function unpack(a, rug) {
+  if (!Array.isArray(a)) return null;
+  const [r, l, y, f, m] = a, whole = (v, max) => Number.isInteger(v) && v >= 0 && v <= max, all = (1 << rug.n) - 1;
+  return whole(r, rug.rows.length - 1) && whole(l, all) && whole(f, all - 1) && whole(m, 1e6) && (y === null || rug.yarns.includes(y))
+    ? { r, l, y, f, m } : null;
+}
+function keepWork() {
+  if (finished() || (!past.length && !penalty)) delete SAVE.work[rug.name];
+  else SAVE.work[rug.name] = { s: pack(S), past: past.map(pack), penalty };
+  SAVE.now = rug.name;
+  writeSave();
+}
+function savedWork(rug) {
+  const w = SAVE.work[rug.name], s = w && unpack(w.s, rug);
+  if (!s || !Array.isArray(w.past) || !Number.isInteger(w.penalty) || w.penalty < 0) return null;
+  const past = w.past.map(a => unpack(a, rug));
+  return past.includes(null) ? null : { s, past, penalty: w.penalty };
+}
+
+/* Fewest moves from a point in the rug to the end of row goal - 1, breadth-first over (row, lifted, yarn, filled).
+   Returns { moves, first }: first is the next step to take, a group number, a yarn letter or 'weave'. */
+function solve(rug, from = { r: 0, l: 0, y: null, f: 0 }, goal = rug.half.length) {
   const n = rug.n, full = (1 << n) - 1, ys = rug.yarns;
-  const mask = rug.half.map(r => ys.map(y => [...r].reduce((m, c, g) => c === y ? m | 1 << g : m, 0)));
+  const mask = rug.rows.map(r => ys.map(y => [...r].reduce((m, c, g) => c === y ? m | 1 << g : m, 0)));
   const key = (r, l, y, f) => (((r << n | l) << 3 | y + 1) << n) | f;
-  const seen = new Set([key(0, 0, -1, 0)]);
-  let cur = [[0, 0, -1, 0]];
+  const y0 = from.y === null ? -1 : ys.indexOf(from.y);
+  const seen = new Set([key(from.r, from.l, y0, from.f)]);
+  let cur = [[from.r, from.l, y0, from.f, null]];
   for (let moves = 1; cur.length; moves++) {
     const next = [];
-    const add = (r, l, y, f) => { const k = key(r, l, y, f); if (!seen.has(k)) { seen.add(k); next.push([r, l, y, f]); } };
-    for (const [r, l, y, f] of cur) {
-      for (let g = 0; g < n; g++) add(r, l ^ 1 << g, y, f);
-      for (let c = 0; c < ys.length; c++) if (c !== y) add(r, l, c, f);
+    const add = (r, l, y, f, first) => { const k = key(r, l, y, f); if (!seen.has(k)) { seen.add(k); next.push([r, l, y, f, first]); } };
+    for (const [r, l, y, f, first] of cur) {
+      for (let g = 0; g < n; g++) add(r, l ^ 1 << g, y, f, first ?? g);
+      for (let c = 0; c < ys.length; c++) if (c !== y) add(r, l, c, f, first ?? ys[c]);
       const lay = l & ~f;
       if (y < 0 || !lay || lay & ~mask[r][y]) continue;
-      if ((f | lay) !== full) add(r, l, y, f | lay);
-      else if (r + 1 === rug.half.length) return moves;
-      else add(r + 1, l, y, 0);
+      if ((f | lay) !== full) add(r, l, y, f | lay, first ?? 'weave');
+      else if (r + 1 === goal) return { moves, first: first ?? 'weave' };
+      else add(r + 1, l, y, 0, first ?? 'weave');
     }
     cur = next;
   }
   throw new Error('No solution: ' + rug.name);
+}
+
+/* ---------- sound: made here, no files ---------- */
+let ac = null, out = null, hiss = null;
+function muted() {
+  if (SAVE.mute !== null) return SAVE.mute;
+  try { return localStorage.getItem('dtd_muted') === '1'; } catch (e) { return false; }
+}
+function ready() {                       // browsers allow sound only after a tap or key, so this waits for one
+  if (muted()) return false;
+  try {
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      out = ac.createGain(); out.gain.value = .5; out.connect(ac.destination);
+      hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      const d = hiss.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return true;
+  } catch (e) { return false; }
+}
+function fade(at, len, vol, soft = .004) {
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + soft); g.gain.exponentialRampToValueAtTime(.0005, at + len);
+  g.connect(out); return g;
+}
+function tone(when, f0, f1, len, vol, type = 'sine') {
+  const at = ac.currentTime + when, o = ac.createOscillator();
+  o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + len);
+  o.connect(fade(at, len, vol)); o.start(at); o.stop(at + len);
+}
+function brush(when, f0, f1, len, vol, q = 1, soft = .004) {
+  const at = ac.currentTime + when, s = ac.createBufferSource(), b = ac.createBiquadFilter();
+  s.buffer = hiss; b.type = 'bandpass'; b.Q.value = q;
+  b.frequency.setValueAtTime(f0, at); b.frequency.exponentialRampToValueAtTime(f1, at + len);
+  s.connect(b); b.connect(fade(at, len, vol, soft)); s.start(at, Math.random() * .5, len);
+}
+const beat = when => { tone(when, 130, 62, .13, .5); brush(when, 900, 500, .06, .35); };      // the comb packing the yarn down
+const SOUNDS = {
+  lift: () => { tone(0, 460, 380, .06, .22, 'triangle'); brush(0, 2000, 1600, .035, .3, 3); },
+  drop: () => { tone(0, 320, 240, .07, .22, 'triangle'); brush(0, 1300, 1000, .035, .3, 3); },
+  yarn: () => brush(0, 700, 420, .16, .3, .8, .04),
+  weave: () => { brush(0, 500, 1500, .24, .32, 1.2, .08); beat(.26); beat(.4); },
+  wrong: () => { tone(0, 170, 120, .14, .4); tone(.15, 130, 85, .2, .4); },
+  mirror: () => { for (let i = 0; i < 5; i++) beat(i * .13); },
+  done: () => [262, 330, 392, 523].forEach((f, i) => tone(.6 + i * .15, f, f * .998, .8, .22, 'triangle')),
+};
+function play(name) { if (ready()) try { SOUNDS[name](); } catch (e) { /* no sound */ } }
+function toggleSound() {
+  SAVE.mute = !muted(); writeSave(); showSound(); play('lift');
+}
+function showSound() {
+  $('sound').textContent = muted() ? 'Sound off' : 'Sound on';
+  $('sound').setAttribute('aria-pressed', !muted());
 }
 
 /* ---------- state ---------- */
@@ -217,12 +394,14 @@ const counting = () => S.r < rug.half.length;
 const finished = () => S.r >= rug.rows.length;
 const moves = () => S.m + penalty;
 
-function start(k) {
+function start(k, fresh = false) {
   rug = RUGS[k];
-  S = { r: 0, l: 0, y: null, f: 0, m: 0 };
-  past = []; penalty = 0; anim = null;
+  rug.par ??= solve(rug).moves;
+  const w = fresh ? null : savedWork(rug);
+  S = w ? w.s : { r: 0, l: 0, y: null, f: 0, m: 0 };
+  past = w ? w.past : []; penalty = w ? w.penalty : 0; anim = null; hintAt = null;
   $('overlay').classList.add('hidden');
-  buildControls(); say(''); render();
+  buildControls(); say(''); render(); keepWork();
 }
 function step(change) {
   past.push(S);
@@ -230,11 +409,13 @@ function step(change) {
 }
 function toggle(g) {
   if (finished() || g >= rug.n) return;
-  step({ l: S.l ^ 1 << g }); say(''); render();
+  play(S.l >> g & 1 ? 'drop' : 'lift');
+  step({ l: S.l ^ 1 << g }); say(''); render(); keepWork();
 }
 function pick(y) {
   if (finished() || !y || y === S.y) return;
-  step({ y }); say(''); render();
+  play('yarn');
+  step({ y }); say(''); render(); keepWork();
 }
 function weave() {
   if (finished()) return;
@@ -245,31 +426,54 @@ function weave() {
   const wrong = [...row].findIndex((c, g) => lay >> g & 1 && c !== S.y);
   if (wrong >= 0) {
     if (counting()) penalty += 2;
+    play('wrong');
     say(`Group ${wrong + 1} is ${YARNS[row[wrong]].name} in this row. Unpicked${counting() ? ', for two moves in all' : ''}.`, true);
-    return render();
+    render(); return keepWork();
   }
   const wasCounting = counting();
   anim = { r: S.r, lay, t: performance.now() };
   const f = S.f | lay;
+  play('weave');
   step(f === full() ? { r: S.r + 1, f: 0 } : { f });
   say(wasCounting && !counting() && !finished() ? 'Halfway, and the counting is done. Press Mirror to weave the rest.' : '');
   if (finished()) done();
-  render();
+  render(); keepWork();
 }
 function mirror() {
   if (counting() || finished()) return;
+  play('mirror');
   past.push(S);
   S = { ...S, r: rug.rows.length, f: 0 };
-  anim = null; done(); render();
+  anim = null; say(''); done(); render(); keepWork();
 }
 function undo() {
-  if (!past.length) return;
-  S = past.pop(); anim = null; say(''); render();
+  if (!past.length || finished()) return;
+  play('drop');
+  S = past.pop(); anim = null; say(''); render(); keepWork();
+}
+
+// Points to the next step of a shortest way on. Asking again before moving is free.
+let hintAt = null;
+function hint() {
+  if (finished()) return;
+  const { first } = solve(rug, S, counting() ? rug.half.length : rug.rows.length);
+  const cost = counting() && hintAt !== S;
+  if (cost) penalty++;
+  hintAt = S;
+  const what = first === 'weave' ? 'press Weave' : typeof first === 'number'
+    ? `${S.l >> first & 1 ? 'drop' : 'lift'} group ${first + 1}` : `take the ${YARNS[first].name} yarn`;
+  play('yarn');
+  say(cost ? `Hint, for one move: ${what}.` : `Hint: ${what}.`);
+  render(); keepWork();
+  document.querySelector(first === 'weave' ? '#weave' : typeof first === 'number' ? `.group[data-g="${first}"]` : `.yarn[data-y="${first}"]`).classList.add('hinted');
 }
 
 /* ---------- words and panels ---------- */
 let note = '', noteBad = false;
-function say(t, bad = false) { note = t; noteBad = bad; showMsg(); }
+function say(t, bad = false) {
+  note = t; noteBad = bad; showMsg();
+  document.querySelectorAll('.hinted').forEach(b => b.classList.remove('hinted'));
+}
 function tip() {
   if (finished()) return 'Finished.';
   if (rug === RUGS[0] && S.r === 0) {
@@ -288,17 +492,53 @@ const starText = k => '★'.repeat(k) + '☆'.repeat(3 - k);
 const starsFor = (m, par) => m <= par ? 3 : m <= Math.ceil(par * 1.25) ? 2 : 1;
 
 function done() {
-  const m = moves(), k = starsFor(m, rug.par), i = RUGS.indexOf(rug);
+  const m = moves(), k = starsFor(m, rug.par), i = RUGS.indexOf(rug), s = Math.floor(i / 5);
   rug.best = Math.max(rug.best, k);
+  SAVE.best[rug.name] = rug.best;
+  play('done');
   $('overlay').innerHTML = `<div class="panel paper"><h3>${rug.name}</h3><div class="stars" aria-label="${k} of 3 stars">${starText(k)}</div>
     <p>Woven in ${m} moves. ${m <= rug.par ? 'It cannot be done in fewer.' : `The fewest possible is ${rug.par}.`}</p>
+    ${owed(s) ? `<p>All five ${SETS[s]} rugs are woven, and your teacher has ${PRIZE.label} for you.</p>${prizeHtml(s)}` : ''}
     <div class="row"><button class="btn" data-rug="${i}">Weave again</button>
     ${RUGS[i + 1] ? `<button class="btn go" data-rug="${i + 1}">Next rug</button>` : '<button class="btn go" data-orders>Orders</button>'}</div></div>`;
   $('overlay').classList.remove('hidden');
 }
-function showOrders() {
-  $('overlay').innerHTML = `<div class="panel paper"><h3>Orders</h3>
-    ${RUGS.map((r, i) => `<button class="btn rug" data-rug="${i}"><span>${i + 1}. ${r.name}</span><span class="stars">${starText(r.best)}</span></button>`).join('')}
+const earned = s => RUGS.slice(s * 5, s * 5 + 5).every(r => r.best > 0);
+const owed = s => IN_GAME && earned(s) && !SAVE.prizes.includes(PRIZES[s]);
+function prizeHtml(s) {
+  if (!IN_GAME) return '';
+  if (owed(s)) return `<button class="btn go claim" data-prize="${s}" ${asking ? 'disabled' : ''}>Take the ${PRIZE.name}</button>`;
+  return `<div class="claim">${earned(s) ? `${PRIZE.name} taken` : `All five earn ${PRIZE.name}`}</div>`;
+}
+// Ask the Saloon to load the prize; it counts as taken only once the Saloon says it is on the wagon.
+let asking = null;
+function claim(s) {
+  if (asking || !owed(s)) return;
+  asking = { s, id: Math.random().toString(36).slice(2) };
+  asking.timer = setTimeout(() => { asking = null; showOrders('No answer from the Saloon. The prize is still yours to take.'); }, 4000);
+  window.parent.postMessage({ type: 'd2d-cashout', id: asking.id, prize: PRIZES[s] }, location.origin);
+  showOrders('Loading…');
+}
+window.addEventListener('message', e => {
+  const m = e.data;
+  if (e.source !== window.parent || e.origin !== location.origin || !m || m.type !== 'd2d-cashout-result') return;
+  if (!asking || m.id !== asking.id) return;
+  const { s } = asking;
+  clearTimeout(asking.timer); asking = null;
+  if (m.ok) {
+    SAVE.prizes.push(PRIZES[s]); writeSave();
+    showOrders(`For the ${SETS[s]} rugs: ${PRIZE.label}, loaded on your ${m.wagon}.`);
+  } else showOrders(`${m.error || 'The prize could not be loaded.'} It will be kept for you here.`);
+});
+
+function orderButton(r, i) {
+  const foot = !isOpen(i) ? '<span class="locked">not yet open</span>'
+    : `<span class="stars" aria-label="${r.best} of 3 stars">${starText(r.best)}</span>`;
+  return `<button class="btn rug" data-rug="${i}" ${isOpen(i) ? '' : 'disabled'}><span>${i + 1}. ${r.name}</span>${foot}</button>`;
+}
+function showOrders(news = '') {
+  $('overlay').innerHTML = `<div class="panel paper wide"><h3>Orders</h3>${news ? `<p role="status">${news}</p>` : ''}
+    <div class="sets">${SETS.map((name, s) => `<div><h4>${name}</h4>${RUGS.slice(s * 5, s * 5 + 5).map((r, i) => orderButton(r, s * 5 + i)).join('')}${prizeHtml(s)}</div>`).join('')}</div>
     <div class="row"><button class="btn" data-close>Back to the loom</button></div></div>`;
   $('overlay').classList.remove('hidden');
 }
@@ -306,6 +546,7 @@ $('overlay').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.rug) start(+b.dataset.rug);
+  else if (b.dataset.prize) claim(+b.dataset.prize);
   else if ('orders' in b.dataset) showOrders();
   else if (finished()) start(RUGS.indexOf(rug));
   else $('overlay').classList.add('hidden');
@@ -334,7 +575,7 @@ function render() {
   $('undo').disabled = !past.length || finished();
   $('clear').disabled = !past.length && !penalty;
   $('mirror').disabled = counting() || finished();
-  $('weave').disabled = finished();
+  $('weave').disabled = $('hint').disabled = finished();
   showMsg(); draw();
 }
 
@@ -351,19 +592,66 @@ function prep(cv) {
 }
 const rnd = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 
-// One cell of cloth: packed weft hiding the warp, with faint ribs where the warp runs beneath.
-function cell(c, x, y, w, h, colour, seed) {
-  c.fillStyle = colour; c.fillRect(x, y, w + .4, h + .4);
-  const picks = Math.max(2, Math.round(h / 5)), ph = h / picks;
-  for (let i = 0; i < picks; i++) {
-    const v = rnd(seed, i);
-    c.fillStyle = v > .5 ? `rgba(255,240,210,${(v - .5) * .2})` : `rgba(0,0,0,${(.5 - v) * .24})`;
-    c.fillRect(x, y + i * ph, w + .4, ph);
-    c.fillStyle = 'rgba(0,0,0,.17)'; c.fillRect(x, y + (i + 1) * ph - .7, w + .4, .7);
+// Smooth noise in one and two dimensions, 0 to 1.
+const ease = x => x * x * (3 - 2 * x);
+function noise(x, y) {
+  const i = Math.floor(x), j = Math.floor(y), u = ease(x - i), v = ease(y - j);
+  const a = rnd(i, j), b = rnd(i + 1, j), c = rnd(i, j + 1), d = rnd(i + 1, j + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+
+/* The finished rug as woven wool, worked out pixel by pixel and kept until the rug or the size changes.
+   Tapestry weave: the weft is packed so tight that it hides the warp. Each pass goes over every other warp
+   thread, so it shows as a line of small rounded stitches, offset by one thread from the pass below.
+   A stitch takes the colour of the cell its middle is in, which gives the interlocked edges between yarns.
+   Returns one layer per thread group (so a half-woven row shows only what is laid) and all of them together. */
+let wool = null;
+function woolFor(cw, ch, scale) {
+  const k = Math.min(scale, 2), rowPx = Math.max(4, Math.round(ch * k)), cellPx = Math.max(4, Math.round(cw * k));
+  const id = [rug.name, rowPx, cellPx].join();
+  if (wool && wool.id === id) return wool;
+  const cols = rug.cells.length, rows = rug.rows.length, W = cellPx * cols, H = rowPx * rows;
+  const ribs = 2 * Math.max(1, Math.round(cw / 14)), picks = 2 * Math.max(2, Math.round(ch / 8));
+  const warp = cellPx / ribs, pick = rowPx / picks, total = cols * ribs;
+  const layers = rug.widths.map(() => new ImageData(W, H));
+  const rgb = Object.fromEntries(rug.yarns.map(y => [y, [1, 3, 5].map(i => parseInt(YARNS[y].c.slice(i, i + 2), 16))]));
+  // uneven dye and spinning: slow drift over many passes, plus a little for each pass
+  const dye = Array.from({ length: rows * picks }, (_, j) => (noise(j / 9, 3.5) - .5) * .2 + (rnd(j, 17) - .5) * .1);
+  for (let y = 0; y < H; y++) {
+    const inRow = y % rowPx / rowPx, r = rows - 1 - Math.floor(y / rowPx), row = rug.rows[r];
+    const sway = Math.sin(Math.PI * inRow) * pick * .7;        // passes are not dead straight; still at row edges
+    for (let x = 0; x < W; x++) {
+      const yy = Math.min(H - 1, Math.max(0, y + (noise(x / warp / 3.2, r + 40) - .5) * sway));
+      const j = Math.floor(yy / pick), odd = j & 1, u = x / warp;
+      const mid = Math.floor((u + odd) / 2) * 2 + 1 - odd;     // the warp thread this stitch passes over
+      const du = u - mid, dv = (yy / pick - j) * 2 - 1;        // -1 to 1 across and down the stitch
+      const at = Math.min(cols - 1, Math.max(0, mid * 2 > total ? Math.ceil(mid / ribs) - 1 : Math.floor(mid / ribs)));
+      const g = rug.cells[at], base = rgb[row[g]];
+      const round = Math.sqrt(1 - dv * dv * .92) * (.5 + .5 * Math.cos(du * Math.PI / 2));
+      const twist = Math.sin((du * 1.5 + dv * .9 + rnd(mid, j)) * 6.283) * .045;
+      const fibre = (noise(x / 5 + j * 13, yy * .9) - .5) * .2 + (rnd(x, y) - .5) * .11;
+      const light = .59 + .48 * round - .13 * dv - .04 * du + twist + fibre + dye[j] + (rnd(mid + 7, j) - .5) * .1;
+      const sheen = 7 * round * (1 - dv) + fibre * 26;         // keeps the dark yarns from going flat
+      const o = (y * W + x) * 4, d = layers[g].data;
+      d[o] = base[0] * light + sheen; d[o + 1] = base[1] * light + sheen * .92; d[o + 2] = base[2] * light + sheen * .8; d[o + 3] = 255;
+    }
   }
-  const ribs = Math.max(2, Math.round(w / 9));
-  c.fillStyle = 'rgba(0,0,0,.09)';
-  for (let i = 0; i < ribs; i++) c.fillRect(x + (i + .8) * w / ribs, y, w / ribs * .28, h);
+  const canvas = () => Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const cloth = canvas(), all = cloth.getContext('2d');
+  const parts = layers.map((img, g) => {
+    const cv = canvas(), c = cv.getContext('2d');
+    c.putImageData(img, 0, 0);
+    c.globalCompositeOperation = 'source-atop'; c.lineWidth = Math.max(.5, .5 * k);   // stray hairs
+    for (let i = 0, n = W * H / (k * k) / 90; i < n; i++) {
+      const x = rnd(i, g + 60) * W, y = rnd(i, g + 80) * H, a = (rnd(i, g + 90) - .5) * 2.4, l = (3 + rnd(i, g + 95) * 6) * k;
+      c.strokeStyle = i % 3 ? 'rgba(255,244,220,.17)' : 'rgba(20,10,5,.2)';
+      c.beginPath(); c.moveTo(x, y);
+      c.quadraticCurveTo(x + Math.cos(a) * l / 2, y + Math.sin(a) * l / 2 - 1.5 * k, x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke();
+    }
+    all.drawImage(cv, 0, 0);
+    return cv;
+  });
+  return wool = { id, parts, cloth, rowPx, W, H };
 }
 // How big to draw the rug in a w x h space. Cells keep one shape, so the loom and the order match.
 function fit(w, h) {
@@ -377,9 +665,7 @@ function drawOrder() {
   const [c, w, h] = prep($('order'));
   const { cw, ch, W, H } = fit(w - 48, h - 24), x0 = (w - W) / 2, y0 = (h - H) / 2;
   c.save(); c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 12 * zoom; c.shadowOffsetY = 4 * zoom;
-  c.fillStyle = '#33261f'; c.fillRect(x0, y0, W, H); c.restore();
-  rug.rows.forEach((row, r) => rug.cells.forEach((g, i) =>
-    cell(c, x0 + i * cw, y0 + H - (r + 1) * ch, cw, ch, YARNS[row[g]].c, r)));
+  c.imageSmoothingQuality = 'high'; c.drawImage(loomWool().cloth, x0, y0, W, H); c.restore();
   c.strokeStyle = '#e9dfc8'; c.lineWidth = 1.5;                 // corner tassels
   for (const [x, y, dx, dy] of [[x0, y0, -1, -1], [x0 + W, y0, 1, -1], [x0, y0 + H, -1, 1], [x0 + W, y0 + H, 1, 1]])
     for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx * (3 + k * 3), y + dy * (9 - k * 3)); c.stroke(); }
@@ -393,6 +679,14 @@ function drawOrder() {
   }
 }
 
+// Both pictures use the texture made at the loom's size; the order shows it reduced.
+const LOOM_TOP = 58, LOOM_BOTTOM = 24;
+const loomFit = (w, h) => fit(w - 90, h - LOOM_TOP - LOOM_BOTTOM);
+function loomWool() {
+  const { cw, ch } = loomFit($('loom').offsetWidth, $('loom').offsetHeight);
+  return woolFor(cw, ch, zoom * (devicePixelRatio || 1));
+}
+
 let geo = null;      // where the cloth sits on the loom canvas, for clicks
 function pole(c, x, y, w, h) {
   const g = w > h ? c.createLinearGradient(0, y, 0, y + h) : c.createLinearGradient(x, 0, x + w, 0);
@@ -402,8 +696,7 @@ function pole(c, x, y, w, h) {
 }
 function drawLoom() {
   const [c, w, h] = prep($('loom'));
-  const top = 58, bottom = 24;
-  const { cw, ch, W, H } = fit(w - 90, h - top - bottom), x0 = (w - W) / 2, y0 = top + (h - top - bottom - H) / 2;
+  const { cw, ch, W, H } = loomFit(w, h), x0 = (w - W) / 2, y0 = LOOM_TOP + (h - LOOM_TOP - LOOM_BOTTOM - H) / 2;
   geo = { x0, cw };
   pole(c, x0 - 38, 2, 14, h - 4); pole(c, x0 + W + 24, 2, 14, h - 4);
   const beam = y0 - 50;
@@ -431,13 +724,17 @@ function drawLoom() {
 
   // the cloth so far
   const sweep = anim ? Math.min(1, (performance.now() - anim.t) / 260) : 1;
-  const edge = x0 + W * sweep;
-  for (let r = 0; r <= S.r && r < rug.rows.length; r++) {
+  const tex = loomWool();
+  // finished rows in one piece; the row in hand (or still being thrown) group by group
+  const whole = anim && anim.r < S.r ? anim.r : S.r;
+  if (whole) c.drawImage(tex.cloth, 0, tex.H - whole * tex.rowPx, tex.W, whole * tex.rowPx, x0, y0 + H - whole * ch, W, whole * ch);
+  for (let r = whole; r <= S.r && r < rug.rows.length; r++) {
     const filled = r < S.r ? full() : S.f, y = y0 + H - (r + 1) * ch;
-    rug.cells.forEach((g, i) => {
+    const sy = (rug.rows.length - 1 - r) * tex.rowPx;
+    tex.parts.forEach((part, g) => {
       if (!(filled >> g & 1)) return;
-      if (anim && anim.r === r && anim.lay >> g & 1 && x0 + (i + .5) * cw > edge) return;
-      cell(c, x0 + i * cw, y, cw, ch, YARNS[rug.rows[r][g]].c, r);
+      const k = anim && anim.r === r && anim.lay >> g & 1 ? sweep : 1;      // the shuttle crosses left to right
+      if (k > 0) c.drawImage(part, 0, sy, tex.W * k, tex.rowPx, x0, y, W * k, ch);
     });
   }
   if (!finished()) {
@@ -495,18 +792,27 @@ $('loom').addEventListener('click', e => {
 $('weave').addEventListener('click', weave);
 $('undo').addEventListener('click', undo);
 $('mirror').addEventListener('click', mirror);
-$('clear').addEventListener('click', () => start(RUGS.indexOf(rug)));
-$('orders').addEventListener('click', showOrders);
+$('hint').addEventListener('click', hint);
+$('sound').addEventListener('click', toggleSound);
+$('clear').addEventListener('click', () => start(RUGS.indexOf(rug), true));
+$('orders').addEventListener('click', () => showOrders());
 window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || !$('overlay').classList.contains('hidden')) return;
   if (e.key >= '1' && e.key <= '6') toggle(e.key - 1);
   else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) weave(); }
   else if (e.key.toLowerCase() === 'z') undo();
   else if (e.key.toLowerCase() === 'm') mirror();
+  else if (e.key.toLowerCase() === 'h') { if (!e.repeat) hint(); }
+  else if (e.key.toLowerCase() === 's') { if (!e.repeat) toggleSound(); }
 });
 window.addEventListener('resize', layout);
 
-start(0);
+// Open on the rug left on the loom, or else the first one not yet woven.
+{
+  const now = RUGS.findIndex(r => r.name === SAVE.now), next = RUGS.findIndex(r => !r.best);
+  start(now >= 0 && isOpen(now) && savedWork(RUGS[now]) ? now : next >= 0 ? next : Math.max(0, now));
+}
+showSound();
 layout();
 document.fonts.ready.then(draw);
 </script>

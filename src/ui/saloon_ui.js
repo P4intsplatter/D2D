@@ -25,15 +25,28 @@ const GAMES = [
     title: 'Whack-a-Weevil',
     blurb: 'Varmints are into the storeroom flour. Whack the weevils and rats as they poke out from behind the sacks or dash across the floor, but leave the scorpions be. They come faster the longer you last; let ten get away and the storeroom is theirs.',
   },
+  {
+    id: 'weaving',
+    title: 'Atłʼóóh',
+    titleHtml: 'At<span class="l-stroke">l</span>ʼóóh', // the bundled EB Garamond has no l with a stroke
+    blurb: 'Weave twenty rugs on an upright Navajo loom. Lift thread groups, choose a yarn and send it across, one row at a time, to match each order in as few moves as you can. Every set of five earns a bale of Wool Blankets.',
+  },
 ];
+const titleOf = (g) => (g.titleHtml ? `<span role="text" aria-label="${g.title}">${g.titleHtml}</span>` : g.title);
 
 // Minigame winnings cashed out for goods that go into the active wagon. Each game's page shows its own
 // prizes (PRIZES in minigames/<game>/index.html): keep them in step. A game can claim only its own.
+// A prize that is earned, not traded for, has a note for the news instead of a cost; its game gives it only once.
+const wovenSet = (set) => ({ game: 'weaving', good: 'wool_blankets', note: `Given a bale of Wool Blankets for weaving all five ${set} rugs.` });
 const PRIZES = {
   whiskey: { game: 'poker',  good: 'gateway_whiskey', cost: 150, unit: 'poker chips', label: 'a case of Frontier Whiskey' },
   watch:   { game: 'poker',  good: 'pocket_watches',  cost: 250, unit: 'poker chips', label: 'a Railroad Watch' },
   peaches: { game: 'weevil', good: 'canned_peaches',  cost: 400, unit: 'points of rat bounty', label: 'a case of Canned Peaches' },
   coffee:  { game: 'weevil', good: 'coffee_beans',    cost: 500, unit: 'points of rat bounty', label: 'a sack of Roasted Coffee' },
+  bands:       wovenSet('Bands'),
+  blankets:    wovenSet('Blankets'),
+  diamonds:    wovenSet('Diamonds'),
+  eyedazzlers: wovenSet('Eyedazzlers'),
 };
 
 let overlay = null;
@@ -48,7 +61,7 @@ function onMessage(e) {
   const m = e.data;
   if (!m || m.type !== 'd2d-cashout') return;
   const p = Object.hasOwn(PRIZES, m.prize) && PRIZES[m.prize].game === openGame ? PRIZES[m.prize] : null;
-  const r = p ? api.grantPrize(p.good, `Traded ${p.cost} ${p.unit} for ${p.label}.`) : { ok: false, error: 'No such prize.' };
+  const r = p ? api.grantPrize(p.good, p.note || `Traded ${p.cost} ${p.unit} for ${p.label}.`) : { ok: false, error: 'No such prize.' };
   frame.contentWindow.postMessage({ type: 'd2d-cashout-result', id: m.id, ...r }, location.origin);
 }
 
@@ -58,7 +71,7 @@ export function mount(root, _state, gameApi) {
   root.innerHTML = `<h2 class="town-name">Saloon</h2>
     <p class="saloon-intro">A quiet table while the wagons roll.</p>
     ${GAMES.map((g) => `<div class="card">
-      <div class="card-h"><h3>${g.title}</h3><button class="btn" data-game="${g.id}">Play</button></div>
+      <div class="card-h"><h3>${titleOf(g)}</h3><button class="btn" data-game="${g.id}">Play</button></div>
       <p>${g.blurb}</p>
     </div>`).join('')}`;
   root.addEventListener('click', (e) => {
@@ -82,7 +95,7 @@ function open(game) {
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
   overlay.setAttribute('aria-label', game.title);
-  overlay.innerHTML = `<div class="mg-bar"><span class="mg-title">${game.title}</span>
+  overlay.innerHTML = `<div class="mg-bar"><span class="mg-title">${titleOf(game)}</span>
     <button class="btn alt mg-close">Back to the Saloon</button></div>
     <iframe class="mg-frame" src="minigames/${game.id}/index.html${game.query ? game.query(api) : ''}" title="${game.title}"></iframe>`;
   overlay.querySelector('.mg-close').addEventListener('click', close);
