@@ -175,7 +175,7 @@
     <div id="touch">
       <button data-act="left" aria-label="Shift left">&#9664;</button>
       <button data-act="ccw" aria-label="Turn left">&#10226;</button>
-      <button data-act="drop" aria-label="Drop in place">&#10515;</button>
+      <button data-act="soft" aria-label="Ease down">&#9660;</button>
       <button data-act="cw" aria-label="Turn right">&#10227;</button>
       <button data-act="right" aria-label="Shift right">&#9654;</button>
     </div>
@@ -215,7 +215,9 @@ const BED_FEATHER = 6;       // px of soft edge
    ==================================================================== */
 const ROWS_PER_BUNDLE = 5;
 const BUNDLES_TO_FILL = 8;
-const FALL_MS = 850;          // one row per this many ms: slow and steady
+const FALL_MS = 850;          // one row per this many ms at the start: slow and steady
+const SPEEDUP_PER_BUNDLE = 0.1; // each stowed bundle makes goods fall 10% faster (of the starting speed)
+const LATE_SPEEDUP_AFTER = BUNDLES_TO_FILL / 2; // past halfway, each bundle adds that 10% again
 const SOFT_MS = 45;           // while easing down
 const LOCK_MS = 450;          // grace time once an item touches down
 const MAX_LOCK_RESETS = 15;
@@ -443,6 +445,13 @@ function finishClear() {
   else spawn();
 }
 
+// Time for one row of fall: 10% faster per bundle stowed, and another 10% per bundle past the halfway mark
+// (850 ms at the start, 607 ms after four, 425 ms after seven).
+function fallMs() {
+  const late = Math.max(0, S.bundles - LATE_SPEEDUP_AFTER);
+  return FALL_MS / (1 + SPEEDUP_PER_BUNDLE * (S.bundles + late));
+}
+
 function update(dt) {
   if (phase !== 'play') return;
   S.elapsed += dt;
@@ -461,7 +470,7 @@ function update(dt) {
   }
   if (!S.cur) return;
 
-  const interval = S.softDrop ? SOFT_MS : FALL_MS;
+  const interval = S.softDrop ? SOFT_MS : fallMs();
   if (canMove(0, 1)) {
     S.lockAcc = 0;
     S.fallAcc += dt;
@@ -580,7 +589,7 @@ function render() {
     while (!collides({ ...g, y: g.y + 1 })) g.y++;
     if (g.y !== S.cur.y) drawItem(ctx, def, g.rot, g.x, g.y, cellsOf(g), CELL, OX, OY, GHOST_STYLE);
 
-    const interval = S.softDrop ? SOFT_MS : FALL_MS;
+    const interval = S.softDrop ? SOFT_MS : fallMs();
     const glide = canMove(0, 1) ? Math.min(.999, S.fallAcc / interval) : 0;
     drawItem(ctx, def, S.cur.rot, S.cur.x, S.cur.y, cellsOf(S.cur), CELL, OX, OY + glide * CELL, ACTIVE_STYLE);
   }
@@ -715,11 +724,11 @@ document.addEventListener('keyup', e => {
 $('pauseBtn').addEventListener('click', e => { e.currentTarget.blur(); togglePause(); });
 $('restartBtn').addEventListener('click', e => { e.currentTarget.blur(); if (phase !== 'loading') startGame(); });
 
-// touch buttons: left, turn left, drop, turn right, right. Shifting repeats while held; no slow drop on touch.
+// touch buttons: left, turn left, ease down, turn right, right. Shifting repeats while held; easing down lasts while held.
 for (const b of document.querySelectorAll('#touch button')) {
   let timer = null;
   const act = b.dataset.act;
-  const stop = () => { clearTimeout(timer); timer = null; };
+  const stop = () => { clearTimeout(timer); timer = null; if (act === 'soft' && S) S.softDrop = false; };
   b.addEventListener('pointerdown', e => {
     e.preventDefault();
     if (phase !== 'play') return;
@@ -730,7 +739,7 @@ for (const b of document.querySelectorAll('#touch button')) {
       rep(180);
     } else if (act === 'cw') rotate(1);
     else if (act === 'ccw') rotate(-1);
-    else if (act === 'drop') hardDrop();
+    else if (act === 'soft') S.softDrop = true;
   });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
 }
