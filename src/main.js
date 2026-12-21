@@ -42,7 +42,7 @@ import * as install from './ui/install.js';
 import { createAudio } from './ui/audio.js';
 import * as combatUi from './ui/combat_ui.js';
 
-const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads'];
+const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules'];
 const SAVE_KEY = stateMod.STORAGE_KEY;
 const BACKUP_KEY = 'dtd_save_backup';
 const DEVICE_KEY = 'dtd_device_id';
@@ -87,6 +87,8 @@ const friendly = (r) => (r && r.ok === false && ERRORS[r.error] ? { ...r, error:
 let data, state, hadSave = false;
 let activeUid = null;
 let selectedTown = null; // the town shown in the Town panel (picked on the map)
+let routeChoice = null; // { key: 'uid|town', kind }: the route the player picked in the Town panel; anything else goes the shortest way
+const routeKindFor = (uid, toId) => (routeChoice && routeChoice.key === `${uid}|${toId}` ? routeChoice.kind : 'shortest');
 let combatState = null;
 let combatUid = null;
 let combatRng = null;
@@ -269,16 +271,21 @@ function buildApi() {
     capacityFor(uid) { const w = wagonByUid(uid); return w ? economy.wagonLimits(w).weight : 0; },
     volumeFor(uid) { const w = wagonByUid(uid); return w ? economy.wagonLimits(w).volume : 0; },
     // What a trip would take, without starting it: {distanceMiles, etaH} (etaH is an absolute game hour).
-    quoteTrip: (uid, toId) => sim.quoteTrip(state, uid, toId),
+    // Route options (docs/ROADS.md): the route the player picked for this wagon and town, else the shortest.
+    routeKind: (uid, toId) => routeKindFor(uid, toId),
+    setRouteKind(uid, toId, kind) { routeChoice = { key: `${uid}|${toId}`, kind }; updateUi(); },
+    quoteTrip: (uid, toId, kind = routeKindFor(uid, toId)) => sim.quoteTrip(state, uid, toId, kind),
     // Send a wagon that is already on the road somewhere else, from where it is now.
-    reroute(uid, toId) {
-      const r = sim.reroute(state, uid, toId);
+    reroute(uid, toId, kind = routeKindFor(uid, toId)) {
+      const r = sim.reroute(state, uid, toId, kind);
+      if (r.ok) routeChoice = null;
       if (r.ok) news.add(state, state.clock.hour, 'trail', `${wagonLabel(wagonByUid(uid))} turned toward ${townById(toId).name}.`);
       updateUi();
       return friendly(r);
     },
-    startTrip(uid, toId) {
-      const r = sim.startTrip(state, uid, toId); // rolls road events and puts them and the arrival on the clock's queue
+    startTrip(uid, toId, kind = routeKindFor(uid, toId)) {
+      const r = sim.startTrip(state, uid, toId, kind); // rolls road events and puts them and the arrival on the clock's queue
+      if (r.ok) routeChoice = null;
       updateUi();
       return friendly(r);
     },
@@ -528,7 +535,8 @@ function handleNotices(notices) {
   for (const n of notices) {
     if (n.type === 'arrival') {
       const aw = wagonByUid(n.uid);
-      log('arrival', `${aw ? wagonLabel(aw) : 'A wagon'} reached ${townById(n.to) ? townById(n.to).name : n.to}.`);
+      const wornPct = aw && n.worn > 0 ? Math.round((100 * n.worn) / repair.maxHp(aw)) : 0;
+      log('arrival', `${aw ? wagonLabel(aw) : 'A wagon'} reached ${townById(n.to) ? townById(n.to).name : n.to}.${wornPct >= 1 ? ` The road wore it ${wornPct}%.` : ''}`);
       logLevels(n.ups);
       stopClock(); // the player gets their bearings: read the news, look over the town
       // Watching the map as your wagon pulls in? Open the market so you can start trading. Not if you are somewhere

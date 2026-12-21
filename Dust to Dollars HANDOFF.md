@@ -1,4 +1,4 @@
-# Dust to Dollars: handoff (state at 2.0-alpha.15)
+# Dust to Dollars: handoff (state at 2.0-alpha.16)
 
 Paste this into a new conversation. Details are in `D2D Bible.md` (§18 status, §19 decisions) and `docs/`: MAP, ROADS, CLOCK, FREIGHT, BALANCE, CHANGELOG, TODO, SYNC_PLAN.
 
@@ -22,13 +22,13 @@ A freight and trading economic simulation of the American West, 1860 to 1890, as
 - Economy: `economy.js` (quoteLot, priceAt, buy/sell), `status.js` (moods, hubs), `world.js` (founding, population, marketScale), `jobs.js` (orders, hired hands, reorder), `agent.js` (2% commission), `upkeep.js`, `news.js`.
 - Map and travel:
   - `map/` holds the frozen atlas assets, with MapLibre GL in `vendor/`.
-  - `src/routes.js` (pure) finds the shortest open road in a year from `data/roads.json`. Since 2.0-alpha.15 roads that cross join at junctions the build adds (`docs/MAP.md`, "Crossroads").
+  - `src/routes.js` (pure) finds the shortest open road in a year from `data/roads.json`, or the cheapest by a weight (time or wear). Since 2.0-alpha.15 roads that cross join at junctions the build adds (`docs/MAP.md`, "Crossroads").
   - `travel.js` runs trips along it: `trip.road` is saved with the trip, positions are [lon, lat], distances are road miles, and reroutes leave from mid-road.
   - `src/ui/map_view.js` draws the atlas through MapLibre and puts the game's canvas of towns, wagons and badges on top. The base follows the game date. Streams come from the game's vector tiles in `tiles/streams/`, not the map's GeoJSON; the map draws at most at 2× and the canvas redraws only on change (`docs/MAP.md`, "Performance").
 - UI in `src/ui/`: hud, map_view, town_ui, cargo_ui, news_ui, fleet_ui, holdings_ui (Warehouses), saloon_ui, overview_ui, market_ui, dialog, jobs_view.
   - Seven tabs, with Inventory, Fleet and Warehouses nested under Holdings.
   - Three layouts: desktop, phone portrait, phone landscape.
-- Tools: `npm test`, `node validate.js`, `node tools/build_roads.js`, `node tools/build_stream_tiles.js [--check]`, `node tools/playtest.js --strategy trader|cautious|fighter|casual`, `tools/verify_files.js`, `tools/ui_smoke.py`.
+- Tools: `npm test`, `node validate.js`, `node tools/build_roads.js`, `node tools/build_road_attrs.js [--check]` (preview the areas at `tools/regions_preview.html`), `node tools/build_stream_tiles.js [--check]`, `node tools/playtest.js --strategy trader|cautious|fighter|casual`, `tools/verify_files.js`, `tools/ui_smoke.py`.
 
 ## To Do
 1. **The map's 30 extra settlements.** Make them trading towns: Spokane Falls, Tacoma, Pendleton, Astoria, Butte, Missoula, Lewiston, Virginia City NV, Reno, Ogden, Rawlins, Leadville, Durango, Stockton, San Diego, Fresno, Phoenix, Tombstone, Las Vegas NM, Abilene KS, Kansas City MO, St. Joseph, Houston, Dallas, Laredo, Chihuahua, Paso del Norte, Hermosillo, Guaymas and Monterrey.
@@ -42,12 +42,12 @@ A freight and trading economic simulation of the American West, 1860 to 1890, as
    - A player at $0 with one wagon can only sell a wagon, at a third of its price. Decide whether to add a safety net, such as a small loan in Denver.
    - Teach the bot (`tools/playtest.js`) to sell a spare wagon, so it measures real dead ends rather than its own limit.
    - The first game year still ends about 15% below the straight-line game. Decide whether that is right for the bigger world.
-4. **Milestone 4.2 road attributes.** Planned in `docs/ROADS.md` (four releases: terrain, road class and route choice; dangers; seasons; rivers). Autoroute takes the shortest road; the player can pick a faster, easier or safer one. Decided: winter closes passes completely; road limits slow big wagons; ferry fees depend on the load; the Buckboard pays no road costs and no wages or feed, and costs scale up by wagon (shares in that file, Stagecoach 0.25). Every wagon wears per mile, the Buckboard included. Events follow the road's danger, tuned so the median trip keeps today's 40%. Only the pass list is open (drafted in alpha.18). Keep the tunable numbers out of `map/`.
+4. **Milestone 4.2 road attributes.** Planned in `docs/ROADS.md` (four releases: terrain, road class and route choice; dangers; seasons; rivers). Release 1 is done in 2.0-alpha.16; its faster early game (`docs/BALANCE.md`) is accepted until the fords in alpha.19, which should slow the roads into river towns again; measure then. Next: alpha.17, dangers and the Safest route. Autoroute takes the shortest road; the player can pick a faster, easier or safer one. Decided: winter closes passes completely; road limits slow big wagons; ferry fees depend on the load; the Buckboard pays no road costs and no wages or feed, and costs scale up by wagon (shares in that file, Stagecoach 0.25). Every wagon wears per mile, the Buckboard included. Events follow the road's danger, tuned so the median trip keeps today's 40%. Only the pass list is open (drafted in alpha.18). Keep the tunable numbers out of `map/`.
 5. Rail, river and coastal shipping as paid services; dynamic openings, upgrades and closures that never overwrite source dates.
 6. Playwright is not installed on the owner's machine. Install it (`pip install playwright`, `playwright install chromium`) to run `tools/ui_smoke.py`; 2.0-alpha.11 was checked in the desktop app's browser instead.
 7. Before any commercial release, review railroad-source redistribution rights (`docs/MAP.md`).
 
 ## Suggested next
-1. Road attributes (To Do 4), so weather, water and elevation shape trips.
+1. Road attributes (To Do 4): alpha.17 dangers, then seasons and rivers.
 2. Recovering from $0 (To Do 3).
 3. Saloon games to keep players busy on longer routes.

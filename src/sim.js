@@ -89,8 +89,9 @@ sched.register('arrive', (state, ev, ctx) => {
   if (!trip || trip.depart_h !== depart) return;
   w.location = trip.to;
   w.trip = null;
+  const worn = travel.wearOnArrival(w, trip); // the road's wear (docs/ROADS.md)
   const ups = awards.forArrival(state, travel.tripMiles(trip)); // every leg counts, if it was rerouted
-  ctx.notice({ type: 'arrival', uid, from: trip.from, to: trip.to, ups });
+  ctx.notice({ type: 'arrival', uid, from: trip.from, to: trip.to, ups, worn });
   const gone = guards.rollDesertion(state, uid, trip.to, ctx.rngFor('guards', uid, ev.at), ev.at);
   if (gone > 0) ctx.notice({ type: 'desertion', uid, town: trip.to, count: gone });
   observe(state);
@@ -111,11 +112,11 @@ export const advanceBy = (state, hours) => advance(state, state.clock.hour + hou
  * Send a wagon. Rolls trail events and mishaps, then puts the events and the arrival on the queue.
  * Returns travel.startTrip's result ({ok, etaH} or {ok:false, error}).
  */
-export function startTrip(state, uid, toId) {
+export function startTrip(state, uid, toId, kind = 'shortest') {
   observe(state); // the departure town's final prices, before the wagon leaves
   const hadJobs = jobs.busy(wagonOf(state, uid));
   const hour = state.clock.hour;
-  const r = travel.startTrip(state, uid, toId, hour);
+  const r = travel.startTrip(state, uid, toId, hour, kind);
   if (!r.ok) return r;
   if (hadJobs) jobs.cancelJob(state, uid, null); // leaving with business unfinished: the goods stay on the wagon
   events.rollEvents(state, uid, hour, rngFor(state.seed, 'trip', uid, hour));
@@ -128,17 +129,17 @@ export function startTrip(state, uid, toId) {
   return r;
 }
 
-/** What a trip would take, without starting it. */
-export function quoteTrip(state, uid, toId) {
-  return travel.quote(state, uid, toId, state.clock.hour); // works parked or on the road
+/** What a trip would take, without starting it, by route `kind` (shortest, fastest, easiest); lists every option. */
+export function quoteTrip(state, uid, toId, kind = 'shortest') {
+  return travel.quote(state, uid, toId, state.clock.hour, kind); // works parked or on the road
 }
 
 /** Send a wagon that is on the road somewhere else, from where it is now. Returns {ok, etaH, miles} or {ok:false, error}. */
-export function reroute(state, uid, toId) {
+export function reroute(state, uid, toId, kind = 'shortest') {
   const w = wagonOf(state, uid);
   const oldDepart = w && w.trip ? w.trip.depart_h : null;
   const hour = state.clock.hour;
-  const r = travel.reroute(state, uid, toId, hour);
+  const r = travel.reroute(state, uid, toId, hour, kind);
   if (!r.ok) return r;
   sched.cancel(state, (e) => (e.type === 'trip_event' || e.type === 'arrive') && e.data.uid === uid && e.data.depart === oldDepart);
   const fired = w.trip.events; // what has already happened on the road stays

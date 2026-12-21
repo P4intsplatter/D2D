@@ -18,7 +18,8 @@
   "volume": 70,
   "load_rate": 800,
   "wages": 0,
-  "feed": 0
+  "feed": 0,
+  "road_cost_scale": 0
  },
  {
   "id": "farm_wagon",
@@ -39,7 +40,8 @@
   "volume": 150,
   "load_rate": 1000,
   "wages": 1.0,
-  "feed": 1.2
+  "feed": 1.2,
+  "road_cost_scale": 0.25
  },
  {
   "id": "freight_wagon",
@@ -60,7 +62,8 @@
   "volume": 300,
   "load_rate": 1400,
   "wages": 1.5,
-  "feed": 2.4
+  "feed": 2.4,
+  "road_cost_scale": 0.5
  },
  {
   "id": "conestoga",
@@ -81,7 +84,8 @@
   "volume": 420,
   "load_rate": 1600,
   "wages": 1.8,
-  "feed": 3.0
+  "feed": 3.0,
+  "road_cost_scale": 0.75
  },
  {
   "id": "mule_team",
@@ -102,7 +106,8 @@
   "volume": 600,
   "load_rate": 2000,
   "wages": 3.0,
-  "feed": 6.0
+  "feed": 6.0,
+  "road_cost_scale": 1
  },
  {
   "id": "stagecoach",
@@ -123,6 +128,7 @@
   "volume": 120,
   "load_rate": 600,
   "wages": 2.5,
-  "feed": 3.0
+  "feed": 3.0,
+  "road_cost_scale": 0.25
  }
 ]

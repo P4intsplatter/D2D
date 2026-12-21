@@ -1,29 +1,94 @@
 // travel.js: pure. Trips along the road network (routes.js). Positions are [lon, lat]; distances are the map's road km,
-// shown to the player in miles. Speed (wagon, terrain, skills, events) is unchanged from before the map freeze: road
-// attributes such as grades, seasons and ferries are Milestone 4.2 (docs/MAP.md).
+// shown to the player in miles.
+//
+// Road attributes (2.0-alpha.16, docs/ROADS.md): a road's mix (km of each terrain on each class of road, from
+// data/road_attrs.json) sets its time and wear:
+// - time: each stretch at the wagon's speed for that terrain (wagons.json terrain_mult), slowed on lesser roads by
+//   the class's `slow` times the wagon's road_cost_scale (the Buckboard's is 0); skills and events as before.
+// - wear: a share of the wagon's durability per 100 miles, by class and terrain (road_rules.json), for every wagon.
+//   Charged when the wagon arrives, or for the stretch travelled when it is rerouted.
+// Route options: autoroute takes the shortest open road; the player may pick the fastest or the easiest on the wagon.
+// Roads without a mix (saved before alpha.16, or no road data) use the destination's terrain and do not wear.
 import * as world from "./world.js";
 import * as routes from "./routes.js";
 import { dateOf } from "./clock.js";
 import { skillBonus } from "./progression.js";
-import { canTravel } from "./repair.js";
+import { canTravel, maxHp } from "./repair.js";
 
 const KM = routes.KM_PER_MILE;
+export const ROUTE_KINDS = ["shortest", "fastest", "easiest"];
 let townsById = new Map();
 let wagonsById = new Map();
-const memo = new Map(); // `${year}|${from}|${to}` -> road (or null); roads never change within a year
+let RULES = null;
+const memo = new Map(); // `${year}|${kind}|${wagonType}|${from}|${to}` -> road (or null); roads never change within a year
 
 export function init(data) {
   world.init(data);
   townsById = new Map();
   wagonsById = new Map();
   memo.clear();
+  RULES = null;
   if (!data || typeof data !== "object") return;
   if (Array.isArray(data.towns)) for (const town of data.towns) if (town && town.id) townsById.set(town.id, { ...town });
   if (Array.isArray(data.wagons)) for (const wagon of data.wagons) if (wagon && wagon.id) wagonsById.set(wagon.id, { ...wagon });
-  routes.init(data.roads || null); // without road data (some engine tests) trips run in straight lines
+  RULES = data.road_rules && data.road_rules.classes ? data.road_rules : null;
+  routes.init(data.roads || null, RULES ? data.road_attrs || null : null); // without road data (some engine tests) trips run in straight lines
 }
 
 const yearAt = (now) => dateOf(Number(now) || 0).year;
+const wagonOf = (state, uid) => (Array.isArray(state?.wagons) ? state.wagons.find((w) => w && w.uid === uid) : null);
+const costScale = (def) => Math.max(0, Math.min(1, Number(def?.road_cost_scale) || 0));
+
+// ---- time and wear per km of each mix key ("terrain|class") ----
+/** Hours per km on stretches of `key`, for this wagon now (its speed, terrain, skills, events, road class). */
+function hoursPerKm(state, uid, key) {
+  const [terrain, cls] = key.split("|");
+  const def = wagonsById.get(wagonOf(state, uid)?.type_id);
+  const slow = RULES && RULES.classes[cls] ? Number(RULES.classes[cls].slow) || 0 : 0;
+  const mph = speedFor(state, uid, terrain) * Math.max(0.05, 1 - slow * costScale(def));
+  return 1 / (mph * KM);
+}
+
+/** Share of durability worn per km on stretches of `key` (every wagon wears; not scaled by road_cost_scale). */
+function wearPerKm(key) {
+  if (!RULES || !RULES.wear) return 0;
+  const [terrain, cls] = key.split("|");
+  const c = RULES.classes[cls], t = RULES.wear.terrain || {};
+  return ((Number(RULES.wear.per100mi) || 0) / 100 / KM) * (c ? Number(c.wear) || 1 : 1) * (Number(t[terrain]) || 1);
+}
+
+const sumMix = (mix, f) => Object.entries(mix || {}).reduce((s, [k, km]) => s + km * f(k), 0);
+
+/** The search weight for a route kind, or null for the shortest. */
+function weightFor(state, uid, kind) {
+  if (kind === "shortest" || !routes.hasMix()) return null;
+  const per = new Map(); // mix key -> cost per km, for this search
+  const rate = (k) => { if (!per.has(k)) per.set(k, kind === "fastest" ? hoursPerKm(state, uid, k) : wearPerKm(k)); return per.get(k); };
+  // a hair of distance in every cost, so that of two equally good roads the shorter wins
+  return (edge, km) => routes.edgeMix(edge, km).reduce((s, [k, x]) => s + x * rate(k), 0) + km * 1e-9;
+}
+
+/** Game hours for a road: its stretches at their own speeds (or, without a mix, all at the destination's terrain). */
+export function roadHours(state, uid, road, toId) {
+  if (!road) return Infinity;
+  const raw = road.mix && RULES ? sumMix(road.mix, (k) => hoursPerKm(state, uid, k)) : road.km / KM / speedFor(state, uid, townsById.get(toId)?.terrain);
+  return Math.max(1, Math.ceil(raw - 1e-9));
+}
+
+/** Share of the wagon's durability a road wears (0 without a mix). */
+export function roadWear(road) {
+  return road && road.mix && RULES ? sumMix(road.mix, wearPerKm) : 0;
+}
+
+/** Take `share` of durability off a wagon, never below road_rules wear.minHp. Returns the HP lost. */
+export function applyWear(wagon, share) {
+  if (!wagon || !(share > 0)) return 0;
+  const max = maxHp(wagon), hp = Number.isFinite(Number(wagon.hp)) ? Number(wagon.hp) : max;
+  const floor = Math.min(hp, Number(RULES?.wear?.minHp) || 1);
+  const next = Math.max(floor, Math.round((hp - share * max) * 100) / 100);
+  wagon.hp = next;
+  return hp - next;
+}
 
 /** [lon, lat] of a town. */
 export function lonLatOf(id) {
@@ -40,18 +105,28 @@ export function distanceMiles(townA, townB) {
   return routes.greatCircleKm(a, b) / KM;
 }
 
-/** The road between two towns in the year of game hour `now`, or null if none is open. */
-export function roadBetween(fromId, toId, now) {
+/**
+ * The road between two towns in the year of game hour `now`, or null if none is open. The shortest unless `kind` and
+ * a wagon (state, uid) are given: then the fastest or the easiest on the wagon for that wagon type.
+ */
+export function roadBetween(fromId, toId, now, kind = "shortest", state = null, uid = null) {
   const year = yearAt(now);
-  const key = `${year}|${fromId}|${toId}`;
+  const k = kind === "shortest" || !state ? "shortest" : kind;
+  const key = `${year}|${k}|${k === "shortest" ? "" : wagonOf(state, uid)?.type_id}|${fromId}|${toId}`;
   if (memo.has(key)) return memo.get(key);
   let road = null;
   if (fromId !== toId && lonLatOf(fromId) && lonLatOf(toId)) {
-    road = routes.loaded() ? routes.find(year, fromId, toId) : routes.straight(lonLatOf(fromId), lonLatOf(toId), "t:" + fromId, "t:" + toId);
+    road = routes.loaded() ? routes.find(year, fromId, toId, k === "shortest" ? null : weightFor(state, uid, k)) : routes.straight(lonLatOf(fromId), lonLatOf(toId), "t:" + fromId, "t:" + toId);
   }
   if (memo.size > 5000) memo.clear();
   memo.set(key, road);
   return road;
+}
+
+/** Game hours for a wagon to go from one town to another by the shortest road at `now`, or Infinity (no road). */
+export function hoursBetween(state, uid, fromId, toId, now = state?.clock?.hour) {
+  const road = roadBetween(fromId, toId, now);
+  return road ? roadHours(state, uid, road, toId) : Infinity;
 }
 
 /** Road miles between two towns at game hour `now` (default: the state's clock), or null if there is no road. */
@@ -89,8 +164,6 @@ export function speedFor(state, wagonUid, terrain) {
   return Math.max(0.5, baseSpeed * terrainMult * trailcraftBonus * eventSpeedMult);
 }
 
-const hoursFor = (miles, mph) => Math.max(1, Math.ceil(miles / Math.max(0.5, mph)));
-
 // ---- where a wagon is on its road ----
 /** The trip's road. A trip saved before roads existed gets a straight one from its town to its destination. */
 function roadOf(trip) {
@@ -119,16 +192,29 @@ export function tripMiles(trip) {
   return (Number(trip.milesBefore) || 0) + roadOf(trip).km / KM;
 }
 
-/** The road a wagon would take to `toId` from where it is now (parked or on the road), or null. */
-function roadFrom(wagon, toId, now) {
-  if (!wagon.trip) return wagon.location ? roadBetween(wagon.location, toId, now) : null;
+/** The road a wagon would take to `toId` from where it is now (parked or on the road) by route `kind`, or null. */
+function roadFrom(state, wagon, toId, now, kind = "shortest") {
+  if (!wagon.trip) return wagon.location ? roadBetween(wagon.location, toId, now, kind, state, wagon.uid) : null;
   const road = roadOf(wagon.trip), here = fractionAt(wagon.trip, now) * road.km;
   if (!routes.loaded()) {
     const p = routes.pointAt(road, here), b = lonLatOf(toId);
     return p && b ? routes.straight(p, b, null, "t:" + toId) : null;
   }
-  return routes.fromRoad(yearAt(now), road, here, toId);
+  const weight = kind === "shortest" ? null : weightFor(state, wagon.uid, kind);
+  // turning back along the old road costs what that road costs per km, on average
+  const rate = weight && road.mix && road.km > 0
+    ? sumMix(road.mix, (k) => (kind === "fastest" ? hoursPerKm(state, wagon.uid, k) : wearPerKm(k))) / road.km
+    : 1;
+  return routes.fromRoad(yearAt(now), road, here, toId, weight, rate);
 }
+
+/** Wear for the stretch of the current trip already travelled (charged when the wagon is rerouted). */
+function wearSoFar(trip, now) {
+  const road = roadOf(trip);
+  return roadWear(road) * fractionAt(trip, now);
+}
+
+const kindOf = (kind) => (ROUTE_KINDS.includes(kind) ? kind : "shortest");
 
 function check(state, wagonUid, toId) {
   if (!state || typeof state !== "object") return "INVALID_STATE";
@@ -139,7 +225,7 @@ function check(state, wagonUid, toId) {
   return null;
 }
 
-export function startTrip(state, wagonUid, toId, now = state?.clock?.hour) {
+export function startTrip(state, wagonUid, toId, now = state?.clock?.hour, kind = "shortest") {
   const currentNow = Number.isFinite(Number(now)) ? Number(now) : 0;
   if (!state || typeof state !== "object") return { ok: false, etaH: 0, error: "INVALID_STATE" };
   const wagon = Array.isArray(state.wagons) ? state.wagons.find((w) => w && w.uid === wagonUid) : null;
@@ -152,14 +238,15 @@ export function startTrip(state, wagonUid, toId, now = state?.clock?.hour) {
   if (fromId === toId) return { ok: false, etaH: 0, error: "SAME_TOWN" };
   if (!canTravel(wagon)) return { ok: false, etaH: 0, error: "WAGON_TOO_DAMAGED" };
 
-  const road = roadBetween(fromId, toId, currentNow);
+  const route = kindOf(kind);
+  const road = roadBetween(fromId, toId, currentNow, route, state, wagonUid);
   if (!road) return { ok: false, etaH: 0, error: "NO_ROAD" };
   const miles = road.km / KM;
-  const durationH = hoursFor(miles, speedFor(state, wagonUid, townsById.get(toId).terrain));
-  const etaH = currentNow + durationH;
+  const etaH = currentNow + roadHours(state, wagonUid, road, toId);
 
   wagon.location = null;
   wagon.trip = { from: fromId, to: toId, depart_h: currentNow, eta_h: etaH, events: [], road };
+  if (route !== "shortest") wagon.trip.route = route;
   return { ok: true, etaH, miles };
 }
 
@@ -168,7 +255,7 @@ export function startTrip(state, wagonUid, toId, now = state?.clock?.hour) {
  * turns back to a junction on its road, then takes the shortest open road. Events that already happened stay; the
  * rest are dropped (the caller rolls new ones for the new leg).
  */
-export function reroute(state, wagonUid, toId, now = state?.clock?.hour) {
+export function reroute(state, wagonUid, toId, now = state?.clock?.hour, kind = "shortest") {
   const t = Number.isFinite(Number(now)) ? Number(now) : 0;
   const wagon = Array.isArray(state?.wagons) ? state.wagons.find((w) => w && w.uid === wagonUid) : null;
   if (!wagon) return { ok: false, etaH: 0, error: "WAGON_NOT_FOUND" };
@@ -178,12 +265,14 @@ export function reroute(state, wagonUid, toId, now = state?.clock?.hour) {
   if (bad) return { ok: false, etaH: 0, error: bad };
   if (toId === old.to) return { ok: false, etaH: 0, error: "SAME_DESTINATION" };
 
+  const route = kindOf(kind);
   const here = tripPoint(old, t);
   const legDone = fractionAt(old, t) * roadOf(old).km / KM;
-  const road = roadFrom(wagon, toId, t);
+  const road = roadFrom(state, wagon, toId, t, route);
   if (!road) return { ok: false, etaH: 0, error: "NO_ROAD" };
+  applyWear(wagon, wearSoFar(old, t)); // the stretch already behind it
   const miles = road.km / KM;
-  const durationH = hoursFor(miles, speedFor(state, wagonUid, townsById.get(toId).terrain));
+  const durationH = roadHours(state, wagonUid, road, toId);
   const fired = (old.events || []).filter((e) => e && e.resolved);
   wagon.trip = {
     from: old.from,
@@ -195,22 +284,53 @@ export function reroute(state, wagonUid, toId, now = state?.clock?.hour) {
     events: fired,
     road,
   };
+  if (route !== "shortest") wagon.trip.route = route;
   return { ok: true, etaH: t + durationH, miles };
 }
 
+/** Charge the wear of a finished trip's road (called on arrival). Returns the HP lost. */
+export function wearOnArrival(wagon, trip) {
+  return trip ? applyWear(wagon, roadWear(roadOf(trip))) : 0;
+}
+
+/** What a road is like, for the route list: share of km by terrain and by class (each sorted, largest first). */
+function describe(road) {
+  const terrain = {}, cls = {};
+  for (const [k, km] of Object.entries(road.mix || {})) { const [t, c] = k.split("|"); terrain[t] = (terrain[t] || 0) + km; cls[c] = (cls[c] || 0) + km; }
+  const order = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([id, km]) => ({ id, share: road.km > 0 ? km / road.km : 0 }));
+  return { terrain: order(terrain), classes: order(cls).map((c) => ({ ...c, label: RULES?.classes[c.id]?.label || c.id })) };
+}
+
+const sameRoad = (a, b) => a && b && Math.abs(a.km - b.km) < 1e-6 && a.marks.length === b.marks.length && a.marks.every((m, i) => m[2] === b.marks[i][2]);
+// two options the player could not tell apart (parallel ruts: within a mile, an hour and half a percent of wear) are one
+const looksSame = (o, road, etaH, wear) => sameRoad(o.road, road) || (Math.abs(o.road.km - road.km) < KM && Math.abs(o.etaH - etaH) < 1 && Math.abs(o.wear - wear) < 0.005);
+
 /**
  * What a trip would take from where the wagon is now (parked or on the road). Changes nothing.
- * { distanceMiles, etaH, road } or, when no road is open, { distanceMiles: null, etaH: null, road: null, error: 'NO_ROAD' }.
+ * { distanceMiles, etaH, road, kind, wear, options } for the chosen route `kind` (default the shortest), where options
+ * lists every route kind: { kind, road, distanceMiles, etaH, wear (share of durability), wearHp, terrain, classes,
+ * same (the kinds this road also is, listed on the first of them only), dup (true if an earlier option is the same road) }.
+ * When no road is open: { distanceMiles: null, etaH: null, road: null, options: [], error: 'NO_ROAD' }.
  */
-export function quote(state, wagonUid, toId, now = state?.clock?.hour) {
+export function quote(state, wagonUid, toId, now = state?.clock?.hour, kind = "shortest") {
   const t = Number.isFinite(Number(now)) ? Number(now) : 0;
   const wagon = Array.isArray(state?.wagons) ? state.wagons.find((w) => w && w.uid === wagonUid) : null;
-  if (!wagon || !toId || !townsById.has(toId)) return { distanceMiles: 0, etaH: t, road: null };
-  if (wagon.location === toId && !wagon.trip) return { distanceMiles: 0, etaH: t, road: null };
-  const road = roadFrom(wagon, toId, t);
-  if (!road) return { distanceMiles: null, etaH: null, road: null, error: "NO_ROAD" };
-  const miles = road.km / KM;
-  return { distanceMiles: miles, etaH: t + hoursFor(miles, speedFor(state, wagonUid, townsById.get(toId).terrain)), road };
+  if (!wagon || !toId || !townsById.has(toId)) return { distanceMiles: 0, etaH: t, road: null, options: [] };
+  if (wagon.location === toId && !wagon.trip) return { distanceMiles: 0, etaH: t, road: null, options: [] };
+  const kinds = routes.hasMix() ? ROUTE_KINDS : ["shortest"];
+  const options = [];
+  for (const k of kinds) {
+    const road = roadFrom(state, wagon, toId, t, k);
+    if (!road) continue;
+    const wear = roadWear(road), etaH = t + roadHours(state, wagonUid, road, toId);
+    const first = options.find((o) => !o.dup && looksSame(o, road, etaH, wear));
+    const o = { kind: k, road, distanceMiles: road.km / KM, etaH, wear, wearHp: wear * maxHp(wagon), ...describe(road), same: [], dup: Boolean(first) };
+    if (first) first.same.push(k);
+    options.push(o);
+  }
+  if (!options.length) return { distanceMiles: null, etaH: null, road: null, options: [], error: "NO_ROAD" };
+  const pick = options.find((o) => o.kind === kindOf(kind)) || options[0];
+  return { distanceMiles: pick.distanceMiles, etaH: pick.etaH, road: pick.road, kind: pick.kind, wear: pick.wear, options };
 }
 
 export function progress(state, wagonUid, now) {

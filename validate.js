@@ -201,6 +201,15 @@ if (exists('data/roads.json') && exists('map/data/towns.geojson')) {
   }
   const { build } = await import('./tools/build_roads.js');
   if (JSON.stringify(build()) !== JSON.stringify(roads)) err('data/roads.json is out of date with map/data: run node tools/build_roads.js');
+  // road attributes (docs/ROADS.md): built from roads, the terrain areas and the road rules
+  if (!exists('data/road_attrs.json') || !exists('data/road_rules.json') || !exists('data/road_regions.json')) err('missing data/road_attrs.json, road_rules.json or road_regions.json');
+  else {
+    const { build: buildAttrs } = await import('./tools/build_road_attrs.js');
+    if (JSON.stringify(buildAttrs()) !== JSON.stringify(load('road_attrs'))) err('data/road_attrs.json is out of date: run node tools/build_road_attrs.js');
+    const rules = load('road_rules');
+    for (const w of wagons) if (!(Number(w.road_cost_scale) >= 0 && Number(w.road_cost_scale) <= 1)) err(`wagons.${w.id}: road_cost_scale must be 0 to 1`);
+    for (const [id, c] of Object.entries(rules.classes)) if (!(c.slow >= 0 && c.slow < 1 && c.wear > 0)) err(`road_rules.classes.${id}: slow must be 0 to below 1, wear above 0`);
+  }
 }
 
 // stream tiles (tools/build_stream_tiles.js): built from the map's current streams, every listed tile present.

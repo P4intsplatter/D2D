@@ -12,27 +12,46 @@
 //   30 the game does not trade at yet; whether you can trade somewhere is world.isActive's business, not this module's.
 // - Distances are the map's own km. Water crossings (crossingRequirement) are reported, not yet priced (Milestone 4.2).
 //
-// A road ("road" object, stored on trips) is { km, pts: [lon, lat, lon, lat, ...], marks: [[ptIndex, kmAlong, vertex]], crossings: [text] }.
-// Marks are the graph vertices the road passes ("n<node>" or "t:<townId>"), so a reroute can leave the road at any of them.
+// A road ("road" object, stored on trips) is { km, pts: [lon, lat, lon, lat, ...], marks: [[ptIndex, kmAlong, vertex]],
+// crossings: [text], mix: { "terrain|class": km } }. Marks are the graph vertices the road passes ("n<node>" or
+// "t:<townId>"), so a reroute can leave the road at any of them. The mix (2.0-alpha.16, from data/road_attrs.json) is how
+// many km of the road run through each terrain on each class of road; travel.js turns it into time and wear. Roads
+// saved before alpha.16 have no mix.
+//
+// Searches take an optional weight(edge, km): the cost of one hop (edge is -1 for a town's short access link). Without
+// one the cost is km (the shortest road).
 
 export const KM_PER_MILE = 1.609344;
+export const ACCESS_MIX = 'plains|main'; // a town's local access link: short, and treated as easy going
 
 let R = null;        // roads.json
 let N = 0;           // node count; vertex index >= N is a town
 let townIx = new Map(), townIds = [];
 const adjCache = new Map(); // year -> adjacency
+let MIX = null;      // edge -> [[mixKey, km], ...] from road_attrs.json (null without it)
 
-export function init(roads) {
+export function init(roads, attrs = null) {
   R = roads && Array.isArray(roads.edges) ? roads : null;
   adjCache.clear();
   townIx = new Map(); townIds = [];
+  MIX = null;
   if (!R) return;
   N = R.nodes.length;
   for (const id of Object.keys(R.places || {})) { townIx.set(id, N + townIds.length); townIds.push(id); }
   for (const a of R.access) if (!townIx.has(a[0])) { townIx.set(a[0], N + townIds.length); townIds.push(a[0]); }
+  if (attrs && Array.isArray(attrs.edges) && attrs.edges.length === R.edges.length) {
+    MIX = attrs.edges.map((row) => {
+      const cls = attrs.classes[row[0]], out = [];
+      attrs.terrains.forEach((t, k) => { if (row[k + 1] > 0) out.push([t + '|' + cls, row[k + 1]]); });
+      return out;
+    });
+  }
 }
 
 export const loaded = () => Boolean(R);
+export const hasMix = () => Boolean(MIX);
+/** [[mixKey, km], ...] for one edge (edge -1: a town's access link of `km`). */
+export const edgeMix = (edge, km) => (edge >= 0 && MIX ? MIX[edge] : [[ACCESS_MIX, km]]);
 
 /** [lon, lat] of a map settlement, or null. */
 export function placeOf(id) {
@@ -81,18 +100,21 @@ function heap() {
   };
 }
 
-/** Shortest path from seed vertices ({v, km}) to vertex `goal`. Returns {km, seed, hops:[{v, edge, dir, km}]} or null. */
-function shortest(year, seeds, goal) {
+/**
+ * Cheapest path from seed vertices ({v, cost}) to vertex `goal`, by `weight` (km if none).
+ * Returns {cost, seed, hops:[{v, edge, dir, km}]} or null.
+ */
+function shortest(year, seeds, goal, weight = null) {
   const adj = adjacency(year);
   const dist = new Map(), prev = new Map(), h = heap();
-  for (const s of seeds) if (s.v >= 0 && (!dist.has(s.v) || s.km < dist.get(s.v))) { dist.set(s.v, s.km); prev.set(s.v, null); h.push(s.km, s.v); }
+  for (const s of seeds) if (s.v >= 0 && (!dist.has(s.v) || s.cost < dist.get(s.v))) { dist.set(s.v, s.cost); prev.set(s.v, null); h.push(s.cost, s.v); }
   while (h.size) {
     const [d, v] = h.pop();
     if (d > dist.get(v)) continue;
     if (v === goal) break;
     // a town is only a junction if its road access is open this year: the adjacency already leaves closed ones out
     for (const [w, km, edge, dir] of adj[v]) {
-      const nd = d + km;
+      const nd = d + (weight ? weight(edge, km) : km);
       if (!dist.has(w) || nd < dist.get(w) - 1e-9) { dist.set(w, nd); prev.set(w, { v, edge, dir, km }); h.push(nd, w); }
     }
   }
@@ -101,7 +123,7 @@ function shortest(year, seeds, goal) {
   let v = goal;
   while (prev.get(v)) { const p = prev.get(v); hops.push({ v, edge: p.edge, dir: p.dir, km: p.km, from: p.v }); v = p.v; }
   hops.reverse();
-  return { km: dist.get(goal), seed: v, hops };
+  return { cost: dist.get(goal), seed: v, hops };
 }
 
 function edgeShape(i, dir) {
@@ -116,6 +138,7 @@ function assemble(startV, hops, prefix = null) {
   const marks = prefix ? prefix.marks.slice() : [];
   let km = prefix ? prefix.km : 0;
   const crossings = prefix ? prefix.crossings.slice() : [];
+  const mix = MIX ? { ...(prefix && prefix.mix) } : null;
   const push = (p) => { const n = pts.length; if (n >= 2 && pts[n - 2] === p[0] && pts[n - 1] === p[1]) return; pts.push(p[0], p[1]); };
   push(vCoord(startV));
   marks.push([pts.length / 2 - 1, km, vKey(startV)]);
@@ -124,18 +147,21 @@ function assemble(startV, hops, prefix = null) {
       for (const p of edgeShape(h.edge, h.dir)) push(p);
       if (R.crossings && R.crossings[h.edge] && !crossings.includes(R.crossings[h.edge])) crossings.push(R.crossings[h.edge]);
     } else push(vCoord(h.v)); // a town's local access: a short straight link
+    if (mix) for (const [k, x] of edgeMix(h.edge, h.km)) mix[k] = (mix[k] || 0) + x;
     km += h.km;
     push(vCoord(h.v));
     marks.push([pts.length / 2 - 1, km, vKey(h.v)]);
   }
-  return { km: Math.round(km * 1000) / 1000, pts, marks, crossings };
+  const road = { km: Math.round(km * 1000) / 1000, pts, marks, crossings };
+  if (mix) { for (const k of Object.keys(mix)) mix[k] = Math.round(mix[k] * 1000) / 1000; road.mix = mix; }
+  return road;
 }
 
-/** The road from one town to another in `year`, or null if none is open. */
-export function find(year, fromId, toId) {
+/** The road from one town to another in `year` (the shortest, or the cheapest by `weight`), or null if none is open. */
+export function find(year, fromId, toId, weight = null) {
   if (!R || !townIx.has(fromId) || !townIx.has(toId) || fromId === toId) return null;
   const goal = townIx.get(toId);
-  const r = shortest(year, [{ v: townIx.get(fromId), km: 0 }], goal);
+  const r = shortest(year, [{ v: townIx.get(fromId), cost: 0 }], goal, weight);
   if (!r || !r.hops.length) return null;
   return assemble(townIx.get(fromId), r.hops);
 }
@@ -196,18 +222,22 @@ function slice(road, kmA, kmB) {
 
 /**
  * The road from a point part-way along `road` (at `kmAlong`) to a town: the wagon may carry on or turn back to any
- * junction it has passed or is heading for, then take the shortest open road. Returns a road or null.
+ * junction it has passed or is heading for, then take the shortest open road (or the cheapest by `weight`; the stretch
+ * back along the old road then costs `prefixRate` per km). Returns a road or null.
  */
-export function fromRoad(year, road, kmAlong, toId) {
+export function fromRoad(year, road, kmAlong, toId, weight = null, prefixRate = 1) {
   if (!R || !townIx.has(toId) || !road || !road.marks) return null;
   const here = Math.max(0, Math.min(road.km, kmAlong));
   const seeds = [];
-  for (const [, k, key] of road.marks) { const v = key ? vIndex(key) : -1; if (v >= 0) seeds.push({ v, km: Math.abs(k - here), k }); }
+  for (const [, k, key] of road.marks) { const v = key ? vIndex(key) : -1; if (v >= 0) seeds.push({ v, km: Math.abs(k - here), cost: Math.abs(k - here) * (weight ? prefixRate : 1), k }); }
   const goal = townIx.get(toId);
-  const r = shortest(year, seeds, goal);
+  const r = shortest(year, seeds, goal, weight);
   if (!r) return null;
   const seed = seeds.filter((s) => s.v === r.seed).sort((a, b) => a.km - b.km)[0];
   const prefix = { pts: [], marks: [], km: Math.abs(seed.k - here), crossings: [] };
+  // the stretch of the old road it uses has the old road's mix, in proportion
+  if (MIX && road.mix && road.km > 0) prefix.mix = Object.fromEntries(Object.entries(road.mix).map(([k, x]) => [k, (x * prefix.km) / road.km]));
+  else if (MIX && prefix.km > 0) prefix.mix = { [ACCESS_MIX]: prefix.km };
   if (prefix.km > 1e-9) {
     // the stretch of the old road from where the wagon is to the junction it leaves by; it starts at an unnamed mark
     for (const p of slice(road, here, seed.k).slice(0, -1)) prefix.pts.push(p[0], p[1]);

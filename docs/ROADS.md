@@ -1,6 +1,14 @@
 # Road attributes (Milestone 4.2): plan
 
-Status: **plan, not started.** Owner's decisions (20 Dec 2026):
+Status: **release 1 (alpha.16) built**, 21 Dec 2026: terrain areas, road classes, speed and wear per stretch, Shortest / Fastest / Easiest routes. Its faster early game (`docs/BALANCE.md`) is accepted by the owner until the fords in alpha.19. Releases 2–4 not started.
+
+Built differently from the plan below:
+- Terrain areas have no swamp (none of the game's roads needed it); 37 areas: mountain, desert, forest, plains elsewhere.
+- Road class: fictional gameplay trails count as wagon roads, not trails (they are drawn as wagon roads on the map); trails are the cattle trails.
+- `routes.js` takes a weight function (`find(year, from, to, weight)`); no `src/road_costs.js` module, since time and wear live in `travel.js`.
+- Wear is charged on arrival (or at reroute for the stretch travelled), not continuously.
+
+Owner's decisions (20 Dec 2026):
 1. Winter **closes mountain passes completely**.
 2. Road limits **slow big wagons**; they never forbid a wagon.
 3. Ferry fees **depend on the load**.

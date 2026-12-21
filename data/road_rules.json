@@ -1,0 +1,13 @@
+{
+  "note": "Road attributes, tunable numbers (docs/ROADS.md). Facts about each road (its class and its miles in each terrain) are built into data/road_attrs.json by tools/build_road_attrs.js; the numbers here apply to them at run time. 'slow' and the ferry and ford costs are multiplied by the wagon's road_cost_scale (data/wagons.json; the Buckboard's is 0). Wear is not: every wagon wears.",
+  "classes": {
+    "main": { "label": "main road", "sources": ["oregon", "california", "santa_fe", "camino_real", "butterfield"], "slow": 0, "wear": 1 },
+    "wagon": { "label": "wagon road", "slow": 0.10, "wear": 1.5 },
+    "trail": { "label": "trail", "modes": ["cattle"], "slow": 0.30, "wear": 2 }
+  },
+  "wear": {
+    "per100mi": 0.02,
+    "terrain": { "plains": 1, "mountain": 2.5, "desert": 1.5, "forest": 1.5 },
+    "minHp": 1
+  }
+}

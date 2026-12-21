@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0-alpha.16 (terrain along the road; route choice; wear)
+- Trips are timed along the road: each stretch at the wagon's speed for its terrain (mountain, desert, forest or plains, from hand-drawn areas in `data/road_regions.json`), instead of the destination's terrain for the whole trip. Most trips are a little quicker, trips to river towns much quicker (until fords arrive in alpha.19). See `docs/MAP.md` and `docs/BALANCE.md`.
+- Road classes: main roads (the five National Historic Trails), wagon roads and cattle trails. Heavier wagons are slowed on lesser roads (trail 30%, wagon road 10%, × the wagon's new `road_cost_scale`: Buckboard 0, farm wagon and stagecoach 0.25, freight wagon 0.5, Conestoga 0.75, mule team 1). The Buckboard is never slowed.
+- Wear: every road wears the wagon a little (2% of durability per 100 miles on a main road over plains; more on trails and in the mountains), charged on arrival, or for the stretch travelled when rerouted. Never below 1 HP. The arrival news says how much it wore if 1% or more. Trips saved before this version do not wear.
+- Route choice: the Town panel lists routes for the active wagon, **Shortest** (the default, which hired hands and autoroute take), **Fastest** and **Easiest on the wagon**, each with miles, time, wear, road classes and terrain. Identical routes are listed once. The same list shows when rerouting. The map draws the picked route and the others faintly.
+- New: `data/road_regions.json`, `data/road_rules.json`, `data/road_attrs.json` (built by `tools/build_road_attrs.js`, checked by `validate.js`), `tools/regions_preview.html` (developer map of the areas), `tests/road_attrs.test.js`.
+
 ## 2.0-alpha.15 (crossroads; Texas joins in 1860)
 - Crossroads: where two trails cross on the map, wagons can now turn from one onto the other (333 junctions, `docs/MAP.md`). No route got longer and most got a little shorter. Some got much shorter: Denver to Fort Laramie is 328 miles (was 678, by way of Fort Kearny), Denver to Salt Lake City 1,112 (was 1,463). Saved games and trips under way load unchanged.
 - The City of Kansas–Dallas trail opens in 1860 instead of 1861 (`data/road_overrides.json`), so Fort Worth, San Antonio and Galveston can be reached from the rest of the 1860 map: Omaha to Fort Worth 970 mi, to Galveston 1,220 mi. The map draws the trail from 1860 too. Yankton is still the only 1860 town with no road.

@@ -26,6 +26,28 @@ export function mount(rootEl, state, a) {
     else if (b.dataset.collect !== undefined) { const r = api.collectProceeds(id); note = r.ok ? '' : (r.error || ''); }
     update(S, N);
   };
+  // route options: picking one only changes which road the Send button (and the map) uses
+  root.onchange = e => {
+    const r = e.target.closest('input[data-route]'); if (!r) return;
+    const w = api.activeWagon(), id = api.townInFocus();
+    if (w && id) api.setRouteKind(w.uid, id, r.dataset.route);
+  };
+}
+
+const ROUTE_NAME = { shortest: 'Shortest', fastest: 'Fastest', easiest: 'Easiest on the wagon' };
+
+// The route list (docs/ROADS.md): each distinct road once, the kinds it also is noted below the list.
+function routeList(q, w, rerouting, now) {
+  const kind = q.kind || 'shortest';
+  const rows = q.options.filter(o => !o.dup);
+  const picked = rows.find(o => o.kind === kind || o.same.includes(kind)) || rows[0];
+  const names = (list) => list.filter(x => x.share >= 0.1).map(x => x.label || x.id).join(', ');
+  const items = rows.map(o => `<label class="route${o === picked ? ' on' : ''}"><input type="radio" name="route" data-route="${o.kind}" ${o === picked ? 'checked' : ''}>
+      <span class="rt-name">${ROUTE_NAME[o.kind]}</span>
+      <span class="rt-fig">${num(o.distanceMiles)} mi · ${durH(o.etaH - Math.floor(now))} · wear ${Math.round(o.wear * 100)}%</span>
+      <span class="rt-desc">${names(o.classes)} · ${names(o.terrain)}</span></label>`).join('');
+  const same = rows.filter(o => o.same.length).map(o => `<p class="rt-same">${o.same.map(k => ROUTE_NAME[k]).join(' and ')}: same as ${ROUTE_NAME[o.kind]}</p>`).join('');
+  return `<div class="routes"><p class="rt-head"><b>${rerouting ? `Reroute ${api.wagonName(w)} from where it is` : `Routes for ${api.wagonName(w)}`}</b></p>${items}${same}</div>`;
 }
 
 function agentLine(id, w) {
@@ -58,18 +80,22 @@ export function update(state, now) {
     const t = api.town(id), pop = api.population(id), st = api.townStatus(id);
     const e = api.seenAt(id), mood = api.townMood(id);
     const others = state.wagons.filter(x => x !== w && !x.trip && x.location === id);
-    let info = '', can = false;
+    let info = '', can = false, routes = '';
     if (!w) info = 'Buy a wagon to travel.';
     else if (w.trip && w.trip.to === id) info = `Heading here, arrives in ${durH(w.trip.eta_h - N)}.`; // one line, like the one it replaces, so the button below stays in place
-    else if (w.trip) { const q = api.quoteTrip(w.uid, id); if (q.road) { info = `${api.wagonName(w)} is on the trail. Rerouting from where it is: ${num(q.distanceMiles)} miles by road, about ${durH(q.etaH - Math.floor(N))}.`; can = true; } else info = 'No wagon road or cattle trail reaches here yet.'; }
-    else if (w.location === id) info = `${api.wagonName(w)} is here.`;
-    else { const q = api.quoteTrip(w.uid, id); if (q.road) { info = `${num(q.distanceMiles)} miles by road, about ${durH(q.etaH - Math.floor(N))} to arrive.`; can = true; } else info = 'No wagon road or cattle trail reaches here yet.'; }
+    else if (w.location === id && !w.trip) info = `${api.wagonName(w)} is here.`;
+    else {
+      const q = api.quoteTrip(w.uid, id);
+      if (!q.road) info = 'No wagon road or cattle trail reaches here yet.';
+      else if (q.options && q.options.length) { routes = routeList(q, w, Boolean(w.trip), N); can = true; }
+      else { info = `${num(q.distanceMiles)} miles by road, about ${durH(q.etaH - Math.floor(N))} to arrive.`; can = true; }
+    }
     h = `<div class="th"><h2 class="town-name">${t.name}</h2><button class="ledger-btn" data-ledger title="Open the Mercantile Ledger" aria-label="Open the Mercantile Ledger"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M5 11 L24 15 L43 11 V39 L24 43 L5 39 Z" fill="#8A3B2A" stroke="#393A32" stroke-width="2" stroke-linejoin="round"/><path d="M8 13 L24 17 L40 13 V36 L24 40 L8 36 Z" fill="#E7DDC7" stroke="#393A32" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 17 V40" stroke="#393A32" stroke-width="1.5"/><path d="M11 20 L21 22.5 M11 25 L21 27.5 M11 30 L21 32.5 M27 22.5 L37 20 M27 27.5 L37 25 M27 32.5 L37 30" stroke="#A59D8C" stroke-width="1.4" stroke-linecap="round"/><path d="M33 4 V15 L36 12.5 L39 15 V5 Z" fill="#B49A65" stroke="#393A32" stroke-width="1.2" stroke-linejoin="round"/></svg></button></div>
       <p class="sub">${(t.tags || []).includes('native') ? 'Native settlement' : settlement(pop)} | ${pretty(t.region)}, ${pretty(t.terrain)} terrain</p>
       <dl class="facts"><div><dt>Population</dt><dd>${num(pop)}</dd></div><div><dt>Founded</dt><dd>${t.founded_note || t.founded}</dd></div></dl>
       ${MOOD[st] ? `<p class="mood ${st}"><b>${MOOD[st]}</b>${mood ? ` About ${mood.daysLeft} ${mood.daysLeft === 1 ? 'day' : 'days'} left.` : ''}</p>` : ''}
       <p>${api.blurb(id)}</p>
-      <p class="trip-info"><b>${info}</b></p>
+      ${routes || `<p class="trip-info"><b>${info}</b></p>`}
       ${agentLine(id, w)}
       ${others.length || !here ? `<div class="row-btns">${others.map(x => `<button class="btn alt" data-open="${x.uid}">Open ${api.wagonName(x)}</button>`).join('')}
         ${here ? '' : w && w.trip && w.trip.to === id ? `<button class="btn" data-ho ${api.goAction().going ? 'disabled' : ''}>Wagons ho!</button>` : `<button class="btn" data-go ${can ? '' : 'disabled'}>${w && w.trip ? 'Reroute' : 'Send'} ${w ? api.wagonName(w) : 'wagon'} here</button>`}</div>` : ''}

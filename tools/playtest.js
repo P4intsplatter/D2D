@@ -37,7 +37,7 @@ import * as guards from '../src/guards.js';
 const MIN = (HOURS_PER_DAY * 60) / CLOCK.secondsPerDay[1];
 const HOUR = MIN * 60;
 const T0 = 0;
-const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads'];
+const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules'];
 
 export const STRATEGIES = {
   trader:   { combat: 'smart',   hireGuards: true,  maxWagons: 6, minMarginRatio: 0.8, session: null },
@@ -121,13 +121,8 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', chec
   }
 
   // ---------- trip maths (same formula as travel.startTrip) ----------
-  const tripH = (w, toId) => {
-    const miles = travel.roadMiles(state, w.location, toId); // along the roads open this year (null: no road)
-    if (miles === null) return Infinity;
-    const terrain = allTowns.find((x) => x.id === toId).terrain;
-    const mph = travel.speedFor(state, w.uid, terrain);
-    return Math.max(1, Math.ceil(miles / mph));
-  };
+  // the shortest road open this year, its stretches at their own speeds (Infinity: no road)
+  const tripH = (w, toId) => travel.hoursBetween(state, w.uid, w.location, toId);
 
   // ---------- market planning ----------
   // Best cargo to load at A for a sale at D: greedy by margin per pound.
@@ -175,9 +170,8 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', chec
       let follow = { profit: 0, ms: 0 };
       for (const e of towns) {
         if (e.id === D.id) continue;
-        const road = travel.roadMiles(state, D.id, e.id);
-        if (road === null) continue;
-        const m2 = Math.max(1, Math.ceil(road / travel.speedFor(state, w.uid, e.terrain)));
+        const m2 = travel.hoursBetween(state, w.uid, D.id, e.id);
+        if (!Number.isFinite(m2)) continue;
         if (m2 > maxH) continue;
         const f = bestFill(D.id, e.id, def.capacity, afterCash, null, def.volume);
         const m2h = m2 + handle(f.lbs, D.id) + handle(f.lbs, e.id);

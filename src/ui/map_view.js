@@ -21,11 +21,11 @@ const TILE_CACHE_ZOOMS = 7;
 const MOVE_PX = 0.5, MAX_FPS = 30, REFRESH_MS = 500; // overlay: redraw when a wagon moves half a pixel, at most 30 times a second
 
 let api, S, N = 0, wrap, cv, ctx, map = null, ready = false, failed = '';
-let cw = 0, ch = 0, dpr = 1, dirty = true, lastSel = null, lastFocus = null, opened = false;
+let cw = 0, ch = 0, dpr = 1, dirty = true, lastSel = null, lastFocus = null, lastRoute = '', opened = false;
 let lastDraw = 0, drawnWagons = [], creeks = null; // creeks: { zoom, url } until the creek names are loaded
 let reveal = null, homeBtn = null; // reveal: { id, until } a town just tapped, kept in view if the panel then covers it
 let pts = [], byId = new Map(), political = null, shownYear = 0, shownMonth = 0, shownSnapshot = null;
-let preview = { key: '', road: null };
+let preview = { key: '', road: null, others: [] };
 let bounds = [[-125, 25], [-93.5, 49]];
 const imgs = {};
 
@@ -226,11 +226,23 @@ function tap(x, y) {
   }
 }
 
-// The road the active wagon would take to the picked town: recomputed when the wagon, the destination or the hour changes.
+// The road the active wagon would take to the picked town, by the route picked in the Town panel, and the other route
+// options (drawn faintly): recomputed when the wagon, the destination, the route or the hour changes.
 function previewRoad(aw, sel) {
-  const key = `${aw.uid}|${sel}|${aw.location || ''}|${aw.trip ? aw.trip.depart_h + ':' + Math.floor(N) : ''}`;
-  if (key !== preview.key) { const q = api.quoteTrip(aw.uid, sel); preview = { key, road: q && q.road }; }
-  return preview.road;
+  const kind = api.routeKind ? api.routeKind(aw.uid, sel) : 'shortest';
+  const key = `${aw.uid}|${sel}|${kind}|${aw.location || ''}|${aw.trip ? aw.trip.depart_h + ':' + Math.floor(N) : ''}`;
+  if (key !== preview.key) {
+    const q = api.quoteTrip(aw.uid, sel);
+    const others = q && q.options ? q.options.filter((o) => !o.dup && o.road !== q.road && !o.same.includes(kind) && o.kind !== kind).map((o) => o.road) : [];
+    preview = { key, road: q && q.road, others };
+  }
+  return preview;
+}
+
+function strokeRoad(road) {
+  ctx.beginPath();
+  for (let i = 0; i < road.pts.length; i += 2) { const q = project([road.pts[i], road.pts[i + 1]]); if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }
+  ctx.stroke();
 }
 
 function draw() {
@@ -242,13 +254,16 @@ function draw() {
 
   const aw = api.activeWagon();
   if (sel && aw && (aw.trip ? aw.trip.to !== sel : aw.location && aw.location !== sel) && byId.get(sel)) { // route preview (for a wagon on the road: a reroute from where it is)
-    const road = previewRoad(aw, sel);
+    const { road, others } = previewRoad(aw, sel);
+    ctx.lineJoin = 'round';
+    // the other route options, faint, under the picked one
+    ctx.strokeStyle = 'rgba(155,74,56,.38)'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 6]);
+    for (const o of others || []) if (o && o.pts.length >= 4) strokeRoad(o);
     if (road && road.pts.length >= 4) {
-      ctx.strokeStyle = '#9B4A38'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]); ctx.lineJoin = 'round';
-      ctx.beginPath();
-      for (let i = 0; i < road.pts.length; i += 2) { const q = project([road.pts[i], road.pts[i + 1]]); if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }
-      ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = '#9B4A38'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
+      strokeRoad(road);
     }
+    ctx.setLineDash([]);
   }
 
   const minPop = zoom() < 5.5 ? 1500 : 0, taken = [], names = [];
@@ -338,9 +353,10 @@ export function update(state, now) {
   S = state; N = now;
   if (!wrap || !wrap.offsetWidth || !cw) return;
   applyDate();
-  const cur = api.selectedTown();
+  const aw = api.activeWagon();
+  const cur = api.selectedTown(), route = cur && aw && api.routeKind ? api.routeKind(aw.uid, cur) : '';
   const focus = api.townInFocus();
-  if (cur !== lastSel || focus !== lastFocus) { lastSel = cur; lastFocus = focus; dirty = true; } // redraw only: the map stays where the player left it
+  if (cur !== lastSel || focus !== lastFocus || route !== lastRoute) { lastSel = cur; lastFocus = focus; lastRoute = route; dirty = true; } // redraw only: the map stays where the player left it
   if (dirty) { draw(); return; }
   const since = performance.now() - lastDraw;
   if (since < 1000 / MAX_FPS || !S.wagons.some((w) => w.trip || (w.jobs && w.jobs.length))) return;

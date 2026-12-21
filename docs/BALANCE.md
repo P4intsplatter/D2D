@@ -1,5 +1,21 @@
 # Balance measurements
 
+## 2.0-alpha.16: terrain along the road, road class, wear
+Trips are timed stretch by stretch (terrain areas, road class × `road_cost_scale`) instead of the destination's terrain for the whole road, and every road wears the wagon. The bot takes the shortest road, like autoroute. Net worth, "without" = alpha.15 timing and no wear (same code, `road_attrs` left out).
+
+| Strategy | 4 h mean, 30 seeds | 4 h median, 30 seeds | 12 h mean, 10 seeds | 12 h median, 10 seeds | 12 h lowest |
+|---|---|---|---|---|---|
+| Trader | $10.5k → $14.4k | $9.5k → $13.0k | $120.0k → $117.9k | $110.8k → $119.0k | $89.9k → $108.3k |
+| Cautious | $10.3k → $13.6k | $9.2k → $15.2k | $111.4k → $114.1k | $107.2k → $114.5k | $73.7k → $95.7k |
+| Fighter | $9.6k → $12.7k | $8.5k → $11.5k | $108.1k → $117.3k | $103.0k → $113.5k | $84.5k → $86.6k |
+| Casual | $2.6k → $2.6k | $2.6k → $2.4k | $13.2k → $15.3k | $12.9k → $14.3k | $3.7k → $4.6k |
+
+- **Why faster:** trips are 7–8% shorter in time on average (all 1860 town pairs). "River" was the slowest destination terrain (Buckboard 0.85, freight wagon 0.70), and there is no river terrain along the road, so trips to river towns are 17–20% quicker; trips to mountain towns 17–25% quicker (only the mountain stretch is slow); trips to plains towns 6–13% slower when the road crosses mountains or desert. The bot makes about 9% more trips.
+- **Wear** is small in money: repairs $6 → $66 a trader game (12 h), fighter $62 → $136. The Buckboard heals in town between most trips.
+- **Tried and rejected:** slowing every wagon 7.5% to bring average trip time back to alpha.15. 12 h means fell 4–12% below alpha.15 (cautious $98.0k), while the 4 h median stayed 25–56% above it. The early lead comes from which routes got faster, not only from speed.
+- **Expected:** fords in alpha.19 slow the roads into river towns again.
+- Status: **accepted by the owner** (21 Dec 2026), until the fords in alpha.19; measure again then.
+
 ## 2.0-alpha.15: crossroads
 Trails that cross now join (333 junctions). Free Buckboard in both runs. Bot, net worth over 30 seeds (101–3030):
 

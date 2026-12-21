@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Road regions preview (developer tool)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../vendor/maplibre-gl.css">
+<style>
+  html, body, #map { margin: 0; height: 100%; }
+  #legend { position: absolute; top: 8px; left: 8px; background: #fffbf0ee; padding: 8px 10px; font: 13px/1.5 Georgia, serif; border: 1px solid #8a6d3b; border-radius: 4px; max-width: 260px; }
+  #legend i { display: inline-block; width: 14px; height: 10px; margin-right: 6px; vertical-align: middle; }
+  #legend b { display: block; margin-top: 4px; }
+  #info { margin-top: 6px; font-size: 12px; color: #4a3b22; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="legend">
+  <strong>Road regions (alpha.16 draft)</strong>
+  <b>Terrain</b>
+  <div><i style="background:#8b5a2b99"></i>Mountain</div>
+  <div><i style="background:#e0a84099"></i>Desert</div>
+  <div><i style="background:#2e7d3299"></i>Forest</div>
+  <div>Elsewhere: plains</div>
+  <b>Roads</b>
+  <div><i style="background:#7a1f1f;height:4px"></i>Main road</div>
+  <div><i style="background:#c0602a;height:3px"></i>Wagon road</div>
+  <div><i style="background:#6a5acd;height:2px"></i>Trail (cattle)</div>
+  <div id="info">Click an area for its name.</div>
+</div>
+<script src="../vendor/maplibre-gl.js"></script>
+<script type="module">
+// Developer tool: draws data/road_regions.json and data/roads.json over the frozen atlas so the terrain areas can be
+// checked by eye. Not part of the game and not cached by sw.js. Serve the repo root and open /tools/regions_preview.html.
+const base = new URL('../', location.href).href;
+const get = async (p) => (await fetch(base + p)).json();
+const [style, regions, roads] = await Promise.all([get('map/styles/west-1860.json'), get('data/road_regions.json'), get('data/roads.json')]);
+style.glyphs = base + style.glyphs; style.sprite = base + style.sprite;
+const heavy = new Set(['streams', 'stream-name-anchors', 'towns']); // not needed to judge terrain; streams are 29 MB
+style.layers = style.layers.filter((l) => !heavy.has(l.source) && l.type !== 'symbol' || l.source === 'political-labels');
+for (const k of heavy) delete style.sources[k];
+for (const src of Object.values(style.sources)) {
+  if (typeof src.data === 'string') src.data = base + src.data;
+  if (src.tiles) src.tiles = src.tiles.map((t) => base + t);
+}
+const MAIN = new Set(['oregon', 'california', 'santa_fe', 'camino_real', 'butterfield']);
+const roadClass = (sourceId, mode) => (mode === 'cattle' ? 'trail' : MAIN.has(sourceId) ? 'main' : 'wagon');
+const roadFeatures = roads.edges.map((e, i) => {
+  const s = roads.shapes[i], coords = [];
+  for (let k = 0; k < s.length; k += 2) coords.push([s[k], s[k + 1]]);
+  return { type: 'Feature', properties: { cls: roadClass(e[6], e[8]) }, geometry: { type: 'LineString', coordinates: coords } };
+});
+const areaFeatures = regions.areas.map((a) => ({ type: 'Feature', properties: { name: a.name, terrain: a.terrain }, geometry: { type: 'Polygon', coordinates: [[...a.ring, a.ring[0]]] } }));
+const townFeatures = Object.entries(roads.places).map(([id, p]) => ({ type: 'Feature', properties: { name: p.name }, geometry: { type: 'Point', coordinates: p.lonlat } }));
+const [w, s, e, n] = style.sources.summer.bounds;
+const map = new maplibregl.Map({ container: 'map', style, bounds: [[w, s], [e, n]], renderWorldCopies: false, dragRotate: false });
+map.on('load', () => {
+  map.addSource('areas', { type: 'geojson', data: { type: 'FeatureCollection', features: areaFeatures } });
+  map.addSource('roads-game', { type: 'geojson', data: { type: 'FeatureCollection', features: roadFeatures } });
+  map.addSource('places', { type: 'geojson', data: { type: 'FeatureCollection', features: townFeatures } });
+  const color = ['match', ['get', 'terrain'], 'mountain', '#8b5a2b', 'desert', '#e0a840', 'forest', '#2e7d32', '#999'];
+  map.addLayer({ id: 'areas-fill', type: 'fill', source: 'areas', paint: { 'fill-color': color, 'fill-opacity': 0.4 } });
+  map.addLayer({ id: 'areas-line', type: 'line', source: 'areas', paint: { 'line-color': color, 'line-width': 1.5 } });
+  map.addLayer({ id: 'roads-game', type: 'line', source: 'roads-game', paint: {
+    'line-color': ['match', ['get', 'cls'], 'main', '#7a1f1f', 'wagon', '#c0602a', '#6a5acd'],
+    'line-width': ['match', ['get', 'cls'], 'main', 2.5, 'wagon', 2, 1.2] } });
+  map.addLayer({ id: 'places', type: 'circle', source: 'places', paint: { 'circle-radius': 3.5, 'circle-color': '#222', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1 } });
+  map.addLayer({ id: 'place-names', type: 'symbol', source: 'places', layout: { 'text-field': ['get', 'name'], 'text-size': 11, 'text-offset': [0, 0.9], 'text-anchor': 'top', 'text-font': style.layers.find((l) => l.layout && l.layout['text-font'])?.layout['text-font'] || ['Open Sans Regular'] }, paint: { 'text-halo-color': '#fff', 'text-halo-width': 1.2 } });
+  map.on('click', 'areas-fill', (ev) => { document.getElementById('info').textContent = ev.features.map((f) => `${f.properties.name} (${f.properties.terrain})`).join('; '); });
+  window.previewReady = true;
+});
+</script>
+</body>
+</html>
