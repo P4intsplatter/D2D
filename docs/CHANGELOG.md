@@ -1,8 +1,8 @@
 # Changelog
 
 ## Unreleased
-- New Saloon minigame, **Whack-a-Weevil**: rats raid the storeroom flour; tap them as they peek from behind the sacks or scurry across the floor. Endless and speeding up; five escapes end the round. Best score is kept. (`minigames/weevil/`)
-- Weevils (half of all pests, 5 points, half a rat's size) and scorpions (1 in 10). Don't whack a scorpion: it lashes back and takes 25 points off the score and the bounty. One left alone costs nothing.
+- New Saloon minigame, **Whack-a-Weevil**: rats raid the storeroom flour; tap them as they peek from behind the sacks or scurry across the floor. Endless and speeding up; ten escapes end the round. Best score is kept. (`minigames/weevil/`)
+- Weevils (six in ten pests, 5 points, half a rat's size) and scorpions (three in ten). Don't whack a scorpion: it lashes back and takes 25 points off the score and the bounty. One left alone costs nothing.
 - Every pest whacked adds to a bounty, kept between rounds. Cash it out with the storekeeper: 400 points for a case of Canned Peaches or 500 for a sack of Roasted Coffee, loaded on the active wagon like Poker's prizes.
 
 ## 2.0-alpha.17 (dangers along the road; the Safest route)

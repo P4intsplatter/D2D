@@ -23,7 +23,7 @@ const GAMES = [
   {
     id: 'weevil',
     title: 'Whack-a-Weevil',
-    blurb: 'Varmints are into the storeroom flour. Whack the weevils and rats as they poke out from behind the sacks or dash across the floor, but leave the scorpions be. They come faster the longer you last; let five get away and the storeroom is theirs.',
+    blurb: 'Varmints are into the storeroom flour. Whack the weevils and rats as they poke out from behind the sacks or dash across the floor, but leave the scorpions be. They come faster the longer you last; let ten get away and the storeroom is theirs.',
   },
 ];
 

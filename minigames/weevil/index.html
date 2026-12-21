@@ -39,7 +39,7 @@ body {
 .stat { font-size: 30px; line-height: 1; min-width: 200px; }
 .stat b { display: block; font-size: 46px; color: #cfa938; }
 .stat.right { text-align: right; }
-#lives { display: flex; gap: 6px; align-items: center; }
+#lives { display: flex; gap: 3px; align-items: center; }
 #lives img { width: 42px; height: 49px; transition: opacity .3s, filter .3s; }
 #lives img.lost { opacity: .35; filter: grayscale(1) brightness(.5); }
 #pause { position: absolute; z-index: 5001; right: 22px; top: 106px; width: 64px; height: 64px; border-radius: 50%;
@@ -89,7 +89,7 @@ body {
 
 const W = 864, H = 1152;
 const SAVE_KEY = 'd2d.weevil.v1';
-const LIVES = 5;
+const LIVES = 10;
 const DEBUG = /[?&]debug\b/.test(location.search);
 // Cashing out: every point scored goes into a saved bounty, traded for goods loaded on the active
 // wagon. The Saloon (src/ui/saloon_ui.js, PRIZES) decides which good each prize is and adds it;
@@ -108,7 +108,7 @@ const IN_GAME = window.parent !== window;
    (hit), lash (strikes back, then it retreats). */
 const PESTS = {
   weevil: {
-    share: 0.5, points: 5, size: 0.63, show: 0.75,
+    share: 0.6, points: 5, size: 0.63, show: 0.75,
     poses: {
       sit:   { src: 'art/weevil_sit.png',   w: 343, h: 263, fx: 0.50, fy: 0.93 },
       run:   { src: 'art/weevil_run.png',   w: 432, h: 247, fx: 0.50, fy: 0.94 },
@@ -117,7 +117,7 @@ const PESTS = {
     },
   },
   rat: {
-    share: 0.4, points: 10, size: 1, show: 0.43,
+    share: 0.1, points: 10, size: 1, show: 0.43,
     poses: {
       sit:   { src: 'art/rat_sit.png',   w: 283, h: 331, fx: 0.42, fy: 0.88 },
       run:   { src: 'art/rat_run.png',   w: 468, h: 260, fx: 0.55, fy: 0.93 },
@@ -126,7 +126,7 @@ const PESTS = {
     },
   },
   scorpion: {
-    share: 0.1, points: 25, harmful: true, size: 0.9, show: 0.85,
+    share: 0.3, points: 25, harmful: true, size: 0.9, show: 0.85,
     poses: {
       sit:   { src: 'art/scorpion_sit.png',   w: 343, h: 323, fx: 0.50, fy: 0.95 },
       run:   { src: 'art/scorpion_run.png',   w: 425, h: 307, fx: 0.45, fy: 0.95 },
@@ -136,7 +136,7 @@ const PESTS = {
   },
 };
 // Every sprite is drawn at this fraction of its art size, to match the picture's scale.
-const SPRITE_SIZE = 0.5;
+const SPRITE_SIZE = 0.625;
 // Pick a pest by its share.
 function pickKind() {
   let r = Math.random();
@@ -166,6 +166,9 @@ const SPOTS = [
     poly: [[0,925],[40,895],[150,885],[240,920],[275,965],[265,990],[150,1000],[120,1060],[0,1065]] },
   { id: 'tippedRight', x: 780, top: 902, bottom: 1075, scale: 0.54,
     poly: [[640,975],[700,925],[800,900],[864,895],[864,1075],[700,1080],[645,1040]] },
+  // On the top shelf beside the spilling sack: a pest peeks up from behind it.
+  { id: 'flourSpill', x: 400, top: 212, bottom: 296, scale: 0.36,
+    poly: [[336,236],[352,216],[400,206],[448,212],[470,236],[466,262],[440,288],[380,294],[340,284],[330,260]] },
 ];
 // A peeking pest is cut off this far below its sack's top, so it never shows under the sack.
 const PEEK_CLIP = 34;
@@ -223,7 +226,7 @@ function pace(t) {
     gap: Math.max(0.3, 1.25 / Math.pow(level, 0.75)),     // seconds between new pests
     most: Math.min(6, 1 + Math.floor(t / 30)),           // pests out at once
     run: 240 * Math.pow(level, 0.4),                     // scurrying speed, px a second
-    runChance: Math.min(0.4, 0.15 + t / 600),
+    runChance: Math.min(0.6, 1.5 * (0.15 + t / 600)),
   };
 }
 
