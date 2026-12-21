@@ -19,6 +19,7 @@ const MOVE_PX = 0.5, MAX_FPS = 30, REFRESH_MS = 500; // overlay: redraw when a w
 let api, S, N = 0, wrap, cv, ctx, map = null, ready = false, failed = '';
 let cw = 0, ch = 0, dpr = 1, dirty = true, lastSel = null, lastFocus = null, opened = false;
 let lastDraw = 0, drawnWagons = [], creeks = null; // creeks: { zoom, url } until the creek names are loaded
+let reveal = null, homeBtn = null; // reveal: { id, until } a town just tapped, kept in view if the panel then covers it
 let pts = [], byId = new Map(), political = null, shownYear = 0, shownMonth = 0, shownSnapshot = null;
 let preview = { key: '', road: null };
 let bounds = [[-125, 25], [-93.5, 49]];
@@ -44,7 +45,8 @@ function resize() {
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   if (map) map.resize();
   if (ready && !opened) openOnWagon();
-  ensureVisible(); dirty = true;
+  if (reveal && performance.now() < reveal.until) { ensureVisible(reveal.id); reveal = null; }
+  dirty = true;
 }
 
 function openOnWagon() {
@@ -53,12 +55,28 @@ function openOnWagon() {
   opened = true;
 }
 
-// If the picked town is off screen (the panel on a phone takes space), bring it back into view.
-function ensureVisible() {
-  const id = api && api.townInFocus(), ll = id && api.lonLatOf(id);
+// The map never moves by itself after it opens (the player pans it). Two exceptions, both answers to a tap:
+// a town just tapped is kept in view when the phone's panel slides up over the map, and the wagon button.
+function ensureVisible(id) {
+  const ll = id && api.lonLatOf(id);
   if (!ll || !cw || !map || !ready) return;
   const { x, y } = project(ll);
   if (x < 24 || y < 24 || x > cw - 24 || y > ch - 24) map.easeTo({ center: ll, duration: 300 });
+}
+
+// Where the active wagon is now: on the road, or in its town.
+function wagonLonLat() {
+  const w = api.activeWagon();
+  if (!w) return null;
+  if (w.trip) { const p = api.progress(w.uid, N); return [p.lon, p.lat]; }
+  return w.location ? api.lonLatOf(w.location) : null;
+}
+
+function showWagon() {
+  const ll = wagonLonLat();
+  if (!ll || !map || !ready) return;
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  map.easeTo({ center: ll, duration: still ? 0 : 400 });
 }
 
 // ---- the atlas style, with the game's date applied ----
@@ -164,6 +182,7 @@ async function startMap(holder) {
   map.on('error', (ev) => console.error('Map:', (ev && ev.error) || ev));
   map.on('load', () => {
     ready = true; applyDate(true); if (cw) openOnWagon(); dirty = true;
+    homeBtn.hidden = false; // the wagon button needs a map to move (none in the no-WebGL fallback)
     // sources stay one tap away (the (i) button); open, they would cover the bottom of the map
     holder.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
   });
@@ -171,8 +190,11 @@ async function startMap(holder) {
 
 export function mount(root, state, a) {
   api = a; S = state; wrap = root;
-  root.innerHTML = '<div class="map-base" aria-label="Map of the frontier"></div><canvas class="map-marks" aria-hidden="true"></canvas><p class="map-error" hidden></p>';
+  root.innerHTML = '<div class="map-base" aria-label="Map of the frontier"></div><canvas class="map-marks" aria-hidden="true"></canvas><p class="map-error" hidden></p>'
+    + `<button class="map-home" type="button" hidden title="Show the current wagon" aria-label="Show the current wagon"><img src="${ART.wagon}" alt="" width="28" height="28"></button>`;
   const holder = root.querySelector('.map-base');
+  homeBtn = root.querySelector('.map-home');
+  homeBtn.addEventListener('click', showWagon);
   cv = root.querySelector('canvas'); ctx = cv.getContext('2d');
   pts = api.data.towns.map((t) => ({ t, ll: api.lonLatOf(t.id) })).filter((p) => p.ll).sort((x, y) => y.t.pop - x.t.pop);
   byId = new Map(pts.map((p) => [p.t.id, p]));
@@ -191,7 +213,7 @@ export function mount(root, state, a) {
 function tap(x, y) {
   let best = null, bd = 24; // 24 px radius = 48 px tap target
   for (const p of pts) { if (!api.isActive(p.t.id)) continue; const q = project(p.ll), d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; best = p; } }
-  if (best) { api.selectTown(best.t.id); ensureVisible(); dirty = true; } // the Town panel shows it
+  if (best) { reveal = { id: best.t.id, until: performance.now() + 1000 }; api.selectTown(best.t.id); dirty = true; } // the Town panel shows it
   else if (window.matchMedia('(max-width: 699px)').matches) { // phone held upright: the panel covers the map, so a tap on open map puts it away
     api.selectTown(null, false); api.showTab('map'); dirty = true;
   }
@@ -311,7 +333,7 @@ export function update(state, now) {
   applyDate();
   const cur = api.selectedTown();
   const focus = api.townInFocus();
-  if (cur !== lastSel || focus !== lastFocus) { lastSel = cur; lastFocus = focus; dirty = true; ensureVisible(); }
+  if (cur !== lastSel || focus !== lastFocus) { lastSel = cur; lastFocus = focus; dirty = true; } // redraw only: the map stays where the player left it
   if (dirty) { draw(); return; }
   const since = performance.now() - lastDraw;
   if (since < 1000 / MAX_FPS || !S.wagons.some((w) => w.trip || (w.jobs && w.jobs.length))) return;

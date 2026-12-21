@@ -68,6 +68,11 @@ h2,h3,h4{font-weight:700}
 #map-area{position:relative;overflow:hidden;background:var(--leather);min-width:0;min-height:0}
 #map-area .map-base{position:absolute;inset:0}
 #map-area .map-marks{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;touch-action:none}
+/* the wagon button: brings the map back to the current wagon (bottom left; the sources (i) button is bottom right) */
+#map-area .map-home{position:absolute;left:10px;bottom:10px;z-index:3;width:44px;height:44px;padding:0;display:grid;place-items:center;border:1px solid var(--leather);border-radius:50%;background:var(--paper);box-shadow:0 1px 3px rgba(46,42,34,.35);cursor:pointer}
+#map-area .map-home:hover{background:var(--card)}
+#map-area .map-home:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#map-area .map-home[hidden]{display:none}
 #map-area .map-error{position:absolute;left:8px;right:8px;bottom:8px;margin:0;padding:6px 10px;background:var(--paper);border:1px solid var(--leather);font-size:14px}
 #side{display:flex;flex-direction:column;min-height:0;background:var(--paper);border-left:3px double var(--leather)}
 #tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px;background:var(--card);border-bottom:1px solid var(--leather)}
@@ -121,6 +126,7 @@ h2,h3,h4{font-weight:700}
   #map-area{grid-row:1}
   #panel{grid-row:2;height:52dvh;border-top:3px double var(--leather)}
   #app[data-tab="map"] #panel{display:none}
+  #app:not([data-tab="map"]) #map-area .map-home{display:none} /* the panel is up (town, trading, ...): the map is small */
   #tabs{grid-row:3;grid-template-columns:repeat(7,1fr);gap:0;padding:0 0 env(safe-area-inset-bottom);border-top:2px solid var(--gold);border-bottom:0}
   #tabs button{min-height:54px;font-size:12px;border-radius:0;padding:2px 0}
   #tabs button img{width:22px;height:22px}

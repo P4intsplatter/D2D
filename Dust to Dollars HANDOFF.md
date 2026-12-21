@@ -1,4 +1,4 @@
-# Dust to Dollars: handoff (state at 2.0-alpha.12)
+# Dust to Dollars: handoff (state at 2.0-alpha.13)
 
 Paste this into a new conversation. Details are in `D2D Bible.md` (§18 status, §19 decisions) and `docs/`: MAP, CLOCK, FREIGHT, BALANCE, CHANGELOG, TODO, SYNC_PLAN.
 

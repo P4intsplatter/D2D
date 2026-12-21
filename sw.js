@@ -1,6 +1,6 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v14";
+const VERSION = "dtd-v15";
 
 // The fonts may not exist yet; a missing file is skipped, not fatal.
 // The map (map/, docs/MAP.md) is 23,000 files: only its core is precached. Terrain tiles, glyphs and the larger

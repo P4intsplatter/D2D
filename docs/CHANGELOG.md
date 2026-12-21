@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0-alpha.13
+- The map no longer moves by itself: it used to slide back to the wagon's town or destination when a wagon set off or a pick was cleared, or when the map changed size. It still opens on the wagon, and a town you tap stays in view when the phone's panel slides up over the map.
+- New wagon button at the bottom left of the map: brings the map back to the current wagon, on the road or in town. On a phone it shows while the map fills the screen and hides while the panel is up (town, trading and the other tabs).
+
 ## 2.0-alpha.12 (faster map on phones)
 - The map opens in about a fifth of the time and no longer freezes while loading: streams come from the game's own vector tiles (`tiles/streams/`, built by `tools/build_stream_tiles.js`) instead of a 29 MB file, and creek names load only when the map zooms in to them. The streams look the same.
 - The map and its marks draw at most at 2× resolution; on sharper phones lines are a little softer.
