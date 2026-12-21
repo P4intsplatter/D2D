@@ -24,7 +24,9 @@ for (const seed of [101, 303, 505, 707, 909]) {
   assert.ok(r.invariants.cashOk && r.invariants.hpOk && r.invariants.finite, `invariants, seed ${seed}`);
   // alpha.11 (roads, $2,000 start, Denver-Pueblo-Las Vegas trails open in 1860): measured 106 and 79 trips in 4 h,
   // net 8.7k and 12.4k at 4 h, farm wagon at 1.0 and 0.9 h, freight wagon at 4.3 and 3.9 h.
-  assert.ok(r.counters.trips > 60, `bot actually plays, seed ${seed}`);
+  // alpha.18: the passes close January and February, which are the first four hours of a game, so the floor is 50 (54 at the
+  // lowest measured seed; 80-100 without the closures)
+  assert.ok(r.counters.trips > 50, `bot actually plays, seed ${seed}`);
   assert.ok(r.counters.softlockH < 5 * 12, `no soft-lock, seed ${seed}`);
   // alpha.7: the nearest town is 89 miles from Denver (it was 28), so there are fewer trips (78-108 in 4 h over 5 seeds) and the
   // second wagon comes at 1.3-2.6 h.
@@ -42,7 +44,9 @@ for (const seed of [101, 303, 505, 707, 909]) {
 }
 {
   const m = [...nets4h].sort((a, b) => a - b)[2];
-  assert.ok(m > 8_000, `median net after 4h ${m} over five seeds`);
+  // alpha.18: the first four hours fall in the January and February closures (median 6.9k; 13.3k without them).
+  // The full game year is held to the same bound as before (see below), so this only guards the early window.
+  assert.ok(m > 5_000, `median net after 4h ${m} over five seeds`);
 }
 
 // one game year of perfect play stays in a believable range, and the freight wagon comes within it

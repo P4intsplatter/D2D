@@ -81,7 +81,8 @@ Terrain is about 20,000 small image files, each its own download, so on a phone 
 - `map_view.js`: `maxTileCacheZoomLevels` 7 (MapLibre's default is 5) and `raster-fade-duration` 150 ms on raster layers.
 
 ## Not done (Milestone 4.2 and later)
-- Road attributes still to come (`docs/ROADS.md`): seasonal pass closures (alpha.18), fords and ferry fees (alpha.19).
+- Passes that close for the season (2.0-alpha.18, `data/road_passes.json`): each lists its road edges and summit; closed passes are marked with a dark-red bar on the road.
+- Road attributes still to come (`docs/ROADS.md`): fords and ferry fees (alpha.19).
 - The Galveston Bay ferry and the Columbia River crossing (`roads.crossings`): marked but not yet priced or slowed.
 - Rail, river and coastal shipping as paid services; player-built or upgraded roads; closures.
 - Railroad source redistribution rights are unverified for commercial release.

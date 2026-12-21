@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0-alpha.18 (seasons: mountain passes close)
+- Eight mountain passes close for the season (data/road_passes.json): Raton, Lookout, Mullan, Blue Mountains, Monida, Bear River Divide, Trinity Summit and Siskiyou in January and February, because each one cuts a region off; the Carson route over the Sierra from November to April, because it has a detour. South Pass never closes.
+- A route over a shut pass is not offered: the route list and the trip say "Raton Pass is snowed in. No road until March." A wagon that still reaches a shut pass waits there until it reopens.
+- The map draws a short dark-red bar across the road at each closed summit.
+- Known limit: a closure shuts the whole road segment the map gives (e.g. Pueblo to Las Vegas, 443 km), not only the summit.
+
 ## Unreleased
 - New Saloon minigame, **Whack-a-Weevil**: rats raid the storeroom flour; tap them as they peek from behind the sacks or scurry across the floor. Endless and speeding up; ten escapes end the round. Best score is kept. (`minigames/weevil/`)
 - Weevils (six in ten pests, 5 points, half a rat's size) and scorpions (three in ten). Don't whack a scorpion: it lashes back and takes 25 points off the score and the bounty. One left alone costs nothing.

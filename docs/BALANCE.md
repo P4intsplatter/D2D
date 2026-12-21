@@ -1,5 +1,18 @@
 # Balance measurements
 
+## 2.0-alpha.18: seasons (passes close January and February)
+12 h, trader, seeds 101, 303, 505, 707, 909 (one game year):
+
+| Passes | Mean net worth | vs no closures | Trips |
+|---|---|---|---|
+| None | $112.2k | | 453 to 549 |
+| January and February (shipped) | $106.0k | -5.5% | 435 to 473 |
+| January only | $98.4k | -12% | 425 to 512 |
+
+The first four game hours are all in January and February, so a 4 h run shows the closures at full strength: median net $13.3k without, $6.9k with (seed 707: 54 trips, the playtest floor is now 50). The owner accepted the full-year figure as the measure ("keep Jan-Feb", 21 Dec 2026).
+
+Side effect: long detours wear more. Denver to Tucson by the easiest route in 1870: 2,509 to 2,841 km, wear 0.82 to 0.90 of durability.
+
 ## 2.0-alpha.17: dangers along the road
 Events now come from each road's danger (`docs/ROADS.md`). The bot takes the shortest road. "Without" = the same build with `road_dangers` left out (flat 40% by destination terrain).
 

@@ -4,6 +4,8 @@ Status: **release 1 (alpha.16) built**, 21 Dec 2026: terrain areas, road classes
 
 **Release 2 (alpha.17) built**, 21 Dec 2026: danger areas by period (`data/road_dangers.json`, 25 areas: 14 unrest, 11 outlaw), events from the road's danger, unrest delays, the Safest route. The area list was approved by the owner (21 Dec 2026); review it in `tools/regions_preview.html` (Dangers, with a year slider). Releases 3–4 not started.
 
+**Release 3 (alpha.18) built**, 21 Dec 2026: 8 passes close in January and February (those that cut a region off), the Carson route in November to April (it has a detour), South Pass never. Route list and trip say "X Pass is snowed in. No road until March." Wagons that reach a shut pass wait there. Owner kept Jan-Feb after measuring (docs/BALANCE.md). Passes listed in data/road_passes.json; review the list and the summits in tools/regions_preview.html.
+
 Owner's decisions for release 2 (21 Dec 2026):
 - The Indian Wars appear as **unrest**: in documented war years, roads through contested country bring delays (Army road closures, escort waits, wagons gathering to go on together), **never fights**. Fights stay outlaws only.
 - **Fewer fights** (owner, 21 Dec 2026): all outlaw danger was halved after the first measurement (fights rose about 45%), so a trip meets outlaws about as often as in alpha.16.
