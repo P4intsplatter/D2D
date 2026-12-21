@@ -191,6 +191,8 @@
   .choices button small { display: block; font-size: 13px; color: var(--paper-dim); font-style: italic; }
   .choices button.on { background: linear-gradient(180deg, #b98460, var(--rust)); border-color: #6f472e; box-shadow: 0 0 0 2px var(--gold), 0 2px 6px rgba(0,0,0,.4); }
   .choices button.on small { color: var(--paper); }
+  .panel .where { margin: 0; font-size: 20px; }
+  .panel .where small { display: block; font-size: 14px; color: var(--paper-dim); font-style: italic; }
   .panel .desc { font-size: 16px; color: var(--paper-dim); font-style: italic; min-height: 44px; margin: 6px 0 0; }
   .panel .btnrow { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
   .panel .note { font-size: 16px; color: var(--paper-dim); }
@@ -257,12 +259,27 @@ const TOWN = [
 ];
 const YOU = { name: 'You', short: 'You', title: 'Traveller', hat: 'brim', hatC: '#3b4447', coat: '#ad7550', skin: '#cfa07e' };
 
+// The table follows the wagon: the Saloon opens this page with ?where=trail or ?where=town, and
+// &place= the town it is in or heading to. Opened on its own, the page plays on the trail.
 const TABLES = {
-  trail: { name: 'On the Trail', blurb: 'A blanket by the campfire with fellow travellers.',
-           ante: 1, small: 2, big: 4, sb: 1, bb: 2, minBuy: 20, opp: [60, 140], roster: TRAIL },
-  town:  { name: 'In Town', blurb: 'A saloon table among the townsfolk. Bring at least 100 chips.',
-           ante: 5, small: 10, big: 20, sb: 5, bb: 10, minBuy: 100, opp: [300, 700], roster: TOWN },
+  trail: { name: () => 'On the Trail',
+           blurb: p => `A blanket by the campfire with fellow travellers${p ? `, on the road to ${p}` : ''}.`,
+           ante: 1, small: 2, big: 4, sb: 1, bb: 2, opp: [60, 140], roster: TRAIL },
+  town:  { name: p => p ? `In ${p}` : 'In Town',
+           blurb: p => `A green felt table in the ${p ? `${p} ` : ''}saloon, among the townsfolk.`,
+           ante: 5, small: 10, big: 20, sb: 5, bb: 10, opp: [300, 700], roster: TOWN },
 };
+const MIN_BUY = 20;            // fewer chips than this and the barkeep offers a stake
+const PARAMS = new URLSearchParams(location.search);
+// Cashing out: chips traded for goods loaded on the active wagon. The Saloon (src/ui/saloon_ui.js, PRIZES)
+// decides which good each prize is and adds it; keep the two lists in step. Only offered inside the game.
+const PRIZES = {
+  whiskey: { chips: 150, name: 'Frontier Whiskey', label: 'a case of Frontier Whiskey' },
+  watch:   { chips: 250, name: 'Railroad Watch',   label: 'a Railroad Watch' },
+};
+const IN_GAME = window.parent !== window && PARAMS.has('where');
+const WHERE = PARAMS.get('where') === 'town' ? 'town' : 'trail';
+const PLACE = (PARAMS.get('place') || '').replace(/[<>&"]/g, '').slice(0, 40);
 const VARIANTS = {
   stud:   { name: 'Five-Card Stud', blurb: 'One card down, then four dealt face up one at a time, with a round of betting after each. Read what the others are showing.' },
   draw:   { name: 'Five-Card Draw', blurb: 'Five cards down. Bet, swap up to three cards (four if you keep an Ace), then bet again.' },
@@ -413,7 +430,7 @@ function portraitSVG(ch) {
    Saved chips
    ==================================================================== */
 function loadSave() {
-  const base = { stack: START_STACK, hands: 0, biggest: 0, variant: 'holdem', table: 'trail' };
+  const base = { stack: START_STACK, hands: 0, biggest: 0, variant: 'holdem' };
   try { return Object.assign(base, JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch (e) { return base; }
 }
 function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* storage blocked */ } }
@@ -423,7 +440,7 @@ const SAVE = loadSave();
    Game state
    ==================================================================== */
 const G = {
-  variant: SAVE.variant, table: SAVE.table, seats: [], dealer: 0, deck: [], board: [], pot: 0,
+  variant: SAVE.variant, table: WHERE, seats: [], dealer: 0, deck: [], board: [], pot: 0,
   msg: '', turn: -1, inHand: false, seated: false, leaving: false, fast: false,
   mode: 'none', opts: null, raiseTo: 0, sel: new Set(), waitText: '', dealt: new Set(),
   humanResolve: null, discardResolve: null, drawDone: false, startStack: 0,
@@ -452,15 +469,15 @@ function randomStack(t) {
 
 function sitDown() {
   const t = TABLES[G.table];
-  if (SAVE.stack < t.minBuy) return;
-  SAVE.variant = G.variant; SAVE.table = G.table; writeSave();
+  if (SAVE.stack < MIN_BUY) return;
+  SAVE.variant = G.variant; writeSave();
   const pool = t.roster.slice().sort(() => Math.random() - .5);
   G.seats = [makeSeat(YOU, SAVE.stack, true), ...pool.slice(0, 3).map(ch => makeSeat(ch, randomStack(t)))];
   G.dealer = Math.floor(Math.random() * 4);
   G.seated = true; G.leaving = false; G.fast = false; G.startStack = SAVE.stack;
   G.msg = ''; G.board = []; G.pot = 0;
   $('felt').className = G.table;
-  $('info').textContent = `${VARIANTS[G.variant].name} · ${t.name} · ${stakesText(t, G.variant)}`;
+  $('info').textContent = `${VARIANTS[G.variant].name} · ${t.name(PLACE)} · ${stakesText(t, G.variant)}`;
   hideCard();
   playHand();
 }
@@ -978,28 +995,51 @@ function showMenu(note = '') {
   $('info').textContent = '';
   $('felt').className = G.table;
   render();
-  const broke = SAVE.stack < TABLES.trail.minBuy;
+  const broke = SAVE.stack < MIN_BUY;
   const vBtns = Object.entries(VARIANTS).map(([id, v]) =>
     `<button class="${G.variant === id ? 'on' : ''}" data-v="${id}">${v.name}</button>`).join('');
-  const tBtns = Object.entries(TABLES).map(([id, t]) =>
-    `<button class="${G.table === id ? 'on' : ''}" data-t="${id}"${SAVE.stack < t.minBuy ? ' disabled' : ''}>${t.name}<small>${stakesText(t, G.variant)}</small></button>`).join('');
   const t = TABLES[G.table];
-  const canSit = SAVE.stack >= t.minBuy;
   const buttons = broke
     ? [['Ask the Barkeep for a Stake', 'go', () => { SAVE.stack = START_STACK; writeSave(); showMenu('The barkeep slides you a stake of 100 chips. "Pay me back when your luck turns."'); }]]
-    : [['Sit Down', 'go', () => { if (canSit) sitDown(); }]];
+    : [['Sit Down', 'go', sitDown]];
   showCard(`
     <h3>A Hand of Poker</h3><div class="rule"></div>
     ${note ? `<p class="note">${note}</p>` : ''}
     <p>Your chips: <span class="stake">${chipSVG()}${SAVE.stack}</span></p>
     <div class="label">The Game</div><div class="choices">${vBtns}</div>
     <p class="desc">${VARIANTS[G.variant].blurb}</p>
-    <div class="label">The Table</div><div class="choices">${tBtns}</div>
-    <p class="desc">${canSit ? t.blurb : `You need ${t.minBuy} chips to sit at this table.`}</p>`, buttons);
+    <div class="label">The Table</div>
+    <p class="where">${t.name(PLACE)} <small>${stakesText(t, G.variant)}</small></p>
+    <p class="desc">${t.blurb(PLACE)}</p>
+    ${IN_GAME ? `<div class="label">Cash Out</div><div class="choices">${Object.entries(PRIZES).map(([id, p]) =>
+      `<button data-prize="${id}"${SAVE.stack < p.chips || cashing ? ' disabled' : ''}>${p.name}<small>${p.chips} chips</small></button>`).join('')}</div>
+      <p class="desc">Trade chips for goods, loaded on your wagon to sell.</p>` : ''}`, buttons);
   overlay.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { G.variant = b.dataset.v; showMenu(note); }));
-  overlay.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { G.table = b.dataset.t; showMenu(note); }));
-  if (!canSit && !broke) { const sit = overlay.querySelector('.btnrow .go'); sit.disabled = true; overlayGo = null; }
+  overlay.querySelectorAll('[data-prize]').forEach(b => b.addEventListener('click', () => cashOut(b.dataset.prize)));
 }
+
+// Ask the Saloon to load the prize; take the chips only once it says it did.
+let cashing = null;
+function cashOut(id) {
+  const p = PRIZES[id];
+  if (!IN_GAME || cashing || !p || SAVE.stack < p.chips) return;
+  cashing = { id, ask: Math.random().toString(36).slice(2) };
+  cashing.timer = setTimeout(() => { cashing = null; showMenu('No answer from the Saloon. Your chips are as they were.'); }, 4000);
+  window.parent.postMessage({ type: 'd2d-cashout', id: cashing.ask, prize: id }, location.origin);
+  showMenu('Trading…');
+}
+window.addEventListener('message', e => {
+  const m = e.data;
+  if (e.source !== window.parent || e.origin !== location.origin || !m || m.type !== 'd2d-cashout-result') return;
+  if (!cashing || m.id !== cashing.ask) return;
+  const p = PRIZES[cashing.id];
+  clearTimeout(cashing.timer);
+  cashing = null;
+  if (m.ok) {
+    SAVE.stack -= p.chips; writeSave();
+    showMenu(`You trade ${p.chips} chips for ${p.label}. It's loaded on your ${m.wagon}.`);
+  } else showMenu(`${m.error || 'The trade fell through.'} Your chips are as they were.`);
+});
 
 function showRankings() {
   showCard(`<h3>Hand Rankings</h3><div class="rule"></div>

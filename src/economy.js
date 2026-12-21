@@ -456,6 +456,24 @@ export function buyUnit(state, wagon, townId, goodId, maxPrice = Infinity) {
 }
 
 /**
+ * Put one unit into the wagon for nothing (a prize, e.g. poker chips cashed out in the Saloon).
+ * Refused if the wagon has no room. Counts as paid $0: it lowers the average "bought at" of goods
+ * already held; on its own it has no price on record. { ok } or { ok:false, reason }.
+ */
+export function grantUnit(wagon, goodId) {
+  const good = goodsById.get(goodId);
+  if (!good || !wagon) return { ok: false, reason: "invalid" };
+  const lim = wagonLimits(wagon), load = cargoLoad(wagon);
+  if (load.weight + (Number(good.weight) || 1) > lim.weight + 1e-9 || load.volume + (Number(good.volume) || 0) > lim.volume + 1e-9) return { ok: false, reason: "wagon_full" };
+  if (!wagon.cargo || typeof wagon.cargo !== "object") wagon.cargo = {};
+  const heldBefore = Number(wagon.cargo[goodId]) || 0;
+  const paidBefore = Number(wagon.cost && wagon.cost[goodId]) || 0;
+  if (heldBefore > 0 && paidBefore > 0) wagon.cost[goodId] = roundCents((heldBefore * paidBefore) / (heldBefore + 1));
+  wagon.cargo[goodId] = heldBefore + 1;
+  return { ok: true };
+}
+
+/**
  * The town buys one unit onto its shelf at the current sell price, if that is at least `minPrice` and its
  * warehouse has room. Shared by sales from a wagon and sales by an agent. { ok, price } or { ok:false, reason }.
  */

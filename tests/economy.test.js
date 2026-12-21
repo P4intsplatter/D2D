@@ -548,3 +548,20 @@ function makeState(allOverrides = {}) {
   economy.TUNING.volume = 1; 
   console.log(`melodeon cap OK: ${towns.length} towns, bust stock <= 5, still cheap`);
 }
+
+// ---- prizes: grantUnit loads one unit for free, if there is room (Saloon poker cash-out)
+{
+  const w = { uid: "p", type_id: "conestoga", cargo: {} };
+  assert.deepEqual(economy.grantUnit(w, "pocket_watches"), { ok: true });
+  assert.equal(w.cargo.pocket_watches, 1);
+  assert.equal(w.cost, undefined, "a prize on its own has no price on record");
+  const held = { uid: "q", type_id: "conestoga", cargo: { gateway_whiskey: 3 }, cost: { gateway_whiskey: 40 } };
+  assert.equal(economy.grantUnit(held, "gateway_whiskey").ok, true);
+  assert.equal(held.cargo.gateway_whiskey, 4);
+  assert.equal(held.cost.gateway_whiskey, 30, "a free unit lowers the average paid");
+  const full = { uid: "r", type_id: "conestoga", cargo: { gateway_whiskey: 1000 } }; // far past any wagon's limit
+  assert.deepEqual(economy.grantUnit(full, "gateway_whiskey"), { ok: false, reason: "wagon_full" });
+  assert.equal(full.cargo.gateway_whiskey, 1000, "a refused prize changes nothing");
+  assert.equal(economy.grantUnit(w, "no_such_good").ok, false);
+  console.log("prize grant OK");
+}

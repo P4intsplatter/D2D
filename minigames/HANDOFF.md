@@ -19,7 +19,9 @@ Lessons from building the first one, Packing the Wagon (`minigames/packing/`, co
 - The Saloon opens `minigames/<id>/index.html` in a frame below a roughly 48 px bar, so your game gets less height than the window. Test it inside the frame: Packing's side panel had to hide its key list when the window is short.
 - Inside the frame, Escape belongs to the Saloon and closes the game. Use P for your own pause key.
 - The main game keeps running while a minigame is open. A wagon arriving is not shown over the minigame (still open, see `docs/TODO.md`).
-- Nothing feeds back into the main game yet (score, money). If you add that, `postMessage` to the parent is the natural route, and it needs the owner's agreement.
+- Feeding back into the main game goes through `postMessage` to the parent, and needs the owner's agreement. Poker's cash-out is the one example: the page sends `{ type: 'd2d-cashout', id, prize }`, `src/ui/saloon_ui.js` checks the message came from its own frame, looks the prize up in its own `PRIZES` (the page never names the good), loads it with `api.grantPrize` and answers `d2d-cashout-result`. The page takes the chips only on `ok`, so a full wagon costs nothing.
+- Passing the game's state in goes the other way, in the frame's address: Poker gets `?where=trail|town&place=<town>` from the active wagon.
+- When testing anything that touches the main game, don't let it save over the owner's game: stub `Storage.prototype.setItem` in the page before pressing Continue, then reload.
 
 ## Testing
 - **Serve the repo.** Use `npm run serve`, or the `d2d` entry in `.claude/launch.json`. Opened straight from disk, canvas `getImageData` is blocked, so Packing falls back to a plain wash over the wagon bed.

@@ -236,6 +236,17 @@ function buildApi() {
       updateUi();
       return friendly(r);
     },
+    // ---- Saloon prizes: poker chips cashed out for goods (saloon_ui.js) ----
+    // Put one unit of goodId into the active wagon for free, and note it in News. {ok, wagon} or {ok:false, error}
+    grantPrize(goodId, note) {
+      const w = activeWagonOf();
+      if (!w) return { ok: false, error: 'You have no wagon to carry it.' };
+      const r = economy.grantUnit(w, goodId);
+      if (!r.ok) return { ok: false, error: r.reason === 'wagon_full' ? `Your ${wagonLabel(w)} has no room for it.` : 'That cannot be traded.' };
+      news.add(state, state.clock.hour, 'trade', `${note} It is loaded on your ${wagonLabel(w)}.`);
+      updateUi();
+      return { ok: true, wagon: wagonLabel(w) };
+    },
     setLotPrice(townId, lotId, limit) { const r = sim.setLotPrice(state, townId, lotId, limit); updateUi(); return friendly(r); },
     recallLot(uid, lotId, qty) { const r = friendly(sim.recall(state, uid, lotId, qty)); updateUi(); return r; },
     cancelOrder(uid, jobId = null) { const r = sim.cancelOrder(state, uid, jobId); updateUi(); return r; },

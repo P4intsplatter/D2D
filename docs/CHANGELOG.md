@@ -32,7 +32,8 @@
 
 ## Unreleased
 - The Saloon's first minigame, Packing the Wagon: fit falling goods into the wagon bed, pack full rows into bundles, and stow eight bundles to load the wagon. It opens full screen from the Saloon tab while the game keeps running.
-- A second Saloon minigame, Poker: Five-Card Stud, Five-Card Draw or Texas Hold'em against three computer players, on the trail or at a town table. It uses its own chips, kept between visits, not the game's money.
+- A second Saloon minigame, Poker: Five-Card Stud, Five-Card Draw or Texas Hold'em against three computer players. Where you play follows the active wagon: by the campfire with fellow travellers while it is on the trail, at a green felt saloon table with the townsfolk while it is in town. It uses its own chips, kept between visits, not the game's money.
+- Poker winnings can be cashed out: 150 chips for a case of Frontier Whiskey, 250 for a Railroad Watch, loaded on the active wagon to sell like any cargo (refused, chips kept, if the wagon is full). Each trade is noted in News. New: `economy.grantUnit`, `api.grantPrize`.
 - Minigames live in `minigames/<id>/` (see `minigames/README.md`) and are cached for offline play.
 
 ## 2.0-alpha.10
