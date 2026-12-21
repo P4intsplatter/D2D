@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0-alpha.12 (faster map on phones)
+- The map opens in about a fifth of the time and no longer freezes while loading: streams come from the game's own vector tiles (`tiles/streams/`, built by `tools/build_stream_tiles.js`) instead of a 29 MB file, and creek names load only when the map zooms in to them. The streams look the same.
+- The map and its marks draw at most at 2× resolution; on sharper phones lines are a little softer.
+- Hidden terrain layers (summer under full snow, snow in high summer) are no longer loaded or drawn.
+- Towns, wagons and badges redraw only when something on them changes (2 a second while wagons travel, was 60). Work and agent marks now also refresh while no wagon is on the road.
+- New: `tools/build_stream_tiles.js`, `tiles/streams/`, `tests/stream_tiles.test.js`; `.gitattributes` keeps `*.pbf` binary. See `docs/MAP.md`, "Performance".
+
 ## 2.0-alpha.11 (the Western Atlas)
 - New map: the frozen Western Atlas (Milestone 4.1 Revision 1) replaces the 1849 scan. Terrain to zoom 10, rivers and streams, dated borders, snow by month and the period's roads, all following the game date. See `docs/MAP.md`.
 - Wagons follow roads: wagon roads, the new freight trails and cattle trails, along the shortest road open that year. The Town panel shows road miles and the dashed preview follows the road. A town no road reaches says so.

@@ -1089,7 +1089,7 @@ Live build: https://p4intsplatter.github.io/D2D/ · Repo: https://github.com/P4i
 * **Information (§11):** News logbook of the player's own journeys and events.
 * **Interface (§14):** status bar, map, and seven tabs (Map, Town, Holdings, News, Saloon, Schedule, Settings); Holdings contains Inventory, Fleet and Warehouses; the Saloon is an empty page awaiting minigames. Three layouts: desktop two-column, phone portrait (bottom tab bar, slide-up panel, tap map to put panel away), phone landscape (icon-only tabs). Ledger opens from a book icon beside the town name.
 * **Saves:** key `dtd_save_v2`, version 2; Frontier Freight saves are refused; transfer codes prefix `DD2`.
-* **Tooling:** `npm test` (27 suites), `validate.js`, `tools/build_roads.js`, balance bot `tools/playtest.js`, `tools/verify_files.js`, Playwright smoke `tools/ui_smoke.py`.
+* **Tooling:** `npm test` (28 suites), `validate.js`, `tools/build_roads.js`, `tools/build_stream_tiles.js`, balance bot `tools/playtest.js`, `tools/verify_files.js`, Playwright smoke `tools/ui_smoke.py`.
 
 ## Not built
 * Wagon unlock by capital and infrastructure (decided; `wagons.json` still uses `unlock_level`).
@@ -1123,6 +1123,7 @@ Live build: https://p4intsplatter.github.io/D2D/ · Repo: https://github.com/P4i
 13. Player wagons use wagon roads, the fictional freight trails and cattle trails. They change between them only at towns. Roads may pass through a founded town the game does not trade at yet.
 14. The game keeps its 45 towns for now; the map's other 30 come later.
 15. Balance for roads: a game starts with $2,000, and the game may open fictional gameplay trails earlier than the map does (`data/road_overrides.json`; Denver–Pueblo and Pueblo–Las Vegas open in 1860). Historical road dates are never moved.
+16. Phone performance: streams are drawn from game-built vector tiles (`tiles/streams/`), the map draws at most at 2×, and the map's marks redraw only on change.
 
 ---
 

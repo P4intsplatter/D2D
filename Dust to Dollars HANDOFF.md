@@ -1,4 +1,4 @@
-# Dust to Dollars: handoff (state at 2.0-alpha.11)
+# Dust to Dollars: handoff (state at 2.0-alpha.12)
 
 Paste this into a new conversation. Details are in `D2D Bible.md` (§18 status, §19 decisions) and `docs/`: MAP, CLOCK, FREIGHT, BALANCE, CHANGELOG, TODO, SYNC_PLAN.
 
@@ -15,7 +15,7 @@ A freight and trading economic simulation of the American West, 1860 to 1890, as
 4. Every delivery: bump `VERSION` in `sw.js` and `GAME_VERSION` in `src/config.js`; add new files to `PRECACHE`; run `node tools/verify_files.js --write`, `npm test`, `node validate.js`.
 5. Test UI in headless Chromium (Playwright) at desktop and phone sizes (`tools/ui_smoke.py`), including console errors and sideways overflow.
 6. New unit tests go in `tests/*.test.js`. Keep `src/` engine modules pure: no DOM, no real time.
-7. Never edit `map/`: it is the frozen Western Atlas (Milestone 4.1 Revision 1, `docs/MAP.md`). Derived data is rebuilt by tools (`node tools/build_roads.js`).
+7. Never edit `map/`: it is the frozen Western Atlas (Milestone 4.1 Revision 1, `docs/MAP.md`). Derived data is rebuilt by tools (`node tools/build_roads.js`, `node tools/build_stream_tiles.js`); never edit `data/roads.json` or `tiles/streams/` by hand.
 
 ## Architecture
 - Clock: whole game hours since 1 Jan 1860 (`state.clock.hour`), paused (0) or playing (2, 1 game day per 5 real seconds); speed 1 is only the bot's unit. `src/clock.js`, saved event queue `src/scheduler.js`, handlers in `src/sim.js` (`day`, `work`, `trip_event`, `arrive`). Deterministic via `rngFor(seed, ...keys)`. `sim.advance(state, hour, {stopOnArrival})`.
@@ -24,20 +24,20 @@ A freight and trading economic simulation of the American West, 1860 to 1890, as
   - `map/` holds the frozen atlas assets, with MapLibre GL in `vendor/`.
   - `src/routes.js` (pure) finds the shortest open road in a year from `data/roads.json`.
   - `travel.js` runs trips along it: `trip.road` is saved with the trip, positions are [lon, lat], distances are road miles, and reroutes leave from mid-road.
-  - `src/ui/map_view.js` draws the atlas through MapLibre and puts the game's canvas of towns, wagons and badges on top. The base follows the game date.
+  - `src/ui/map_view.js` draws the atlas through MapLibre and puts the game's canvas of towns, wagons and badges on top. The base follows the game date. Streams come from the game's vector tiles in `tiles/streams/`, not the map's GeoJSON; the map draws at most at 2× and the canvas redraws only on change (`docs/MAP.md`, "Performance").
 - UI in `src/ui/`: hud, map_view, town_ui, cargo_ui, news_ui, fleet_ui, holdings_ui (Warehouses), saloon_ui, overview_ui, market_ui, dialog, jobs_view.
   - Seven tabs, with Inventory, Fleet and Warehouses nested under Holdings.
   - Three layouts: desktop, phone portrait, phone landscape.
-- Tools: `npm test`, `node validate.js`, `node tools/build_roads.js`, `node tools/playtest.js --strategy trader|cautious|fighter|casual`, `tools/verify_files.js`, `tools/ui_smoke.py`.
+- Tools: `npm test`, `node validate.js`, `node tools/build_roads.js`, `node tools/build_stream_tiles.js [--check]`, `node tools/playtest.js --strategy trader|cautious|fighter|casual`, `tools/verify_files.js`, `tools/ui_smoke.py`.
 
 ## To Do
 1. **The map's 30 extra settlements.** Make them trading towns: Spokane Falls, Tacoma, Pendleton, Astoria, Butte, Missoula, Lewiston, Virginia City NV, Reno, Ogden, Rawlins, Leadville, Durango, Stockton, San Diego, Fresno, Phoenix, Tombstone, Las Vegas NM, Abilene KS, Kansas City MO, St. Joseph, Houston, Dallas, Laredo, Chihuahua, Paso del Norte, Hermosillo, Guaymas and Monterrey.
    - They need population, economy (`gen_economy.js`), flavor text and terrain. The map deliberately gives them no population.
    - Until then they are road junctions only.
    - Check against the 2.0-alpha.7 swaps: Virginia City NV and Ogden were removed then and are among the 30.
-2. **Double-check battery usage of the new map and propose alternatives.**
-   - Measure on real phones: MapLibre WebGL, the 30 MB streams layer it loads at start, and overlay redraws every frame while a wagon moves.
-   - Options to compare: drop streams below a zoom level, throttle redraws, pre-tiled vector data, a lighter "battery saver" base, pausing the map when it is hidden.
+2. **Check the map on a real Android phone.** 2.0-alpha.12 tiled the streams, capped drawing at 2×, switched off hidden terrain and cut overlay redraws (`docs/MAP.md`, "Performance"); this was measured only in a desktop browser at phone size.
+   - Measure on the owner's phone over USB (`chrome://inspect`): start-up, panning, battery over a long trip.
+   - If still slow: tile `routes.geojson` (6.6 MB) the same way, or a lighter "battery saver" base. Wagons move in steps twice a second (the clock ticks every 0.5 s); smooth motion would cost redraws again.
 3. **Recovering from $0.** Roads were rebalanced in 2.0-alpha.11 ($2,000 start; Denver–Pueblo and Pueblo–Las Vegas open in 1860 through `data/road_overrides.json`; numbers in `docs/BALANCE.md`). Still open:
    - A player at $0 with one wagon can only sell a wagon, at a third of its price. Decide whether to add a safety net, such as a small loan in Denver.
    - Teach the bot (`tools/playtest.js`) to sell a spare wagon, so it measures real dead ends rather than its own limit.

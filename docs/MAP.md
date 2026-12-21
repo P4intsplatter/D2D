@@ -7,7 +7,7 @@
 - The atlas's own `index.html`, `atlas.js` and `atlas.css` are not used. `src/ui/map_view.js` loads the same style.
 - The build pipeline, its sources and its validation reports stay in the ZIP. Keep the ZIP: it is the only rebuild input. Source credits are in `map/attribution.json` and in the map's (i) button.
 
-**Do not edit files in `map/`.** If the map changes, a new freeze replaces the folder as a whole. Then run `node tools/build_roads.js` and `npm test`.
+**Do not edit files in `map/`.** If the map changes, a new freeze replaces the folder as a whole. Then run `node tools/build_roads.js`, `node tools/build_stream_tiles.js` and `npm test`.
 
 ## How the game uses it
 - **Base map:** MapLibre GL draws the atlas style. The atlas's own town layers are dropped, because the game draws its own towns, wagons and badges on a canvas above it. The base follows the game date:
@@ -38,6 +38,25 @@ The game may open a **fictional gameplay trail** (basis `gameplay-corridor`) in 
 | Pueblo–Las Vegas NM | 1862 | 1860 | balance, 2.0-alpha.11 |
 
 With these, Denver in 1860 reaches Pueblo at 118 mi, Santa Fe at 439 mi and Fort Laramie at 678 mi. On the map's own dates Denver's only 1860 roads run northeast and Santa Fe is a 3,584-mi detour; `tests/routes.test.js` checks both.
+
+## Performance (2.0-alpha.12)
+Phones lagged. Measured in the desktop app's browser at 375×812 and 2× (a mid-range Android is several times slower):
+
+| | Before | After |
+|---|---|---|
+| Map ready after opening | 2.32 s | 0.50 s |
+| Main-thread freeze while the map loads | 0.50 s | none over 0.08 s |
+| Overlay redraws while a wagon travels | 60 a second | 2 a second (the clock moves wagons twice a second) |
+| Streams loaded at the opening zoom | 29 MB, all of them | the tiles on screen, about 100–200 KB |
+
+What changed, all in `src/ui/map_view.js` unless named:
+- **Stream tiles.** `tools/build_stream_tiles.js` turns `map/data/streams.geojson` into vector tiles in `tiles/streams/` (zoom 5–10, 7,980 tiles, 13.8 MB). The map style's streams source is swapped for them when the map loads. They copy what the GeoJSON source did: the same 0.5-px simplification, every point at zoom 10, the properties the filters read, and each stream only from the zoom a layer can draw it. A pixel comparison at zooms 6, 7.2, 8.5 and 9.6 found no difference beyond line smoothing (at most 0.04% of pixels). Missing tiles (no streams there, such as Mexico) are drawn empty.
+- **Stream names in two parts.** The same tool splits `stream-name-anchors.geojson` into `labels-major.geojson` (loaded at start, 850 KB) and `labels-minor.geojson` (creek names, 1.9 MB), loaded the first time the map zooms past 9.1 (the creek labels show from 9.4).
+- **Hidden terrain off.** Summer is switched off under full snow (January), snow at none (July, August), so their tiles are neither loaded nor drawn.
+- **At most 2× resolution** for the map and the overlay (`MAX_DPR`). On 2.6–3.5× phones this draws up to 55% fewer pixels; lines and labels are a little softer there.
+- **Overlay redraws only on change:** a map move, a pick, or a wagon moving half a pixel, at most 30 times a second; every 0.5 s while wagons travel or work, so the work and agent marks stay current (before, those marks were only refreshed when a wagon was on the road).
+
+`validate.js` checks that `tiles/streams/` was built from the current streams; `node tools/build_stream_tiles.js --check` compares every tile (about 15 s). `.gitattributes` marks `*.pbf` as binary so git never changes them. `tests/stream_tiles.test.js` reads tiles back with its own decoder.
 
 ## Not done (Milestone 4.2 and later)
 - Road attributes: grades, seasonal closures, capacity, cost.

@@ -203,6 +203,26 @@ if (exists('data/roads.json') && exists('map/data/towns.geojson')) {
   if (JSON.stringify(build()) !== JSON.stringify(roads)) err('data/roads.json is out of date with map/data: run node tools/build_roads.js');
 }
 
+// stream tiles (tools/build_stream_tiles.js): built from the map's current streams, every listed tile present.
+// A full byte-for-byte check takes about 15 s: node tools/build_stream_tiles.js --check
+if (!exists('tiles/streams/meta.json')) err('missing tiles/streams/meta.json: run node tools/build_stream_tiles.js');
+else {
+  const meta = JSON.parse(fs.readFileSync(new URL('./tiles/streams/meta.json', import.meta.url), 'utf8'));
+  const crypto = await import('node:crypto');
+  const hash = (p) => crypto.createHash('sha256').update(fs.readFileSync(new URL('./' + p, import.meta.url))).digest('hex');
+  if (meta.schema !== 1) err('tiles/streams: schema must be 1');
+  for (const [p, h] of [[meta.source, meta.sourceSha256], [meta.labels, meta.labelsSha256]]) {
+    if (!exists(p) || hash(p) !== h) err(`tiles/streams: built from another ${p}: run node tools/build_stream_tiles.js`);
+  }
+  let n = 0;
+  const walk = (u) => { for (const e of fs.readdirSync(u, { withFileTypes: true })) { if (e.isDirectory()) walk(new URL(e.name + '/', u)); else if (e.name.endsWith('.pbf')) n++; } };
+  walk(new URL('./tiles/streams/', import.meta.url));
+  if (n !== meta.tiles) err(`tiles/streams: ${n} tiles on disk, meta.json lists ${meta.tiles}: run node tools/build_stream_tiles.js`);
+  for (const p of ['labels-major.geojson', 'labels-minor.geojson']) if (!exists('tiles/streams/' + p)) err(`missing tiles/streams/${p}`);
+  const st = JSON.parse(fs.readFileSync(new URL('./map/styles/west-1860.json', import.meta.url), 'utf8'));
+  if (!st.sources.streams || !st.sources['stream-name-anchors'] || !st.layers.some((l) => l.id === 'creek-labels')) err('map style: streams, stream-name-anchors or creek-labels changed; src/ui/map_view.js swaps them for tiles/streams');
+}
+
 for (const w of warnings) console.log(`warning: ${w}`);
 for (const e of errors) console.log(`ERROR: ${e}`);
 console.log(`${errors.length} error(s), ${warnings.length} warning(s)`);

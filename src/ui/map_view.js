@@ -10,9 +10,15 @@ const OPEN_ZOOM = 6, MIN_ZOOM = 4, MAX_ZOOM = 10;
 const WINTER = [1, .94, .72, .42, .14, .02, 0, 0, .08, .30, .68, .94]; // seasonal snow by month (from the atlas)
 const GAME_TOWN_LAYERS = ['towns', 'future-towns', 'town-labels-major', 'town-labels']; // the game draws its own towns
 const ROUTE_MODES = ['rail', 'wagon', 'cattle', 'river', 'coastal'];
+// Phone performance (docs/MAP.md, "Performance"): streams come from the game's own vector tiles (tools/build_stream_tiles.js)
+// instead of the map's 29 MB GeoJSON; creek names load only when the map first zooms in far enough to show them.
+const STREAM_TILES = 'tiles/streams/';
+const MAX_DPR = 2; // phones at 2.6-3.5x draw at 2x: far fewer pixels for every layer, lines a little softer there
+const MOVE_PX = 0.5, MAX_FPS = 30, REFRESH_MS = 500; // overlay: redraw when a wagon moves half a pixel, at most 30 times a second
 
 let api, S, N = 0, wrap, cv, ctx, map = null, ready = false, failed = '';
 let cw = 0, ch = 0, dpr = 1, dirty = true, lastSel = null, lastFocus = null, opened = false;
+let lastDraw = 0, drawnWagons = [], creeks = null; // creeks: { zoom, url } until the creek names are loaded
 let pts = [], byId = new Map(), political = null, shownYear = 0, shownMonth = 0, shownSnapshot = null;
 let preview = { key: '', road: null };
 let bounds = [[-125, 25], [-93.5, 49]];
@@ -34,7 +40,7 @@ const zoom = () => (map && ready ? map.getZoom() : MIN_ZOOM);
 function resize() {
   const r = wrap.getBoundingClientRect();
   if (!r.width || !r.height) return;
-  cw = r.width; ch = r.height; dpr = window.devicePixelRatio || 1;
+  cw = r.width; ch = r.height; dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   if (map) map.resize();
   if (ready && !opened) openOnWagon();
@@ -85,7 +91,15 @@ function applyDate(force = false) {
     map.setFilter('route-gameplay', gameplayFilter(d.year));
     shownYear = d.year;
   }
-  if (force || d.month !== shownMonth) { map.setPaintProperty('winter', 'raster-opacity', WINTER[d.month - 1]); shownMonth = d.month; }
+  if (force || d.month !== shownMonth) {
+    // a terrain layer that cannot be seen is switched off, so its tiles are neither loaded nor drawn:
+    // summer under full snow (January), snow at none (July, August)
+    const snow = WINTER[d.month - 1];
+    map.setPaintProperty('winter', 'raster-opacity', snow);
+    map.setLayoutProperty('winter', 'visibility', snow > 0 ? 'visible' : 'none');
+    map.setLayoutProperty('summer', 'visibility', snow < 1 ? 'visible' : 'none');
+    shownMonth = d.month;
+  }
   if (political) {
     const b = boundaryOn(political.boundaries, day);
     if (force || b.id !== shownSnapshot) {
@@ -103,8 +117,22 @@ async function startMap(holder) {
   if (!window.maplibregl) throw new Error('The map library did not load.');
   if (maplibregl.supported && !maplibregl.supported()) throw new Error('This browser cannot draw the map (WebGL is off or unsupported).');
   const get = async (p) => { const r = await fetch(p); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); };
-  const [style, boundaries, labels] = await Promise.all([STYLE_URL, 'map/data/political-boundaries.geojson', 'map/data/political-labels.geojson'].map(get));
+  const [style, boundaries, labels, streams] = await Promise.all([STYLE_URL, 'map/data/political-boundaries.geojson', 'map/data/political-labels.geojson', STREAM_TILES + 'meta.json'].map(get));
   const base = new URL('./', document.baseURI).href;
+  // streams: the game's vector tiles take the place of the map's GeoJSON (same lines, same filters)
+  style.sources.streams = {
+    type: 'vector', tiles: [STREAM_TILES + '{z}/{x}/{y}.pbf'], minzoom: streams.minzoom, maxzoom: streams.maxzoom,
+    bounds: streams.bounds, attribution: style.sources.streams.attribution,
+  };
+  for (const l of style.layers) if (l.source === 'streams') l['source-layer'] = 'streams';
+  // stream names: the major ones at start, the creek names (style layer creek-labels) once the map zooms in to them
+  const names = style.sources['stream-name-anchors'], creekLayer = style.layers.find((l) => l.id === 'creek-labels');
+  names.data = STREAM_TILES + 'labels-major.geojson';
+  if (creekLayer) {
+    style.sources['stream-name-anchors-minor'] = { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: names.attribution };
+    creekLayer.source = 'stream-name-anchors-minor';
+    creeks = { zoom: (creekLayer.minzoom || 0) - 0.3, url: base + STREAM_TILES + 'labels-minor.geojson' };
+  }
   style.glyphs = base + style.glyphs; style.sprite = base + style.sprite;
   for (const src of Object.values(style.sources)) {
     if (typeof src.data === 'string') src.data = base + src.data;
@@ -122,12 +150,16 @@ async function startMap(holder) {
     container: holder, style, bounds, fitBoundsOptions: { padding: 10 },
     minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM, maxBounds: [[w - 4, s - 3], [e + 4, n + 3]],
     renderWorldCopies: false, maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false,
-    attributionControl: { compact: true },
+    attributionControl: { compact: true }, pixelRatio: Math.min(window.devicePixelRatio || 1, MAX_DPR),
   });
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
   map.on('move', () => { dirty = true; });
-  map.on('render', () => { if (dirty) { draw(); dirty = false; } }); // keep the marks glued to the base while it moves
+  map.on('render', () => { if (dirty) draw(); }); // keep the marks glued to the base while it moves
+  map.on('zoom', () => {
+    if (!creeks || map.getZoom() < creeks.zoom) return;
+    map.getSource('stream-name-anchors-minor').setData(creeks.url); creeks = null;
+  });
   map.on('click', (ev) => tap(ev.point.x, ev.point.y));
   map.on('error', (ev) => console.error('Map:', (ev && ev.error) || ev));
   map.on('load', () => {
@@ -173,6 +205,7 @@ function previewRoad(aw, sel) {
 }
 
 function draw() {
+  dirty = false; lastDraw = performance.now(); drawnWagons = [];
   const sel = api.selectedTown();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cw, ch);
@@ -240,7 +273,7 @@ function draw() {
     let x, y, ang = 0;
     if (wg.trip) {
       const pr = api.progress(wg.uid, N), q = project([pr.lon, pr.lat]), ahead = api.heading(wg.uid, N);
-      x = q.x; y = q.y;
+      x = q.x; y = q.y; drawnWagons.push(x, y);
       if (ahead) { const a = project(ahead); if (Math.hypot(a.x - x, a.y - y) > 0.5) ang = Math.atan2(a.y - y, a.x - x); } // the wagon art faces right (+x): point the oxen along the road
     } else { const p = byId.get(wg.location); if (!p) continue; const q = project(p.ll); x = q.x + 24; y = q.y + 12; } // beside the town's mark, not on it
     ctx.save(); ctx.translate(x, y);
@@ -257,7 +290,21 @@ function draw() {
   }
 }
 
-// Redraws only when something changed or a wagon is moving (D11); the base map follows the game date.
+// Has a wagon on the road moved at least MOVE_PX on screen since the last draw?
+function wagonsMoved() {
+  let i = 0;
+  for (const wg of S.wagons) {
+    if (!wg.trip) continue;
+    const pr = api.progress(wg.uid, N), q = project([pr.lon, pr.lat]);
+    if (i + 1 >= drawnWagons.length || Math.abs(q.x - drawnWagons[i]) >= MOVE_PX || Math.abs(q.y - drawnWagons[i + 1]) >= MOVE_PX) return true;
+    i += 2;
+  }
+  return i !== drawnWagons.length;
+}
+
+// Redraws only when something changed (D11): the map moved, a pick changed, or a wagon moved half a pixel, at most
+// MAX_FPS times a second. While wagons travel or work, it also refreshes every REFRESH_MS for the work and agent marks.
+// The base map follows the game date.
 export function update(state, now) {
   S = state; N = now;
   if (!wrap || !wrap.offsetWidth || !cw) return;
@@ -265,5 +312,8 @@ export function update(state, now) {
   const cur = api.selectedTown();
   const focus = api.townInFocus();
   if (cur !== lastSel || focus !== lastFocus) { lastSel = cur; lastFocus = focus; dirty = true; ensureVisible(); }
-  if (dirty || S.wagons.some((w) => w.trip)) { draw(); dirty = false; }
+  if (dirty) { draw(); return; }
+  const since = performance.now() - lastDraw;
+  if (since < 1000 / MAX_FPS || !S.wagons.some((w) => w.trip || (w.jobs && w.jobs.length))) return;
+  if (since >= REFRESH_MS || wagonsMoved()) draw();
 }

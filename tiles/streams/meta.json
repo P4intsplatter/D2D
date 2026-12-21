@@ -1,0 +1,22 @@
+{
+ "schema": 1,
+ "note": "Built by tools/build_stream_tiles.js from the frozen map. Do not edit; rebuild instead.",
+ "source": "map/data/streams.geojson",
+ "sourceSha256": "0a8cca59fa09927fa4c2258c181bbadfdfcf89430b72b3ab87f472f4a03f7196",
+ "labels": "map/data/stream-name-anchors.geojson",
+ "labelsSha256": "ee7ed10dfbed0574f08c58309d99f88cf7ec734d1440def08f2b44701bd71b30",
+ "minzoom": 5,
+ "maxzoom": 10,
+ "tileSize": 512,
+ "extent": 4096,
+ "tolerancePx": 0.5,
+ "bufferPx": 16,
+ "bounds": [
+  -124.7114,
+  25.837,
+  -93.5,
+  49
+ ],
+ "tiles": 7980,
+ "outputSha256": "7f616ad0ae14c9b1958a3d3b7665ee6105b6b2ceb2274140acddc10584fef2a5"
+}

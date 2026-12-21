@@ -11,7 +11,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MANIFEST = path.join(root, 'tools', 'file_hashes.json'); // not named manifest.json: that is the app's PWA manifest
 const SKIP = new Set(['node_modules', '.git']);
 // Folders with thousands of files are checked as one entry: a fingerprint of every file's path and hash, in order.
-const BUNDLES = ['map/tiles'];
+const BUNDLES = ['map/tiles', 'tiles/streams'];
 const TEXT = /\.(js|json|geojson|css|html|md|txt|svg|webmanifest)$/;
 
 function walk(dir, out = []) {
