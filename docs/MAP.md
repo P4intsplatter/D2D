@@ -17,7 +17,16 @@
 - **Towns:** the game's 45 towns use the map's ids, positions and founding years (`validate.js` checks this). The map's other 30 settlements are not markets yet.
 - **Roads:** `tools/build_roads.js` builds `data/roads.json` from `map/data/route-graph.json`, `routes.geojson` and `towns.geojson`. `validate.js` fails if it is out of date. `src/routes.js` finds the shortest open road for a given year.
   - **Modes:** wagon roads (historical, plus the fictional freight trails and connectivity corridors) and cattle trails. Rail, river and coastal routes are drawn but not used.
-  - **Junctions:** lines join only where the graph says so: a shared node of the same mode, or a town. Wagons change between a wagon road and a cattle trail only at a town. A town is a junction from its founding/reference year, including the 30 the game does not trade at. Virginia City MT and Elko depend on that.
+  - **Junctions:** lines join where the graph says so (a shared node of the same mode, or a town), and, since 2.0-alpha.15, where two roads cross. A town is a junction from its founding/reference year, including the 30 the game does not trade at. Virginia City MT and Elko depend on that.
+  - **Crossroads (2.0-alpha.15):** where two wagon roads or cattle trails cross on the map, or a road's dead end stops within 1 km of another road, `tools/build_roads.js` joins them at a new node. Wagon roads and cattle trails join each other there too. Rules:
+    - Never within 5 km of a settlement: towns are junctions on their own terms, from their founding.
+    - Never on a ferry crossing.
+    - Crossings closer than 300 m become one junction.
+    - Each road is split at the junction, and each piece gets its share of the map's km by its length along the line, so the map's total km per road is unchanged.
+    - The new nodes are numbered after the map's own (`roads.firstJunction`), so saved trips keep their junction names.
+    - Rail, river and coastal lines are not used by wagons and never join.
+    - 333 junctions. No route between game towns got longer. Of 946 town pairs in 1875, 825 got shorter, by a median 5%. Denver–Fort Laramie in 1860 went from 678 to 328 mi (the Denver trail crossed the emigrant road near Julesburg without joining it); Denver–Salt Lake City from 1,463 to 1,112 mi; Denver–Virginia City MT in 1865 from 1,738 to 1,006 mi.
+    - Where the Oregon and California trail variants braid along the Platte they cross each other about twenty times, and each crossing is a junction: wagons may switch between parallel ruts.
   - **Years:** an edge is open in `fromYear <= year < toYearExclusive`. A trip keeps the road it started on.
   - **Distance:** the map's km, shown as miles. Shapes in `roads.json` are thinned to about 200 m to keep saves small; distances are not re-measured.
   - **Reroute:** the wagon carries on, or turns back to a junction on its road, then takes the shortest open road.
@@ -26,7 +35,7 @@
 ## Connectivity (game towns)
 | Year | Wagon-connected |
 |---|---|
-| 1860 | 23 of 27 together; Fort Worth, San Antonio and Galveston as their own group; Yankton with no road |
+| 1860 | 26 of 27 together (Texas joins by City of Kansas–Dallas, 2.0-alpha.15); Yankton with no road |
 | 1861 onward | every founded game town |
 
 ## Game overrides (`data/road_overrides.json`)
@@ -36,8 +45,9 @@ The game may open a **fictional gameplay trail** (basis `gameplay-corridor`) in 
 |---|---|---|---|
 | Denver–Pueblo | 1861 | 1860 | balance, 2.0-alpha.11 |
 | Pueblo–Las Vegas NM | 1862 | 1860 | balance, 2.0-alpha.11 |
+| City of Kansas–Dallas | 1861 | 1860 | joins Texas to the 1860 network, 2.0-alpha.15 |
 
-With these, Denver in 1860 reaches Pueblo at 118 mi, Santa Fe at 439 mi and Fort Laramie at 678 mi. On the map's own dates Denver's only 1860 roads run northeast and Santa Fe is a 3,584-mi detour; `tests/routes.test.js` checks both.
+With these, Denver in 1860 reaches Pueblo at 118 mi, Santa Fe at 439 mi and Fort Laramie at 328 mi (678 before the crossroads), and Omaha reaches Fort Worth at 970 mi and Galveston at 1,220 mi. On the map's own dates Denver's only 1860 roads run northeast and Santa Fe is a 3,584-mi detour; `tests/routes.test.js` checks both.
 
 ## Performance (2.0-alpha.12)
 Phones lagged. Measured in the desktop app's browser at 375×812 and 2× (a mid-range Android is several times slower):

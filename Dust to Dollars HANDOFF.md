@@ -1,6 +1,6 @@
-# Dust to Dollars: handoff (state at 2.0-alpha.14)
+# Dust to Dollars: handoff (state at 2.0-alpha.15)
 
-Paste this into a new conversation. Details are in `D2D Bible.md` (§18 status, §19 decisions) and `docs/`: MAP, CLOCK, FREIGHT, BALANCE, CHANGELOG, TODO, SYNC_PLAN.
+Paste this into a new conversation. Details are in `D2D Bible.md` (§18 status, §19 decisions) and `docs/`: MAP, ROADS, CLOCK, FREIGHT, BALANCE, CHANGELOG, TODO, SYNC_PLAN.
 
 ## What it is
 A freight and trading economic simulation of the American West, 1860 to 1890, as an installable PWA for desktop and phone. Vanilla JS ES modules. Start in Denver, 1860, with $2,000.
@@ -22,7 +22,7 @@ A freight and trading economic simulation of the American West, 1860 to 1890, as
 - Economy: `economy.js` (quoteLot, priceAt, buy/sell), `status.js` (moods, hubs), `world.js` (founding, population, marketScale), `jobs.js` (orders, hired hands, reorder), `agent.js` (2% commission), `upkeep.js`, `news.js`.
 - Map and travel:
   - `map/` holds the frozen atlas assets, with MapLibre GL in `vendor/`.
-  - `src/routes.js` (pure) finds the shortest open road in a year from `data/roads.json`.
+  - `src/routes.js` (pure) finds the shortest open road in a year from `data/roads.json`. Since 2.0-alpha.15 roads that cross join at junctions the build adds (`docs/MAP.md`, "Crossroads").
   - `travel.js` runs trips along it: `trip.road` is saved with the trip, positions are [lon, lat], distances are road miles, and reroutes leave from mid-road.
   - `src/ui/map_view.js` draws the atlas through MapLibre and puts the game's canvas of towns, wagons and badges on top. The base follows the game date. Streams come from the game's vector tiles in `tiles/streams/`, not the map's GeoJSON; the map draws at most at 2× and the canvas redraws only on change (`docs/MAP.md`, "Performance").
 - UI in `src/ui/`: hud, map_view, town_ui, cargo_ui, news_ui, fleet_ui, holdings_ui (Warehouses), saloon_ui, overview_ui, market_ui, dialog, jobs_view.
@@ -42,8 +42,7 @@ A freight and trading economic simulation of the American West, 1860 to 1890, as
    - A player at $0 with one wagon can only sell a wagon, at a third of its price. Decide whether to add a safety net, such as a small loan in Denver.
    - Teach the bot (`tools/playtest.js`) to sell a spare wagon, so it measures real dead ends rather than its own limit.
    - The first game year still ends about 15% below the straight-line game. Decide whether that is right for the bigger world.
-4. **Milestone 4.2 road attributes.** Admission, speed by terrain and season, capacity, ferry and transfer rules, time and cost. Keep the tunable numbers out of `map/`.
-   - The Galveston Bay ferry and the Columbia crossing are marked in `data/roads.json` but not yet priced or slowed.
+4. **Milestone 4.2 road attributes.** Planned in `docs/ROADS.md` (four releases: terrain, road class and route choice; dangers; seasons; rivers). Autoroute takes the shortest road; the player can pick a faster, easier or safer one. Decided: winter closes passes completely; road limits slow big wagons; ferry fees depend on the load; the Buckboard pays no road costs and no wages or feed, and costs scale up by wagon (shares in that file, Stagecoach 0.25). Every wagon wears per mile, the Buckboard included. Events follow the road's danger, tuned so the median trip keeps today's 40%. Only the pass list is open (drafted in alpha.18). Keep the tunable numbers out of `map/`.
 5. Rail, river and coastal shipping as paid services; dynamic openings, upgrades and closures that never overwrite source dates.
 6. Playwright is not installed on the owner's machine. Install it (`pip install playwright`, `playwright install chromium`) to run `tools/ui_smoke.py`; 2.0-alpha.11 was checked in the desktop app's browser instead.
 7. Before any commercial release, review railroad-source redistribution rights (`docs/MAP.md`).

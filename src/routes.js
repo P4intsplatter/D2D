@@ -4,8 +4,9 @@
 // Rules (docs/MAP.md):
 // - Only wagon roads (historical and the fictional freight trails) and cattle trails; edges are usable in
 //   fromYear <= year < toYearExclusive.
-// - Lines join only where the map graph says they do: at a shared node of the same mode, or at a town. Two lines that
-//   merely cross on the map do not connect, and nothing is inferred between modes.
+// - Lines join where the map graph says they do (a shared node of the same mode, or a town), and, since 2.0-alpha.15,
+//   where two of these roads cross or a dead end meets another road: tools/build_roads.js adds a junction node there
+//   (wagon roads and cattle trails alike; never near a settlement, never on a ferry). Rail, river and coast never join.
 // - A town is a junction (the wagon may pass through it, and change between a wagon road and a cattle trail there) once
 //   its road access opens, which is its founding/reference year. That holds for all 75 map settlements, including the
 //   30 the game does not trade at yet; whether you can trade somewhere is world.isActive's business, not this module's.

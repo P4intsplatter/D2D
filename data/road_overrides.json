@@ -2,6 +2,7 @@
   "note": "Game-side changes to road opening years. The map files in map/ stay frozen; tools/build_roads.js applies these when it builds data/roads.json, and the map view shows the trail from the same year. Only fictional gameplay trails should be moved here, never a documented historical date.",
   "open": [
     { "sourceId": "gameplay-trails", "sourceKey": "denver-pueblo", "fromYear": 1860, "reason": "2.0-alpha.11 balance: Denver's only 1860 roads ran northeast; with Pueblo-Las Vegas this links Denver to Santa Fe in 1860 (docs/MAP.md)." },
-    { "sourceId": "gameplay-trails", "sourceKey": "pueblo-las-vegas", "fromYear": 1860, "reason": "2.0-alpha.11 balance: see denver-pueblo." }
+    { "sourceId": "gameplay-trails", "sourceKey": "pueblo-las-vegas", "fromYear": 1860, "reason": "2.0-alpha.11 balance: see denver-pueblo." },
+    { "sourceId": "connectivity-corridors", "sourceKey": "kansas_city_mo--dallas", "fromYear": 1860, "reason": "2.0-alpha.15: joins Fort Worth, San Antonio and Galveston to the main network in 1860 (Omaha-St. Joseph-City of Kansas-Dallas-Houston-Galveston)." }
   ]
 }

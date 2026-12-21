@@ -26,7 +26,7 @@ const activeGame = (y) => gameTowns.filter((t) => t.founded <= y).map((t) => t.i
 
 // The handoff's figures for all 75 markets, on the map's own dates (no game overrides): 35 of 44 together in 1860 (a seven-town
 // Texas/northern Mexico cluster, Pueblo and Yankton alone), then every active market connected from 1861 to 1890.
-routes.init(build({ useOverrides: false }));
+routes.init(build({ useOverrides: false, junctions: false }));
 {
   const g = groups(1860, activeMap(1860));
   assert.equal(activeMap(1860).length, 44);
@@ -40,16 +40,45 @@ routes.init(build({ useOverrides: false }));
 routes.init(roads);
 
 // The game's overrides (data/road_overrides.json): Denver-Pueblo and Pueblo-Las Vegas open in 1860, so Pueblo joins the
-// main network and Denver reaches Santa Fe directly. Only fictional trails may be moved.
+// main network and Denver reaches Santa Fe directly; City of Kansas-Dallas opens in 1860, so Texas joins too. Only fictional trails may be moved.
 {
   assert.ok(roads.overrides.length >= 1);
   const g = groups(1860, activeMap(1860));
-  assert.equal(g[0].length, 36, 'Pueblo joins the main network in 1860');
+  assert.equal(g[0].length, 43, 'Pueblo and the Texas/northern Mexico cluster join the main network in 1860');
+  assert.ok(g[0].includes('pueblo') && g[0].includes('galveston'));
+  assert.ok(routes.find(1860, 'omaha', 'galveston'), 'Omaha reaches Galveston in 1860 by City of Kansas-Dallas');
   assert.ok(g.some((x) => x.length === 1 && x[0] === 'yankton'), 'Yankton still has no road in 1860');
   assert.ok(Math.abs(routes.km(1860, 'denver', 'pueblo') / routes.KM_PER_MILE - 118) < 2, 'Denver-Pueblo is 118 miles');
   assert.ok(routes.km(1860, 'denver', 'santa_fe') / routes.KM_PER_MILE < 450, 'Denver-Santa Fe goes by Pueblo');
   const feats = load('map/data/routes.geojson').features;
   for (const o of roads.overrides) assert.ok(feats.some((f) => f.properties.sourceId === o.sourceId && f.properties.sourceKey === o.sourceKey && f.properties.basis === 'gameplay-corridor'), `override ${o.sourceKey} is a fictional trail`);
+}
+
+// Junctions where roads cross (2.0-alpha.15): the map's nodes keep their numbers (saved trips name them), every map
+// edge keeps its km in total, ferries are never split, no junction sits near a settlement, and no road gets longer.
+{
+  const plain = build({ junctions: false });
+  assert.ok(roads.firstJunction === plain.nodes.length && roads.nodes.length > roads.firstJunction, 'junctions come after the map nodes');
+  for (let i = 0; i < plain.nodes.length; i++) assert.deepEqual(roads.nodes[i], plain.nodes[i], `map node ${i} keeps its number`);
+  const kmBy = (r) => { const m = new Map(); for (const e of r.edges) m.set(e[5], (m.get(e[5]) || 0) + e[4]); return m; };
+  const a = kmBy(plain), b = kmBy(roads);
+  for (const [fid, km] of a) assert.ok(Math.abs(b.get(fid) - km) < 0.01, `map edge ${fid} keeps its km (${km} vs ${b.get(fid)})`);
+  for (const i of Object.keys(roads.crossings)) {
+    const e = roads.edges[i];
+    assert.ok(e[0] < roads.firstJunction && e[1] < roads.firstJunction, 'a ferry crossing is never split');
+  }
+  const places = Object.values(roads.places).map((p) => p.lonlat);
+  for (let n = roads.firstJunction; n < roads.nodes.length; n++) {
+    const p = roads.nodes[n];
+    assert.ok(places.every((t) => routes.greatCircleKm(p, t) > 4.5), `junction ${n} is not at a settlement`);
+  }
+  const before = (y, x, z) => { routes.init(plain); const k = routes.km(y, x, z); routes.init(roads); return k; };
+  for (const [x, z] of [['denver', 'fort_laramie'], ['denver', 'salt_lake_city'], ['denver', 'santa_fe'], ['omaha', 'galveston'], ['santa_fe', 'el_paso']]) {
+    const k0 = before(1860, x, z), k1 = routes.km(1860, x, z);
+    assert.ok(k1 <= k0 + 1e-6, `${x}-${z} is no longer with junctions (${k0} -> ${k1})`);
+  }
+  // the case that asked for them: Denver to Fort Laramie crossed the Overland Trail near Julesburg without joining it
+  assert.ok(Math.abs(routes.km(1860, 'denver', 'fort_laramie') / routes.KM_PER_MILE - 328) < 3, 'Denver-Fort Laramie is about 328 mi in 1860 (678 without junctions)');
 }
 
 // The game's 45 towns: roads may pass through the 30 towns the game does not trade at yet, so every founded game town

@@ -6,6 +6,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8000"],
       "port": 8000
+    },
+    {
+      "name": "d2d-alt",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8017"],
+      "port": 8017
     }
   ]
 }

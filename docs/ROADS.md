@@ -1,0 +1,102 @@
+# Road attributes (Milestone 4.2): plan
+
+Status: **plan, not started.** Owner's decisions (20 Dec 2026):
+1. Winter **closes mountain passes completely**.
+2. Road limits **slow big wagons**; they never forbid a wagon.
+3. Ferry fees **depend on the load**.
+4. The **Buckboard pays no transportation costs**, and costs scale up with the wagon. That includes daily wages and feed, which are $0 from 2.0-alpha.15 (21 Dec 2026).
+
+## What the map gives, and what it doesn't
+- Each of the 3,631 road edges in `data/roads.json` has: mode (wagon or cattle), basis (historic or fictional), years, km, a source key.
+- Two edges carry a crossing: the Galveston Bay ferry and the Columbia River crossing.
+- **No elevation, slope or surface.** Terrain, snow and water depth in `map/` are images. `map/data/rivers.geojson` holds river lines that can be intersected with roads.
+- Today a trip's speed uses the **destination town's** terrain for the whole road (`travel.js speedFor`).
+
+So per-road facts have to be built, the same way `data/roads.json` is: from frozen map files plus a small hand-made game file, by a tool, never by hand.
+
+## Data (three files; `map/` stays untouched)
+| File | Made by | Holds |
+|---|---|---|
+| `data/road_regions.json` | hand (reviewed by the owner) | Terrain polygons (mountain, desert, forest, swamp; plains is the default), and named **passes**: a short polygon around each, with the months it is closed. |
+| `data/road_attrs.json` | `tools/build_road_attrs.js` (`--check` in `validate.js`) | Per edge: km in each terrain, river crossings (km along, river name, size from the map's river class), pass id if any, road class. |
+| `data/road_rules.json` | hand (tunable numbers) | Road-class speed factors by wagon size, ford delays by river size and month, ferry rate, and pass months if they move out of the regions file. |
+
+Each wagon in `data/wagons.json` gets one new number, `road_cost_scale`: the share of every new road cost it pays.
+
+| Wagon | Capacity | `road_cost_scale` (decided) |
+|---|---|---|
+| Buckboard | 800 | **0** (no road costs, no slowing from road limits, no wages or feed; it still wears like any wagon) |
+| Farm wagon | 1,800 | 0.25 |
+| Stagecoach | 1,600 | 0.25 (light load, built for roads) |
+| Freight wagon | 3,600 | 0.5 |
+| Conestoga | 5,200 | 0.75 |
+| Twenty-mule team | 7,500 | 1.0 |
+
+The existing `terrain_mult` stays as it is: it is the wagon's own speed over the ground, not a road cost. What changes is that it is applied **per km of each terrain along the road**, not to the destination's terrain.
+
+## Rules
+### Road class (capacity)
+Three classes, from data the map already has:
+- **Trail:** cattle trails and fictional gameplay trails.
+- **Wagon road:** historic wagon roads.
+- **Main road:** named trunk roads (Santa Fe Trail, Oregon–California Trail, Butterfield/Overland mail, Mullan Road...), picked by source key in `road_rules.json`.
+
+Slowdown = class penalty × `road_cost_scale`. Proposed starting penalty: trail 30%, wagon road 10%, main road 0%. So a twenty-mule team is 30% slower on a trail, a freight wagon 15%, a Buckboard never.
+
+### Seasons (passes close completely)
+- Each pass has closed months, for example the Sierra Nevada crossings November to April, the Rockies passes December to March, Raton Pass January to February. The list is drawn up with the regions file for the owner to approve.
+- Closures are known in advance, so **the route planner never sends a wagon onto a pass it would reach while closed.** It takes another road if one is open, or says "No road until April" with the month it reopens. No wagon gets stranded on the road.
+- A reroute uses the same rule from where the wagon is.
+- The map shows closed passes (a mark on the road) in the months they are closed.
+
+### River crossings
+- **Ferries** (Galveston Bay, Columbia, and any later): fee = rate × load in hundredweight × `road_cost_scale`, paid from the wagon's purse when the trip starts. It is shown in the trip quote. A Buckboard crosses free; an empty wagon pays nothing.
+- **Fords** (roads crossing a mapped river without a ferry): a delay in hours by river size, longer in the snowmelt months (May–June), × `road_cost_scale`. A Buckboard is not delayed.
+
+### Dangers and wear along the road
+Today a trip has one flat chance of an event (40%, less with trailcraft), picked by the **destination's** terrain, whatever the road's length; a wagon wears only when an event damages it. For route choice to mean something, both are measured along the road:
+- **Danger:** each region in `road_regions.json` gets a danger level by period (for example Comanche country until the mid-1870s, outlaw country later), plus terrain. A trip's event chance grows with the miles it spends in dangerous country, and events are picked by the terrain where they happen, not at the destination.
+- **Wear:** every mile costs a little wagon health, by road class and terrain (a mountain trail wears more than a main road on the plains). Ford crossings add wear.
+- **Passability:** passes closed for the season, and fords in the snowmelt months.
+
+### Routing (decided 21 Dec 2026)
+- **Autoroute takes the shortest open road**, even if it is rougher or more dangerous. That is what a player gets by picking a town, and what hired hands and the bot use.
+- **The player can choose another route** before setting off, and again when rerouting on the road. The trip quote lists up to three alternatives next to the shortest, found by the same planner with different weights:
+  - **Shortest** (the default).
+  - **Fastest:** less time on good roads and easy ground.
+  - **Easiest on the wagon:** least wear.
+  - **Safest:** least time in dangerous country.
+
+  Identical routes are merged ("Shortest and safest"). Each option shows miles, days, ferry fees, expected wear, a danger rating, and passes or fords on the way. The map draws the picked option.
+- A closed pass is never on any option. If every road is closed, the quote says when the first one reopens.
+- The chosen road is saved with the trip, as today, so a route is never changed behind the player's back.
+- `routes.js` stays pure: `find(year, month, from, to, weight)`, with the memo keyed on all five.
+
+## Engine changes
+- `src/routes.js`: open edges by year **and month**; a weight (distance, time, wear or danger) for each search; returns the edge list so travel can sum segments.
+- `src/travel.js`: ETA = sum over the road's segments of km ÷ (wagon speed × terrain × road class) + ford delays. `quote` returns the options; `startTrip` and `reroute` take the chosen one (the shortest if none is given). Ferry fee charged in `startTrip`. Saved trips keep their road, ETA and fees, so old saves load unchanged.
+- `src/events.js`: event chance from the trip's danger, and terrain from where the event happens on the road.
+- Wear charged as the wagon moves (`repair.js` already heals and repairs).
+- New pure module `src/road_costs.js` for the rules, with unit tests in `tests/road_costs.test.js`.
+- Bot (`tools/playtest.js`): plans with the same quote, so it sees closures and fees.
+
+## UI
+- Trip quote (town panel, map pick): the route options, each with miles, days, ferry fee, wear, danger, "crosses Raton Pass", or "closed until April". The layout is shown to the owner before it is built (visual change).
+- Map: the picked option is drawn; the others show faintly while the quote is open.
+- Map: closed-pass marks by month; road class shown as line weight is optional and needs the owner's OK (visual change).
+
+## Delivery, in four releases
+1. **alpha.16, terrain, road class and route choice:** regions file (terrain), build tool, speed and wear per segment, `road_cost_scale`, shortest autoroute plus the Fastest and Easiest options in the quote.
+2. **alpha.17, dangers:** danger regions by period, events along the road, the Safest option.
+3. **alpha.18, seasons:** passes, monthly closures, planner and map marks.
+4. **alpha.19, rivers:** ferry fees, fords, snowmelt.
+
+Each release: bot measurement against `docs/BALANCE.md` (4 strategies × 12 h, seeds 6–15). The goal is that the first game year stays within 10% of alpha.15: if it drops further, the penalties come down before any other number moves.
+
+## Open questions for the owner
+1. ~~Buckboard wages and feed~~: decided, free (done in 2.0-alpha.15).
+2. ~~Stagecoach share~~: decided, 0.25, with the farm wagon (21 Dec 2026).
+3. ~~Fastest or shortest~~: decided, autoroute takes the shortest; the player can pick a faster, easier or safer route.
+4. The pass list and months are drawn up in release 3 for your review. Any passes you already want in or out?
+5. ~~Wear per mile~~: decided, every wagon wears, the Buckboard included; wear is not scaled by `road_cost_scale` (21 Dec 2026).
+6. ~~Events by danger~~: decided, tuned so the median trip (by the bot's trips) keeps today's 40% chance before trailcraft; dangerous roads above it, safe ones below (21 Dec 2026).

@@ -17,8 +17,8 @@
   },
   "volume": 70,
   "load_rate": 800,
-  "wages": 0.8,
-  "feed": 0.6
+  "wages": 0,
+  "feed": 0
  },
  {
   "id": "farm_wagon",

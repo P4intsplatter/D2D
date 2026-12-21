@@ -155,9 +155,13 @@ const runTo = (s, h) => { while (s.clock.hour < h) sim.advance(s, h); };
 }
 
 // ---- wages and feed: charged each midnight; what cannot be paid is owed and settled from the next money earned ----
+// The Buckboard runs free (2.0-alpha.15, docs/ROADS.md), so this uses a farm wagon.
 {
   const s = fresh();
   const w = s.wagons[0];
+  assert.equal(w.type_id, 'buckboard');
+  assert.equal(upkeep.dailyCost(w).total, 0, 'the Buckboard has no wages or feed');
+  w.type_id = 'farm_wagon';
   const daily = upkeep.dailyCost(w).total;
   assert.ok(daily > 0);
   const cash0 = w.cash;

@@ -1,5 +1,27 @@
 # Balance measurements
 
+## 2.0-alpha.15: crossroads
+Trails that cross now join (333 junctions). Free Buckboard in both runs. Bot, net worth over 30 seeds (101–3030):
+
+| Strategy | 4 h median, without → with | 12 h median | 12 h mean | 12 h lowest |
+|---|---|---|---|---|
+| Trader | $10.1k → $10.1k | $122.5k → $108.0k | $117.4k → $113.0k | $80.5k → $70.0k |
+| Cautious | $11.9k → $9.3k | $115.9k → $107.9k | $115.5k → $111.0k | $79.3k → $73.7k |
+
+About 4% less after a game year on average (accepted by the owner, 21 Dec 2026), although trade margins rose (trader, 10 seeds: bought-and-sold margin $132k → $145k). It is not because of more trips or events: their counts barely changed. A likely cause is the bot: it scores trips by profit per hour, and shorter roads let it take more short hops with thinner margins. Not proven. Freight wagon: median 3.9 h (3.7 h without), over 15 seeds. Seed 101 idles about 500 game hours early and ends 4 h at $4.3k, so `tests/playtest.test.js` now holds each 4 h game to a $3k floor and the median of five seeds to $8k, and the freight-wagon bound is 6 h (was 5).
+
+## 2.0-alpha.15: free Buckboard
+The Buckboard's wages and feed ($1.40 a day, about $510 a game year) went to $0, with Texas joined in 1860 in both runs. Bot: `node tools/playtest.js --strategy trader,cautious,fighter,casual --hours 12 --seeds 10`, median net worth (seeds 101–1010).
+
+| Strategy | 4 h before | 4 h after | 12 h before | 12 h after | 12 h range after |
+|---|---|---|---|---|---|
+| Trader | $14.1k | $12.0k | $115.2k | $124.6k | $86.1k–$146.6k |
+| Cautious | $11.8k | $11.9k | $109.1k | $119.5k | $88.4k–$141.8k |
+| Fighter | $9.4k | $10.2k | $100.3k | $120.5k | $88.2k–$135.4k |
+| Casual | $2.2k | $2.4k | $13.7k | $14.8k | $4.7k–$23.6k |
+
+The farm wagon comes at the same time (0.88 h; casual 1.8 h). The direct saving is small; most of the 8–20% at 12 h is the games taking different turns, since one changed dollar changes later choices. No game went broke. The lowest casual game fell ($7.8k to $4.7k), within the casual spread seen before.
+
 ## 2.0-alpha.11: roads
 Wagons now follow roads. Between towns less than 500 miles apart the median road is 1.5× the straight line in 1862 and 1.8× from 1870, and in 1860 Denver's roads on the map's dates ran northeast only. Bot: 4 strategies × 12 h (about one game year each), medians over seeds 6–15; worst = lowest 12 h net across trader, cautious and fighter games.
 

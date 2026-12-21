@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0-alpha.15 (crossroads; Texas joins in 1860)
+- Crossroads: where two trails cross on the map, wagons can now turn from one onto the other (333 junctions, `docs/MAP.md`). No route got longer and most got a little shorter. Some got much shorter: Denver to Fort Laramie is 328 miles (was 678, by way of Fort Kearny), Denver to Salt Lake City 1,112 (was 1,463). Saved games and trips under way load unchanged.
+- The City of Kansas–Dallas trail opens in 1860 instead of 1861 (`data/road_overrides.json`), so Fort Worth, San Antonio and Galveston can be reached from the rest of the 1860 map: Omaha to Fort Worth 970 mi, to Galveston 1,220 mi. The map draws the trail from 1860 too. Yankton is still the only 1860 town with no road.
+- The Buckboard costs nothing to run: no wages or feed (were $0.80 and $0.60 a day). Guards still draw wages. A broke player with a Buckboard no longer runs into debt while it sits. Bot numbers in `docs/BALANCE.md`.
+
 ## 2.0-alpha.14 (map tiles that stay)
 - Map files are kept in their own offline cache (`MAP_CACHE` in `sw.js`), which game updates no longer clear: a region seen once loads instantly from then on. Until now every update threw the map away, so the terrain filled in square by square again.
 - The overview terrain (zooms 4–7, about 850 files, 1.7 MB) is downloaded at install, so a square still loading always has a blurred one under it instead of bare parchment.
