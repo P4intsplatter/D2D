@@ -17,8 +17,10 @@ import * as economy from './economy.js';
 import * as world from './world.js';
 import * as awards from './awards.js';
 import * as agent from './agent.js';
+import * as loading from './loading.js';
 
-// Small deals are instant; only a big deal needs dock time. A sale or purchase worth $50 or less is done at once.
+// Buying is done at once, whatever its size: the goods are loaded when the wagon leaves (loading.js).
+// Small sales are instant; only a big one needs dock time. A sale worth $50 or less is done at once.
 // A bigger one handles its first few items at once and the rest takes time, unless the player hires hands, which
 // makes the crew several times faster for that order (for a fee).
 export const HANDLING = { freeValue: 50, freeUnits: 3, handsRate: 0.03, handsMin: 5, handsMult: 4 };
@@ -28,6 +30,7 @@ let wagonsById = new Map();
 
 export function init(data) {
   agent.init(data);
+  loading.init(data);
   goodsById = new Map((Array.isArray(data.goods) ? data.goods : []).map((g) => [g.id, g]));
   wagonsById = new Map((Array.isArray(data.wagons) ? data.wagons : []).map((w) => [w.id, w]));
 }
@@ -44,6 +47,7 @@ export function addJob(state, uid, { kind, good, qty, limit, consign, lot }) {
   const w = wagonOf(state, uid);
   if (!w) return { ok: false, error: 'WAGON_NOT_FOUND' };
   if (w.trip || !w.location) return { ok: false, error: 'WAGON_IN_TRANSIT' };
+  if (w.loading) return { ok: false, error: 'WAGON_LOADING' };
   if (!world.isActive(state, w.location) || !state.towns?.[w.location]) return { ok: false, error: 'TOWN_NOT_FOUND' };
   if (!['buy', 'sell', 'store', 'recall'].includes(kind)) return { ok: false, error: 'INVALID_KIND' };
   const n = Math.floor(Number(qty));
@@ -104,7 +108,7 @@ export function quoteOrder(state, uid, { kind, good, qty }) {
   if (!w || !w.location || !g || !(n >= 1) || (kind !== 'buy' && kind !== 'sell')) return { ok: false };
   const q = economy.quoteLot(state, w.location, good, n, kind);
   const units = Math.max(0, Math.min(n, q.units));
-  const instant = q.total <= HANDLING.freeValue ? units : Math.min(HANDLING.freeUnits, units);
+  const instant = kind === 'buy' || q.total <= HANDLING.freeValue ? units : Math.min(HANDLING.freeUnits, units);
   const timed = units - instant;
   const rate = Math.min(loadRate(w), world.dockRate(state, w.location));
   const lbs = timed * (Number(g.weight) || 1);
@@ -134,7 +138,7 @@ export function placeOrder(state, uid, order, { hands = false } = {}) {
   let money = 0, earned = 0, units = 0;
   for (let i = 0; i < instantUnits && job.qty > 0; i++) {
     const r = step(state, w, w.location, job);
-    if (!r.ok) break;
+    if (!r.ok) { job.status = r.reason; break; }
     job.qty -= 1; job.done += 1; units += 1;
     if (job.kind === 'sell' || job.kind === 'buy') job.money += r.price;
     money += r.price;
@@ -158,10 +162,11 @@ export const busy = (w) => Boolean(w && Array.isArray(w.jobs) && w.jobs.length >
 
 // One unit of one job. Returns { ok, price? } or { ok:false, reason }.
 function step(state, w, townId, job) {
+  const gone = (r) => { if (r.ok) loading.removed(w, job.good); return r; };
   switch (job.kind) {
-    case 'sell': return economy.sellUnit(state, w, townId, job.good, job.limit > 0 ? job.limit : 0);
-    case 'buy': return economy.buyUnit(state, w, townId, job.good, job.limit > 0 ? job.limit : Infinity);
-    case 'store': return agent.deposit(state, w, townId, job.good, job.limit);
+    case 'sell': return gone(economy.sellUnit(state, w, townId, job.good, job.limit > 0 ? job.limit : 0));
+    case 'buy': { const r = economy.buyUnit(state, w, townId, job.good, job.limit > 0 ? job.limit : Infinity); if (r.ok) loading.bought(w, job.good); return r; }
+    case 'store': return gone(agent.deposit(state, w, townId, job.good, job.limit));
     case 'recall': return agent.withdraw(state, w, townId, job.lot);
     default: return { ok: false, reason: 'invalid' };
   }

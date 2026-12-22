@@ -470,7 +470,8 @@ function check(state, wagonUid, toId) {
   return null;
 }
 
-export function startTrip(state, wagonUid, toId, now = state?.clock?.hour, kind = "shortest") {
+/** Could this wagon leave for `toId` now? { ok, ... } or startTrip's { ok:false, error }. Changes nothing. */
+export function canStart(state, wagonUid, toId, now = state?.clock?.hour, kind = "shortest") {
   const currentNow = Number.isFinite(Number(now)) ? Number(now) : 0;
   if (!state || typeof state !== "object") return { ok: false, etaH: 0, error: "INVALID_STATE" };
   const wagon = Array.isArray(state.wagons) ? state.wagons.find((w) => w && w.uid === wagonUid) : null;
@@ -486,10 +487,18 @@ export function startTrip(state, wagonUid, toId, now = state?.clock?.hour, kind 
   const route = kindOf(kind);
   const road = roadBetween(fromId, toId, currentNow, route, state, wagonUid);
   if (!road) return { ok: false, etaH: 0, ...(passBlock(fromId, toId, currentNow) || { error: "NO_ROAD" }) };
+  const fee = ferryFee(state, wagonUid, road);
+  if (fee > 0 && (Number(wagon.cash) || 0) < fee) return { ok: false, etaH: 0, error: "NO_MONEY_FOR_FERRY", fee };
+  return { ok: true, wagon, fromId, road, route, currentNow, fee };
+}
+
+export function startTrip(state, wagonUid, toId, now = state?.clock?.hour, kind = "shortest") {
+  const c = canStart(state, wagonUid, toId, now, kind);
+  if (!c.ok) return c;
+  const { wagon, fromId, road, route, currentNow } = c;
   const miles = road.km / KM;
   const roadH = roadHours(state, wagonUid, road, toId);
-  const fee = payFerry(state, wagonUid, road);
-  if (fee === null) return { ok: false, etaH: 0, error: "NO_MONEY_FOR_FERRY", fee: ferryFee(state, wagonUid, road) };
+  payFerry(state, wagonUid, road);
 
   wagon.location = null;
   wagon.trip = { from: fromId, to: toId, depart_h: currentNow, eta_h: currentNow + roadH, events: [], road };

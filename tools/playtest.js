@@ -4,6 +4,7 @@
 //   node tools/playtest.js --hours 24 --seeds 3 --strategy trader
 //   node tools/playtest.js --strategy casual --hours 72     a 15-minute session every 4 hours (6 a day, 90 minutes of play)
 //   node tools/playtest.js --no-crossings           the same, with no fords or ferries (the alpha.18 baseline)
+//   node tools/playtest.js --load pack              how it loads: wait (default), hands (always pays) or pack (always packs well)
 //   node tools/playtest.js --json                   machine-readable output
 //   node tools/playtest.js --tune '{"economy":{"priceMax":1.6},"awards":{"payoutPerBargainXp":40}}'   try balance numbers without editing files
 //
@@ -19,6 +20,7 @@ import * as sim from '../src/sim.js';
 import * as world from '../src/world.js';
 import * as jobs from '../src/jobs.js';
 import * as upkeep from '../src/upkeep.js';
+import * as loading from '../src/loading.js';
 import * as stateMod from '../src/state.js';
 import * as economy from '../src/economy.js';
 import * as travel from '../src/travel.js';
@@ -61,7 +63,7 @@ const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length 
 const round = (x, d = 0) => { const k = 10 ** d; return Math.round(x * k) / k; };
 
 /** Play one game. Returns a report with checkpoints, milestones and counters. */
-export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', checkpointMin = 30, trace = null }) {
+export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load = 'wait', checkpointMin = 30, trace = null }) {
   const strat = typeof strategy === 'string' ? STRATEGIES[strategy] : strategy;
   const name = typeof strategy === 'string' ? strategy : 'custom';
   const state = stateMod.newGame(seed);
@@ -75,7 +77,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', chec
   let t = T0;
 
   const C = {
-    trips: 0, miles: 0, sold: 0, bought: 0, tradeProfit: 0, contractIncome: 0, contractsDone: 0,
+    trips: 0, miles: 0, sold: 0, bought: 0, tradeProfit: 0, contractIncome: 0, contractsDone: 0, handsSpend: 0, sundries: 0, loads: 0, loadH: 0, loadValue: 0, loadBundles: 0,
     fights: 0, won: 0, lost: 0, fled: 0, paid: 0, payoffSpend: 0, lootCash: 0, cargoLostValue: 0,
     repairSpend: 0, guardSpend: 0, wagonSpend: 0, desertions: 0, guardsHired: 0, idleH: 0, softlockH: 0,
     events: 0, weatherEvents: 0, taxPaid: 0, mishaps: 0, mishapUnits: 0, bankRuns: 0,
@@ -159,6 +161,8 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', chec
     const maxH = 20 * MIN;
     const towns = activeNow();
     // hours of loading here and unloading there: the crew's pace, or the dock's if that is slower
+    // loading: the crew's hours for a load this heavy (loading.js), or none if the bot pays or packs
+    const loadH = (lbs, townId) => (load === 'wait' ? Math.max(def.load_hours * Math.min(1, lbs / def.capacity), lbs / Math.max(1, world.dockRate(state, townId))) : 0);
     const handle = (lbs, townId) => lbs / Math.max(1, Math.min(def.load_rate || 800, world.dockRate(state, townId)));
     let best = null;
     const dests = towns.filter((d) => d.id !== A).map((d) => ({ d, ms: tripH(w, d.id) })).filter((x) => x.ms <= maxH);
@@ -175,11 +179,11 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', chec
         if (!Number.isFinite(m2)) continue;
         if (m2 > maxH) continue;
         const f = bestFill(D.id, e.id, def.capacity, afterCash, null, def.volume);
-        const m2h = m2 + handle(f.lbs, D.id) + handle(f.lbs, e.id);
+        const m2h = m2 + loadH(f.lbs, D.id) + handle(f.lbs, e.id);
         if (f.profit / (m2h + 4) > follow.profit / (follow.ms + 4)) follow = { profit: f.profit, ms: m2h };
       }
       const total = direct.profit + (direct.reward || 0) - (direct.contractCost || 0) + 0.8 * follow.profit;
-      const rate = total / (ms + handle(direct.lbs || 0, A) + handle(direct.lbs || 0, D.id) + 0.8 * follow.ms + 4);
+      const rate = total / (ms + loadH(direct.lbs || 0, A) + handle(direct.lbs || 0, D.id) + 0.8 * follow.ms + 4);
       if (!best || rate > best.rate) best = { rate, D, ms, direct };
     };
 
@@ -218,9 +222,10 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', chec
   // Buying and selling are timed jobs now. The bot queues them and waits, like a player watching the progress bars.
   const botState = new Map(); // uid -> {phase, since, plan}
   // Orders go through the game's own rule: small deals are instant, big ones take dock time (the bot never hires hands).
+  // What a job has moved is counted when it ends (its money includes the part done at once).
   const place = (w, order) => {
     const r = sim.placeOrder(state, w.uid, order);
-    if (r.ok && r.instant.units > 0) { if (order.kind === 'sell') C.sold += r.instant.money; else C.bought += r.instant.money; }
+    if (r.ok && !r.job && r.instant.units > 0) { if (order.kind === 'sell') C.sold += r.instant.money; else C.bought += r.instant.money; }
     return r;
   };
   const orderSell = (w, dump) => {
@@ -296,6 +301,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', chec
       if (stuck && t - b.since > 12) { abandonJobs(w); if (b.phase === 'selling') b.dump = true; } else return 'work';
     }
     if (b.phase === 'arrive') {
+      const s = loading.sellSundries(state, w.uid); if (s.ok) C.sundries += s.money;
       shareMoney(w);
       deliverContracts(w);
       b.phase = 'selling'; b.since = t;
@@ -328,9 +334,12 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', chec
     if (!plan) { w.idleUntil = t + MIN; return 'idle'; }
     const from = w.location;
     if (trace) trace(`t+${round((t - T0) / MIN, 1)}min ${w.uid} ${from} -> ${plan.D.id} load ${JSON.stringify(plan.direct.load)} plannedProfit ${round(plan.direct.profit)} cash ${purse.cashOf(w)}`);
-    const r = sim.startTrip(state, w.uid, plan.D.id); // rolls road events and queues them and the arrival
+    const lq = loading.quote(state, w.uid);
+    let r = sim.depart(state, w.uid, plan.D.id, 'shortest', load === 'pack' ? 'packed' : load); // loads it, then rolls road events and queues them and the arrival
+    if (!r.ok && load === 'hands') r = sim.depart(state, w.uid, plan.D.id); // cannot pay: the crew does it
+    if (r.ok && lq.needed) { C.loads++; C.loadH += r.loading ? lq.hours : 0; C.loadValue += lq.value; C.loadBundles += lq.bundles; C.handsSpend += r.fee || 0; }
     if (!r.ok) { w.idleUntil = t + MIN; return 'idle'; }
-    C.trips++; C.miles += r.miles || 0;
+    C.trips++; C.miles += r.miles || sim.quoteTrip(state, w.uid, plan.D.id).distanceMiles || 0;
     const key = [from, plan.D.id].sort().join('~');
     const rp = routePairs.get(key) || { n: 0, profit: 0 };
     rp.n++; rp.profit += plan.direct.profit; routePairs.set(key, rp);
@@ -406,7 +415,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', chec
   function engineStep() {
     runWorld();
     for (const w of state.wagons) {
-      if (!w.location || w.trip) continue;
+      if (!w.location || w.trip || w.loading) continue;
       if (strat.session && !inSession(t)) continue;
       if (w.idleUntil && t < w.idleUntil) continue;
       const res = serve(w);
@@ -451,6 +460,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', chec
     let next = endH;
     for (const w of state.wagons) {
       if (w.trip) next = Math.min(next, w.trip.eta_h);
+      else if (w.loading) next = Math.min(next, w.loading.until);
       else next = Math.min(next, jobs.busy(w) ? t + 1 : (w.idleUntil && w.idleUntil > t ? w.idleUntil : t + 1));
     }
     for (const q of state.queue) { if (q.type === 'trip_event') { next = Math.min(next, q.at); break; } }
@@ -460,7 +470,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', chec
 
     // idle accounting: wagons parked while the clock moves
     const dt = next - t;
-    for (const w of state.wagons) if (!w.trip && !jobs.busy(w)) C.idleH += dt;
+    for (const w of state.wagons) if (!w.trip && !w.loading && !jobs.busy(w)) C.idleH += dt;
 
     t = Math.min(next, endH);
     engineStep();
@@ -552,7 +562,7 @@ function main() {
   const out = [];
   for (const name of names) {
     const reports = [];
-    for (let s = 1; s <= seeds; s++) reports.push(simulate({ data, seed: s * 101, hours, strategy: name }));
+    for (let s = 1; s <= seeds; s++) reports.push(simulate({ data, seed: s * 101, hours, strategy: name, load: opt('load', 'wait') }));
     const agg = aggregate(reports);
     out.push(agg);
     if (!json) printAgg(agg);

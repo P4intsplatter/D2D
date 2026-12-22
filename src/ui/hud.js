@@ -71,5 +71,6 @@ export function update(state, now) {
   el.wag.textContent = w ? api.wagonName(w) : 'No wagon';
   el.where.textContent = !w ? '' : w.trip
     ? `On the trail to ${api.townName(w.trip.to)}, ${durH(w.trip.eta_h - now)}`
+    : w.loading ? `Loading for ${api.townName(w.loading.to)}, ${durH(w.loading.until - now)}`
     : `In ${api.townName(w.location)}`;
 }

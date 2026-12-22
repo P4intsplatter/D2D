@@ -6,6 +6,7 @@ import { rngFor, createDriver, formatDate, dateOf } from './clock.js';
 import * as sim from './sim.js';
 import * as world from './world.js';
 import * as jobs from './jobs.js';
+import * as loading from './loading.js';
 import * as agent from './agent.js';
 import * as upkeep from './upkeep.js';
 import * as stateMod from './state.js';
@@ -56,6 +57,10 @@ const ERRORS = {
   UNKNOWN_GOOD: 'Unknown goods.',
   WAGON_NOT_FOUND: 'No such wagon.',
   WAGON_IN_TRANSIT: 'The wagon must be in a town to trade.',
+  WAGON_LOADING: 'This wagon is being loaded. Stop the loading first.',
+  NOT_LOADING: 'That wagon is not being loaded.',
+  CANNOT_PACK: 'You have already had your try at packing this load.',
+  NO_SUNDRIES: 'There are no sundries this town will buy.',
   WAGON_WRONG_TOWN: 'The wagon must be in this town to trade.',
   TOWN_NOT_FOUND: 'Unknown town.',
   INSUFFICIENT_STOCK: 'The town does not have that much for sale.',
@@ -212,7 +217,7 @@ function buildApi() {
       if (r.ok) {
         logLevels(r.ups);
         if (r.instant.units > 0 && kind === 'sell') audio.play('cash');
-        if (r.timed > 0 && state.clock.speed === 0) { state.clock.speed = RUN_SPEED; autoResumed = true; } // the work needs the clock: un-pause, and pause again when it is done
+        if (r.timed > 0 && jobs.working(wagonByUid(uid)) && state.clock.speed === 0) { state.clock.speed = RUN_SPEED; autoResumed = true; } // the work needs the clock: un-pause, and pause again when it is done
       }
       updateUi();
       return r;
@@ -264,7 +269,8 @@ function buildApi() {
     workAt(townId) {
       let working = 0, waiting = 0, blocked = 0;
       for (const w of state.wagons) {
-        if (w.trip || w.location !== townId || !jobs.busy(w)) continue;
+        if (w.trip || w.location !== townId || !(jobs.busy(w) || w.loading)) continue;
+        if (w.loading) { working++; continue; }
         const st = w.jobs[0].status;
         if (st === 'working') working++; else if (st === 'queued') waiting++; else blocked++;
       }
@@ -289,11 +295,30 @@ function buildApi() {
       updateUi();
       return friendly(r);
     },
-    startTrip(uid, toId, kind = routeKindFor(uid, toId)) {
-      const r = sim.startTrip(state, uid, toId, kind); // rolls road events and puts them and the arrival on the clock's queue
-      if (r.ok) routeChoice = null;
+    // ---- leaving town: loading (loading.js) ----
+    // what loading would take: {needed, lbs, hours, fee, bundles, canPack}; then depart(uid, town, 'wait' | 'hands')
+    loadQuote: (uid) => loading.quote(state, uid),
+    canDepart: (uid, toId, kind = routeKindFor(uid, toId)) => { const r = friendly(travel.canStart(state, uid, toId, state.clock.hour, kind)); return { ok: r.ok, error: r.error }; },
+    depart(uid, toId, how = 'wait', kind = routeKindFor(uid, toId)) {
+      if (how === 'packed') return { ok: false, error: 'Pack the wagon first.' }; // only a finished packing game does that
+      return leave(uid, toId, how, kind);
+    },
+    // The player packs the wagon: starting uses up the one try (and saves, so a reload does not give it back).
+    // The clock is held while the game is open. Call the returned finish(won) once: a poor job goes to the crew.
+    startPacking(uid, toId, kind = routeKindFor(uid, toId)) {
+      const s = friendly(sim.startPacking(state, uid));
+      if (!s.ok) return s;
+      save();
+      let over = false;
+      return { ...s, finish(won) { if (over) return { ok: false }; over = true; return leave(uid, toId, won ? 'packed' : 'wait', kind); } };
+    },
+    stopLoading(uid) { const r = friendly(sim.stopLoading(state, uid)); settleClock(); updateUi(); return r; },
+    sundries: (uid) => loading.sundries(wagonByUid(uid)),
+    sellSundries(uid) {
+      const r = friendly(loading.sellSundries(state, uid));
+      if (r.ok) { audio.play('cash'); news.add(state, state.clock.hour, 'trade', `Sold ${r.bundles} ${r.bundles === 1 ? 'bundle' : 'bundles'} of sundries for $${r.money.toLocaleString()}.`); }
       updateUi();
-      return friendly(r);
+      return r;
     },
     // Pure: where the wagon is at game hour `h` (fractional for smooth movement), along its road: {fraction, lon, lat, arrived}.
     progress(uid, h = hourNow()) {
@@ -526,6 +551,18 @@ function buildApi() {
   return api;
 }
 
+function leave(uid, toId, how, kind) {
+  const r = friendly(sim.depart(state, uid, toId, kind, how));
+  if (r.ok) {
+    routeChoice = null;
+    const w = wagonByUid(uid), to = townById(toId).name;
+    if (r.fee) news.add(state, state.clock.hour, 'trade', `Hired hands loaded your ${wagonLabel(w)} for $${r.fee.toLocaleString()}.`);
+    if (how === 'packed') news.add(state, state.clock.hour, 'trade', `You packed your ${wagonLabel(w)} well: ${r.bundles} ${r.bundles === 1 ? 'bundle' : 'bundles'} of sundries aboard for ${to}.`);
+  }
+  updateUi();
+  return r;
+}
+
 // ---------- the clock loop ----------
 function startFight(uid, strength) {
   audio.play('gunshot'); // the ambush
@@ -552,6 +589,11 @@ function handleNotices(notices) {
           && !document.querySelector('.splash:not([hidden]), .ledger:not([hidden]), .modal:not([hidden])')) {
         hud.showTab('town');
       }
+    } else if (n.type === 'left') {
+      log('trail', `${wagonLabel(wagonByUid(n.uid))} is loaded and has left for ${townById(n.to).name}.`);
+    } else if (n.type === 'held') {
+      log('trail', `${wagonLabel(wagonByUid(n.uid))} is loaded but could not leave for ${townById(n.to).name}. ${friendly(n.result).error || ''}`);
+      stopClock();
     } else if (n.type === 'event') {
       const msg = flavorEvent(n.messageId) || n.log || n.name;
       log('trail', n.delayH > 0 ? `${msg} Delayed ${n.delayH} hours.` : msg);
@@ -587,8 +629,8 @@ function handleNotices(notices) {
   }
 }
 
-// Time stands still while a fight is on, while the title screen is up, or while the Dev Tools hold it.
-const clockBlocked = () => Boolean(combatState) || document.body.classList.contains('dev-paused') || Boolean(document.querySelector('.splash:not([hidden])'));
+// Time stands still while a fight is on, while you pack a wagon, while the title screen is up, or while the Dev Tools hold it.
+const clockBlocked = () => Boolean(combatState) || document.body.classList.contains('dev-paused') || Boolean(document.querySelector('.splash:not([hidden]), .mg[data-hold]'));
 
 function deviceId() {
   try {
@@ -642,7 +684,7 @@ function writeBackup() {
   }
 }
 
-const onRoad = () => state.wagons.some((w) => w.trip);
+const onRoad = () => state.wagons.some((w) => w.trip || w.loading); // a wagon being loaded leaves by itself
 const anyWorking = () => state.wagons.some((w) => jobs.working(w));
 function stopClock() { state.clock.speed = 0; autoResumed = false; waitUntil = null; }
 

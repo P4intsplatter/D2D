@@ -3,7 +3,7 @@
 const VERSION = "dtd-v25";
 // The map's files (map/, tiles/) live in their own cache, which a game update keeps: they are frozen, so a tile
 // downloaded once never needs downloading again. Bump MAP_CACHE only when a new map freeze replaces map/ or
-// tiles/streams/ is rebuilt (docs/MAP.md); every other release bumps VERSION alone.
+// tiles/streams/ or tiles/routes/ is rebuilt (docs/MAP.md); every other release bumps VERSION alone.
 const MAP_CACHE = "dtd-map-m41r1-s1";
 const MAP_FILE = /^(map|tiles)\//; // path inside the app's scope
 // Overview terrain (zooms 4-7 of the four relief layers, about 850 files, 1.7 MB) is fetched at install, so anything
@@ -24,6 +24,7 @@ const PRECACHE = [
   "src/sim.js",
   "src/world.js",
   "src/jobs.js",
+  "src/loading.js",
   "src/upkeep.js",
   "src/news.js",
   "src/agent.js",
@@ -83,6 +84,7 @@ const PRECACHE = [
   "data/road_dangers.json",
   "data/road_passes.json",
   "tiles/streams/meta.json",
+  "tiles/routes/meta.json",
   "vendor/maplibre-gl.js",
   "vendor/maplibre-gl.css",
   "map/styles/west-1860.json",
@@ -170,8 +172,8 @@ const PRECACHE = [
   "fonts/Caveat-Bold.woff2",
   // Saloon minigames (minigames/README.md)
   "minigames/packing/index.html",
-  ...["wagon.jpg", "bundle.png", "floursack.png", "revolver.png", "pickaxe.png", "gold.png", "copper.png",
-    "silver.png", "wagonwheel.png", "ironore.png", "rifle.png", "shovel.png", "silk.png", "denim.png",
+  ...["wagon.jpg", "bundle.png", "floursack.png", "revolver.png", "pickaxe.png", "ladle.png", "watchchain.png",
+    "washboard.png", "pan.png", "longrevolver.png", "ribbon.png", "scissors.png", "rope.png", "wagonwheel.png", "rifle.png", "shovel.png", "silk.png", "denim.png",
     "watch.png", "medicine.png", "peaches.png", "whiskey.png", "coffee.png"].map((f) => "minigames/packing/art/" + f),
   "minigames/poker/index.html",
   "minigames/weaving/index.html",

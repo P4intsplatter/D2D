@@ -25,7 +25,8 @@ export function update(state, now) {
   else {
     const cap = api.capacityFor(w.uid), load = api.cargoWeight(w.uid);
     const vcap = api.volumeFor(w.uid), vload = api.cargoVolume(w.uid);
-    const where = w.trip ? `On the trail to ${api.townName(w.trip.to)}, ${durH(w.trip.eta_h - N)} to go` : `In ${api.townName(w.location)}`;
+    const where = w.trip ? `On the trail to ${api.townName(w.trip.to)}, ${durH(w.trip.eta_h - N)} to go` : `${w.loading ? 'Loading in' : 'In'} ${api.townName(w.location)}`;
+    const sundries = api.sundries(w.uid).bundles;
     const items = Object.entries(w.cargo || {}).filter(([, q]) => q > 0).map(([gid, q]) => {
       const g = api.data.goods.find(x => x.id === gid) || { name: gid, weight: 0 };
       const paid = Number(w.cost && w.cost[gid]) || 0;
@@ -46,7 +47,8 @@ export function update(state, now) {
         ${owed > 0 ? `<div><dt>Owed</dt><dd class="neg">${money(owed)}</dd></div>` : ''}</dl>
       ${jobs ? `<h3 class="sec">In progress</h3>${jobs}` : ''}
       <h3 class="sec">Cargo</h3>
-      ${items ? `<table class="tbl"><thead><tr><th>Good</th><th>Units</th><th>Weight</th><th>Paid</th>${w.trip ? '' : '<th>Sells at</th>'}</tr></thead><tbody>${items}</tbody></table>` : '<p class="empty">The wagon is empty.</p>'}`;
+      ${items ? `<table class="tbl"><thead><tr><th>Good</th><th>Units</th><th>Weight</th><th>Paid</th>${w.trip ? '' : '<th>Sells at</th>'}</tr></thead><tbody>${items}</tbody></table>` : '<p class="empty">The wagon is empty.</p>'}
+      ${sundries ? `<p class="sub">Sundries: ${sundries} ${sundries === 1 ? 'bundle' : 'bundles'} (no weight, sold in the next town's market)</p>` : ''}`;
   }
   if (html === last) return;
   last = html; root.innerHTML = html;

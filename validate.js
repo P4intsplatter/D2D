@@ -208,6 +208,7 @@ if (exists('data/roads.json') && exists('map/data/towns.geojson')) {
     const { build: buildAttrs } = await import('./tools/build_road_attrs.js');
     if (JSON.stringify(buildAttrs()) !== JSON.stringify(load('road_attrs'))) err('data/road_attrs.json is out of date: run node tools/build_road_attrs.js');
     const rules = load('road_rules');
+    for (const w of wagons) if (!(w.load_hours > 0) || !Number.isInteger(w.bundles) || w.bundles < 1 || w.bundles > 8) err(`wagons.${w.id}: load_hours must be above 0, bundles 1 to 8`);
     for (const w of wagons) if (!(Number(w.road_cost_scale) >= 0 && Number(w.road_cost_scale) <= 1)) err(`wagons.${w.id}: road_cost_scale must be 0 to 1`);
     for (const [id, c] of Object.entries(rules.classes)) if (!(c.slow >= 0 && c.slow < 1 && c.wear > 0)) err(`road_rules.classes.${id}: slow must be 0 to below 1, wear above 0`);
     const dz = load('road_dangers'), ids = new Set();
@@ -258,6 +259,16 @@ else {
   for (const p of ['labels-major.geojson', 'labels-minor.geojson']) if (!exists('tiles/streams/' + p)) err(`missing tiles/streams/${p}`);
   const st = JSON.parse(fs.readFileSync(new URL('./map/styles/west-1860.json', import.meta.url), 'utf8'));
   if (!st.sources.streams || !st.sources['stream-name-anchors'] || !st.layers.some((l) => l.id === 'creek-labels')) err('map style: streams, stream-name-anchors or creek-labels changed; src/ui/map_view.js swaps them for tiles/streams');
+}
+
+// route tiles (tools/build_route_tiles.js): the same check for the roads, trails, rail and river lines on the map
+if (!exists('tiles/routes/meta.json')) err('missing tiles/routes/meta.json: run node tools/build_route_tiles.js');
+else {
+  const meta = JSON.parse(fs.readFileSync(new URL('./tiles/routes/meta.json', import.meta.url), 'utf8'));
+  const { createHash } = await import('node:crypto');
+  if (createHash('sha256').update(fs.readFileSync(new URL('./' + meta.source, import.meta.url))).digest('hex') !== meta.sourceSha256) err(`tiles/routes: built from another ${meta.source}: run node tools/build_route_tiles.js`);
+  const n = fs.readdirSync(new URL('./tiles/routes/', import.meta.url), { recursive: true }).filter((f) => String(f).endsWith('.pbf')).length;
+  if (n !== meta.tiles) err(`tiles/routes: ${n} tiles on disk, meta.json lists ${meta.tiles}: run node tools/build_route_tiles.js`);
 }
 
 for (const w of warnings) console.log(`warning: ${w}`);

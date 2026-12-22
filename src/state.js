@@ -4,6 +4,7 @@ import { newClock, HOURS_PER_DAY } from "./clock.js";
 import * as world from "./world.js";
 import { sanitize as sanitizeNews } from "./news.js";
 import { sanitize as sanitizeHoldings } from "./agent.js";
+import { sanitize as sanitizeLoading } from "./loading.js";
 
 // Version 3: the 1849 map and its new towns. Older saves are not read.
 export const STORAGE_KEY = "dtd_save_v3";
@@ -177,6 +178,7 @@ export function migrate(state) {
                 })),
             }
           : {}),
+        ...sanitizeLoading(w),
         location: w?.location ?? null,
         trip: w?.trip && typeof w.trip === "object" ? { ...w.trip } : null,
       }))

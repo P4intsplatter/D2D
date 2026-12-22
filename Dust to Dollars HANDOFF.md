@@ -28,8 +28,8 @@ Checked against the code at 2.0-alpha.19, 22 Dec 2026. Detail lives in `docs/`; 
 
 | Area | Modules |
 |---|---|
-| Time | `clock.js`, `scheduler.js` (saved event queue), `sim.js` (what happens when: `day`, `work`, `trip_event`, `arrive`) |
-| Markets | `economy.js` (prices, stock, daily step), `jobs.js` (timed loading, hired hands), `agent.js` (goods left for sale, 2%) |
+| Time | `clock.js`, `scheduler.js` (saved event queue), `sim.js` (what happens when: `day`, `work`, `loaded`, `trip_event`, `arrive`) |
+| Markets | `economy.js` (prices, stock, daily step), `jobs.js` (timed selling, hired hands), `loading.js` (loading at departure, Sundries), `agent.js` (goods left for sale, 2%) |
 | Towns | `world.js` (founding, population, market size, docks), `status.js` (boom, bust, hubs) |
 | Travel | `routes.js` (finds roads), `travel.js` (trips, time, wear, danger, fords, ferries, passes), `events.js`, `mishaps.js` |
 | Player | `fleet.js`, `purse.js` (cash rides on each wagon), `upkeep.js`, `repair.js`, `guards.js`, `combat.js`, `contracts.js`, `progression.js` and `awards.js` (levels, four skills) |
@@ -41,18 +41,18 @@ Checked against the code at 2.0-alpha.19, 22 Dec 2026. Detail lives in `docs/`; 
 
 **Roads and map.** `docs/ROADS.md`, `docs/MAP.md`
 - `map/` is the frozen Western Atlas, drawn by MapLibre (`vendor/`). `src/ui/map_view.js` draws towns, wagons and routes on a canvas above it.
-- Built by tools, never by hand: `data/roads.json` (`build_roads.js`), then `data/road_attrs.json` (`build_road_attrs.js`), and `tiles/streams/` (`build_stream_tiles.js`).
+- Built by tools, never by hand: `data/roads.json` (`build_roads.js`), then `data/road_attrs.json` (`build_road_attrs.js`), `tiles/streams/` (`build_stream_tiles.js`) and `tiles/routes/` (`build_route_tiles.js`).
 - Edited by hand: `data/road_overrides.json`, `road_regions.json`, `road_rules.json`, `road_dangers.json`, `road_passes.json`.
 - Routes offered: Shortest (default), Fastest, Easiest, Safest.
 
 **Interface.** Seven tabs: Map, Town, Holdings (Fleet, Inventory, Warehouses), News, Saloon, Schedule (contracts), Settings. Three layouts: desktop, phone portrait, phone landscape. File names that mislead: `inventory_ui.js` draws the wagon cards in Fleet, `cargo_ui.js` draws Inventory, and `holdings_ui.js` draws Warehouses.
 
-**Saloon games.** Four separate pages in `minigames/<id>/` (packing, poker, weevil, weaving), shown in a frame while the game runs underneath. They share no code with `src/`. Prizes come back by message through `saloon_ui.js`. Progress (in all but Packing) has its own browser storage and is not in the save or save codes. `minigames/README.md`
+**Saloon games.** Four separate pages in `minigames/<id>/` (packing, poker, weevil, weaving), shown in a frame while the game runs underneath. They share no code with `src/`. Packing also opens from the Town panel to load a wagon for real, with the clock held. Prizes come back by message through `saloon_ui.js`. Progress (in all but Packing) has its own browser storage and is not in the save or save codes. `minigames/README.md`
 
 **Rules the code depends on**
 - **Saves:** key `dtd_save_v3`. `migrate()` in `state.js` lists every saved field, and anything not listed is dropped on the next save. New fields with a default keep old saves working; raising `CURRENT_VERSION` discards them.
 - **New engine module:** add it to the start-up lists in both `main.js` and `tools/playtest.js`.
-- **New file:** add it to `PRECACHE` in `sw.js` or it will not work offline. Each release bumps `VERSION` in `sw.js` and `GAME_VERSION` in `config.js`; `MAP_CACHE` changes only with `map/` or `tiles/streams/`.
+- **New file:** add it to `PRECACHE` in `sw.js` or it will not work offline. Each release bumps `VERSION` in `sw.js` and `GAME_VERSION` in `config.js`; `MAP_CACHE` changes only with `map/`, `tiles/streams/` or `tiles/routes/`.
 - **Numbers:** content is in `data/`; tuning is in each module's `TUNING` block and `config.js`.
 
 **Tools:** `npm test` (about 6 minutes, nearly all of it the balance test), `node validate.js`, `node tools/playtest.js --strategy trader|cautious|fighter|casual` (balance bot), `tools/ui_smoke.py`, `tools/regions_preview.html` (terrain and danger areas), `tools/verify_files.js`, and the Dev Tools inside the game (open it with `?dev`; `docs/DEVTOOLS.md`).
@@ -61,10 +61,10 @@ Checked against the code at 2.0-alpha.19, 22 Dec 2026. Detail lives in `docs/`; 
 - **Towns cannot be changed by the player.** Population is worked out from the date and `data/towns.json`, and stays flat after 1876. Market size, docks and storage all follow from it.
 - **The player can own only wagons.** There is no saved state for a home, a building or stored money.
 - **The world has news but does not report it.** Booms, busts and price shocks already happen. Moods show only on the map and in the Town panel, and the cause of a price shock is never shown.
-- **Town work is almost instant.** A full twenty-mule team loads in about 3 real seconds. A Buckboard reaches the nearest town in about 7, and a typical 1860 town pair takes 53 (104 for a freight wagon).
+- **Town work is almost instant.** Loading is now 6 to 11 game hours for a full wagon, but at the present test speed that is about 2 real seconds. A Buckboard reaches the nearest town in about 7, and a typical 1860 town pair takes 53 (104 for a freight wagon).
 - **Money comes fast.** A game year is about 30 minutes of running clock. The trader bot ends it near $94k, the casual bot near $15k (last measured at alpha.17).
 - **Wagons still unlock by level,** though unlocking by capital was decided.
-- **The bot does not use** agents, hired hands, rerouting or wagon sales, so it cannot measure changes to them.
+- **The bot does not use** agents, hired hands for selling, rerouting or wagon sales, so it cannot measure changes to them.
 
 ## Milestones (order confirmed by the owner, 22 Dec 2026)
 These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do list below.
@@ -77,16 +77,17 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 
 ### 5. Solid Ground (small)
 **Goal:** what already exists feels finished, and changes are easy to point at.
-- Quick UI fixes (1) and Dev Tools (2), both done 22 Dec 2026 and not yet released, and the map's tile seams and speed (3).
-- Close Milestone 4.2: play through, then set the placeholder ford and ferry numbers. The route list now shows the ferry fee before the wagon leaves.
+- Quick UI fixes (1) and Dev Tools (2), both done 22 Dec 2026 and not yet released, and the map's tile seams and speed (3, also done).
+- Milestone 4.2 is closed: the owner approved the ford and ferry numbers as they are (22 Dec 2026). The route list now shows the ferry fee before the wagon leaves.
+- **Left:** the play-through below, then a release.
 
 **Done when** the owner plays a full game year on phone and desktop and has no quick fixes left to list.
 
 ### 6. The Town as a Place (medium)
 **Goal:** stopping in a town is an experience, not a price list.
 - The market becomes places to visit (4): the same goods and prices, presented by trade.
-- Loading becomes something the player feels and plans around (4).
-- **Decide first:** slow the clock during town work, or make loading something the player does. Waiting cannot matter while loading takes 3 seconds.
+- Loading becomes something the player feels and plans around (4). **First version built 22 Dec 2026:** pack it yourself for Sundries, hire hands at 3%, or wait for the crew.
+- **Planned speed (owner):** the clock is fast now only for testing. In the finished game loading takes 1 to 2 real minutes, a short trip about 3 and a long one up to 25. Loading hours are set for a clock of about 11 real seconds a game hour (now 0.2).
 
 **Done when** two towns feel different to trade in, and a big load is a decision.
 
@@ -118,6 +119,7 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 **Goal:** more of the map is worth visiting.
 - Turn the extra settlements into trading towns (6). After Milestone 9, so each town's economy is written once, in its final form.
 - Suggested spacing: 40 miles in a straight line, because the closest pair in the game now is 42 (Cheyenne and Laramie). Seven of the 30 fail: Tacoma, Pendleton, Virginia City NV, Reno, Ogden, Dallas and Paso del Norte.
+- The close-up vegetation layer (3): stylized trees, slopes and snow when fully zoomed in. New artwork, so it waits for the milestone that works on the map.
 
 **Done when** every region has a reason to go there.
 
@@ -136,9 +138,9 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 	- section inside of the game to better communicate changes. User should be able to a) pause the game, b) select objects, and c) use sliders when applicable to change selection colors, sizes or fonts. d) A tagging system with quick comments should be available if the other changes are not available. These Dev Tools will not be part of the main game and are only used for development.
 	 - 
 3. **Map Fixes** 
-	- Streams are tiled, capped drawing at 2×. Map check: tile `routes.geojson` (6.6 MB) the same way, or create a lighter "battery saver" base. 
-	- Add a textural vegetation layer when fully zoomed in with stylized trees, slopes, and snow.
-	- Some tiles aren't refreshing together. Create a failsafe that makes sure a player's map doesn't have visually jarring tile lines.
+	- (Done 22 Dec 2026) Streams are tiled, capped drawing at 2×. `routes.geojson` (6.6 MB) is tiled the same way.
+	- (Moved to Milestone 10) Add a textural vegetation layer when fully zoomed in with stylized trees, slopes, and snow.
+	- (Done 22 Dec 2026: summer terrain was switched off in January; failed tiles are now asked for again) Some tiles aren't refreshing together. Create a failsafe that makes sure a player's map doesn't have visually jarring tile lines.
 4. **Trade Fixes**
 	- Rework trade in towns: possibly as tiles or "sections" of the market to visit in different places. Examples: Livestock Fair for animals, General Store for small goods, Miner's camp for metals, Pawnbroker for luxury goods and weapons. Open to more suggestions.
 	- Somehow enhance the "freight loading" aspect of the game, necessitating the player to wait out loading by playing games at the saloon, or doing rumor research.
@@ -164,5 +166,5 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 
 ## Suggested next
 1. Play through the quick UI fixes, using the Dev Tools to note what is still wrong, then release (version numbers)
-2. Map fixes (To Do 3)
+2. Milestone 6: play the new loading, then the market as places to visit
 

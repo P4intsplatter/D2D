@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased (quick UI fixes, Dev Tools)
+## Unreleased (quick UI fixes, Dev Tools, map fixes, loading)
+- Loading: buying is instant, and the goods are loaded when the wagon leaves. Let the crew do it (6 to 11 hours for a full wagon), hire hands for 3% of the goods' cost, or pack the wagon yourself for free Sundries to sell in another town. The hired-hands offer when buying is gone; it stays for big sales.
+- Packing the Wagon: ladle, watch and chain, washboard, frying pan, long revolver, ribbon and scissors take the place of gold, silver, copper and iron ore. A U-shaped coil of rope makes it a little harder.
+- Balance bot: `--load wait|hands|pack`. Its count of money spent no longer counts part of a big order twice.
+- Ford hours and the ferry fee are no longer placeholders: approved by the owner, 22 Dec 2026, unchanged.
+- Map: no more bare squares with hard edges in January. Summer terrain was switched off under full snow, but the map relies on it wherever no snow falls (most of Texas and the plains).
+- Map: a terrain square that fails to download is asked for again until it arrives, instead of staying blurred.
+- Map: roads, trails, rail and river lines load as small tiles, about 100 KB at the opening view instead of 6.6 MB.
 - Holdings opens on **Fleet**, then Inventory, then Warehouses.
 - Fleet: Repair wagon, Move money and Sell wagon are always three buttons on one line above the cargo, greyed out when they cannot be used. Their explanations are gone; tapping a greyed-out Sell wagon says why in a short message.
 - Short messages that show for a second and fade: "Repair wagon for $N" when a wagon is too damaged to leave, "Wagon overloaded" when nothing more fits (buying, or taking goods back from an agent), and "Town warehouse is full" when a sale does not all fit in town.

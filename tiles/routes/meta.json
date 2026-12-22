@@ -1,0 +1,17 @@
+{
+ "schema": 1,
+ "note": "Built by tools/build_route_tiles.js from the frozen map. Do not edit; rebuild instead.",
+ "source": "map/data/routes.geojson",
+ "sourceSha256": "707cbcd659bb37a930234d4e0c84a52a38b72a6105fd2f5f1147d9c437e8e49e",
+ "minzoom": 4,
+ "maxzoom": 10,
+ "tolerancePx": 0.4,
+ "bounds": [
+  -124.85,
+  25.67,
+  -93.5004,
+  48.63
+ ],
+ "tiles": 3447,
+ "outputSha256": "6215cc3c543844f54de48729c6374afc5ccbe0d2b2d0f5010416630416bb52a7"
+}

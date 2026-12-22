@@ -11,6 +11,7 @@ export function update(state, now) {
   const act = api.contracts(now).active.filter(c => c.deadlineH).sort((a, b) => a.deadlineH - b.deadlineH).slice(0, 3);
   const wagons = state.wagons.map(x => {
     const st = x.trip ? `to ${api.townName(x.trip.to)}, ${durH(x.trip.eta_h - now)}`
+      : x.loading ? `loading in ${api.townName(x.location)}, ${durH(x.loading.until - now)}`
       : (api.jobsOf(x.uid).length ? `working in ${api.townName(x.location)}` : `in ${api.townName(x.location)}`);
     return `<li><b>${api.wagonName(x)}</b> ${st}</li>`;
   }).join('');

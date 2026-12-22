@@ -1,6 +1,24 @@
 # Balance measurements
 
-## 2.0-alpha.19: fords and ferries (placeholder numbers)
+## After 2.0-alpha.19: loading at departure, Sundries
+Hire fee 3% of the goods' cost (owner, 22 Dec 2026). Sundries $15 a bundle. 12 h, bot; "pack" packs every load well, which no player will.
+
+Casual, median of five seeds (101 to 505):
+
+| | Net at 12 h | Range | Sundries sold |
+|---|---|---|---|
+| Old rules (timed buying) | $11.9k | $6.7k to $14.7k | |
+| Always wait for the crew | $10.6k | $8.3k to $22.8k | |
+| Always pack, Sundries $0 | $13.2k | $11.9k to $13.9k | |
+| **Always pack, $15 (chosen)** | $13.0k | $8.6k to $19.4k | $1.7k |
+| Always pack, $25 | $17.6k | $16.4k to $22.1k | $3.3k |
+
+- $25 made packing rival trading: $50 on a full Buckboard, against a casual trade profit of about $97 a trip. At $15 the gain is mostly the hours saved.
+- Trader, two seeds: old rules $84k to $86k, wait $76k to $80k, always hire $59k to $77k ($23.6k in fees), always pack at $25 $109k to $112k. Not measured at $15.
+- Few seeds and wide ranges: differences of 10 to 15% are within the noise.
+- Packing takes the test packer about 30 items for two bundles, 43 for three, 56 for four; it never jammed in 60 tries each.
+
+## 2.0-alpha.19: fords and ferries
 12 h, trader, seeds 101, 303, 505, 707, 909 (five seeds), the bot on the shortest road:
 
 | | With fords and ferries | Without (`playtest --no-crossings`) |
@@ -11,7 +29,7 @@
 | Fights (12 h) | 13 | 18 |
 | Final net range across seeds | $84k to $103k | $65k to $105k |
 
-- Placeholders: ford hours 2 / 6 / 12 (small / medium / large), doubled in May and June; ferries $0.20 per cwt per crossing. Owner to play through before these are set.
+- Ford hours 2 / 6 / 12 (small / medium / large), doubled in May and June; ferries $0.20 per cwt per crossing. Set: approved by the owner, 22 Dec 2026.
 - The cost is about 4% of median net at 12 h, inside the seed spread. Fights fell in this sample; five seeds are too few to read that as an effect.
 - The "without" build is not comparable to the alpha.18 table below: it already has the half-wear detours and pass waits in the planned times.
 

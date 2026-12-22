@@ -27,7 +27,6 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const OUT_REL = 'tiles/streams';
-const OUT = path.join(root, OUT_REL);
 const SRC = 'map/data/streams.geojson', LABELS = 'map/data/stream-name-anchors.geojson';
 export const MIN_ZOOM = 5, MAX_ZOOM = 10;
 const EXTENT = 4096, TILE_PX = 512;
@@ -117,11 +116,11 @@ class Pbf {
 }
 const zigzag = (n) => (n << 1) ^ (n >> 31);
 
-export function encodeTile(groups) {
+export function encodeTile(groups, layerName = 'streams') {
   const keys = [], values = [], kIdx = new Map(), vIdx = new Map();
   const layer = new Pbf();
   layer.uint(15, 2); // version
-  layer.string(1, 'streams');
+  layer.string(1, layerName);
   for (const [propsKey, lines] of groups) {
     const props = JSON.parse(propsKey), tags = [];
     for (const k of Object.keys(props)) {
@@ -148,8 +147,9 @@ export function encodeTile(groups) {
   for (const v of values) {
     const val = new Pbf();
     if (typeof v === 'boolean') val.uint(7, v ? 1 : 0);
+    else if (typeof v === 'string') val.string(1, v);
     else if (Number.isInteger(v) && v >= 0) val.uint(5, v);
-    else throw new Error(`unsupported stream property value ${v}`);
+    else throw new Error(`unsupported property value ${v}`);
     layer.bytes(4, val.b);
   }
   layer.uint(5, EXTENT);
@@ -159,18 +159,19 @@ export function encodeTile(groups) {
 }
 
 // ---- build ----
-export function build() {
-  const srcBuf = fs.readFileSync(path.join(root, SRC));
-  const src = JSON.parse(srcBuf.toString('utf8'));
+/**
+ * Cut line features into tiles (also used by build_route_tiles.js). propsOf(properties) returns what to keep of a
+ * feature, firstZoom(properties) the first zoom to put it in (null: none).
+ * Returns { tiles: 'z/x/y' -> Map(propsKey -> [int polyline]), bounds: [w, s, e, n] }.
+ */
+export function tileLines(features, { firstZoom, propsOf, minzoom, maxzoom, tolerancePx }) {
   const tiles = new Map(); // 'z/x/y' -> Map(propsKey -> [int polyline])
   let lonMin = 180, latMin = 90, lonMax = -180, latMax = -90;
 
-  for (const f of src.features) {
+  for (const f of features) {
     const z0 = firstZoom(f.properties);
     if (z0 === null) continue;
-    const props = {};
-    for (const k of KEEP) if (f.properties[k] !== undefined && f.properties[k] !== null) props[k] = f.properties[k];
-    const key = JSON.stringify(props);
+    const key = JSON.stringify(propsOf(f.properties));
     const parts = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates;
     for (const coords of parts) {
       if (coords.length < 2) continue;
@@ -182,9 +183,9 @@ export function build() {
         if (lon < lonMin) lonMin = lon; if (lon > lonMax) lonMax = lon; if (lat < latMin) latMin = lat; if (lat > latMax) latMax = lat;
       });
       const imp = importance(xs, ys);
-      for (let z = Math.max(MIN_ZOOM, z0); z <= MAX_ZOOM; z++) {
+      for (let z = Math.max(minzoom, z0); z <= maxzoom; z++) {
         const n = 2 ** z;
-        const tol = z === MAX_ZOOM ? 0 : TOLERANCE_PX / (TILE_PX * n); // all points at the highest zoom, as MapLibre
+        const tol = z === maxzoom ? 0 : tolerancePx / (TILE_PX * n); // all points at the highest zoom, as MapLibre
         if (tol > 0 && size < tol) continue; // shorter than the tolerance: not drawn at this zoom
         const sq = tol * tol, pts = [];
         for (let i = 0; i < xs.length; i++) if (imp[i] > sq) pts.push(xs[i] * n, ys[i] * n);
@@ -222,6 +223,23 @@ export function build() {
     }
   }
 
+  const r4 = (x, up) => (up ? Math.ceil(x * 1e4) : Math.floor(x * 1e4)) / 1e4;
+  return { tiles, bounds: [r4(lonMin, false), r4(latMin, false), r4(lonMax, true), r4(latMax, true)] };
+}
+
+/** One hash over every built file, for meta.json. */
+export function hashFiles(files) {
+  const h = crypto.createHash('sha256');
+  for (const [p, buf] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) h.update(p + '\n').update(buf);
+  return h.digest('hex');
+}
+
+export function build() {
+  const srcBuf = fs.readFileSync(path.join(root, SRC));
+  const src = JSON.parse(srcBuf.toString('utf8'));
+  const propsOf = (p) => Object.fromEntries(KEEP.filter((k) => p[k] !== undefined && p[k] !== null).map((k) => [k, p[k]]));
+  const { tiles, bounds } = tileLines(src.features, { firstZoom, propsOf, minzoom: MIN_ZOOM, maxzoom: MAX_ZOOM, tolerancePx: TOLERANCE_PX });
+
   const files = new Map(); // relative path -> Buffer
   for (const [tk, groups] of [...tiles].sort(([a], [b]) => (a < b ? -1 : 1))) {
     files.set(`${tk}.pbf`, encodeTile([...groups].sort(([a], [b]) => (a < b ? -1 : 1))));
@@ -234,16 +252,12 @@ export function build() {
     files.set(name, Buffer.from(JSON.stringify({ type: 'FeatureCollection', features: lab.features.filter((f) => (f.properties.major === true) === major) })));
   }
 
-  const r4 = (x, up) => (up ? Math.ceil(x * 1e4) : Math.floor(x * 1e4)) / 1e4;
-  const outHash = crypto.createHash('sha256');
-  for (const [p, buf] of [...files].sort(([a], [b]) => (a < b ? -1 : 1))) outHash.update(p + '\n').update(buf);
   const meta = {
     schema: SCHEMA,
     note: 'Built by tools/build_stream_tiles.js from the frozen map. Do not edit; rebuild instead.',
     source: SRC, sourceSha256: sha(srcBuf), labels: LABELS, labelsSha256: sha(labBuf),
     minzoom: MIN_ZOOM, maxzoom: MAX_ZOOM, tileSize: TILE_PX, extent: EXTENT, tolerancePx: TOLERANCE_PX, bufferPx: BUFFER_PX,
-    bounds: [r4(lonMin, false), r4(latMin, false), r4(lonMax, true), r4(latMax, true)],
-    tiles: files.size - 2, outputSha256: outHash.digest('hex'),
+    bounds, tiles: files.size - 2, outputSha256: hashFiles(files),
   };
   files.set('meta.json', Buffer.from(JSON.stringify(meta, null, 1) + '\n'));
   return { files, meta };
@@ -255,9 +269,9 @@ function listFiles(dir, rel = '') {
     e.isDirectory() ? listFiles(path.join(dir, e.name), rel + e.name + '/') : [rel + e.name]);
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-if (isMain) {
-  const t0 = Date.now();
+/** Run a builder from the command line: write its files under rel, or (--check) compare them. */
+export function runBuild(build, rel, script) {
+  const OUT = path.join(root, rel), t0 = Date.now();
   const { files, meta } = build();
   if (process.argv.includes('--check')) {
     const have = new Set(listFiles(OUT));
@@ -268,10 +282,10 @@ if (isMain) {
     const bad = [...files].filter(([p, buf]) => !have.has(p) || !same(p, buf)).map(([p]) => p);
     const extra = [...have].filter((p) => !files.has(p));
     if (bad.length || extra.length) {
-      console.error(`${OUT_REL} is out of date: ${bad.length} changed or missing, ${extra.length} extra (e.g. ${[...bad, ...extra].slice(0, 3).join(', ')}). Run node tools/build_stream_tiles.js`);
+      console.error(`${rel} is out of date: ${bad.length} changed or missing, ${extra.length} extra (e.g. ${[...bad, ...extra].slice(0, 3).join(', ')}). Run node ${script}`);
       process.exit(1);
     }
-    console.log(`${OUT_REL} is up to date (${meta.tiles} tiles)`);
+    console.log(`${rel} is up to date (${meta.tiles} tiles)`);
   } else {
     fs.rmSync(OUT, { recursive: true, force: true }); // our own output only: stale tiles must not linger
     for (const [p, buf] of files) {
@@ -281,6 +295,8 @@ if (isMain) {
     const bytes = [...files.values()].reduce((a, b) => a + b.length, 0);
     const perZoom = {};
     for (const p of files.keys()) { const z = p.split('/')[0]; if (/^\d+$/.test(z)) perZoom[z] = (perZoom[z] || 0) + 1; }
-    console.log(`wrote ${OUT_REL}: ${meta.tiles} tiles ${JSON.stringify(perZoom)}, ${(bytes / 1048576).toFixed(1)} MB, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    console.log(`wrote ${rel}: ${meta.tiles} tiles ${JSON.stringify(perZoom)}, ${(bytes / 1048576).toFixed(1)} MB, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   }
 }
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) runBuild(build, OUT_REL, 'tools/build_stream_tiles.js');

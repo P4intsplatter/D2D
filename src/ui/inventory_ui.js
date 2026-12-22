@@ -70,7 +70,7 @@ function render() {
   const active = api.activeWagon();
   const fleet = S.wagons.map(w => {
     const cap = api.capacityFor(w.uid), load = api.cargoWeight(w.uid), isActive = active && active.uid === w.uid;
-    const where = w.trip ? `To ${api.townName(w.trip.to)}, ${durH(w.trip.eta_h - N)}` : `In ${api.townName(w.location)}`;
+    const where = w.trip ? `To ${api.townName(w.trip.to)}, ${durH(w.trip.eta_h - N)}` : `${w.loading ? 'Loading in' : 'In'} ${api.townName(w.location)}`;
     const slots = (api.data.wagons.find(x => x.id === w.type_id) || {}).guard_slots || 0;
     const gq = api.guardQuote(w.uid);
     const hire = gq && gq.slots > 0 && gq.guards < gq.slots && !w.trip

@@ -5,6 +5,7 @@
 //   day         every midnight: market step, towns founded that day, wages and feed, spoilage, healing, contracts, price snapshot
 //   work        every hour while any wagon has buying, selling or storing to do (jobs.js) or an agent holds goods (agent.js)
 //   trip_event  something happens on the road (weather, outlaws, a mishap) {uid, depart, i}
+//   loaded      the crew has loaded a wagon, and it leaves {uid, since} (loading.js)
 //   arrive      a wagon reaches its destination {uid, depart}
 //
 // Notices are what the UI needs to hear about: {type:'arrival'|'event'|'mishap'|'combat'|'desertion', ...}.
@@ -24,6 +25,7 @@ import * as world from './world.js';
 import * as jobs from './jobs.js';
 import * as agent from './agent.js';
 import * as upkeep from './upkeep.js';
+import * as loading from './loading.js';
 
 let goodIds = [];
 
@@ -104,6 +106,15 @@ sched.register('arrive', (state, ev, ctx) => {
   if (ctx.stopOnArrival) ctx.stop(); // the player asked to be stopped here, to get their bearings
 });
 
+sched.register('loaded', (state, ev, ctx) => {
+  const w = wagonOf(state, ev.data.uid), l = w && w.loading;
+  if (!l || l.since !== ev.data.since) return; // stopped, or begun again
+  const r = startTrip(state, w.uid, l.to, l.kind);
+  if (r.ok) { ctx.notice({ type: 'left', uid: w.uid, to: l.to }); return; }
+  loading.done(w); // the goods are aboard, but the road closed or the money for the ferry is gone
+  ctx.notice({ type: 'held', uid: w.uid, to: l.to, result: r });
+});
+
 // ---------- public ----------
 /** Run the world forward to `targetHour`. Returns {hour, stopped, notices}. */
 export function advance(state, targetHour, opts = {}) {
@@ -125,6 +136,7 @@ export function startTrip(state, uid, toId, kind = 'shortest') {
   const r = travel.startTrip(state, uid, toId, hour, kind);
   if (!r.ok) return r;
   if (hadJobs) jobs.cancelJob(state, uid, null); // leaving with business unfinished: the goods stay on the wagon
+  loading.done(wagonOf(state, uid));
   const trip0 = wagonOf(state, uid).trip; // trouble from the road's danger (docs/ROADS.md), or as before for old roads
   events.rollEvents(state, uid, hour, rngFor(state.seed, 'trip', uid, hour), travel.tripDanger(trip0, hour), travel.trailcraftFactor(state));
   mishaps.rollTripMishap(state, uid, hour, rngFor(state.seed, 'tripmishap', uid, hour));
@@ -134,6 +146,50 @@ export function startTrip(state, uid, toId, kind = 'shortest') {
   });
   sched.schedule(state, 'arrive', trip.eta_h, { uid, depart: trip.depart_h }); // after the road events at the same hour
   return r;
+}
+
+/**
+ * Leave town the way the game does: load what was bought here, then go (loading.js). `how` is 'wait' (the crew loads it
+ * and the wagon leaves when they are done), 'hands' (paid, leaves now) or 'packed' (the player packed it: leaves now,
+ * with Sundries). Nothing to load: leaves now. Returns { ok, etaH } or { ok, loading: true, hours }, plus { fee } or
+ * { bundles }; or { ok:false, error }, with nothing changed.
+ */
+export function depart(state, uid, toId, kind = 'shortest', how = 'wait') {
+  const w = wagonOf(state, uid), hour = state.clock.hour;
+  if (w && w.loading) return { ok: false, error: 'WAGON_LOADING' };
+  const can = travel.canStart(state, uid, toId, hour, kind);
+  if (!can.ok) return can;
+  const q = loading.quote(state, uid), from = w.location;
+  if (!q.needed) return startTrip(state, uid, toId, kind);
+  if (how === 'wait') {
+    if (jobs.busy(w)) jobs.cancelJob(state, uid, null);
+    w.loading = { to: toId, kind, since: hour, until: hour + q.hours };
+    sched.schedule(state, 'loaded', w.loading.until, { uid, since: hour });
+    return { ok: true, loading: true, hours: q.hours };
+  }
+  const cash = w.cash;
+  if (how === 'hands') { const p = loading.payHands(state, uid); if (!p.ok) return p; }
+  const r = startTrip(state, uid, toId, kind);
+  if (!r.ok) { w.cash = cash; return r; } // the fee left too little for the ferry
+  if (how === 'packed') loading.addSundries(w, from, q.bundles);
+  return { ...r, ...(how === 'hands' ? { fee: q.fee } : { bundles: q.bundles }) };
+}
+
+/** The player starts packing: that uses up this departure's one try. */
+export function startPacking(state, uid) {
+  const w = wagonOf(state, uid), q = loading.quote(state, uid);
+  if (!w || w.loading || !q.needed || !q.canPack) return { ok: false, error: 'CANNOT_PACK' };
+  w.packTried = true;
+  return { ok: true, bundles: q.bundles };
+}
+
+/** Call the crew off: the wagon stays, and the goods have to be loaded from the start again. */
+export function stopLoading(state, uid) {
+  const w = wagonOf(state, uid);
+  if (!w || !w.loading) return { ok: false, error: 'NOT_LOADING' };
+  sched.cancel(state, (e) => e.type === 'loaded' && e.data.uid === uid);
+  delete w.loading;
+  return { ok: true };
 }
 
 /** What a trip would take, without starting it, by route `kind` (shortest, fastest, easiest); lists every option. */

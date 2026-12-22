@@ -5,7 +5,7 @@ const GAMES = [
   {
     id: 'packing',
     title: 'Packing the Wagon',
-    blurb: 'Goods come in over the tailgate. Turn them and fit them snug; every full row is lashed and pushed forward. Stow eight bundles to load the wagon.',
+    blurb: 'Goods come in over the tailgate. Turn them and fit them snug; every full row is lashed and pushed forward. Stow eight bundles to load the wagon. Packing here is for practice: a real load, with sundries to win, comes up when you leave a town.',
   },
   {
     id: 'poker',
@@ -52,6 +52,7 @@ const PRIZES = {
 let overlay = null;
 let openGame = null;   // id of the game in the overlay
 let api = null;
+let onPacked = null;   // set while a real load is being packed: told once, true (packed well) or false
 
 // The open minigame asks to cash out: { type: 'd2d-cashout', id, prize }. We answer
 // { type: 'd2d-cashout-result', id, ok, error?, wagon? }; the game takes its chips or points only on ok.
@@ -59,6 +60,7 @@ function onMessage(e) {
   const frame = overlay && overlay.querySelector('iframe');
   if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin) return;
   const m = e.data;
+  if (m && m.type === 'd2d-packed') { if (onPacked) close(m.won === true); return; }
   if (!m || m.type !== 'd2d-cashout') return;
   const p = Object.hasOwn(PRIZES, m.prize) && PRIZES[m.prize].game === openGame ? PRIZES[m.prize] : null;
   const r = p ? api.grantPrize(p.good, p.note || `Traded ${p.cost} ${p.unit} for ${p.label}.`) : { ok: false, error: 'No such prize.' };
@@ -86,7 +88,16 @@ function onKey(e) {
   if (e.key === 'Escape') { e.stopPropagation(); close(); }
 }
 
-function open(game) {
+/** Pack a real load of `bundles` on the way out of town (town_ui.js). Resolves true if it was packed well. */
+export function packWagon(bundles) {
+  return new Promise((resolve) => {
+    open({ ...GAMES[0], query: () => `?load=${bundles}` }, 'Give up packing');
+    overlay.dataset.hold = ''; // the game clock waits (main.js clockBlocked)
+    onPacked = resolve;
+  });
+}
+
+function open(game, back = 'Back to the Saloon') {
   if (!game) return;
   close();
   openGame = game.id;
@@ -96,19 +107,21 @@ function open(game) {
   overlay.setAttribute('aria-modal', 'true');
   overlay.setAttribute('aria-label', game.title);
   overlay.innerHTML = `<div class="mg-bar"><span class="mg-title">${titleOf(game)}</span>
-    <button class="btn alt mg-close">Back to the Saloon</button></div>
+    <button class="btn alt mg-close">${back}</button></div>
     <iframe class="mg-frame" src="minigames/${game.id}/index.html${game.query ? game.query(api) : ''}" title="${game.title}"></iframe>`;
-  overlay.querySelector('.mg-close').addEventListener('click', close);
+  overlay.querySelector('.mg-close').addEventListener('click', () => close());
   const frame = overlay.querySelector('iframe');
   frame.addEventListener('load', () => { try { frame.contentWindow.focus(); } catch (e) { /* not reachable */ } });
   document.addEventListener('keydown', onKey, true);
   (document.getElementById('app') || document.body).appendChild(overlay);
 }
 
-function close() {
+function close(won = false) {
   if (!overlay) return;
+  const tell = onPacked; onPacked = null;
   document.removeEventListener('keydown', onKey, true);
   overlay.remove();
   overlay = null;
   openGame = null;
+  if (tell) tell(won);
 }

@@ -2,7 +2,14 @@
 
 **Finite markets.** Every unit bought or sold moves the town's shelf and so the next unit's price (`economy.quoteLot` shows a whole lot's cost unit by unit). A town's warehouse holds `world.TUNING.storageBase + storageMult x its normal shelves` (cubic feet); a full warehouse refuses goods. The old sell-price hold, dealing tax and bank run are gone.
 
-**Timed handling (`src/jobs.js`).** Buying and selling are jobs queued on a parked wagon and worked one game hour at a time by the scheduler's `work` event. Each hour a wagon moves at most its `load_rate` (lb/h, `data/wagons.json`), and every wagon working in a town shares that town's `world.dockRate` (500 lb/h + 0.12 per resident), first come first served. A job with a price limit that is not met, a broke wagon, an empty shelf, a full wagon or a full warehouse waits and retries each hour. Leaving town cancels unfinished jobs (goods stay on the wagon). The map shows your wagons working (green), queued for dock room (orange) or stuck (grey) at each town.
+**Loading and Sundries (`src/loading.js`, after 2.0-alpha.19).** Buying is instant. What was bought in a town is loaded when the wagon leaves it, unless it cost $50 or less. The player chooses:
+- **Let the crew load it:** `load_hours` (data/wagons.json, for a full wagon: 6 for the Buckboard to 11 for the mule team) x the share of the wagon it fills, by weight or space. The wagon then leaves by itself. Trading is off meanwhile, and loading can be stopped.
+- **Hire hands:** 3% of what the goods cost, at least $5. It leaves at once.
+- **Pack it:** the Packing the Wagon game with `bundles` (2 to 4 for a full wagon, fewer for a part load) to stow. The clock is held. Packed well, the wagon leaves at once with that many bundles of Sundries. Jammed or given up, the crew loads it. One try for each departure, kept in the save.
+
+Sundries weigh nothing, take no room and are not on any market. Every town pays `loading.TUNING.sundriesPrice` a bundle, except the one they were packed in.
+
+**Timed handling (`src/jobs.js`).** Since loading moved to departure, this is for selling, storing and taking goods back from an agent; a purchase that hits its price limit also waits here. Buying and selling are jobs queued on a parked wagon and worked one game hour at a time by the scheduler's `work` event. Each hour a wagon moves at most its `load_rate` (lb/h, `data/wagons.json`), and every wagon working in a town shares that town's `world.dockRate` (500 lb/h + 0.12 per resident), first come first served. A job with a price limit that is not met, a broke wagon, an empty shelf, a full wagon or a full warehouse waits and retries each hour. Leaving town cancels unfinished jobs (goods stay on the wagon). The map shows your wagons working (green), queued for dock room (orange) or stuck (grey) at each town.
 
 **Cargo space.** Goods have `weight` (lb) and `volume` (cu ft); wagons have `capacity` (lb) and `volume` (cu ft). Both limits apply.
 
@@ -22,7 +29,7 @@
 
 ## Update: orders, rerouting, moods (2.0-alpha.4)
 
-**Small deals are instant** (`jobs.HANDLING`). A purchase or sale worth $50 or less happens at once. A bigger one handles its first 3 items at once and puts the rest on the clock. For that rest the game asks whether to **hire hands** (3% of the order's value, minimum $5, crew about 4 times faster; offered only when it saves time) or use the wagon's own crew. Starting timed work un-pauses the clock; it pauses again when the work is finished. While the crew is working, Buy and Sell are switched off; an order stuck on its price does not lock anything.
+**Small sales are instant** (`jobs.HANDLING`; purchases always are, see Loading above). A sale worth $50 or less happens at once. A bigger one handles its first 3 items at once and puts the rest on the clock. For that rest the game asks whether to **hire hands** (3% of the order's value, minimum $5, crew about 4 times faster; offered only when it saves time) or use the wagon's own crew. Starting timed work un-pauses the clock; it pauses again when the work is finished. While the crew is working, Buy and Sell are switched off; an order stuck on its price does not lock anything.
 
 **Quantities.** Each good has a small - n + stepper and a Max button (as many as you could buy, or all you carry). Two toggles filter the list: "On my wagon" and "Made here" (a good matches if it is on the wagon or made in the town).
 

@@ -7,7 +7,7 @@
 - The atlas's own `index.html`, `atlas.js` and `atlas.css` are not used. `src/ui/map_view.js` loads the same style.
 - The build pipeline, its sources and its validation reports stay in the ZIP. Keep the ZIP: it is the only rebuild input. Source credits are in `map/attribution.json` and on the Settings screen (`src/ui/settings_ui.js`).
 
-**Do not edit files in `map/`.** If the map changes, a new freeze replaces the folder as a whole. Then run `node tools/build_roads.js`, `node tools/build_stream_tiles.js` and `npm test`.
+**Do not edit files in `map/`.** If the map changes, a new freeze replaces the folder as a whole. Then run `node tools/build_roads.js`, `node tools/build_stream_tiles.js`, `node tools/build_route_tiles.js` and `npm test`.
 
 ## How the game uses it
 - **Base map:** MapLibre GL draws the atlas style. The atlas's own town layers are dropped, because the game draws its own towns, wagons and badges on a canvas above it. The base follows the game date:
@@ -68,15 +68,20 @@ Phones lagged. Measured in the desktop app's browser at 375×812 and 2× (a mid-
 What changed, all in `src/ui/map_view.js` unless named:
 - **Stream tiles.** `tools/build_stream_tiles.js` turns `map/data/streams.geojson` into vector tiles in `tiles/streams/` (zoom 5–10, 7,980 tiles, 13.8 MB). The map style's streams source is swapped for them when the map loads. They copy what the GeoJSON source did: the same 0.5-px simplification, every point at zoom 10, the properties the filters read, and each stream only from the zoom a layer can draw it. A pixel comparison at zooms 6, 7.2, 8.5 and 9.6 found no difference beyond line smoothing (at most 0.04% of pixels). Missing tiles (no streams there, such as Mexico) are drawn empty.
 - **Stream names in two parts.** The same tool splits `stream-name-anchors.geojson` into `labels-major.geojson` (loaded at start, 850 KB) and `labels-minor.geojson` (creek names, 1.9 MB), loaded the first time the map zooms past 9.1 (the creek labels show from 9.4).
-- **Hidden terrain off.** Summer is switched off under full snow (January), snow at none (July, August), so their tiles are neither loaded nor drawn.
+- **Hidden terrain off.** Snow is switched off when there is none (July, August), so its tiles are neither loaded nor drawn. Summer stays on all year: the map leaves winter tiles blank where no snow falls, for summer to show through. Alpha.12 to alpha.19 switched summer off in January, which left bare parchment squares.
 - **At most 2× resolution** for the map and the overlay (`MAX_DPR`). On 2.6–3.5× phones this draws up to 55% fewer pixels; lines and labels are a little softer there.
 - **Overlay redraws only on change:** a map move, a pick, or a wagon moving half a pixel, at most 30 times a second; every 0.5 s while wagons travel or work, so the work and agent marks stay current (before, those marks were only refreshed when a wagon was on the road).
 
 `validate.js` checks that `tiles/streams/` was built from the current streams; `node tools/build_stream_tiles.js --check` compares every tile (about 15 s). `.gitattributes` marks `*.pbf` as binary so git never changes them. `tests/stream_tiles.test.js` reads tiles back with its own decoder.
 
+### Route tiles and failed squares (after 2.0-alpha.19)
+- **Route tiles.** `tools/build_route_tiles.js` does for `routes.geojson` (6.6 MB) what the stream tiles do: `tiles/routes/`, zoom 4–10, 3,447 tiles, 1.9 MB. The opening view on a phone loads about 100 KB of routes. Compared with the single file at five zooms in 1860 and 1885, at most 0.24% of pixels differ. Wagons do not use these; their roads are `data/roads.json`.
+- **Failed squares.** A square that fails to download is shown blurred from the zoom above. MapLibre never asks for it again, so `map_view.js` does: after 2, 4, 8, 16, then every 30 seconds while it is on screen, and at once when the connection returns.
+- `tests/map_tiles.test.js` and `validate.js` guard both.
+
 ### Offline cache and tile loading (2.0-alpha.14)
 Terrain is about 20,000 small image files, each its own download, so on a phone the squares arrive one by one.
-- `sw.js` keeps every file under `map/` and `tiles/` in `MAP_CACHE`, which survives game updates (only `VERSION` changes per release). **Bump `MAP_CACHE` only when a new map freeze replaces `map/` or `tiles/streams/` is rebuilt**, or players keep the old files.
+- `sw.js` keeps every file under `map/` and `tiles/` in `MAP_CACHE`, which survives game updates (only `VERSION` changes per release). **Bump `MAP_CACHE` only when a new map freeze replaces `map/`, or `tiles/streams/` or `tiles/routes/` is rebuilt**, or players keep the old files.
 - At install the service worker fetches the overview terrain (zooms 4–7 of summer, winter, ocean-depth and lake-depth: 852 files, 1.7 MB), skipping what is already kept.
 - `map_view.js`: `maxTileCacheZoomLevels` 7 (MapLibre's default is 5) and `raster-fade-duration` 150 ms on raster layers.
 

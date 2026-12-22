@@ -4,8 +4,9 @@
 // api needs: townInFocus, town, population, townStatus, blurb, seenAt, activeWagon, quoteTrip, startTrip, setActiveWagon,
 //            wagonName, openLedger, selectTown, data.goods (+ everything market_ui needs)
 import * as marketUi from './market_ui.js';
-import { toast } from './dialog.js';
-import { money, num, durH, agoH, pretty, settlement, ART } from './fmt.js';
+import { ask, toast } from './dialog.js';
+import { packWagon } from './saloon_ui.js';
+import { money, num, lbs, durH, agoH, pretty, settlement, ART } from './fmt.js';
 
 let root, api, S, N = 0, head, body, mkt, last = '', note = '', shown = '', wasHere = false;
 
@@ -14,11 +15,12 @@ export function mount(rootEl, state, a) {
   root.innerHTML = '<div class="tn-head"></div><div class="tn-body"></div><div class="tn-market"></div>';
   [head, body, mkt] = root.children;
   marketUi.mount(mkt, state, api);
-  root.onclick = e => {
+  root.onclick = async e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     const id = api.townInFocus();
     if (b.dataset.go !== undefined) {
-      const w = api.activeWagon(), r = w.trip ? api.reroute(w.uid, id) : api.startTrip(w.uid, id);
+      const w = api.activeWagon(), r = w.trip ? api.reroute(w.uid, id) : await leave(w, id);
+      if (!r) return; // cancelled
       note = r.ok ? '' : (r.error || 'The trip could not start.');
       if (r.ok) api.selectTown(null, false);
       else if (!w.trip) { const q = api.repairQuote(w.uid); if (q && !q.canTravel) toast(`Repair wagon for ${money(q.cost)}`); }
@@ -34,6 +36,31 @@ export function mount(rootEl, state, a) {
     const w = api.activeWagon(), id = api.townInFocus();
     if (w && id) api.setRouteKind(w.uid, id, r.dataset.route);
   };
+}
+
+// Leaving town: goods bought here have to be loaded first. Resolves with the result, or null if the player backs out.
+async function leave(w, id) {
+  const can = api.canDepart(w.uid, id), q = api.loadQuote(w.uid);
+  if (!can.ok) return can;
+  if (!q.needed) return api.depart(w.uid, id);
+  const n = `${q.bundles} ${q.bundles === 1 ? 'bundle' : 'bundles'}`, short = (w.cash || 0) < q.fee;
+  const how = await ask({
+    title: 'Load the wagon',
+    body: `${lbs(q.lbs)} of goods to load before ${api.wagonName(w)} leaves for ${api.townName(id)}. Pack it well yourself and ${n} of sundries come along free.`,
+    choices: [
+      { label: q.canPack ? `Pack it yourself (${n})` : 'You have had your try at packing', value: 'pack', disabled: !q.canPack },
+      { label: `Hire hands (${money(q.fee)}), leave now${short ? ': not enough money' : ''}`, value: 'hands', disabled: short },
+      { label: `Let your crew load it, about ${durH(q.hours)}`, value: 'wait' },
+      { label: 'Cancel', value: null, alt: true },
+    ],
+  });
+  if (!how) return null;
+  if (how !== 'pack') return api.depart(w.uid, id, how);
+  const p = api.startPacking(w.uid, id);
+  if (!p.ok) return p;
+  const won = await packWagon(p.bundles), r = p.finish(won);
+  if (r.ok) toast(won ? `${n} of sundries aboard` : `Your crew is loading: about ${durH(q.hours)}`);
+  return r;
 }
 
 const ROUTE_NAME = { shortest: 'Shortest', fastest: 'Fastest', easiest: 'Easiest on the wagon', safest: 'Safest' };
@@ -87,6 +114,8 @@ export function update(state, now) {
     let info = '', can = false, routes = '';
     if (!w) info = 'Buy a wagon to travel.';
     else if (w.trip && w.trip.to === id) info = `Heading here, arrives in ${durH(w.trip.eta_h - N)}.`; // one line, like the one it replaces, so the button below stays in place
+    else if (w.loading && w.loading.to === id) info = `${api.wagonName(w)} is being loaded, leaves in ${durH(w.loading.until - N)}.`;
+    else if (w.loading && w.location !== id) info = `${api.wagonName(w)} is being loaded for ${api.townName(w.loading.to)}.`;
     else if (w.location === id && !w.trip) info = `${api.wagonName(w)} is here.`;
     else {
       const q = api.quoteTrip(w.uid, id);
@@ -102,7 +131,7 @@ export function update(state, now) {
       ${routes || `<p class="trip-info"><b>${info}</b></p>`}
       ${agentLine(id, w)}
       ${others.length || !here ? `<div class="row-btns">${others.map(x => `<button class="btn alt" data-open="${x.uid}">Open ${api.wagonName(x)}</button>`).join('')}
-        ${here ? '' : w && w.trip && w.trip.to === id ? `<button class="btn" data-ho ${api.goAction().going ? 'disabled' : ''}>Wagons ho!</button>` : `<button class="btn" data-go ${can ? '' : 'disabled'}>${w && w.trip ? 'Reroute' : 'Send'} ${w ? api.wagonName(w) : 'wagon'} here</button>`}</div>` : ''}
+        ${here ? '' : w && (w.trip || w.loading || {}).to === id ? `<button class="btn" data-ho ${api.goAction().going ? 'disabled' : ''}>Wagons ho!</button>` : `<button class="btn" data-go ${can ? '' : 'disabled'}>${w && w.trip ? 'Reroute' : 'Send'} ${w ? api.wagonName(w) : 'wagon'} here</button>`}</div>` : ''}
       ${note ? `<p class="note neg" role="status">${note}</p>` : ''}`;
     if (!here) {
       if (!e) b = '<h3 class="sec">Local market</h3><p class="empty">No prices known yet. Send a wagon to find out.</p>';

@@ -1,6 +1,6 @@
 // The market inside the Town panel (shown when the active wagon is parked in the town).
-// Quantities: each good has a small − n + stepper. Small deals are instant; a big one needs dock time and asks
-// whether to hire hands. While timed work is running, buying and selling are switched off so the queue stays short.
+// Quantities: each good has a small − n + stepper. Buying is instant (the goods are loaded when the wagon leaves:
+// town_ui.js); a big sale needs dock time and asks whether to hire hands. While timed work is running, buying and selling are switched off so the queue stays short.
 // api needs: activeWagon, getPrice, quoteLot, quoteOrder, order, jobsOf, cancelOrder, moveOrder, produces, storage, dockRate,
 //            loadRate, capacityFor, volumeFor, cargoWeight, cargoVolume, workAt, wagonName, townName, openLedger, data.goods
 import { money, lbs, num, units, durH, ART } from './fmt.js';
@@ -29,6 +29,10 @@ export function mount(rootEl, state, a) {
     else if (b.dataset.cancel || b.dataset.move) {
       jobsClick(api, api.activeWagon().uid, b);
       if (b.dataset.cancel) note = { text: 'Cancelled. Goods and money already moved stay where they are.', good: true };
+    } else if (b.dataset.stopload !== undefined) {
+      const r = api.stopLoading(api.activeWagon().uid); note = r.ok ? { text: 'Loading stopped. The goods are still yours, but have to be loaded from the start.', good: true } : { text: r.error, good: false };
+    } else if (b.dataset.sundries !== undefined) {
+      const r = api.sellSundries(api.activeWagon().uid); note = r.ok ? { text: `Sold ${r.bundles} ${r.bundles === 1 ? 'bundle' : 'bundles'} of sundries for ${money(r.money)}.`, good: true } : { text: r.error, good: false };
     } else if (b.dataset.q) {
       const [gid, how] = b.dataset.q.split(',');
       const w = api.activeWagon();
@@ -116,11 +120,15 @@ function render() {
     const room = api.storage(w.location), act = api.workAt(w.location);
     const crowd = act.working + act.waiting + act.blocked;
     const jl = api.jobsOf(w.uid);
-    const busy = api.isWorking(w.uid);
+    const busy = api.isWorking(w.uid) || Boolean(w.loading);
+    const lq = api.loadQuote(w.uid), sd = api.sundries(w.uid);
+    const wait = w.loading ? `<div class="busy-note card-h"><span><b>Loading for ${api.townName(w.loading.to)}</b>, ${durH(w.loading.until - N)} to go. Buying and selling are switched off.</span><button class="btn alt" data-stopload>Stop loading</button></div>`
+      : lq.needed ? `<small>To load when you leave: ${lbs(lq.lbs)}, about ${durH(lq.hours)} for your crew</small>` : '';
+    const extra = !sd.bundles ? '' : `<div class="busy-note card-h"><span><b>Sundries:</b> ${sd.bundles} ${sd.bundles === 1 ? 'bundle' : 'bundles'}${sd.sellable < sd.bundles ? `, ${sd.sellable ? 'some' : 'all'} packed here (sell in another town)` : ''}</span>${sd.sellable ? `<button class="btn" data-sundries>Sell ${sd.sellable} for ${money(sd.value)}</button>` : ''}</div>`;
     top = `<div class="cap" role="img" aria-label="Load ${lbs(load)} of ${lbs(cap)}"><i style="width:${Math.min(100, load / cap * 100)}%"></i></div>
       <small>Weight ${lbs(load)} of ${lbs(cap)}${Number.isFinite(vcap) ? ` | Space ${num(vload)} of ${num(vcap)} cu ft` : ''}</small>
       <small>Docks handle ${num(api.dockRate(w.location))} lb/h (your crew ${num(api.loadRate(w.uid))} lb/h)${crowd > 1 ? ` | ${crowd} of your wagons are working here` : ''}</small>
-      <small>Town warehouse ${pct(room.used, room.capacity)}% full</small>${busy ? '<p class="busy-note"><b>Handling in progress.</b> Buying and selling are switched off until it finishes (or you cancel it).</p>' : (jl.length ? '<p class="busy-note">An earlier order is waiting for its price. You can place another, or cancel it below.</p>' : '')}`;
+      <small>Town warehouse ${pct(room.used, room.capacity)}% full</small>${wait}${extra}${w.loading ? '' : busy ? '<p class="busy-note"><b>Handling in progress.</b> Buying and selling are switched off until it finishes (or you cancel it).</p>' : (jl.length ? '<p class="busy-note">An earlier order is waiting for its price. You can place another, or cancel it below.</p>' : '')}`;
     jobs = jobsHtml(api, jl);
     const stock = S.towns[w.location].stock;
     const shown = api.data.goods.filter(g => (units(stock[g.id]) > 0 || (w.cargo[g.id] || 0) > 0)

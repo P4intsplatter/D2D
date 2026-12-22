@@ -45,7 +45,7 @@ export function sellQuote(state, uid) {
   const receivers = partners(state, uid).map((x) => x.uid);
   if (state.wagons.length < 2) reason = "LAST_WAGON";
   else if (!parked(w)) reason = "NOT_IN_TOWN";
-  else if (Object.values(w.cargo || {}).some((q) => Number(q) > 0)) reason = "HAS_CARGO";
+  else if (Object.values(w.cargo || {}).some((q) => Number(q) > 0) || w.sundries) reason = "HAS_CARGO";
   else if (!receivers.length) reason = "NO_PARTNER";
   return { ok: reason === "", reason, value, receivers };
 }

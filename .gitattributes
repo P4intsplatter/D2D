@@ -1,4 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
-# Vector tiles (tiles/streams, tools/build_stream_tiles.js) are binary: never convert line endings in them
+# Vector tiles (tiles/streams, tiles/routes) are binary: never convert line endings in them
 *.pbf binary

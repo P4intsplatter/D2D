@@ -17,6 +17,8 @@
   },
   "volume": 70,
   "load_rate": 800,
+  "load_hours": 6,
+  "bundles": 2,
   "wages": 0,
   "feed": 0,
   "road_cost_scale": 0
@@ -39,6 +41,8 @@
   },
   "volume": 150,
   "load_rate": 1000,
+  "load_hours": 7,
+  "bundles": 2,
   "wages": 1.0,
   "feed": 1.2,
   "road_cost_scale": 0.25
@@ -61,6 +65,8 @@
   },
   "volume": 300,
   "load_rate": 1400,
+  "load_hours": 9,
+  "bundles": 3,
   "wages": 1.5,
   "feed": 2.4,
   "road_cost_scale": 0.5
@@ -83,6 +89,8 @@
   },
   "volume": 420,
   "load_rate": 1600,
+  "load_hours": 10,
+  "bundles": 3,
   "wages": 1.8,
   "feed": 3.0,
   "road_cost_scale": 0.75
@@ -105,6 +113,8 @@
   },
   "volume": 600,
   "load_rate": 2000,
+  "load_hours": 11,
+  "bundles": 4,
   "wages": 3.0,
   "feed": 6.0,
   "road_cost_scale": 1
@@ -127,6 +137,8 @@
   },
   "volume": 120,
   "load_rate": 600,
+  "load_hours": 6,
+  "bundles": 2,
   "wages": 2.5,
   "feed": 3.0,
   "road_cost_scale": 0.25

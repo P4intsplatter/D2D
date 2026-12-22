@@ -13,6 +13,7 @@ const ROUTE_MODES = ['rail', 'wagon', 'cattle', 'river', 'coastal'];
 // Phone performance (docs/MAP.md, "Performance"): streams come from the game's own vector tiles (tools/build_stream_tiles.js)
 // instead of the map's 29 MB GeoJSON; creek names load only when the map first zooms in far enough to show them.
 const STREAM_TILES = 'tiles/streams/';
+const ROUTE_TILES = 'tiles/routes/'; // the same for roads, trails, rail and river lines (tools/build_route_tiles.js), 6.6 MB as one file
 const MAX_DPR = 2; // phones at 2.6-3.5x draw at 2x: far fewer pixels for every layer, lines a little softer there
 const RASTER_FADE_MS = 150;
 // Squares kept in memory per layer, as screens' worth of zoom levels (MapLibre's default is 5): zooming out and back in
@@ -114,12 +115,11 @@ function applyDate(force = false) {
     shownYear = d.year;
   }
   if (force || d.month !== shownMonth) {
-    // a terrain layer that cannot be seen is switched off, so its tiles are neither loaded nor drawn:
-    // summer under full snow (January), snow at none (July, August)
+    // snow is switched off when there is none (July, August), so its tiles are neither loaded nor drawn. Summer always
+    // stays on, even under full snow: the map leaves winter tiles blank where no snow falls, for summer to show through.
     const snow = WINTER[d.month - 1];
     map.setPaintProperty('winter', 'raster-opacity', snow);
     map.setLayoutProperty('winter', 'visibility', snow > 0 ? 'visible' : 'none');
-    map.setLayoutProperty('summer', 'visibility', snow < 1 ? 'visible' : 'none');
     shownMonth = d.month;
   }
   if (political) {
@@ -135,18 +135,46 @@ function applyDate(force = false) {
   }
 }
 
+// A square that fails to download (weak signal) is shown blurred from the zoom above, but MapLibre never asks for it
+// again. Ask again after 2, 4, 8, 16 and then every 30 seconds, and at once when the connection comes back. Only squares
+// still on screen are fetched (refreshTiles skips the rest), so the asking stops by itself.
+const failedTiles = new Map(); // 'source/z/x/y' -> { source, at, tries, timer }
+function reloadTile(t) {
+  clearTimeout(t.timer); t.timer = 0;
+  const src = map.getSource(t.source); if (!src) return;
+  if (src.type !== 'raster') { map.refreshTiles(t.source, [t.at]); return; }
+  // refreshTiles marks a failed picture as drawable before it has arrived, and MapLibre 5.6 then fails to draw it.
+  // Asked for as "loading", it keeps its blurred stand-in until the picture is there. (Internal calls: vendor/ is pinned.)
+  const cache = map.style.sourceCaches[t.source];
+  for (const [id, tile] of Object.entries(cache._tiles)) {
+    const c = tile.tileID.canonical;
+    if (tile.state === 'errored' && c.z === t.at.z && c.x === t.at.x && c.y === t.at.y) cache._reloadTile(id, 'loading');
+  }
+}
+function retryTile(ev) {
+  const at = ev && ev.tile && ev.tile.tileID && ev.tile.tileID.canonical;
+  if (!at || !ev.sourceId) return false; // not about a tile
+  const key = `${ev.sourceId}/${at.z}/${at.x}/${at.y}`, t = failedTiles.get(key) || { source: ev.sourceId, at: { z: at.z, x: at.x, y: at.y }, tries: 0, timer: 0 };
+  failedTiles.set(key, t);
+  clearTimeout(t.timer);
+  t.timer = setTimeout(() => reloadTile(t), Math.min(30000, 2000 * 2 ** t.tries++));
+  return true;
+}
+
 async function startMap(holder) {
   if (!window.maplibregl) throw new Error('The map library did not load.');
   if (maplibregl.supported && !maplibregl.supported()) throw new Error('This browser cannot draw the map (WebGL is off or unsupported).');
   const get = async (p) => { const r = await fetch(p); if (!r.ok) throw new Error(`${p}: ${r.status}`); return r.json(); };
-  const [style, boundaries, labels, streams] = await Promise.all([STYLE_URL, 'map/data/political-boundaries.geojson', 'map/data/political-labels.geojson', STREAM_TILES + 'meta.json'].map(get));
+  const [style, boundaries, labels, streams, routes] = await Promise.all([STYLE_URL, 'map/data/political-boundaries.geojson', 'map/data/political-labels.geojson', STREAM_TILES + 'meta.json', ROUTE_TILES + 'meta.json'].map(get));
   const base = new URL('./', document.baseURI).href;
-  // streams: the game's vector tiles take the place of the map's GeoJSON (same lines, same filters)
-  style.sources.streams = {
-    type: 'vector', tiles: [STREAM_TILES + '{z}/{x}/{y}.pbf'], minzoom: streams.minzoom, maxzoom: streams.maxzoom,
-    bounds: streams.bounds, attribution: style.sources.streams.attribution,
-  };
-  for (const l of style.layers) if (l.source === 'streams') l['source-layer'] = 'streams';
+  // streams and routes: the game's vector tiles take the place of the map's GeoJSON (same lines, same filters)
+  for (const [id, dir, meta] of [['streams', STREAM_TILES, streams], ['routes', ROUTE_TILES, routes]]) {
+    style.sources[id] = {
+      type: 'vector', tiles: [dir + '{z}/{x}/{y}.pbf'], minzoom: meta.minzoom, maxzoom: meta.maxzoom,
+      bounds: meta.bounds, attribution: style.sources[id].attribution,
+    };
+    for (const l of style.layers) if (l.source === id) l['source-layer'] = id;
+  }
   // stream names: the major ones at start, the creek names (style layer creek-labels) once the map zooms in to them
   const names = style.sources['stream-name-anchors'], creekLayer = style.layers.find((l) => l.id === 'creek-labels');
   names.data = STREAM_TILES + 'labels-major.geojson';
@@ -187,7 +215,8 @@ async function startMap(holder) {
     map.getSource('stream-name-anchors-minor').setData(creeks.url); creeks = null;
   });
   map.on('click', (ev) => tap(ev.point.x, ev.point.y));
-  map.on('error', (ev) => console.error('Map:', (ev && ev.error) || ev));
+  map.on('error', (ev) => { if (!retryTile(ev)) console.error('Map:', (ev && ev.error) || ev); });
+  window.addEventListener('online', () => { for (const t of failedTiles.values()) if (t.timer) { t.tries = 0; reloadTile(t); } });
   map.on('load', () => {
     ready = true; applyDate(true); if (cw) openOnWagon(); dirty = true;
     homeBtn.hidden = false; // the wagon button needs a map to move (none in the no-WebGL fallback)
@@ -384,6 +413,6 @@ export function update(state, now) {
   if (cur !== lastSel || focus !== lastFocus || route !== lastRoute) { lastSel = cur; lastFocus = focus; lastRoute = route; dirty = true; } // redraw only: the map stays where the player left it
   if (dirty) { draw(); return; }
   const since = performance.now() - lastDraw;
-  if (since < 1000 / MAX_FPS || !S.wagons.some((w) => w.trip || (w.jobs && w.jobs.length))) return;
+  if (since < 1000 / MAX_FPS || !S.wagons.some((w) => w.trip || w.loading || (w.jobs && w.jobs.length))) return;
   if (since >= REFRESH_MS || wagonsMoved()) draw();
 }

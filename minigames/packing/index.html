@@ -114,6 +114,16 @@
   .card .tally { font-size: 18px; color: var(--paper-dim); margin: 4px 0 16px; }
   .card .tally b { color: var(--paper); font-weight: normal; font-size: 22px; }
 
+  /* small windows: the wagon is too small to hold a card, so cards use the whole window */
+  @media (max-width: 719px), (max-height: 700px) {
+    #overlay { position: fixed; z-index: 5; padding: 8px; overflow: auto; }
+    .card { max-width: 520px; margin: auto; padding: 12px 18px 14px; }
+    .card h3 { font-size: 26px; }
+    .card .rule { margin: 4px 0 8px; }
+    .card p { font-size: 17px; line-height: 1.3; margin-bottom: 8px; }
+    .card .tally { margin-bottom: 10px; }
+  }
+
   /* ---------- touch controls ---------- */
   /* a star: turn on top, left and right at the sides, down at the bottom */
   #touch { --key: min(54px, 13.5vw); display: none; gap: 4px; justify-content: center; }
@@ -194,13 +204,15 @@
 'use strict';
 /* Packing the Wagon: a Dust to Dollars Saloon minigame.
    Plays on its own, or inside the game (src/ui/saloon_ui.js opens it over the map).
+   With ?load=N it is a real load on its way out of town: N bundles, one try, and the result goes back to the game
+   as { type: 'd2d-packed', won }.
    Art lives in ./art; item footprints are in ITEMS below. */
 
 const ART = {
   wagon: 'art/wagon.jpg', bundle: 'art/bundle.png',
   floursack: 'art/floursack.png', revolver: 'art/revolver.png', pickaxe: 'art/pickaxe.png',
-  gold: 'art/gold.png', copper: 'art/copper.png', silver: 'art/silver.png', wagonwheel: 'art/wagonwheel.png',
-  ironore: 'art/ironore.png', rifle: 'art/rifle.png', shovel: 'art/shovel.png', silk: 'art/silk.png',
+  ladle: 'art/ladle.png', watchchain: 'art/watchchain.png', washboard: 'art/washboard.png', wagonwheel: 'art/wagonwheel.png',
+  ribbon: 'art/ribbon.png', longrevolver: 'art/longrevolver.png', scissors: 'art/scissors.png', pan: 'art/pan.png', rope: 'art/rope.png', rifle: 'art/rifle.png', shovel: 'art/shovel.png', silk: 'art/silk.png',
   denim: 'art/denim.png', watch: 'art/watch.png', medicine: 'art/medicine.png', peaches: 'art/peaches.png',
   whiskey: 'art/whiskey.png', coffee: 'art/coffee.png',
 };
@@ -223,10 +235,11 @@ const BED_FEATHER = 6;       // px of soft edge
    Tuning
    ==================================================================== */
 const ROWS_PER_BUNDLE = 5;
-const BUNDLES_TO_FILL = 8;
+const LOAD = Math.min(8, Math.max(0, Math.floor(Number(new URLSearchParams(location.search).get('load')) || 0))); // 0 = a Saloon game
+const BUNDLES_TO_FILL = LOAD || 8;
 const FALL_MS = 850;          // one row per this many ms at the start: slow and steady
 const SPEEDUP_PER_BUNDLE = 0.1; // each stowed bundle makes goods fall 10% faster (of the starting speed)
-const LATE_SPEEDUP_AFTER = BUNDLES_TO_FILL / 2; // past halfway, each bundle adds that 10% again
+const LATE_SPEEDUP_AFTER = 4; // past halfway, each bundle adds that 10% again
 const SOFT_MS = 45;           // while easing down (keyboard)
 const TOUCH_DOWN_SPEED = 3;   // the touch down button, held: this many times the current speed
 const DOUBLE_TAP_MS = 300;    // two taps on it this close together drop the item in place
@@ -244,11 +257,15 @@ const ITEMS = {
   sack:     { name: 'Flour Sack',     art: 'floursack',  shape: ['#..', '...', '...'] },
   revolver: { name: 'Revolver',       art: 'revolver',   shape: ['.##', '..#', '...'] },
   pickaxe:  { name: 'Pickaxe',        art: 'pickaxe',    shape: ['###', '.#.', '.#.'] },
-  gold:     { name: 'Gold Bars',      art: 'gold',       shape: ['###', '.##', '...'] },
-  copper:   { name: 'Copper Ingots',  art: 'copper',     shape: ['###', '.##', '...'] },
-  silver:   { name: 'Silver Bullion', art: 'silver',     shape: ['##.', '##.', '.#.'] },
+  ladle:    { name: 'Ladle',          art: 'ladle',      shape: ['#.', '#.', '##'] },
+  chain:    { name: 'Watch and Chain', art: 'watchchain', shape: ['.#', '##', '#.'] },
+  washboard: { name: 'Washboard',     art: 'washboard',  shape: ['##', '##', '#.'] },
+  pan:      { name: 'Frying Pan',     art: 'pan',        shape: ['###', '##.'] },
+  longgun:  { name: 'Long Revolver',  art: 'longrevolver', shape: ['###', '#..'] },
+  rope:     { name: 'Coil of Rope',   art: 'rope',       shape: ['#.#', '###'] },
+  ribbon:   { name: 'Ribbon',         art: 'ribbon',     shape: ['##'] },
+  scissors: { name: 'Scissors',       art: 'scissors',   shape: ['##'] },
   wheel:    { name: 'Wagon Wheel',    art: 'wagonwheel', shape: ['###', '###', '###'] },
-  ore:      { name: 'Iron Ore',       art: 'ironore',    shape: ['##'] },
   rifle:    { name: 'Lever Rifle',    art: 'rifle',      shape: ['###'] },
   shovel:   { name: 'Shovel',         art: 'shovel',     shape: ['#', '#', '#'] },
   silk:     { name: 'Bolt of Silk',   art: 'silk',       shape: ['##'] },
@@ -692,13 +709,15 @@ function showTitle() {
     <h3>Packing the Wagon</h3>
     <div class="rule"></div>
     <p>Goods come in over the tailgate. Turn them and fit them snug. Every row filled wall to wall gets lashed and pushed forward.</p>
-    <p>Five rows make a bundle. Stow <b>${BUNDLES_TO_FILL} bundles</b> in the front box and the wagon is loaded.</p>`,
+    <p>Five rows make a bundle. Stow <b>${BUNDLES_TO_FILL} ${BUNDLES_TO_FILL === 1 ? 'bundle' : 'bundles'}</b> in the front box and the wagon is loaded.</p>`,
     'Start Packing', startGame);
+  if (LOAD) overlay.querySelector('.card button').insertAdjacentHTML('beforebegin', '<p>You get one try. If the wagon jams, your crew loads it the slow way.</p>');
 }
 function startGame() { newGame(); lastHud = ''; hideCard(); phase = 'play'; $('pauseBtn').textContent = 'Pause'; }
 
 function endGame(kind) {
   phase = kind;
+  if (LOAD) { endLoad(kind === 'won'); return; }
   const tally = `<div class="tally">Score <b>${S.score.toLocaleString()}</b> &nbsp;·&nbsp; Rows <b>${S.rows}</b> &nbsp;·&nbsp; Bundles <b>${S.bundles}</b><br>Time on the job <b>${fmtTime(S.elapsed)}</b></div>`;
   if (kind === 'won') {
     showCard(`<h3>Wagon Loaded!</h3><div class="rule"></div>
@@ -709,6 +728,13 @@ function endGame(kind) {
       <p>Goods are piled up past the tailgate. Time to unload and try again.</p>${tally}`,
       'Repack', startGame);
   }
+}
+
+// A real load: tell the game how it went, once, when the player has read the card.
+function endLoad(won) {
+  const send = () => { overlayGo = null; parent.postMessage({ type: 'd2d-packed', won }, location.origin); };
+  if (won) showCard(`<h3>Wagon Loaded!</h3><div class="rule"></div><p>She's ready to roll, with <b>${LOAD} ${LOAD === 1 ? 'bundle' : 'bundles'} of sundries</b> tucked in for the next town.</p>`, 'Roll Out', send);
+  else showCard(`<h3>The Wagon's Jammed</h3><div class="rule"></div><p>Goods are piled up past the tailgate. Your crew will unload and pack it the slow way.</p>`, 'Leave It to the Crew', send);
 }
 
 function togglePause(force) {
@@ -823,6 +849,7 @@ function frame(now) {
 }
 
 window.addEventListener('load', () => {
+  if (LOAD) $('restartBtn').hidden = true;
   layout();
   loadArt().then(() => {
     buildLayers();
