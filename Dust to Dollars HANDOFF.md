@@ -69,7 +69,7 @@ Checked against the code at 2.0-alpha.19, 22 Dec 2026. Detail lives in `docs/`; 
 ## Milestones (order confirmed by the owner, 22 Dec 2026)
 These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do list below.
 
-**Proposed 22 Dec 2026, not yet confirmed by the owner:** where the ideas in To Do 9 go. Lines marked *Proposed* below are part of it.
+**Confirmed by the owner, 22 Dec 2026:** the ideas in To Do 9 are placed below, and Moving Up is a new milestone between 7 and 8.
 
 **Ground rules**
 - One milestone at a time. New ideas go to the To Do list, not into the open milestone.
@@ -81,7 +81,7 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 **Goal:** what already exists feels finished, and changes are easy to point at.
 - Quick UI fixes (1) and Dev Tools (2), both done 22 Dec 2026 and not yet released, and the map's tile seams and speed (3, also done).
 - Milestone 4.2 is closed: the owner approved the ford and ferry numbers as they are (22 Dec 2026). The route list now shows the ferry fee before the wagon leaves.
-- *Proposed:* a second round of quick fixes before the release: the map popup (9.1), the ledger (9.2, 9.3), the prosperity scale (9.4), the arrival popup (9.6) and the town picture placeholder (9.10).
+- A second round of quick fixes before the release: the map popup (9.1), the ledger (9.2, 9.3), the prosperity scale (9.4), the arrival popup (9.6) and the town picture placeholder (9.10).
 - **Left:** the play-through below, then a release.
 
 **Done when** the owner plays a full game year on phone and desktop and has no quick fixes left to list.
@@ -102,11 +102,11 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 - Rumors are gathered in town and are not always right.
 - Rumors also tell the player what a distant town is known for (`data/specialties.json`). The game does not show it anywhere yet; the owner saved it for this milestone (22 Dec 2026).
 - Then new economic events the player can act on (7).
-- *Proposed:* all of this lives in the new notebook, "Due Diligence" (9.5), which replaces the News tab. The peaceful trail encounters (9.7) come with it, since they are a natural source of rumors.
+- All of this lives in the new notebook, "Due Diligence" (9.5), which replaces the News tab. The peaceful trail encounters (9.7) come with it, since they are a natural source of rumors.
 
 **Done when** following the news beats ignoring it, but not every time.
 
-### Proposed: Moving Up (medium to large, between 7 and 8)
+### 7b. Moving Up (medium to large)
 **Goal:** the player starts small, and each new wagon opens a new kind of business.
 - What a wagon can trade grows with the wagon, and the Cattle Drive (9.8). Do this first and measure it with the bot: it changes the whole early game.
 - Hats that change prices by locale (9.9).
@@ -117,7 +117,7 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 ### 8. Hang Your Hat (large)
 **Goal:** the player picks a home town, and it changes how they plan.
 - A formal choice to settle; a homestead that keeps money safe, stores goods and grows staples (8).
-- Owned storage beside the agents. Wagons unlock by capital instead of level (*Proposed:* moves to Moving Up).
+- Owned storage beside the agents. Wagons unlock by capital instead of level (moved to Moving Up).
 - The first real use for wealth. The Bible's $25k and $50k steps would pass inside the first game year for a strong player, so prices need setting with the bot.
 
 **Done when** settling is a choice worth weighing, and money has somewhere to go.
@@ -178,13 +178,14 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 	- Build infrastructure and the arts, developing a town the way an ancient tycoon family did.
 	- Competitors, like Hearst and Rockefeller
 
-9. **Owner's ideas, 22 Dec 2026** (none built; *Note* and *Ask* lines are Claude's)
+9. **Owner's ideas, 22 Dec 2026** (none built; *Note* and *Ask* lines are Claude's, *Decided* lines are the owner's answers)
 	1. **Map popup instead of the market.** Picking a town on the map stops opening its market, which covers the routes and makes planning hard, and is probably stale anyway. A small popup offers three choices: **Route Here**, **Last Market** and **Due Diligence** (the notebook in 9.5, filtered to that town).
 		- *Note:* until 9.5 exists, the third button can open today's News, filtered by the town's name.
-		- *Ask:* where does the route list (Shortest, Fastest, Easiest, Safest) go after Route Here? Suggested: a slim strip along the bottom, so the map stays in view. What does the popup show for the town the wagon is in?
+		- *Decided:* after Route Here, the route list (Shortest, Fastest, Easiest, Safest) is a slim strip along the bottom, so the map stays in view.
+		- *Ask:* what does the popup show for the town the wagon is in?
 	2. **Ledger opens on the right town.** It should load the last town the *selected* wagon was in. Now it can load another wagon's town, which makes the comparison useless.
 		- *Note:* cause found. `recentTowns()` in `src/ledger.js` takes the towns seen last by any wagon. A parked wagon has its town; a wagon on the road has the town it left (`trip.from`).
-		- *Ask:* which town goes in the second column? Suggested: the wagon's destination if it is on the road and you have seen it, else the town you saw last.
+		- *Decided:* the second column is the wagon's destination if it is on the road and you have seen its prices, else the town you saw last.
 	3. **Simpler ledger pickers.** A plain, alphabetical dropdown of town names, without the "bullet", in much less space, so that ideally all of the first town's market stays visible while switching.
 		- *Note:* the dropdowns are already alphabetical. The space goes to the two large pickers, the key to the marks, and the rows of category buttons.
 	4. **Prosperity scale.** Remove the boom and bust text from town descriptions. Show a line with a small tick that moves between "Destitute Sharecroppers" (bust) and "Gilded Gentry" (boom).
@@ -195,7 +196,8 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 		- **Rumors:** high-risk hearsay, sometimes true and sometimes not.
 		- **Headlines:** always true: major historic events, towns founded.
 		- *Note:* today's log is mostly arrivals, trail trouble and sales, which fit none of the four. It keeps only the last 100 entries, so routine lines would push out the headlines. Weather exists only as trouble on a trip, so an Almanac needs weather that belongs to a region and a date. Closed passes are its first real entry.
-		- *Ask:* a fifth section for daily business (a "Daybook"), or drop those lines? Is "Due Diligence" final?
+		- *Decided:* a fifth section, the **Daybook**, holds daily business (arrivals, trail trouble, sales), so it does not bury the headlines.
+		- *Ask:* is "Due Diligence" the final name?
 	6. **Arrival popup.** A small popup when a wagon arrives, above all during a Saloon game.
 		- *Note:* an arrival stops the clock, so a player in a Saloon game loses travel time without knowing it. Must not interrupt a hand of poker or steal a tap.
 	7. **More trail events than outlaws.** Trading or an overnight camp with Native people, natural vistas that show off the West, and crossing paths with other wagon trains.
@@ -204,18 +206,20 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 		- **Cattle Drive:** a special unlock that is not a wagon. It takes large herds with no volume limit, with a higher risk of loss to outlaws and of deaths on the way if the wrong route is taken. Perhaps water becomes part of planning.
 		- *Note:* clashes to settle. Pueblo, the nearest first stop from Denver, is known for cattle, so a new player would find its main trade closed. The Livestock Lot and Stockpiles could stand nearly empty early on. Coal is made in Omaha, Pueblo and Seattle from 1860, before rails reach them. Animals barely fit wagons today (one on a Buckboard, two or three on a Farm Wagon), so little is lost by moving them to the drive.
 		- *Note:* water could reuse what exists: desert terrain and mapped rivers along each road.
-		- *Ask:* are locked goods hidden, or shown greyed out with the wagon they need? Can a wagon still sell goods it could not buy?
+		- *Decided:* locked goods are hidden, not greyed out, to keep the market simple.
+		- *Ask:* can a wagon still sell goods it could not buy?
 	9. **Hats.** The player puts on different hats to get better deals in certain locales, and worse ones where the hat looks wrong. This is the start of player upgrades.
 		- **Felted hat:** better ore prices, because you look knowledgeable to miners.
 		- **Top hat:** discounts on luxury goods, but higher prices at a mining camp, because you look rich.
 		- **Stetson:** better livestock prices.
 		- *Note:* the locales are built, so each hat maps onto one. The General Store and Stockpiles have no hat yet.
-		- *Ask:* can a hat be changed at any time? If it is free and instant, the best play is to swap before every sale, which is a chore and not a choice. Suggested: one hat per town visit. Are hats bought or earned?
+		- *Decided:* one hat per town visit. If changing were free and instant, the best play would be to swap before every sale, a chore and not a choice.
+		- *Ask:* are hats bought or earned?
 	10. **Town pictures.** A placeholder in the Town tab for an individual image of each town.
 		- *Note:* 45 towns now, 75 with To Do 6. Keep the files small, and load each only when its town is opened, so phones are not slowed.
 
 ## Suggested next
-1. Confirm where the To Do 9 ideas go (the *Proposed* lines in the milestones), and answer their *Ask* lines
-2. Milestone 6: play the Town Locales, then see whether two towns feel different to trade in (the milestone's goal)
-3. The second round of quick fixes, then a release (version numbers)
+1. Milestone 6: play the Town Locales, then see whether two towns feel different to trade in (the milestone's goal)
+2. The second round of quick fixes (Milestone 5), then a release (version numbers)
+3. The *Ask* lines left in To Do 9, each before its milestone starts
 
