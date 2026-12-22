@@ -5,7 +5,7 @@ import { formatDate } from '../clock.js';
 
 const TABS = [['map', 'Map'], ['town', 'Town'], ['holdings', 'Holdings'], ['news', 'News'], ['saloon', 'Saloon'], ['schedule', 'Schedule'], ['settings', 'Settings']];
 // The Holdings tab holds three panels, with their own row of buttons at the top. It always opens on the first.
-const HOLDINGS = [['inventory', 'Inventory', 'inventory'], ['fleet', 'Fleet', 'fleet'], ['warehouses', 'Warehouses', 'holdings']]; // [panel, label, icon]
+const HOLDINGS = [['fleet', 'Fleet', 'fleet'], ['inventory', 'Inventory', 'inventory'], ['warehouses', 'Warehouses', 'holdings']]; // [panel, label, icon]
 const tabOf = id => HOLDINGS.some(([p]) => p === id) ? 'holdings' : id;
 let api, el = {}, appRoot = null;
 

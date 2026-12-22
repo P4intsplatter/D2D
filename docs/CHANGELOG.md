@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased (quick UI fixes, Dev Tools)
+- Holdings opens on **Fleet**, then Inventory, then Warehouses.
+- Fleet: Repair wagon, Move money and Sell wagon are always three buttons on one line above the cargo, greyed out when they cannot be used. Their explanations are gone; tapping a greyed-out Sell wagon says why in a short message.
+- Short messages that show for a second and fade: "Repair wagon for $N" when a wagon is too damaged to leave, "Wagon overloaded" when nothing more fits (buying, or taking goods back from an agent), and "Town warehouse is full" when a sale does not all fit in town.
+- The "leave the goods with a local agent" checkbox moved from the market to Warehouses. It is now remembered on the device.
+- The map's (i) button is gone. The map credits are on the Settings screen.
+- Dev Tools, for development only: open the game with `?dev` to pause it, pick anything on screen, try sizes, fonts and colors, and collect notes into a report (`tools/devtools.js`, `docs/DEVTOOLS.md`). Players never load it.
+- Route options show the ferry fee. Alpha.19 said they did, but the fee was only worked out, not shown.
+
 ## 2.0-alpha.19 (fords and ferries; detours wear less)
 - Fords: 184 places where a wagon road crosses a mapped river (98 roads). A ford holds a wagon by the river's size: small 2 h, medium 6 h, large 12 h, doubled in May and June. Placeholder numbers in `data/road_rules.json` until the owner has played through.
 - Ferries: the Galveston Bay and Columbia crossings charge $0.20 per hundredweight of cargo, per crossing, paid from the wagon's cash when the leg starts. A wagon that cannot pay is refused: "The ferry costs $N. This wagon cannot pay it." An empty wagon pays nothing; the Buckboard crosses free.

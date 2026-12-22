@@ -5,7 +5,7 @@
 - Archive SHA-256: `3e7cece427af7a35d96731043a2b26c6cacb96d510d954218384be080e7c351d`
 - 23,161 files, about 92 MB: terrain and seasonal relief tiles to zoom 10, water, dated borders, the period's roads, fonts, sprites.
 - The atlas's own `index.html`, `atlas.js` and `atlas.css` are not used. `src/ui/map_view.js` loads the same style.
-- The build pipeline, its sources and its validation reports stay in the ZIP. Keep the ZIP: it is the only rebuild input. Source credits are in `map/attribution.json` and in the map's (i) button.
+- The build pipeline, its sources and its validation reports stay in the ZIP. Keep the ZIP: it is the only rebuild input. Source credits are in `map/attribution.json` and on the Settings screen (`src/ui/settings_ui.js`).
 
 **Do not edit files in `map/`.** If the map changes, a new freeze replaces the folder as a whole. Then run `node tools/build_roads.js`, `node tools/build_stream_tiles.js` and `npm test`.
 

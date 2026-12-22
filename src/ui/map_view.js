@@ -172,9 +172,10 @@ async function startMap(holder) {
 
   map = new maplibregl.Map({
     container: holder, style, bounds, fitBoundsOptions: { padding: 10 },
+    // the map's credits are on the Settings screen (settings_ui.js), not on the map
     minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM, maxBounds: [[w - 4, s - 3], [e + 4, n + 3]],
     renderWorldCopies: false, maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false,
-    attributionControl: { compact: true }, pixelRatio: Math.min(window.devicePixelRatio || 1, MAX_DPR),
+    attributionControl: false, pixelRatio: Math.min(window.devicePixelRatio || 1, MAX_DPR),
     maxTileCacheZoomLevels: TILE_CACHE_ZOOMS,
   });
   map.touchZoomRotate.disableRotation();
@@ -190,8 +191,6 @@ async function startMap(holder) {
   map.on('load', () => {
     ready = true; applyDate(true); if (cw) openOnWagon(); dirty = true;
     homeBtn.hidden = false; // the wagon button needs a map to move (none in the no-WebGL fallback)
-    // sources stay one tap away (the (i) button); open, they would cover the bottom of the map
-    holder.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
   });
 }
 
@@ -339,6 +338,25 @@ function draw() {
     }
     ctx.restore();
   }
+}
+
+// For the Dev Tools: what is drawn at a point of the window: { town, wagon, lon, lat, zoom, layers: ["layer: name", ...] }
+export function describeAt(clientX, clientY) {
+  const r = cv.getBoundingClientRect(), x = clientX - r.left, y = clientY - r.top;
+  const near = (q, d) => Math.hypot(q.x - x, q.y - y) < d;
+  const town = pts.find((p) => api.isActive(p.t.id) && near(project(p.ll), 18));
+  const wagon = S.wagons.find((w) => {
+    if (w.trip) { const p = api.progress(w.uid, N); return near(project([p.lon, p.lat]), 16); }
+    const p = byId.get(w.location); if (!p) return false;
+    const q = project(p.ll); return near({ x: q.x + 24, y: q.y + 12 }, 16); // drawn beside its town, as in draw()
+  });
+  const out = { town: town ? town.t.name : '', wagon: wagon ? api.wagonName(wagon) : '', lon: null, lat: null, zoom: null, layers: [] };
+  if (map && ready) {
+    const ll = map.unproject([x, y]);
+    out.lon = ll.lng; out.lat = ll.lat; out.zoom = map.getZoom();
+    out.layers = [...new Set(map.queryRenderedFeatures([[x - 4, y - 4], [x + 4, y + 4]]).map((f) => f.layer.id + (f.properties.name ? `: ${f.properties.name}` : '')))].slice(0, 5);
+  }
+  return out;
 }
 
 // Has a wagon on the road moved at least MOVE_PX on screen since the last draw?

@@ -45,6 +45,12 @@ const WARN = {
   same: 'This looks like the same save you already have.',
 };
 
+// The sources named in the map style (map/styles/west-1860.json; the full list is map/attribution.json).
+const link = (url, text) => `<a href="${url}" target="_blank" rel="noopener" style="color:inherit">${text}</a>`;
+const MAP_CREDITS = `Elevation: AWS Terrain Tiles / Tilezen. Rainfall: PRISM Group, Oregon State University, ${link('https://prism.oregonstate.edu', 'prism.oregonstate.edu')}, accessed 20 Dec 2026.
+  Land and water: Natural Earth; USGS National Atlas; USGS Watershed Boundary Dataset. Borders: Newberry Library, Atlas of Historical County Boundaries.
+  Railroads and rivers: ${link('https://my.vanderbilt.edu/jeremyatack/data-downloads/', 'Jeremy Atack')}, Vanderbilt University. Trails: ${link('https://www.nps.gov/orgs/1453/gis-data.htm', 'National Park Service')}. Map drawn with MapLibre.`;
+
 function render() {
   if (!box || !view) return;
   const note = view.note ? `<p class="note ${view.note.good ? 'pos' : 'neg'}">${esc(view.note.text)}</p>` : '<p class="note"></p>';
@@ -105,6 +111,8 @@ function render() {
       <small>Codes skip market prices, which recover on their own. The file keeps everything.</small>` : ''}
     ${api.hasBackup() ? '<div class="row-btns"><button class="btn alt" data-do="undo">Undo last load or reset</button></div>' : ''}
     ${persisted}
+    <h4>Map credits</h4>
+    <small>${MAP_CREDITS}</small>
     <div class="acts"><button class="btn alt" data-do="main_menu">Main menu</button>
       <button class="btn" data-do="close">Close</button></div>`;
 }

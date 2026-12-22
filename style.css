@@ -68,7 +68,7 @@ h2,h3,h4{font-weight:700}
 #map-area{position:relative;overflow:hidden;background:var(--leather);min-width:0;min-height:0}
 #map-area .map-base{position:absolute;inset:0}
 #map-area .map-marks{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;touch-action:none}
-/* the wagon button: brings the map back to the current wagon (bottom left; the sources (i) button is bottom right) */
+/* the wagon button: brings the map back to the current wagon (bottom left) */
 #map-area .map-home{position:absolute;left:10px;bottom:10px;z-index:3;width:44px;height:44px;padding:0;display:grid;place-items:center;border:1px solid var(--leather);border-radius:50%;background:var(--paper);box-shadow:0 1px 3px rgba(46,42,34,.35);cursor:pointer}
 #map-area .map-home:hover{background:var(--card)}
 #map-area .map-home:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -158,7 +158,7 @@ h2,h3,h4{font-weight:700}
 .btn{min-height:44px;padding:0 16px;border:1px solid var(--leather);border-radius:3px;background:var(--leather);color:var(--paper);font-weight:700}
 .btn:hover:not([disabled]){background:#51433a}
 .btn:active:not([disabled]),.px:active:not([disabled]),.chip:active{transform:translateY(1px)}
-.btn[disabled],.px[disabled]{opacity:.45;cursor:default}
+.btn[disabled],.px[disabled],.px[aria-disabled=true]{opacity:.45;cursor:default}
 .btn.alt{background:transparent;color:var(--ink);border:1px solid var(--leather)}
 .btn.alt:hover:not([disabled]){background:rgba(101,83,68,.12)}
 .note{min-height:1.35em;font-weight:700}
@@ -205,7 +205,7 @@ h2,h3,h4{font-weight:700}
 .inv-cargo,.card .row{padding:6px 0}
 .inv-shop{grid-template-columns:minmax(0,1fr) 72px}
 .ct-row{grid-template-columns:40px minmax(0,1fr) 88px}
-.sellrow{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:6px}
+.fl-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
 .cash-line b{color:var(--pos)}
 .clog{list-style:none;padding:0;min-height:5.4em;font-size:15px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -321,6 +321,7 @@ h2,h3,h4{font-weight:700}
 .agent-card{margin:10px 14px 0;padding:8px 10px;border:1px solid var(--gold);border-radius:3px;background:rgba(180,154,101,.14)}
 .agent-card .card-h{align-items:center}
 #p-warehouses .agent-card{margin:10px 0}
+#p-warehouses .consign{padding-left:0;padding-right:0}
 .lot-actions{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}
 .lot-actions .btn{min-height:30px;min-width:32px;padding:0 8px}
 .town-name.sm{font-size:20px;margin:0}
@@ -335,6 +336,10 @@ h2,h3,h4{font-weight:700}
 .dlg-box h3{font:700 22px var(--display);margin-bottom:6px}
 .dlg-box p{margin-bottom:12px}
 .dlg-btns{display:flex;flex-direction:column;gap:8px}
+
+/* a short message that shows for a second and fades (dialog.js toast) */
+.toast{position:absolute;left:50%;top:40%;z-index:90;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 32px);padding:12px 20px;background:var(--paper) var(--grain);border:2px solid var(--leather);border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.35);font:700 20px var(--display);text-align:center;pointer-events:none;transition:opacity .3s}
+.toast.out{opacity:0}
 
 /* Saloon: the list of minigames, and the full-screen frame one plays in (src/ui/saloon_ui.js, minigames/) */
 .saloon-intro{font-family:var(--display);font-style:italic;font-size:17px;color:var(--leather);margin-bottom:4px}

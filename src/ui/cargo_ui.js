@@ -1,4 +1,4 @@
-// Inventory panel (the first one under the Holdings tab): what the selected wagon is carrying, how full it is, and its loading and selling in progress.
+// Inventory panel (the second one under the Holdings tab): what the selected wagon is carrying, how full it is, and its loading and selling in progress.
 // api needs: activeWagon, wagonName, townName, cycleWagon, capacityFor, volumeFor, cargoWeight, cargoVolume, jobsOf,
 //            cancelOrder, getPrice, upkeep, owed, data.goods
 import { money, lbs, num, durH, ART } from './fmt.js';

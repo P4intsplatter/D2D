@@ -1,5 +1,20 @@
-// dialog.js: a small choice popup over the game. ask({title, body, choices:[{label, value, disabled?, alt?}]})
-// resolves with the chosen value, or null if dismissed (Escape, or a tap outside the box).
+// dialog.js: small popups over the game.
+
+// toast(text): a short message over the game that needs no answer. It shows for a second, then fades.
+let shown = null;
+export function toast(text) {
+  if (shown) shown.remove();
+  const el = shown = document.createElement('div');
+  el.className = 'toast';
+  el.setAttribute('role', 'status');
+  el.textContent = text;
+  (document.getElementById('app') || document.body).appendChild(el);
+  setTimeout(() => el.classList.add('out'), 1000);
+  setTimeout(() => { el.remove(); if (shown === el) shown = null; }, 1300); // the fade is 0.3 s (style.css)
+}
+
+// ask({title, body, choices:[{label, value, disabled?, alt?}]}): a choice. Resolves with the chosen value, or null if
+// dismissed (Escape, or a tap outside the box).
 export function ask({ title, body, choices }) {
   const host = document.getElementById('app') || document.body;
   return new Promise((resolve) => {

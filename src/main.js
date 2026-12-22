@@ -46,6 +46,7 @@ const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts'
 const SAVE_KEY = stateMod.STORAGE_KEY;
 const BACKUP_KEY = 'dtd_save_backup';
 const DEVICE_KEY = 'dtd_device_id';
+const CONSIGN_KEY = 'dtd_consign'; // 'off' when unsold goods should stay on the wagon instead of going to an agent
 const SAVE_EVERY_MS = 5000;
 const TICK_MS = 500;
 const MAX_FRAME_S = 0.5; // a hidden or frozen tab never fast-forwards the world when it wakes up
@@ -102,6 +103,7 @@ let appEl;
 let staleTab = false; // another tab saved this game: stop saving so we do not overwrite it
 let pendingImport = null;
 let device = '';
+let consignOn = true; // used only when the browser gives no storage
 const audio = createAudio();
 const modules = []; // [{ mod, el }] updated every second
 
@@ -215,6 +217,9 @@ function buildApi() {
       updateUi();
       return r;
     },
+    // The Warehouses checkbox: do sales that miss their price go to a local agent? Remembered on this device, like the sound switch.
+    consign() { try { return localStorage.getItem(CONSIGN_KEY) !== 'off'; } catch (e) { return consignOn; } },
+    setConsign(on) { consignOn = Boolean(on); try { localStorage.setItem(CONSIGN_KEY, on ? 'on' : 'off'); } catch (e) { /* storage unavailable */ } },
     // What an order would involve: {ok, value, units, instant, timed, hours, handsHours, handsCost}
     quoteOrder: (uid, kind, goodId, qty) => sim.quoteOrder(state, uid, { kind, good: goodId, qty }),
     produces: (townId, goodId) => economy.produces(townId, goodId),
@@ -582,8 +587,8 @@ function handleNotices(notices) {
   }
 }
 
-// Time stands still while a fight is on, or while the title screen is up.
-const clockBlocked = () => Boolean(combatState) || Boolean(document.querySelector('.splash:not([hidden])'));
+// Time stands still while a fight is on, while the title screen is up, or while the Dev Tools hold it.
+const clockBlocked = () => Boolean(combatState) || document.body.classList.contains('dev-paused') || Boolean(document.querySelector('.splash:not([hidden])'));
 
 function deviceId() {
   try {
@@ -802,6 +807,9 @@ async function boot() {
 
   install.mount(document.getElementById('map-area')); // floats over the map, top corner
   audio.mount();
+
+  // Dev Tools (docs/DEVTOOLS.md): only when the address has ?dev, so players never load them
+  if (new URLSearchParams(location.search).has('dev')) import('../tools/devtools.js').then((m) => m.mount({ api, mapAt: mapView.describeAt })).catch((e) => console.error(e));
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

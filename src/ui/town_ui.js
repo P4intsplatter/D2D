@@ -4,6 +4,7 @@
 // api needs: townInFocus, town, population, townStatus, blurb, seenAt, activeWagon, quoteTrip, startTrip, setActiveWagon,
 //            wagonName, openLedger, selectTown, data.goods (+ everything market_ui needs)
 import * as marketUi from './market_ui.js';
+import { toast } from './dialog.js';
 import { money, num, durH, agoH, pretty, settlement, ART } from './fmt.js';
 
 let root, api, S, N = 0, head, body, mkt, last = '', note = '', shown = '', wasHere = false;
@@ -20,6 +21,7 @@ export function mount(rootEl, state, a) {
       const w = api.activeWagon(), r = w.trip ? api.reroute(w.uid, id) : api.startTrip(w.uid, id);
       note = r.ok ? '' : (r.error || 'The trip could not start.');
       if (r.ok) api.selectTown(null, false);
+      else if (!w.trip) { const q = api.repairQuote(w.uid); if (q && !q.canTravel) toast(`Repair wagon for ${money(q.cost)}`); }
     } else if (b.dataset.ho !== undefined) api.go();
     else if (b.dataset.open) { api.setActiveWagon(b.dataset.open); note = ''; }
     else if (b.dataset.ledger !== undefined) api.openLedger(id);
@@ -45,7 +47,7 @@ function routeList(q, w, rerouting, now) {
   const items = rows.map(o => `<label class="route${o === picked ? ' on' : ''}"><input type="radio" name="route" data-route="${o.kind}" ${o === picked ? 'checked' : ''}>
       <span class="rt-name">${ROUTE_NAME[o.kind]}</span>
       <span class="rt-fig">${num(o.distanceMiles)} mi · ${durH(o.etaH - Math.floor(now))}</span>
-      <span class="rt-fig">wear ${Math.round(o.wear * 100)}%${o.danger ? ` · danger: ${o.danger.word}` : ''}</span>
+      <span class="rt-fig">wear ${Math.round(o.wear * 100)}%${o.danger ? ` · danger: ${o.danger.word}` : ''}${o.ferryFee > 0 ? ` · ferry ${money(o.ferryFee)}` : ''}</span>
       <span class="rt-desc">${names(o.classes)} · ${names(o.terrain)}</span></label>`).join('');
   const list = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0]);
   const same = rows.filter(o => o.same.length).map(o => `<p class="rt-same">${list(o.same.map(k => ROUTE_NAME[k]))}: same as ${ROUTE_NAME[o.kind]}</p>`).join('');

@@ -6,6 +6,15 @@
 //            moneyPartners(uid) -> [{uid,cash}], transferMoney(from,to,amount) -> {ok,error?},
 //            sellQuote(uid) -> {ok,value,reason,receivers}, sellWagon(uid,toUid) -> {ok,value,carried,receiver,error?}
 import { money, lbs, num, durH, pretty, ART } from './fmt.js';
+import { toast } from './dialog.js';
+
+// Why a wagon cannot be sold (the reasons come from fleet.js sellQuote)
+const NO_SALE = {
+  LAST_WAGON: 'You can\u2019t sell your only wagon',
+  NOT_IN_TOWN: 'Park this wagon in a town first',
+  HAS_CARGO: 'Empty this wagon first',
+  NO_PARTNER: 'Park another wagon here first', // it takes the money
+};
 
 let root, api, S, N = 0, last = '', note = { text: '', good: true }, confirmSell = null, moneyBox = null, dir = 'send', other = null;
 
@@ -15,6 +24,8 @@ export function mount(rootEl, state, a) {
   root.onclick = e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.sell) { // selling asks twice
+      const can = api.sellQuote(b.dataset.sell);
+      if (!can.ok) { confirmSell = null; toast(NO_SALE[can.reason] || 'This wagon can\u2019t be sold'); render(); return; }
       if (confirmSell !== b.dataset.sell) { confirmSell = b.dataset.sell; render(); return; }
       confirmSell = null;
       const q = api.sellQuote(b.dataset.sell);
@@ -66,29 +77,19 @@ function render() {
       ? `<div class="card-h"><small>Guards may desert in boom towns.</small>
           <button class="px" data-hire="${w.uid}" ${gq.canHire ? '' : 'disabled'}><span>Hire guard</span><b>${money(gq.cost)}</b></button></div>`
       : '';
-    const partners = api.moneyPartners(w.uid);
-    const move = partners.length
-      ? `<div class="card-h"><small>${partners.length === 1 ? 'Another wagon is parked here.' : partners.length + ' other wagons are parked here.'} Money can move between them.</small>
-          <button class="px" data-moneyfor="${w.uid}"><span>Move money</span><b>...</b></button></div>`
-      : '';
-    const sq = S.wagons.length > 1 ? api.sellQuote(w.uid) : null;
-    const why = { NOT_IN_TOWN: 'It has to be parked in a town.', HAS_CARGO: 'Empty it first (sell its goods in the Town panel).', NO_PARTNER: 'Another of your wagons has to be parked here too.' };
-    const sell = sq
-      ? `<div class="sellrow"><small>${sq.ok ? `Sells for ${money(sq.value)}, a third of its price. Its guards leave with it.` : (why[sq.reason] || '')}</small>
-          <button class="px" data-sell="${w.uid}" ${sq.ok ? '' : 'disabled'}><span>${confirmSell === w.uid ? 'Tap to confirm' : 'Sell wagon'}</span><b>${money(sq.value)}</b></button></div>`
-      : '';
-    const q = api.repairQuote(w.uid);
-    const damaged = q && !q.full;
-    const fix = damaged && q.inTown
-      ? `<div class="card-h"><small>${q.canTravel ? 'Heals about ' + num(q.healsPerDay) + ' HP per day while parked.' : 'Too damaged to travel. Heals slowly while parked.'}</small>
-          <button class="px" data-repair="${w.uid}" ${(w.cash || 0) < q.cost ? 'disabled' : ''}><span>Repair</span><b>${money(q.cost)}</b></button></div>`
-      : '';
+    // repair, move money, sell: always the same three in one line, greyed out when they cannot be used
+    // (Sell wagon can still be tapped then: it says why)
+    const sq = api.sellQuote(w.uid), q = api.repairQuote(w.uid);
+    const canFix = q && !q.full && q.inTown && (w.cash || 0) >= q.cost;
+    const acts = `<div class="fl-acts"><button class="px" data-repair="${w.uid}" ${canFix ? '' : 'disabled'}><span>Repair wagon</span><b>${money(q ? q.cost : 0)}</b></button>
+        <button class="px" data-moneyfor="${w.uid}" ${api.moneyPartners(w.uid).length ? '' : 'disabled'}><span>Move money</span><b>...</b></button>
+        <button class="px" data-sell="${w.uid}" ${sq.ok ? '' : 'aria-disabled="true"'}><span>${confirmSell === w.uid ? 'Tap to confirm' : 'Sell wagon'}</span><b>${money(sq.value || 0)}</b></button></div>`;
     return `<section class="card"><div class="card-h"><h3>${api.wagonName(w)}</h3>
         <button class="btn" data-use="${w.uid}" ${isActive ? 'disabled' : ''}>${isActive ? 'Active' : 'Use'}</button></div>
       <small>${where} | Condition ${num(q ? q.hp : w.hp)}/${num(q ? q.max : w.hp)} | Guards ${w.guards}/${slots}</small>
       <div class="cap" role="img" aria-label="Load ${lbs(load)} of ${lbs(cap)}"><i style="width:${Math.min(100, load / cap * 100)}%"></i></div>
       <small>Load ${lbs(load)} of ${lbs(cap)}${Number.isFinite(api.volumeFor(w.uid)) ? ` | ${num(api.cargoVolume(w.uid))} of ${num(api.volumeFor(w.uid))} cu ft` : ''}</small>
-      <small class="cash-line">Money on this wagon: <b>${money(w.cash || 0)}</b> | Wages and feed: ${money(Math.round(api.upkeep(w.uid).total * 100) / 100)} a day${api.owed(w.uid) > 0 ? ` | <b class="neg">Owed: ${money(api.owed(w.uid))}</b>` : ''}</small>${move}${hire}${fix}${sell}${cargoRows(w)}</section>`;
+      <small class="cash-line">Money on this wagon: <b>${money(w.cash || 0)}</b> | Wages and feed: ${money(Math.round(api.upkeep(w.uid).total * 100) / 100)} a day${api.owed(w.uid) > 0 ? ` | <b class="neg">Owed: ${money(api.owed(w.uid))}</b>` : ''}</small>${hire}${acts}${cargoRows(w)}</section>`;
   }).join('') || '<p class="empty">You have no wagons.</p>';
 
   const shop = api.data.wagons.map(t => {

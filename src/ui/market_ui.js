@@ -5,11 +5,11 @@
 //            loadRate, capacityFor, volumeFor, cargoWeight, cargoVolume, workAt, wagonName, townName, openLedger, data.goods
 import { money, lbs, num, units, durH, ART } from './fmt.js';
 import { jobsHtml, jobsClick } from './jobs_view.js';
-import { ask } from './dialog.js';
+import { ask, toast } from './dialog.js';
 
 const LIMIT_MARGIN = 0.3; // default price limit: stop if the price moves 30% against you
 
-let root, api, S, N = 0, consign = true, onlyWagon = false, onlyHere = false;
+let root, api, S, N = 0, onlyWagon = false, onlyHere = false;
 let note = { text: '', good: true }, last = '', parts = {}, townKey = null;
 const qtys = new Map(); // good id -> how many the stepper is set to
 
@@ -20,11 +20,9 @@ export function mount(rootEl, state, a) {
   root.innerHTML = `<div class="mk-top"></div>
     <div class="filters" role="group" aria-label="What to show">
       <button class="tog" data-filter="wagon">On my wagon</button><button class="tog" data-filter="here">Made here</button></div>
-    <label class="consign"><input type="checkbox" checked> <span>If a sale cannot reach my price, leave the goods with a local agent (2% commission)</span></label>
     <p class="note" role="status"></p><div class="mk-jobs"></div><div class="mk-list"></div>`;
-  const [top, filters, cons, nt, jobsEl, list] = root.children;
+  const [top, filters, nt, jobsEl, list] = root.children;
   parts = { top, filters, nt, jobsEl, list };
-  cons.querySelector('input').onchange = e => { consign = e.target.checked; };
   root.onclick = async e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.filter) { if (b.dataset.filter === 'wagon') onlyWagon = !onlyWagon; else onlyHere = !onlyHere; }
@@ -47,16 +45,21 @@ export function update(state, now) { S = state; N = now; render(); }
 
 const queuedFree = (w, gid) => (w.cargo[gid] || 0) - (w.jobs || []).filter(j => (j.kind === 'sell' || j.kind === 'store') && j.good === gid).reduce((n, j) => n + j.qty, 0);
 
-// The most of a good the wagon could load right now: stock, space (pounds and cubic feet) and money all count.
-function maxBuy(w, gid) {
+// How many more of a good fit on the wagon, by pounds and cubic feet.
+function roomFor(w, gid) {
   const g = api.data.goods.find(x => x.id === gid);
-  const avail = units(S.towns[w.location].stock[gid]);
-  const price = Math.max(1, api.getPrice(w.location, gid, 'buy'));
   const byW = Math.floor((api.capacityFor(w.uid) - api.cargoWeight(w.uid)) / Math.max(1, g.weight));
   const vol = api.volumeFor(w.uid), gv = Number(g.volume) || 0;
   const byV = gv > 0 && Number.isFinite(vol) ? Math.floor((vol - api.cargoVolume(w.uid)) / gv) : Infinity;
+  return Math.max(0, Math.min(byW, byV));
+}
+
+// The most of a good the wagon could load right now: stock, space and money all count.
+function maxBuy(w, gid) {
+  const avail = units(S.towns[w.location].stock[gid]);
+  const price = Math.max(1, api.getPrice(w.location, gid, 'buy'));
   const byC = Math.floor((Math.max(0, w.cash || 0)) / price);
-  return Math.max(0, Math.min(avail, byW, byV, byC));
+  return Math.max(0, Math.min(avail, roomFor(w, gid), byC));
 }
 
 async function trade(kind, gid) {
@@ -64,7 +67,11 @@ async function trade(kind, gid) {
   const buy = kind === 'buy';
   const want = qtys.get(gid) || 1;
   const q = Math.min(want, buy ? maxBuy(w, gid) : queuedFree(w, gid));
-  if (q < 1) { note = { text: buy ? 'There is no room, money or stock for that.' : 'Nothing left to sell.', good: false }; return; }
+  if (q < 1) {
+    if (buy && roomFor(w, gid) < 1) toast('Wagon overloaded');
+    note = { text: buy ? 'There is no room, money or stock for that.' : 'Nothing left to sell.', good: false };
+    return;
+  }
   const g = api.data.goods.find(x => x.id === gid);
   const price = api.getPrice(w.location, gid, buy ? 'buy' : 'sell');
   const limit = Math.max(1, buy ? Math.ceil(price * (1 + LIMIT_MARGIN)) : Math.floor(price * (1 - LIMIT_MARGIN)));
@@ -84,8 +91,9 @@ async function trade(kind, gid) {
     if (!choice) return;
     hands = choice === 'hands';
   }
-  const r = api.order(w.uid, kind, gid, q, limit, { consign: !buy && consign, hands });
+  const r = api.order(w.uid, kind, gid, q, limit, { consign: !buy && api.consign(), hands });
   if (!r.ok) { note = { text: r.error || 'Could not do that.', good: false }; return; }
+  if (!buy && quote.ok && quote.units < q) toast('Town warehouse is full'); // what does not fit waits, or goes to an agent
   const done = r.instant.units, verb = buy ? 'Bought' : 'Sold';
   note = r.timed > 0
     ? { text: `${done ? `${verb} ${done} at once. ` : ''}${r.timed} more ${buy ? 'loading' : 'unloading'}${hands ? ' with hired hands' : ''}: the clock is running until it is done.`, good: true }
