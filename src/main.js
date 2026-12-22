@@ -151,18 +151,8 @@ function buildApi() {
 
     // ---- game clock ----
     // The one clock button. With a wagon on the road it sets off (until one arrives); with none it waits a day.
-    goAction() {
-      const travel = onRoad();
-      return { travel, going: state.clock.speed > 0 && !autoResumed && travel === (waitUntil === null) };
-    },
-    go() {
-      const { travel, going } = api.goAction();
-      if (going) return;
-      waitUntil = travel ? null : state.clock.hour + 24;
-      autoResumed = false;
-      state.clock.speed = RUN_SPEED;
-      updateUi();
-    },
+    goAction,
+    go: () => { if (setOff()) updateUi(); },
     soundOn: () => !audio.isMuted(),
     setSound: (on) => audio.setMuted(!on),
 
@@ -556,6 +546,7 @@ function leave(uid, toId, how, kind) {
   if (r.ok) {
     routeChoice = null;
     const w = wagonByUid(uid), to = townById(toId).name;
+    if (how !== 'wait' || w.loading) setOff(); // there was something to load: time runs at once, with no "Wagons ho!" to press
     if (r.fee) news.add(state, state.clock.hour, 'trade', `Hired hands loaded your ${wagonLabel(w)} for $${r.fee.toLocaleString()}.`);
     if (how === 'packed') news.add(state, state.clock.hour, 'trade', `You packed your ${wagonLabel(w)} well: ${r.bundles} ${r.bundles === 1 ? 'bundle' : 'bundles'} of sundries aboard for ${to}.`);
   }
@@ -687,6 +678,21 @@ function writeBackup() {
 const onRoad = () => state.wagons.some((w) => w.trip || w.loading); // a wagon being loaded leaves by itself
 const anyWorking = () => state.wagons.some((w) => jobs.working(w));
 function stopClock() { state.clock.speed = 0; autoResumed = false; waitUntil = null; }
+
+function goAction() {
+  const travel = onRoad();
+  return { travel, going: state.clock.speed > 0 && !autoResumed && travel === (waitUntil === null) };
+}
+
+// Start the clock: until a wagon arrives, or for a day if none is on the road. False if it is already doing that.
+function setOff() {
+  const { travel, going } = goAction();
+  if (going) return false;
+  waitUntil = travel ? null : state.clock.hour + 24;
+  autoResumed = false;
+  state.clock.speed = RUN_SPEED;
+  return true;
+}
 
 // There is no pause button, so the clock stops by itself as soon as it has no reason to run:
 // the wait is over, the handling is done (or only stuck jobs are left), or no wagon is on the road.

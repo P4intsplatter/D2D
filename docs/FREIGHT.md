@@ -3,9 +3,9 @@
 **Finite markets.** Every unit bought or sold moves the town's shelf and so the next unit's price (`economy.quoteLot` shows a whole lot's cost unit by unit). A town's warehouse holds `world.TUNING.storageBase + storageMult x its normal shelves` (cubic feet); a full warehouse refuses goods. The old sell-price hold, dealing tax and bank run are gone.
 
 **Loading and Sundries (`src/loading.js`, after 2.0-alpha.19).** Buying is instant. What was bought in a town is loaded when the wagon leaves it, unless it cost $50 or less. The player chooses:
-- **Let the crew load it:** `load_hours` (data/wagons.json, for a full wagon: 6 for the Buckboard to 11 for the mule team) x the share of the wagon it fills, by weight or space. The wagon then leaves by itself. Trading is off meanwhile, and loading can be stopped.
-- **Hire hands:** 3% of what the goods cost, at least $5. It leaves at once.
-- **Pack it:** the Packing the Wagon game with `bundles` (2 to 4 for a full wagon, fewer for a part load) to stow. The clock is held. Packed well, the wagon leaves at once with that many bundles of Sundries. Jammed or given up, the crew loads it. One try for each departure, kept in the save.
+- **Let the crew load it:** `load_hours` (data/wagons.json, for a full wagon: 6 for the Buckboard to 11 for the mule team) x the share of the wagon it fills, by weight or space. The clock starts by itself, and the wagon leaves when it is loaded. Trading is off meanwhile, and loading can be stopped.
+- **Hire hands:** 3% of what the goods cost, at least $5. It leaves at once, and the clock starts by itself.
+- **Pack it:** the Packing the Wagon game with `bundles` (2 to 4 for a full wagon, fewer for a part load) to stow. The clock is held. Packed well, the wagon leaves at once with that many bundles of Sundries, and the clock starts by itself. Jammed or given up, the crew loads it. One try for each departure, kept in the save.
 
 Sundries weigh nothing, take no room and are not on any market. Every town pays `loading.TUNING.sundriesPrice` a bundle, except the one they were packed in.
 

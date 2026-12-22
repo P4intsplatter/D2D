@@ -86,7 +86,7 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 ### 6. The Town as a Place (medium)
 **Goal:** stopping in a town is an experience, not a price list.
 - The market becomes places to visit (4): the same goods and prices, presented by trade.
-- Loading becomes something the player feels and plans around (4). **First version built 22 Dec 2026:** pack it yourself for Sundries, hire hands at 3%, or wait for the crew.
+- Loading becomes something the player feels and plans around (4). **First version built 22 Dec 2026:** pack it yourself for Sundries, hire hands at 3%, or wait for the crew. The owner has played it and approved the Sundries bonus; all three now set off without "Wagons ho!".
 - **Planned speed (owner):** the clock is fast now only for testing. In the finished game loading takes 1 to 2 real minutes, a short trip about 3 and a long one up to 25. Loading hours are set for a clock of about 11 real seconds a game hour (now 0.2).
 
 **Done when** two towns feel different to trade in, and a big load is a decision.
@@ -166,5 +166,5 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 
 ## Suggested next
 1. Play through the quick UI fixes, using the Dev Tools to note what is still wrong, then release (version numbers)
-2. Milestone 6: play the new loading, then the market as places to visit
+2. Milestone 6: the market as places to visit. The 1860 towns are too alike for new screens alone to do it: Denver makes 23 of the 42 goods, and 16 of the 20 that Pueblo makes. Agree the places, and how towns differ in them, first
 

@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased (quick UI fixes, Dev Tools, map fixes, loading)
-- Loading: buying is instant, and the goods are loaded when the wagon leaves. Let the crew do it (6 to 11 hours for a full wagon), hire hands for 3% of the goods' cost, or pack the wagon yourself for free Sundries to sell in another town. The hired-hands offer when buying is gone; it stays for big sales.
+- Loading: buying is instant, and the goods are loaded when the wagon leaves. Let the crew do it (6 to 11 hours for a full wagon), hire hands for 3% of the goods' cost, or pack the wagon yourself for free Sundries to sell in another town. Whichever you choose, time starts by itself, with no "Wagons ho!" to press. The hired-hands offer when buying is gone; it stays for big sales.
 - Packing the Wagon: ladle, watch and chain, washboard, frying pan, long revolver, ribbon and scissors take the place of gold, silver, copper and iron ore. A U-shaped coil of rope makes it a little harder.
 - Balance bot: `--load wait|hands|pack`. Its count of money spent no longer counts part of a big order twice.
 - Ford hours and the ferry fee are no longer placeholders: approved by the owner, 22 Dec 2026, unchanged.
