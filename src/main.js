@@ -11,6 +11,7 @@ import * as agent from './agent.js';
 import * as upkeep from './upkeep.js';
 import * as stateMod from './state.js';
 import * as economy from './economy.js';
+import * as locales from './locales.js';
 import * as travel from './travel.js';
 import * as events from './events.js';
 import * as combat from './combat.js';
@@ -43,7 +44,7 @@ import * as install from './ui/install.js';
 import { createAudio } from './ui/audio.js';
 import * as combatUi from './ui/combat_ui.js';
 
-const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes'];
+const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes', 'specialties', 'locales'];
 const SAVE_KEY = stateMod.STORAGE_KEY;
 const BACKUP_KEY = 'dtd_save_backup';
 const DEVICE_KEY = 'dtd_device_id';
@@ -171,7 +172,8 @@ function buildApi() {
       updateUi();
     },
     selectedTown: () => (selectedTown && world.isActive(state, selectedTown) ? selectedTown : null),
-    passMarks: (hour) => travel.passMarksAt(hour), // closed passes on the map (2.0-alpha.18)
+    passMarks: (hour, also) => travel.passMarksAt(hour, also), // closed roads on the map (2.0-alpha.18)
+    shutOnWay: (uid, toId) => travel.shutOnWay(state, uid, toId, state.clock.hour), // passes that will be shut on arrival
     townInFocus() {
       if (selectedTown && world.isActive(state, selectedTown)) return selectedTown;
       const w = activeWagonOf();
@@ -218,6 +220,7 @@ function buildApi() {
     // What an order would involve: {ok, value, units, instant, timed, hours, handsHours, handsCost}
     quoteOrder: (uid, kind, goodId, qty) => sim.quoteOrder(state, uid, { kind, good: goodId, qty }),
     produces: (townId, goodId) => economy.produces(townId, goodId),
+    places: (townId) => locales.placesOf(townId), // the market's five places, big or small in this town
     townMood: (id) => status.moodInfo(state, id, state.clock.hour),
     moveOrder(uid, jobId, delta) { const r = sim.moveOrder(state, uid, jobId, delta); updateUi(); return r; },
     // ---- goods left with local agents (agent.js) ----
@@ -771,6 +774,7 @@ async function boot() {
 
   stateMod.init(data);
   economy.init(data);
+  locales.init(data);
   travel.init(data);
   events.init(data);
   combat.init(data);

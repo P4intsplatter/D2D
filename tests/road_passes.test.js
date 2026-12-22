@@ -130,4 +130,18 @@ for (const hour of [hourOf(1870, 1, 15), hourOf(1870, 2, 20), hourOf(1870, 12, 1
   void r; void rr;
 }
 
+// the map marks every road a closed pass shuts, and passes that will be shut by the time the wagon arrives
+{
+  const mar = travel.passMarksAt(hourOf(1860, 3, 11)), jan = travel.passMarksAt(hourOf(1860, 1, 11)), jul = travel.passMarksAt(hourOf(1860, 7, 1));
+  assert.deepEqual([...new Set(mar.map((m) => m.pass))], [sierra], 'March: only the Carson route is shut');
+  assert.equal(jan.length, P.passes.filter((p) => p.closed.includes(1)).reduce((n, p) => n + p.edges.length, 0), 'January: every shut edge is marked, not one per pass');
+  assert.equal(jul.length, 0, 'July: nothing is shut');
+  for (const m of jan) assert.ok(m.at >= 0 && m.at < m.pts.length / 2, 'the summit is on the road');
+  const oct = hourOf(1860, 10, 31) + 12, s = mk('san_francisco', oct);
+  assert.equal(travel.passMarksAt(oct).length, 0, '31 October: the Carson route is still open');
+  assert.deepEqual(travel.shutOnWay(s, 'w1', 'carson_city', oct), [sierra], 'but shut when a wagon gets there');
+  assert.ok(travel.passMarksAt(oct, [sierra]).length > 0, 'so the map can mark it');
+  assert.deepEqual(travel.shutOnWay(mk('sacramento', hourOf(1860, 7, 1)), 'w1', 'carson_city', hourOf(1860, 7, 1)), [], 'July: the way is open');
+}
+
 console.log('road_passes.test.js OK');

@@ -86,7 +86,8 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 ### 6. The Town as a Place (medium)
 **Goal:** stopping in a town is an experience, not a price list.
 - **Towns specialize (built 22 Dec 2026, owner's decision):** short lists of goods made, and prices that rise with distance from the source.
-- The market becomes places to visit (4), presented by trade. Proposed: Livestock Fair, General Store (food, cloth, medicine), Miner's Camp (ore, tools), Lumber & Coal Yard, Pawnbroker (luxuries, weapons).
+- **Town Locales (built 22 Dec 2026, names by the owner):** the market is five places to visit: Livestock Lot, General Store (food, cloth, medicine), Mine Camp (ore, tools), Stockpiles (lumber, fuel), Pawnbroker (luxuries, weapons). A place is big if the town is known for one of its goods. `data/locales.json`, `src/locales.js`, `src/ui/market_ui.js`.
+- **Decided (owner, 22 Dec 2026):** for now every town has all five places and buys every good. Where a place has nothing on its shelves, people there still buy what you bring.
 - Loading becomes something the player feels and plans around (4). **First version built 22 Dec 2026:** pack it yourself for Sundries, hire hands at 3%, or wait for the crew. The owner has played it and approved the Sundries bonus; all three now set off without "Wagons ho!".
 - **Planned speed (owner):** the clock is fast now only for testing. In the finished game loading takes 1 to 2 real minutes, a short trip about 3 and a long one up to 25. Loading hours are set for a clock of about 11 real seconds a game hour (now 0.2).
 
@@ -144,7 +145,7 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 	- (Moved to Milestone 10) Add a textural vegetation layer when fully zoomed in with stylized trees, slopes, and snow.
 	- (Done 22 Dec 2026: summer terrain was switched off in January; failed tiles are now asked for again) Some tiles aren't refreshing together. Create a failsafe that makes sure a player's map doesn't have visually jarring tile lines.
 4. **Trade Fixes**
-	- Rework trade in towns: possibly as tiles or "sections" of the market to visit in different places. Examples: Livestock Fair for animals, General Store for small goods, Miner's camp for metals, Pawnbroker for luxury goods and weapons. Open to more suggestions.
+	- (Done 22 Dec 2026: Town Locales) Rework trade in towns: possibly as tiles or "sections" of the market to visit in different places. Examples: Livestock Fair for animals, General Store for small goods, Miner's camp for metals, Pawnbroker for luxury goods and weapons. Open to more suggestions.
 	- Somehow enhance the "freight loading" aspect of the game, necessitating the player to wait out loading by playing games at the saloon, or doing rumor research.
 5. **Saloon Game Brainstorms**
 	- Hunting/fishing while on the trail as a substitute for Whack-a-Weevil
@@ -168,5 +169,5 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 
 ## Suggested next
 1. Play through the quick UI fixes, using the Dev Tools to note what is still wrong, then release (version numbers)
-2. Milestone 6: the market as places to visit. Agree the five places first, then which are big, small or missing in each town
+2. Milestone 6: play the Town Locales, then see whether two towns feel different to trade in (the milestone's goal)
 

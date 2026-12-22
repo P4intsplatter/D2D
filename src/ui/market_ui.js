@@ -1,7 +1,8 @@
-// The market inside the Town panel (shown when the active wagon is parked in the town).
+// The market inside the Town panel (shown when the active wagon is parked in the town). It opens on the town's five places
+// (data/locales.json); picking one shows its goods. The two filters list matching goods from every place at once.
 // Quantities: each good has a small − n + stepper. Buying is instant (the goods are loaded when the wagon leaves:
 // town_ui.js); a big sale needs dock time and asks whether to hire hands. While timed work is running, buying and selling are switched off so the queue stays short.
-// api needs: activeWagon, getPrice, quoteLot, quoteOrder, order, jobsOf, cancelOrder, moveOrder, produces, storage, dockRate,
+// api needs: activeWagon, getPrice, quoteLot, quoteOrder, order, jobsOf, cancelOrder, moveOrder, produces, places, storage, dockRate,
 //            loadRate, capacityFor, volumeFor, cargoWeight, cargoVolume, workAt, wagonName, townName, openLedger, data.goods
 import { money, lbs, num, units, durH, ART } from './fmt.js';
 import { jobsHtml, jobsClick } from './jobs_view.js';
@@ -11,6 +12,7 @@ const LIMIT_MARGIN = 0.3; // default price limit: stop if the price moves 30% ag
 
 let root, api, S, N = 0, onlyWagon = false, onlyHere = false;
 let note = { text: '', good: true }, last = '', parts = {}, townKey = null;
+let place = null; // id of the place being visited, or null at the list of places
 const qtys = new Map(); // good id -> how many the stepper is set to
 
 const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0);
@@ -20,11 +22,12 @@ export function mount(rootEl, state, a) {
   root.innerHTML = `<div class="mk-top"></div>
     <div class="filters" role="group" aria-label="What to show">
       <button class="tog" data-filter="wagon">On my wagon</button><button class="tog" data-filter="here">Made here</button></div>
-    <p class="note" role="status"></p><div class="mk-jobs"></div><div class="mk-list"></div>`;
-  const [top, filters, nt, jobsEl, list] = root.children;
-  parts = { top, filters, nt, jobsEl, list };
+    <div class="mk-place"></div><p class="note" role="status"></p><div class="mk-jobs"></div><div class="mk-list"></div>`;
+  const [top, filters, head, nt, jobsEl, list] = root.children;
+  parts = { top, filters, head, nt, jobsEl, list };
   root.onclick = async e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
+    if (b.dataset.place !== undefined) { visit(b.dataset.place || null); return; }
     if (b.dataset.filter) { if (b.dataset.filter === 'wagon') onlyWagon = !onlyWagon; else onlyHere = !onlyHere; }
     else if (b.dataset.cancel || b.dataset.move) {
       jobsClick(api, api.activeWagon().uid, b);
@@ -46,6 +49,28 @@ export function mount(rootEl, state, a) {
 }
 
 export function update(state, now) { S = state; N = now; render(); }
+
+// Walk into a place, or back out to the list (null). The view moves to it, and so does the keyboard focus.
+function visit(id) {
+  const was = place;
+  place = id; note = { text: '', good: true };
+  render();
+  const el = id ? parts.head : parts.filters, panel = root.closest('#panel');
+  if (panel) panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+  const f = id ? parts.head.querySelector('button') : parts.list.querySelector(`[data-place="${was}"]`);
+  if (f) f.focus({ preventScroll: true });
+}
+
+const goodName = (gid) => api.data.goods.find(g => g.id === gid).name;
+
+// The five places. Big ones (the town is known for something there) come first and get the full width.
+function placeCards(w, places, stock) {
+  return `<div class="places">${[...places].sort((a, b) => b.big - a.big).map(p => {
+    const n = p.goods.filter(g => units(stock[g]) > 0).length, own = p.goods.filter(g => (w.cargo[g] || 0) > 0);
+    return `<button class="place${p.big ? ' big' : ''}" data-place="${p.id}" ${n || own.length ? '' : 'disabled'}><img src="${ART.good(p.sign)}" alt="" width="40" height="40">
+      <span><b>${p.name}</b><small>${n ? `${n} ${n === 1 ? 'good' : 'goods'} for sale` : 'Nothing for sale'}</small>${p.big ? `<small>Made here: ${p.made.map(goodName).join(', ')}</small>` : ''}${own.length ? `<small class="own">On your wagon: ${own.length === 1 ? goodName(own[0]) : `${own.length} goods`}</small>` : ''}</span></button>`;
+  }).join('')}</div>`;
+}
 
 const queuedFree = (w, gid) => (w.cargo[gid] || 0) - (w.jobs || []).filter(j => (j.kind === 'sell' || j.kind === 'store') && j.good === gid).reduce((n, j) => n + j.qty, 0);
 
@@ -109,8 +134,8 @@ function render() {
   parts.filters.querySelector('[data-filter=wagon]').setAttribute('aria-pressed', String(onlyWagon));
   parts.filters.querySelector('[data-filter=here]').setAttribute('aria-pressed', String(onlyHere));
   const w = api.activeWagon();
-  let top = '', list = '', jobs = '';
-  if (w && w.location !== townKey) { townKey = w.location; qtys.clear(); }
+  let top = '', head = '', list = '', jobs = '';
+  if (w && w.location !== townKey) { townKey = w.location; qtys.clear(); place = null; }
   if (!w) top = '<h2>No wagon</h2><p>Buy a wagon to start trading.</p>';
   else if (w.trip) {
     top = `<h2>On the trail</h2><p>${api.wagonName(w)} reaches ${api.townName(w.trip.to)} in ${durH(w.trip.eta_h - N)}. Trading opens when it arrives.</p>`;
@@ -131,9 +156,11 @@ function render() {
       <small>Town warehouse ${pct(room.used, room.capacity)}% full</small>${wait}${extra}${w.loading ? '' : busy ? '<p class="busy-note"><b>Handling in progress.</b> Buying and selling are switched off until it finishes (or you cancel it).</p>' : (jl.length ? '<p class="busy-note">An earlier order is waiting for its price. You can place another, or cancel it below.</p>' : '')}`;
     jobs = jobsHtml(api, jl);
     const stock = S.towns[w.location].stock;
-    const shown = api.data.goods.filter(g => (units(stock[g.id]) > 0 || (w.cargo[g.id] || 0) > 0)
-      && (!(onlyWagon || onlyHere) || (onlyWagon && (w.cargo[g.id] || 0) > 0) || (onlyHere && api.produces(w.location, g.id))));
-    list = shown.map(g => {
+    const places = api.places(w.location), at = places.find(p => p.id === place), filtered = !at && (onlyWagon || onlyHere);
+    if (at) head = `<div class="card-h"><h3>${at.name}</h3><button class="btn alt" data-place="">All places</button></div><p class="sub">${at.about}</p>`;
+    const shown = api.data.goods.filter(g => (at ? at.goods.includes(g.id) : filtered) && (units(stock[g.id]) > 0 || (w.cargo[g.id] || 0) > 0)
+      && (!filtered || (onlyWagon && (w.cargo[g.id] || 0) > 0) || (onlyHere && api.produces(w.location, g.id))));
+    list = !at && !filtered ? placeCards(w, places, stock) : shown.map(g => {
       const own = w.cargo[g.id] || 0;
       const free = queuedFree(w, g.id);
       const avail = units(stock[g.id]);
@@ -147,11 +174,12 @@ function render() {
           <span class="qty" role="group" aria-label="How many ${g.name}"><button data-q="${g.id},-1" aria-label="One fewer">\u2212</button><b>${q}</b><button data-q="${g.id},1" aria-label="One more">+</button><button class="mx" data-q="${g.id},max">Max</button></span></div>
         <button class="px" data-act="buy" data-good="${g.id}" ${avail && !busy ? '' : 'disabled'}><span>Buy ${buyQ}</span><b>${money(api.getPrice(w.location, g.id, 'buy'))}</b></button>
         <button class="px" data-act="sell" data-good="${g.id}" ${free > 0 && !busy ? '' : 'disabled'}><span>Sell ${sellN}${sellNote ? ' ' + sellNote : ''}</span><b>${money(api.getPrice(w.location, g.id, 'sell'))}</b></button></div>`;
-    }).join('') || `<p class="empty">${onlyWagon || onlyHere ? 'Nothing matches. Switch a filter off to see more.' : 'Nothing is for sale here right now, and your wagon is empty.'}</p>`;
+    }).join('') || `<p class="empty">${at ? 'Nothing is for sale here right now, and you carry nothing to sell here.' : 'Nothing matches. Switch a filter off to see more.'}</p>`;
   }
-  const key = top + list + jobs + note.text + note.good + onlyWagon + onlyHere;
+  parts.filters.hidden = Boolean(head);
+  const key = top + head + list + jobs + note.text + note.good + onlyWagon + onlyHere;
   if (key === last) return;
   last = key;
-  parts.top.innerHTML = top; parts.list.innerHTML = list; parts.jobsEl.innerHTML = jobs;
+  parts.top.innerHTML = top; parts.head.innerHTML = head; parts.list.innerHTML = list; parts.jobsEl.innerHTML = jobs;
   parts.nt.textContent = note.text; parts.nt.className = 'note ' + (note.good ? 'pos' : 'neg');
 }

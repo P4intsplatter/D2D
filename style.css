@@ -176,6 +176,22 @@ h2,h3,h4{font-weight:700}
 .mk-top .btn{margin-top:6px}
 .mk-top small{display:block}
 .mk-list{padding-bottom:12px}
+/* the market's places: a big one takes the full width, small ones share a line */
+.places{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:4px 14px}
+.place{min-height:64px;padding:8px 10px;display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--leather);border-radius:3px;background:var(--card);color:var(--ink)}
+.place:hover:not([disabled]){box-shadow:inset 0 -3px 0 var(--gold)}
+.place:active:not([disabled]){transform:translateY(1px)}
+.place[disabled]{background:transparent;border-color:var(--rule);opacity:.6;cursor:default}
+.place img{flex:none;width:32px;height:32px}
+.place span{min-width:0}
+.place b{display:block;font:700 18px/1.15 var(--display)}
+.place small{display:block;line-height:1.2}
+.place .own{color:var(--neg);font-style:italic}
+.place.big{grid-column:1/-1;border-left:4px solid var(--gold);padding:12px}
+.place.big img{width:52px;height:52px}
+.place.big b{font-size:23px}
+.mk-place:not(:empty){padding:8px 14px 4px;border-top:1px solid var(--rule)}
+.mk-place h3{font:700 23px var(--display)}
 .mk-list .note,.mk-list .empty{padding:12px}
 #p-town .note{padding:4px 14px}
 #p-town .tn-head .note{padding:0}

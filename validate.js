@@ -97,6 +97,17 @@ for (const gid of goodIds) {
   if (!consumed.has(gid)) warn(`goods.${gid}: no town consumes it`);
 }
 
+// locales: every goods category belongs to exactly one place of the market
+{
+  const places = (load('locales').places) || [], seen = new Map();
+  for (const p of places) {
+    for (const k of ['id', 'name', 'about']) if (!p[k]) err(`locales: a place has no ${k}`);
+    if (!goodIds.has(p.sign)) err(`locales.${p.id}: unknown sign ${p.sign}`);
+    for (const c of p.categories || []) { if (seen.has(c)) err(`locales: ${c} is in both ${seen.get(c)} and ${p.id}`); seen.set(c, p.id); }
+  }
+  for (const c of new Set(goods.map((g) => g.category))) if (!seen.has(c)) err(`locales: no place sells ${c}`);
+}
+
 // specialties: what each town makes (economy.json is generated from it: node data/gen_economy.js)
 for (const id of Object.keys(specialties)) if (!townIds.has(id)) err(`specialties: unknown town ${id}`);
 for (const id of townIds) {

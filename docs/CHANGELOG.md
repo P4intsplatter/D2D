@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased (quick UI fixes, Dev Tools, map fixes, loading, town specialties)
+## Unreleased (quick UI fixes, Dev Tools, map fixes, loading, town specialties, Town Locales)
+- The market is five places to visit: **Livestock Lot, General Store, Mine Camp, Stockpiles** and **Pawnbroker**. A place is big in a town known for one of its goods. "On my wagon" and "Made here" still list goods from every place at once. Prices, stock and what a town buys are unchanged. `data/locales.json`, `src/locales.js`.
+- Map: closed roads are marked with bold red bars along their whole closed length, not one small bar at the summit. Every road a pass closes is marked (some were missed), and so is a pass that will be shut by the time the wagon gets there.
+- Map: the road drawn for a parked wagon follows the season. It used to stay on the old road when a pass opened or closed.
 - Towns specialize. Each makes a short list of goods and is known for one or two: Pueblo for cattle, Santa Fe for wool blankets, San Francisco for silk and melodeons. In 1860 two towns share about 7% of what they make, down from 41%. The list is `docs/TOWNS.md`.
 - Prices rise with distance. A good is cheap near where it is made and dearest 600 miles away, so short shuttles pay less and long hauls pay more.
 - Old saves keep working. Prices settle into the new pattern in about five game days; goods already on a shelf stay there until bought.

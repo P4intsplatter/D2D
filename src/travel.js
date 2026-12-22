@@ -223,25 +223,40 @@ function payFerry(state, uid, road) {
 }
 
 /**
- * The closed passes at game hour `hour`, for the map: [{ name, at, a, b }], where at is the road point nearest the
- * summit and a, b are the road points just either side of it ([lon, lat] each).
+ * Every shut road at game hour `hour`, for the map: [{ name, pass, pts: [lon, lat, ...], at }], one for each road edge
+ * a closed pass shuts (the whole edge is shut, not just its summit); `at` is the index in pts of the point nearest the
+ * summit. `also` lists passes to include although they are open at `hour` (see shutOnWay).
  */
-export function passMarksAt(hour) {
+export function passMarksAt(hour, also = []) {
   if (!PASSES) return [];
   const out = [];
   PASSES.passes.forEach((p, idx) => {
-    if (!passClosedAt(idx, hour) || !p.edges.length) return;
-    const pts = routes.edgePoints(p.edges[0].i);
-    if (!pts || pts.length < 4) return;
-    let best = 0, bd = Infinity;
-    for (let k = 0; k + 1 < pts.length; k += 2) {
-      const d = Math.hypot(pts[k] - p.summit[0], pts[k + 1] - p.summit[1]);
-      if (d < bd) { bd = d; best = k; }
+    if (!passClosedAt(idx, hour) && !also.includes(idx)) return;
+    for (const e of p.edges) {
+      const pts = routes.edgePoints(e.i);
+      if (!pts || pts.length < 4) continue;
+      let at = 0, bd = Infinity;
+      for (let k = 0; k + 1 < pts.length; k += 2) {
+        const d = Math.hypot(pts[k] - p.summit[0], pts[k + 1] - p.summit[1]);
+        if (d < bd) { bd = d; at = k / 2; }
+      }
+      out.push({ name: p.name, pass: idx, pts, at });
     }
-    const k0 = Math.max(0, best - 2), k1 = Math.min(pts.length - 2, best + 2);
-    out.push({ name: p.name, at: [pts[best], pts[best + 1]], a: [pts[k0], pts[k0 + 1]], b: [pts[k1], pts[k1 + 1]] });
   });
   return out;
+}
+
+/**
+ * The passes on a wagon's most direct road to `toId` that will be shut when it gets there (indexes into the pass
+ * list), so the map can mark them even while they are still open today.
+ */
+export function shutOnWay(state, uid, toId, now = state?.clock?.hour) {
+  const wagon = wagonOf(state, uid), t = Number(now) || 0;
+  if (!PASSES || !routes.loaded() || !wagon || !toId) return [];
+  let road = null;
+  if (wagon.trip) { const old = roadOf(wagon.trip); road = routes.fromRoad(yearAt(t), old, fractionAt(wagon.trip, t) * old.km, toId); }
+  else if (wagon.location) road = routes.find(yearAt(t), wagon.location, toId);
+  return [...new Set(((road && road.passes) || []).filter(([kmAt, idx]) => passClosedAt(idx, t + (kmAt / KM) / NOMINAL_MPH)).map(([, idx]) => idx))];
 }
 
 /** Why no road can be found: { error: "PASS_CLOSED", pass, reopens } when a closed pass is the only way, else null. */

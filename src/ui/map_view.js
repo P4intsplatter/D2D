@@ -26,7 +26,7 @@ let cw = 0, ch = 0, dpr = 1, dirty = true, lastSel = null, lastFocus = null, las
 let lastDraw = 0, drawnWagons = [], creeks = null; // creeks: { zoom, url } until the creek names are loaded
 let reveal = null, homeBtn = null; // reveal: { id, until } a town just tapped, kept in view if the panel then covers it
 let pts = [], byId = new Map(), political = null, shownYear = 0, shownMonth = 0, shownSnapshot = null;
-let preview = { key: '', road: null, others: [] };
+let preview = { key: '', road: null, others: [], shut: [] };
 let bounds = [[-125, 25], [-93.5, 49]];
 const imgs = {};
 
@@ -258,11 +258,11 @@ function tap(x, y) {
 // options (drawn faintly): recomputed when the wagon, the destination, the route or the hour changes.
 function previewRoad(aw, sel) {
   const kind = api.routeKind ? api.routeKind(aw.uid, sel) : 'shortest';
-  const key = `${aw.uid}|${sel}|${kind}|${aw.location || ''}|${aw.trip ? aw.trip.depart_h + ':' + Math.floor(N) : ''}`;
+  const key = `${aw.uid}|${sel}|${kind}|${aw.location || ''}|${aw.trip ? aw.trip.depart_h + ':' + Math.floor(N) : Math.floor(N / 24)}`; // by the day when parked: passes open and close
   if (key !== preview.key) {
     const q = api.quoteTrip(aw.uid, sel);
     const others = q && q.options ? q.options.filter((o) => !o.dup && o.road !== q.road && !o.same.includes(kind) && o.kind !== kind).map((o) => o.road) : [];
-    preview = { key, road: q && q.road, others };
+    preview = { key, road: q && q.road, others, shut: api.shutOnWay(aw.uid, sel) };
   }
   return preview;
 }
@@ -273,6 +273,46 @@ function strokeRoad(road) {
   ctx.stroke();
 }
 
+// Shut roads: red bars across the whole closed stretch, one at the summit and more every BAR_GAP pixels, so a closed road
+// shows as closed at any zoom and from either end. `also` = passes that will be shut when the wagon gets there;
+// `crossed` = passes the picked road goes over (they will have reopened by then), left unmarked.
+const BAR = 9, BAR_GAP = 56;
+function drawClosed(also, crossed) {
+  const bars = [];
+  for (const m of api.passMarks(N, also)) {
+    if (crossed.includes(m.pass)) continue;
+    const line = [], along = [0];
+    for (let i = 0; i < m.pts.length; i += 2) line.push(project([m.pts[i], m.pts[i + 1]]));
+    for (let i = 1; i < line.length; i++) along.push(along[i - 1] + Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y));
+    const total = along[along.length - 1], top = along[m.at];
+    const at = (s) => {
+      const d = Math.max(0, Math.min(total, s));
+      let i = 1; while (i < line.length - 1 && along[i] < d) i++;
+      const f = along[i] > along[i - 1] ? (d - along[i - 1]) / (along[i] - along[i - 1]) : 0;
+      return { x: line[i - 1].x + (line[i].x - line[i - 1].x) * f, y: line[i - 1].y + (line[i].y - line[i - 1].y) * f };
+    };
+    const spots = [top];
+    // clear of the ends, where a bar would seem to shut the open road it joins
+    for (let s = top - BAR_GAP; s > BAR; s -= BAR_GAP) spots.push(s);
+    for (let s = top + BAR_GAP; s < total - BAR; s += BAR_GAP) spots.push(s);
+    for (const s of spots) {
+      const c = at(s);
+      if (c.x < -20 || c.y < -20 || c.x > cw + 20 || c.y > ch + 20) continue;
+      if (bars.some((o) => Math.hypot(o.x - c.x, o.y - c.y) < 14)) continue; // parallel tracks share a bar
+      const p = at(s - 6), q = at(s + 6), len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+      bars.push({ x: c.x, y: c.y, dx: (-(q.y - p.y) / len) * BAR, dy: ((q.x - p.x) / len) * BAR });
+    }
+  }
+  ctx.lineCap = 'round';
+  for (const [col, width] of [[PAPER, 8], ['#B0201A', 4.5]]) { // a pale edge first, so the red stands out on snow and forest
+    ctx.strokeStyle = col; ctx.lineWidth = width; ctx.beginPath();
+    for (const o of bars) { ctx.moveTo(o.x - o.dx, o.y - o.dy); ctx.lineTo(o.x + o.dx, o.y + o.dy); }
+    ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  return bars;
+}
+
 function draw() {
   dirty = false; lastDraw = performance.now(); drawnWagons = [];
   const sel = api.selectedTown();
@@ -281,8 +321,10 @@ function draw() {
   if (!map || !ready) { ctx.fillStyle = failed ? '#D8C9A3' : 'rgba(0,0,0,0)'; ctx.fillRect(0, 0, cw, ch); if (!failed) return; }
 
   const aw = api.activeWagon();
+  let closing = [], crossed = [];
   if (sel && aw && (aw.trip ? aw.trip.to !== sel : aw.location && aw.location !== sel) && byId.get(sel)) { // route preview (for a wagon on the road: a reroute from where it is)
-    const { road, others } = previewRoad(aw, sel);
+    const { road, others, shut } = previewRoad(aw, sel);
+    closing = shut; crossed = ((road && road.passes) || []).map(([, idx]) => idx);
     ctx.lineJoin = 'round';
     // the other route options, faint, under the picked one
     ctx.strokeStyle = 'rgba(155,74,56,.38)'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 6]);
@@ -294,14 +336,9 @@ function draw() {
     ctx.setLineDash([]);
   }
 
-  // a passes closed for the season (2.0-alpha.18): a short dark-red bar across the road at its summit
-  for (const m of (api.passMarks && api.passMarks(N)) || []) {
-    const c = project(m.at), a = project(m.a), b = project(m.b);
-    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, r = 8;
-    ctx.strokeStyle = '#7A1F1F'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(c.x - (-dy / len) * r, c.y - (dx / len) * r); ctx.lineTo(c.x + (-dy / len) * r, c.y + (dx / len) * r); ctx.stroke();
-  }
-  const minPop = zoom() < 5.5 ? 1500 : 0, taken = [], names = [];
+  const bars = drawClosed(closing, crossed);
+  const minPop = zoom() < 5.5 ? 1500 : 0, names = [];
+  const taken = bars.map((o) => ({ x: o.x - 11, y: o.y - 11, w: 22, h: 22 })); // names keep clear of the bars, too
   const home = new Set(S.wagons.filter((w) => !w.trip).map((w) => w.location));
   ctx.font = LABEL; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   for (const p of pts) {
