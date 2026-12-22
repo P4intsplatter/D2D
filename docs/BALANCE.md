@@ -1,5 +1,23 @@
 # Balance measurements
 
+## After 2.0-alpha.19: town specialties, prices that rise with distance
+Each town makes a short list (`docs/TOWNS.md`); a good is dearest `REACH_MILES` (600, `data/gen_economy.js`) from its source. Bot waits for its crew to load. Medians.
+
+| | Today's towns | Specialized |
+|---|---|---|
+| Casual, 1 year, 12 seeds | $10.6k ($3.6k to $22.8k) | $12.3k ($5.9k to $25.4k) |
+| Casual, 4 years, 3 seeds | $48.8k | $55.8k |
+| Trader, 1 year, 5 seeds | $75.6k ($55.5k to $120.5k) | $83.6k ($67.9k to $113.3k) |
+| Trader, 3 years, 2 seeds | $194k and $270k | $177k and $296k |
+| Casual, share of trips on the three busiest routes, 1 year | 48% | 25% |
+| Casual, average trip, 1 year | 306 miles | 420 miles |
+| Best possible first trip, Denver to Pueblo (300 new games) | $151 | $174 |
+
+- **Specialties alone broke the balance:** casual $46.0k after a year, from shuttling between Sacramento and San Francisco. A bigger dealer's cut (0.44) only brought it to about $32k. Prices by distance fixed it.
+- **Distance tried** (casual, 1 year, 12 seeds): 550 miles $19.2k, **600 $12.3k**, 650 $7.5k. Money is very sensitive to this number: rerun the bot after changing it, or after moving a common good to another town.
+- **Shelves:** 37% of markets hold under 5 units (the test allows 40%). Makers' shelves are a little bigger, bought-in shelves the same, but there are more bought-in goods. The median floor in `tests/economy.test.js` went from 8 to 7.
+- Not measured: after 1864, when most of the later towns open.
+
 ## After 2.0-alpha.19: loading at departure, Sundries
 Hire fee 3% of the goods' cost (owner, 22 Dec 2026). Sundries $15 a bundle. 12 h, bot; "pack" packs every load well, which no player will.
 

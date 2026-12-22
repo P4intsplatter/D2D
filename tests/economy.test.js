@@ -76,23 +76,23 @@ function makeState(allOverrides = {}) {
 // 1. getPrice: sell < buy, integer prices, and price rises as stock falls
 {
   const state = makeState();
-  const buyHigh = economy.getPrice(state, "deadwood", "iron_ore", "buy");
-  const sellHigh = economy.getPrice(state, "deadwood", "iron_ore", "sell");
+  const buyHigh = economy.getPrice(state, "deadwood", "pine_timber", "buy");
+  const sellHigh = economy.getPrice(state, "deadwood", "pine_timber", "sell");
   assert.ok(Number.isInteger(buyHigh) && buyHigh > 0);
   assert.ok(Number.isInteger(sellHigh) && sellHigh > 0);
   assert.ok(sellHigh < buyHigh, `Expected sell (${sellHigh}) < buy (${buyHigh})`);
 
-  state.towns.deadwood.stock.iron_ore = 1;
-  const buyLowStock = economy.getPrice(state, "deadwood", "iron_ore", "buy");
+  state.towns.deadwood.stock.pine_timber = 1;
+  const buyLowStock = economy.getPrice(state, "deadwood", "pine_timber", "buy");
   assert.ok(buyLowStock > buyHigh, `Expected low-stock buy (${buyLowStock}) > high-stock buy (${buyHigh})`);
 }
 
 // 2. tick: production/consumption and perishing over a game day
 {
   const state = makeState({ clock: { hour: 10_000_008, speed: 1 }});
-  const deadwoodRates = economyData.deadwood.iron_ore; // produces, consumes nothing
+  const deadwoodRates = economyData.deadwood.pine_timber; // makes more than it uses
   const startOre = 5; // below the town's equilibrium stock, so a producer's shelves refill
-  state.towns.deadwood.stock.iron_ore = startOre;
+  state.towns.deadwood.stock.pine_timber = startOre;
 
   const perishGood = goodsData.find((g) => g.perish > 0);
   assert.ok(perishGood, "Expected at least one perishable good in goods.json");
@@ -103,7 +103,7 @@ function makeState(allOverrides = {}) {
   tick(state, nextNow, rng);
 
   assert.equal(state.clock.hour, nextNow);
-  const oreAfter = state.towns.deadwood.stock.iron_ore;
+  const oreAfter = state.towns.deadwood.stock.pine_timber;
   assert.ok(oreAfter > startOre, "Producer stock should grow");
   assert.ok(oreAfter < startOre + 3 * (deadwoodRates.prod - deadwoodRates.cons), "Growth after one day stays bounded");
   assert.ok(
@@ -178,26 +178,26 @@ function makeState(allOverrides = {}) {
 // 4. trade: buy, sell, cash/stock/cargo updates, and validation errors
 {
   const state = makeState({ cash: 5000 });
-  state.towns.deadwood.stock.iron_ore = 20;
+  state.towns.deadwood.stock.pine_timber = 20;
 
-  const buyRes = economy.trade(state, "w1", "deadwood", "iron_ore", 2);
+  const buyRes = economy.trade(state, "w1", "deadwood", "pine_timber", 2);
   assert.equal(buyRes.ok, true);
   assert.ok(buyRes.cost > 0);
   assert.equal(state.wagons[0].cash, 5000 - buyRes.cost);
-  assert.equal(state.towns.deadwood.stock.iron_ore, 18);
-  assert.equal(state.wagons[0].cargo.iron_ore, 2);
+  assert.equal(state.towns.deadwood.stock.pine_timber, 18);
+  assert.equal(state.wagons[0].cargo.pine_timber, 2);
 
-  const sellRes = economy.trade(state, "w1", "deadwood", "iron_ore", -1);
+  const sellRes = economy.trade(state, "w1", "deadwood", "pine_timber", -1);
   assert.equal(sellRes.ok, true);
   assert.ok(sellRes.cost < 0);
   assert.equal(state.wagons[0].cash, 5000 - buyRes.cost + Math.abs(sellRes.cost));
-  assert.equal(state.towns.deadwood.stock.iron_ore, 19);
-  assert.equal(state.wagons[0].cargo.iron_ore, 1);
+  assert.equal(state.towns.deadwood.stock.pine_timber, 19);
+  assert.equal(state.wagons[0].cargo.pine_timber, 1);
 
-  const wrongTown = economy.trade(state, "w1", "denver", "iron_ore", 1);
+  const wrongTown = economy.trade(state, "w1", "denver", "pine_timber", 1);
   assert.equal(wrongTown.ok, false);
 
-  const overBuy = economy.trade(state, "w1", "deadwood", "iron_ore", 999999);
+  const overBuy = economy.trade(state, "w1", "deadwood", "pine_timber", 999999);
   assert.equal(overBuy.ok, false);
 }
 // 5. long-run stability: stock stays bounded and non-empty over 2 game-years
@@ -313,31 +313,31 @@ function makeState(allOverrides = {}) {
   const st = makeState();
   const w = st.wagons[0];
   w.location = "deadwood"; w.trip = null;
-  const q1 = economy.quoteLot(st, "deadwood", "iron_ore", 2, "buy");
-  assert.equal(economy.trade(st, "w1", "deadwood", "iron_ore", 2).ok, true);
-  assert.equal(w.cost.iron_ore, Math.round((q1.total / 2) * 100) / 100, "first purchase sets the average price paid, unit by unit");
+  const q1 = economy.quoteLot(st, "deadwood", "pine_timber", 2, "buy");
+  assert.equal(economy.trade(st, "w1", "deadwood", "pine_timber", 2).ok, true);
+  assert.equal(w.cost.pine_timber, Math.round((q1.total / 2) * 100) / 100, "first purchase sets the average price paid, unit by unit");
 
   // buying more later blends the average by quantity
-  st.towns.deadwood.shock.iron_ore = { mult: 2, until_h: 1e15 };
-  const q2 = economy.quoteLot(st, "deadwood", "iron_ore", 2, "buy");
-  assert.equal(economy.trade(st, "w1", "deadwood", "iron_ore", 2).ok, true);
+  st.towns.deadwood.shock.pine_timber = { mult: 2, until_h: 1e15 };
+  const q2 = economy.quoteLot(st, "deadwood", "pine_timber", 2, "buy");
+  assert.equal(economy.trade(st, "w1", "deadwood", "pine_timber", 2).ok, true);
   const expect = (2 * Math.round((q1.total / 2) * 100) / 100 + q2.total) / 4;
-  assert.ok(Math.abs(w.cost.iron_ore - expect) < 0.011, `blended ${w.cost.iron_ore} vs ${expect}`);
+  assert.ok(Math.abs(w.cost.pine_timber - expect) < 0.011, `blended ${w.cost.pine_timber} vs ${expect}`);
 
   // selling some leaves the average alone; selling all clears it
-  const avg = w.cost.iron_ore;
-  assert.equal(economy.trade(st, "w1", "deadwood", "iron_ore", -1).ok, true);
-  assert.equal(w.cost.iron_ore, avg);
-  assert.equal(economy.trade(st, "w1", "deadwood", "iron_ore", -3).ok, true);
-  assert.ok(!w.cost || w.cost.iron_ore === undefined, "sold out clears the price paid");
+  const avg = w.cost.pine_timber;
+  assert.equal(economy.trade(st, "w1", "deadwood", "pine_timber", -1).ok, true);
+  assert.equal(w.cost.pine_timber, avg);
+  assert.equal(economy.trade(st, "w1", "deadwood", "pine_timber", -3).ok, true);
+  assert.ok(!w.cost || w.cost.pine_timber === undefined, "sold out clears the price paid");
 
   // cargo lost or delivered elsewhere leaves a stale entry; the tick prunes it, and a new purchase starts fresh
-  w.cost = { iron_ore: 999 }; w.cargo = {};
+  w.cost = { pine_timber: 999 }; w.cargo = {};
   tick(st, st.clock.hour + 1000, mulberry32(1));
   assert.equal(w.cost, undefined, "tick prunes cost entries with no cargo");
-  w.cost = { iron_ore: 999 }; w.cargo = {};
-  assert.equal(economy.trade(st, "w1", "deadwood", "iron_ore", 1).ok, true);
-  assert.ok(w.cost.iron_ore < 500, "a stale price never blends into a new purchase");
+  w.cost = { pine_timber: 999 }; w.cargo = {};
+  assert.equal(economy.trade(st, "w1", "deadwood", "pine_timber", 1).ok, true);
+  assert.ok(w.cost.pine_timber < 500, "a stale price never blends into a new purchase");
   console.log("cost basis OK");
 }
 
@@ -451,13 +451,13 @@ function makeState(allOverrides = {}) {
 {
   const st = makeState({ cash: 5000 });
   const w = st.wagons[0]; w.location = "deadwood"; w.trip = null;
-  st.towns.deadwood.stock.iron_ore = 1.0;
-  assert.equal(economy.trade(st, "w1", "deadwood", "iron_ore", 1).ok, true, "exactly one unit can be bought");
-  st.towns.deadwood.stock.iron_ore = 0.6;
-  assert.equal(economy.trade(st, "w1", "deadwood", "iron_ore", 1).error, "INSUFFICIENT_STOCK", "0.6 is not a whole unit");
-  st.towns.deadwood.stock.iron_ore = 1.7;
-  assert.equal(economy.trade(st, "w1", "deadwood", "iron_ore", 1).ok, true, "1.7 sells one");
-  assert.equal(economy.trade(st, "w1", "deadwood", "iron_ore", 1).error, "INSUFFICIENT_STOCK", "and 0.7 is left");
+  st.towns.deadwood.stock.pine_timber = 1.0;
+  assert.equal(economy.trade(st, "w1", "deadwood", "pine_timber", 1).ok, true, "exactly one unit can be bought");
+  st.towns.deadwood.stock.pine_timber = 0.6;
+  assert.equal(economy.trade(st, "w1", "deadwood", "pine_timber", 1).error, "INSUFFICIENT_STOCK", "0.6 is not a whole unit");
+  st.towns.deadwood.stock.pine_timber = 1.7;
+  assert.equal(economy.trade(st, "w1", "deadwood", "pine_timber", 1).ok, true, "1.7 sells one");
+  assert.equal(economy.trade(st, "w1", "deadwood", "pine_timber", 1).error, "INSUFFICIENT_STOCK", "and 0.7 is left");
   const { units } = await import("../src/ui/fmt.js");
   for (const q of [0, 0.4, 0.6, 0.99, 1, 1.7, 5.5]) assert.equal(units(q), Math.floor(q), `screen shows ${q} as ${Math.floor(q)}`);
   console.log("whole units OK");
@@ -490,7 +490,8 @@ function makeState(allOverrides = {}) {
   const medStock = median(rows.map((r) => r.s)), medDrop = median(rows.map((r) => r.drop));
   const thin = rows.filter((r) => r.s < 5).length / rows.length;
   assert.equal(MARKET_VOLUME, 5, "shipped market size (change on purpose, with a playtest)");
-  assert.ok(medStock >= 8, `median shelf should hold 8+ units, got ${medStock.toFixed(1)}`);
+  // 7, was 8: with town specialties most goods are bought in, on the same shelves as before, and makers' shelves are bigger
+  assert.ok(medStock >= 7, `median shelf should hold 7+ units, got ${medStock.toFixed(1)}`);
   assert.ok(thin <= 0.4, `at most 40% of markets under 5 for sale, got ${(thin * 100).toFixed(0)}%`);
   assert.ok(medDrop > -0.2, `selling 5 units should drop the sell price under 20% (median), got ${(medDrop * 100).toFixed(0)}%`);
   Object.assign(economy.TUNING, saved);

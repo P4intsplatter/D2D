@@ -84,11 +84,12 @@ function getStockAndDemand(state, townId, goodId) {
   const scale = world.marketScale(state, townId);
   const prod = (Number(rates.prod) || 0) * TUNING.volume * scale;
   const cons = (Number(rates.cons) || 0) * TUNING.volume * scale;
+  const near = (Number(rates.near) || 0) * TUNING.volume * scale; // brought in from sources close by (data/gen_economy.js)
   const normalBaseline = Math.max(TUNING.depthFloor, (prod + cons) * 4);
   // the mood scales the shelves, so the price ratio below stays neutral and the mood sets the price level
   const lux = goodsById.get(goodId)?.category === "luxury";
   const baselineStock = normalBaseline * moodEffects(townStatus(state, townId, state?.clock?.hour), prod, lux).stock;
-  const demandPressure = cons > prod ? 1 + Math.min(TUNING.demandCap, (cons - prod) / Math.max(1, normalBaseline)) : 1;
+  const demandPressure = cons > prod + near ? 1 + Math.min(TUNING.demandCap, (cons - prod - near) / Math.max(1, normalBaseline)) : 1;
   return { stock, prod, cons, baselineStock, demandPressure };
 }
 
@@ -280,6 +281,7 @@ export function dayStep(state, rng) {
       const good = goodsById.get(goodId);
       const prod = (Number(rates?.prod) || 0) * TUNING.volume * scale;
       const cons = (Number(rates?.cons) || 0) * TUNING.volume * scale;
+      const near = (Number(rates?.near) || 0) * TUNING.volume * scale; // meets part of what the town uses
       const perishRate = Math.max(0, Number(good?.perish) || 0);
 
       let qty = Number(townState.stock[goodId]) || 0;
@@ -292,7 +294,7 @@ export function dayStep(state, rng) {
       const baseline = depth * shelf;
       let cap = Math.max(baseline * 2, prod * 20 * shelf);
       const consShelf = status === "bust" ? TUNING.bustStock : 1; // in a bust people also buy much less
-      let qEq = baseline + (prod * shelf - cons * consShelf) / TUNING.driftK;
+      let qEq = baseline + (prod * shelf - (cons - near) * consShelf) / TUNING.driftK;
       if (status === "bust" && lux) { // distress sales: luxuries pile up whatever the town normally produces
         qEq = depth * TUNING.bustLuxury;
         cap = qEq * 2;

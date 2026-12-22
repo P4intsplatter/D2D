@@ -2,6 +2,8 @@
 
 **Finite markets.** Every unit bought or sold moves the town's shelf and so the next unit's price (`economy.quoteLot` shows a whole lot's cost unit by unit). A town's warehouse holds `world.TUNING.storageBase + storageMult x its normal shelves` (cubic feet); a full warehouse refuses goods. The old sell-price hold, dealing tax and bank run are gone.
 
+**Specialties (`data/specialties.json`, `docs/TOWNS.md`, after 2.0-alpha.19).** Each town makes a short list of goods, 5 on average in 1860 (it was 17), and buys in the rest. A good is cheap where it is made and dearer the farther away it is, up to 600 miles: the `near` rate in `economy.json` is the part of a town's demand met by sources close by.
+
 **Loading and Sundries (`src/loading.js`, after 2.0-alpha.19).** Buying is instant. What was bought in a town is loaded when the wagon leaves it, unless it cost $50 or less. The player chooses:
 - **Let the crew load it:** `load_hours` (data/wagons.json, for a full wagon: 6 for the Buckboard to 11 for the mule team) x the share of the wagon it fills, by weight or space. The clock starts by itself, and the wagon leaves when it is loaded. Trading is off meanwhile, and loading can be stopped.
 - **Hire hands:** 3% of what the goods cost, at least $5. It leaves at once, and the clock starts by itself.

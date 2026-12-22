@@ -37,7 +37,7 @@ Checked against the code at 2.0-alpha.19, 22 Dec 2026. Detail lives in `docs/`; 
 | Saves | `state.js`, `transfer.js` (save codes and files) |
 
 - **Time:** whole game hours since 1 Jan 1860. One running speed: a game day is 5 real seconds. The clock stops itself on arrivals and fights. The same seed and choices always give the same world (`rngFor(seed, ...keys)`). `docs/CLOCK.md`
-- **Markets:** 45 towns (27 in 1860) and 42 goods. Every unit traded moves the next unit's price. `docs/FREIGHT.md`, `docs/BALANCE.md`
+- **Markets:** 45 towns (27 in 1860) and 42 goods. Every unit traded moves the next unit's price. What each town makes is set by hand in `data/specialties.json`; `data/gen_economy.js` turns it into `data/economy.json`. Prices rise with distance from the source. `docs/TOWNS.md`, `docs/FREIGHT.md`, `docs/BALANCE.md`
 
 **Roads and map.** `docs/ROADS.md`, `docs/MAP.md`
 - `map/` is the frozen Western Atlas, drawn by MapLibre (`vendor/`). `src/ui/map_view.js` draws towns, wagons and routes on a canvas above it.
@@ -62,7 +62,7 @@ Checked against the code at 2.0-alpha.19, 22 Dec 2026. Detail lives in `docs/`; 
 - **The player can own only wagons.** There is no saved state for a home, a building or stored money.
 - **The world has news but does not report it.** Booms, busts and price shocks already happen. Moods show only on the map and in the Town panel, and the cause of a price shock is never shown.
 - **Town work is almost instant.** Loading is now 6 to 11 game hours for a full wagon, but at the present test speed that is about 2 real seconds. A Buckboard reaches the nearest town in about 7, and a typical 1860 town pair takes 53 (104 for a freight wagon).
-- **Money comes fast.** A game year is about 30 minutes of running clock. The trader bot ends it near $94k, the casual bot near $15k (last measured at alpha.17).
+- **Money comes fast.** A game year is about 30 minutes of running clock. The trader bot ends it near $84k, the casual bot near $12k (measured with town specialties, 22 Dec 2026).
 - **Wagons still unlock by level,** though unlocking by capital was decided.
 - **The bot does not use** agents, hired hands for selling, rerouting or wagon sales, so it cannot measure changes to them.
 
@@ -85,7 +85,8 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 
 ### 6. The Town as a Place (medium)
 **Goal:** stopping in a town is an experience, not a price list.
-- The market becomes places to visit (4): the same goods and prices, presented by trade.
+- **Towns specialize (built 22 Dec 2026, owner's decision):** short lists of goods made, and prices that rise with distance from the source.
+- The market becomes places to visit (4), presented by trade. Proposed: Livestock Fair, General Store (food, cloth, medicine), Miner's Camp (ore, tools), Lumber & Coal Yard, Pawnbroker (luxuries, weapons).
 - Loading becomes something the player feels and plans around (4). **First version built 22 Dec 2026:** pack it yourself for Sundries, hire hands at 3%, or wait for the crew. The owner has played it and approved the Sundries bonus; all three now set off without "Wagons ho!".
 - **Planned speed (owner):** the clock is fast now only for testing. In the finished game loading takes 1 to 2 real minutes, a short trip about 3 and a long one up to 25. Loading hours are set for a clock of about 11 real seconds a game hour (now 0.2).
 
@@ -95,6 +96,7 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 **Goal:** the player chooses a destination because of something they heard.
 - Newspapers and rumors (7) first report what the engine already does: booms, busts, shocks, foundings, closed passes.
 - Rumors are gathered in town and are not always right.
+- Rumors also tell the player what a distant town is known for (`data/specialties.json`). The game does not show it anywhere yet; the owner saved it for this milestone (22 Dec 2026).
 - Then new economic events the player can act on (7).
 
 **Done when** following the news beats ignoring it, but not every time.
@@ -149,7 +151,7 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 	- Fix portraits and names of poker players
 	- Frontier dishwashing game where dishes pile up and the player has to use different methods to wash: sponge for light, sand scour for heavy, no soap allowed on cast iron, etc.
 6. **Develop the map's 30 extra settlements.** Make them trading towns: Spokane Falls, Tacoma, Pendleton, Astoria, Butte, Missoula, Lewiston, Virginia City NV, Reno, Ogden, Rawlins, Leadville, Durango, Stockton, San Diego, Fresno, Phoenix, Tombstone, Las Vegas NM, Abilene KS, Kansas City MO, St. Joseph, Houston, Dallas, Laredo, Chihuahua, Paso del Norte, Hermosillo, Guaymas and Monterrey.
-   - They need population, economy (`gen_economy.js`), flavor text and terrain. The map deliberately gives them no population.
+   - They need population, a line in `data/specialties.json`, flavor text and terrain. The map deliberately gives them no population.
    - Until then they are road junctions only.
    - Check towns against a fixed distance radius for "too close": Virginia City NV and Ogden were removed in a previous update for being too close to other cities, and are back among the 30. Set a fixed value and check other towns against it as well. If towns are too close, suggest replacements elsewhere in empty places of the map that would contain probable settlements.
 7. **Graphics** 
@@ -166,5 +168,5 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 
 ## Suggested next
 1. Play through the quick UI fixes, using the Dev Tools to note what is still wrong, then release (version numbers)
-2. Milestone 6: the market as places to visit. The 1860 towns are too alike for new screens alone to do it: Denver makes 23 of the 42 goods, and 16 of the 20 that Pueblo makes. Agree the places, and how towns differ in them, first
+2. Milestone 6: the market as places to visit. Agree the five places first, then which are big, small or missing in each town
 

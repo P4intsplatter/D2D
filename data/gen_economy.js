@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
  * gen_economy.js
- * Generates economy.json from towns.json and goods.json using a tag -> good
- * production/consumption rule table and a population scale factor.
+ * Generates economy.json from towns.json, goods.json and specialties.json, and a population scale factor.
+ * What a town MAKES is its line in specialties.json, edited by hand. What it USES comes from its tags (TAG_RULES).
  *
- * Schema output: { "<town_id>": { "<good_id>": { prod, cons } } }
+ * Schema output: { "<town_id>": { "<good_id>": { prod, cons, near? } } }
+ * near: what arrives from towns close by that make the good. It meets part of the demand, so a good is cheap near
+ * its source and dearest REACH_MILES away or farther.
  * (units per game-day; omits goods where both prod and cons are 0)
  *
  * MARKET_SIZE scales every rate after rounding. It was set to 0.12 by the v1.4 balance pass
@@ -28,10 +30,16 @@ const dataDir = process.argv[2] ? path.resolve(process.argv[2]) : defaultDir;
 
 const towns = JSON.parse(fs.readFileSync(path.join(dataDir, 'towns.json'), 'utf8'));
 const goods = JSON.parse(fs.readFileSync(path.join(dataDir, 'goods.json'), 'utf8'));
+// { town: { known: [goods made in the largest amounts], makes: [goods made in normal amounts] } }
+const specialties = JSON.parse(fs.readFileSync(path.join(dataDir, 'specialties.json'), 'utf8'));
+
+const KNOWN_MULT = 1.5;   // a town makes this much more of what it is known for
+const REACH_MILES = 600;  // straight-line miles at which a source no longer helps (docs/BALANCE.md)
 
 /**
  * Tag -> Good base daily production & consumption rules (at reference pop = 2,500).
- * Valid tags: mining, farming, ranching, railhead, fort, lumber, river_port,
+ * The prod numbers are now only a yardstick: a town that
+ * makes a good makes the largest amount any tag gives for it (STANDARD). Valid tags: mining, farming, ranching, railhead, fort, lumber, river_port,
  *             coastal, trading_post, boomtown, capital, native ("hub" only affects moods, see src/status.js)
  */
 const TAG_RULES = {
@@ -220,43 +228,6 @@ const BASE_CIVIC_CONS = {
   denim_bolts: 2
 };
 
-/**
- * Geography. Scales PRODUCTION only (consumption is unchanged), so a region short of a good has to import it,
- * which makes it dear there. Facts it encodes: short growing seasons up north (little cornmeal in the Dakotas,
- * Montana, Washington), thin farming in desert and mountain country, metal ore in the Rockies and Great Basin
- * far more than in the Midwest (Missouri lead excepted), timber where it is forested, redwood only on the
- * California coast, and coal east of the Rockies.
- */
-const FARM_GOODS = new Set(['cornmeal', 'dried_beans', 'hard_tack', 'canned_peaches']);
-const ORE_GOODS = new Set(['iron_ore', 'copper_ingots', 'silver_bullion', 'gold_dust']);
-const TIMBER_GOODS = new Set(['pine_timber', 'cedar_shingles', 'charcoal_sacks', 'wagon_spokes']);
-const HERD_GOODS = new Set(['range_cattle', 'trail_mules', 'draft_oxen', 'breeding_horses', 'wool_blankets']);
-
-function geoMult(town, goodId) {
-  const lat = Number(town.lat), lon = Number(town.lon), terrain = town.terrain;
-  let m = 1;
-  if (FARM_GOODS.has(goodId)) {
-    if (lat > 41) m *= Math.max(0.25, 1 - 0.14 * (lat - 41));      // Dakotas about 0.5, Montana about 0.3
-    if (lon < -119 && lat < 49) m = Math.max(m, 0.8);               // the mild Pacific coast
-    if (terrain === 'desert') m *= 0.5;
-    if (terrain === 'mountain') m *= 0.6;
-  } else if (ORE_GOODS.has(goodId)) {
-    if (lon > -95) m *= 0.3;                                         // Midwest
-    else if (lon > -100) m *= 0.6;                                   // eastern plains
-  } else if (goodId === 'lead_galena') {
-    if (lon > -95) m *= 0.8;                                         // Missouri lead belt keeps most of its output
-  } else if (TIMBER_GOODS.has(goodId)) {
-    m *= { forest: 1.4, mountain: 1.1, river: 1, plains: 0.6, desert: 0.4 }[terrain] ?? 1;
-  } else if (goodId === 'redwood_planks') {
-    m *= lon < -119 && lat < 43 ? 1.5 : 0.2;
-  } else if (HERD_GOODS.has(goodId)) {
-    m *= { plains: 1.15, river: 1, mountain: 0.85, desert: 0.8, forest: 0.5 }[terrain] ?? 1;
-  } else if (goodId === 'bituminous_coal') {
-    m *= lon > -97 ? 1.3 : lon < -112 ? 0.7 : 1;
-  }
-  return m;
-}
-
 // Tier dampening so high-value Tier 3 goods remain scarce and high-margin
 const TIER_MULT = {
   1: 1.0,
@@ -273,11 +244,35 @@ function popScale(pop) {
   return Math.pow(safePop / 2500, 0.5);
 }
 
+// The usual output of a good where it is made, at the reference population.
+const STANDARD = {};
+for (const rules of Object.values(TAG_RULES)) {
+  for (const [id, r] of Object.entries(rules)) STANDARD[id] = Math.max(STANDARD[id] || 0, r.prod);
+}
+
+function milesBetween(a, b) {
+  const rad = Math.PI / 180, dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * 3959 * Math.asin(Math.sqrt(h));
+}
+const makes = (townId, goodId) => {
+  const s = specialties[townId] || {};
+  return (s.known || []).includes(goodId) ? KNOWN_MULT : (s.makes || []).includes(goodId) ? 1 : 0;
+};
+
+/** How well a town is supplied from its neighbours: 1 next door to a source, 0 at REACH_MILES. Only sources that were
+ *  there when the town joined the game count (1860 for the first towns). */
+function nearness(town, goodId) {
+  const from = towns.filter((t) => t.id !== town.id && t.founded <= Math.max(1860, town.founded) && makes(t.id, goodId));
+  return Math.max(0, 1 - Math.min(Infinity, ...from.map((t) => milesBetween(town, t))) / REACH_MILES);
+}
+
 const MARKET_SIZE = 0.12;
 const goodMeta = new Map(goods.map((g) => [g.id, g]));
 const economy = {};
 
 for (const town of towns) {
+  if (!specialties[town.id]) throw new Error(`specialties.json has no line for "${town.id}"`);
   const scale = popScale(town.pop);
   const accum = {};
 
@@ -292,7 +287,7 @@ for (const town of towns) {
     }
   }
 
-  // Apply tag-based production & consumption rules
+  // Apply tag-based consumption rules
   for (const tag of town.tags || []) {
     if (tag === 'hub') continue;
     const rules = TAG_RULES[tag];
@@ -305,9 +300,16 @@ for (const town of towns) {
         console.warn(`Warning: Unknown good "${goodId}" in rule for tag "${tag}"`);
         continue;
       }
-      accum[goodId].prod += (delta.prod || 0) * scale * geoMult(town, goodId);
       accum[goodId].cons += (delta.cons || 0) * scale;
     }
+  }
+
+  // What the town makes. It uses little of its own goods, so it always has some to sell.
+  for (const good of goods) {
+    const m = makes(town.id, good.id), a = accum[good.id];
+    if (!m) continue;
+    a.prod = (STANDARD[good.id] || 0) * scale * m;
+    a.cons = Math.min(a.cons, a.prod * 0.25);
   }
 
   // Round to integer units/game-day and omit goods where both prod and cons are 0
@@ -324,6 +326,8 @@ for (const town of towns) {
         prod: Math.round(prod * MARKET_SIZE * 100) / 100,
         cons: Math.round(cons * MARKET_SIZE * 100) / 100,
       };
+      const near = prod > 0 ? 0 : Math.round(townEcon[goodId].cons * nearness(town, goodId) * 100) / 100;
+      if (near > 0) townEcon[goodId].near = near;
     }
   }
 

@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased (quick UI fixes, Dev Tools, map fixes, loading)
+## Unreleased (quick UI fixes, Dev Tools, map fixes, loading, town specialties)
+- Towns specialize. Each makes a short list of goods and is known for one or two: Pueblo for cattle, Santa Fe for wool blankets, San Francisco for silk and melodeons. In 1860 two towns share about 7% of what they make, down from 41%. The list is `docs/TOWNS.md`.
+- Prices rise with distance. A good is cheap near where it is made and dearest 600 miles away, so short shuttles pay less and long hauls pay more.
+- Old saves keep working. Prices settle into the new pattern in about five game days; goods already on a shelf stay there until bought.
 - Loading: buying is instant, and the goods are loaded when the wagon leaves. Let the crew do it (6 to 11 hours for a full wagon), hire hands for 3% of the goods' cost, or pack the wagon yourself for free Sundries to sell in another town. Whichever you choose, time starts by itself, with no "Wagons ho!" to press. The hired-hands offer when buying is gone; it stays for big sales.
 - Packing the Wagon: ladle, watch and chain, washboard, frying pan, long revolver, ribbon and scissors take the place of gold, silver, copper and iron ore. A U-shaped coil of rope makes it a little harder.
 - Balance bot: `--load wait|hands|pack`. Its count of money spent no longer counts part of a big order twice.

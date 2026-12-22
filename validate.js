@@ -26,9 +26,9 @@ function uniqueIds(list, what) {
   return seen;
 }
 
-let towns, goods, wagons, economy, events, contracts, skills, flavor;
+let towns, goods, wagons, economy, specialties, events, contracts, skills, flavor;
 try {
-  towns = load('towns'); goods = load('goods'); wagons = load('wagons'); economy = load('economy');
+  towns = load('towns'); goods = load('goods'); wagons = load('wagons'); economy = load('economy'); specialties = load('specialties');
   events = load('events'); contracts = load('contracts'); skills = load('skills'); flavor = load('flavor');
 } catch (e) {
   console.error(`Could not read data: ${e.message}`);
@@ -85,6 +85,7 @@ for (const id of townIds) {
   for (const [gid, e] of Object.entries(row)) {
     if (!goodIds.has(gid)) { err(`economy.${id}: unknown good ${gid}`); continue; }
     if (!e || !num(e.prod) || !num(e.cons) || e.prod < 0 || e.cons < 0) { err(`economy.${id}.${gid}: prod and cons must be numbers >= 0`); continue; }
+    if (e.near !== undefined && (!num(e.near) || e.near < 0 || e.near > e.cons || e.prod > 0)) err(`economy.${id}.${gid}: near must be from 0 to cons, and only for goods the town does not make`);
     if (e.prod > 0) { prod++; produced.add(gid); }
     if (e.cons > 0) { cons++; consumed.add(gid); }
   }
@@ -94,6 +95,17 @@ for (const id of townIds) {
 for (const gid of goodIds) {
   if (!produced.has(gid)) warn(`goods.${gid}: no town produces it`);
   if (!consumed.has(gid)) warn(`goods.${gid}: no town consumes it`);
+}
+
+// specialties: what each town makes (economy.json is generated from it: node data/gen_economy.js)
+for (const id of Object.keys(specialties)) if (!townIds.has(id)) err(`specialties: unknown town ${id}`);
+for (const id of townIds) {
+  const s = specialties[id];
+  if (!s || !Array.isArray(s.known) || !s.known.length || !Array.isArray(s.makes)) { err(`specialties.${id}: needs "known" (at least one good) and "makes"`); continue; }
+  const all = [...s.known, ...s.makes];
+  for (const gid of all) if (!goodIds.has(gid)) err(`specialties.${id}: unknown good ${gid}`);
+  if (new Set(all).size !== all.length) err(`specialties.${id}: a good is listed twice`);
+  for (const gid of [...s.known, ...s.makes]) if (!(((economy[id] || {})[gid] || {}).prod > 0)) err(`specialties.${id}: ${gid} is not made in economy.json; run node data/gen_economy.js`);
 }
 
 // flavor
