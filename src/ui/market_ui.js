@@ -4,7 +4,8 @@
 // town_ui.js); a big sale needs dock time and asks whether to hire hands. While timed work is running, buying and selling are switched off so the queue stays short.
 // api needs: activeWagon, getPrice, quoteLot, quoteOrder, order, jobsOf, cancelOrder, moveOrder, produces, places, storage, dockRate,
 //            loadRate, capacityFor, volumeFor, cargoWeight, cargoVolume, workAt, wagonName, townName, openLedger, contracts,
-//            acceptContract, data.goods
+//            acceptContract, canBuy, wagonFor, data.goods
+// Goods the wagon may not buy (haul.js) are not listed, unless some are aboard: those can be sold.
 import { money, lbs, num, units, durH, ART } from './fmt.js';
 import { jobsHtml, jobsClick } from './jobs_view.js';
 import { ask, toast } from './dialog.js';
@@ -43,7 +44,7 @@ export function mount(rootEl, state, a) {
       const [gid, how] = b.dataset.q.split(',');
       const w = api.activeWagon();
       const cur = qtys.get(gid) || 1;
-      if (how === 'max') qtys.set(gid, Math.max(1, maxBuy(w, gid), queuedFree(w, gid))); // as many as you could buy, or all you carry: each button uses what it can
+      if (how === 'max') qtys.set(gid, Math.max(1, open(w, gid) ? maxBuy(w, gid) : 0, queuedFree(w, gid))); // as many as you could buy, or all you carry: each button uses what it can
       else qtys.set(gid, Math.max(1, cur + (+how)));
     } else if (b.dataset.accept) {
       const r = api.acceptContract(b.dataset.accept);
@@ -67,15 +68,17 @@ function visit(id) {
   if (f) f.focus({ preventScroll: true });
 }
 
+const open = (w, gid) => api.canBuy(w.uid, gid); // may this wagon buy it at all?
 const goodName = (gid) => api.data.goods.find(g => g.id === gid).name;
 
 // The five places and the board. Big ones (the town is known for something there) come first and get the full width.
 function placeCards(w, places, stock) {
   const posted = api.contracts(N, w.location).available.length;
-  return `<div class="places">${[...places].sort((a, b) => b.big - a.big).map(p => {
-    const n = p.goods.filter(g => units(stock[g]) > 0).length, own = p.goods.filter(g => (w.cargo[g] || 0) > 0);
+  const use = places.filter(p => p.goods.some(g => open(w, g) || (w.cargo[g] || 0) > 0)); // a place with nothing for this wagon is not shown
+  return `<div class="places">${use.sort((a, b) => b.big - a.big).map(p => {
+    const n = p.goods.filter(g => open(w, g) && units(stock[g]) > 0).length, own = p.goods.filter(g => (w.cargo[g] || 0) > 0), made = p.made.filter(g => open(w, g));
     return `<button class="place${p.big ? ' big' : ''}" data-place="${p.id}" ${n || own.length ? '' : 'disabled'}><img src="${ART.good(p.sign)}" alt="" width="40" height="40">
-      <span><b>${p.name}</b><small>${n ? `${n} ${n === 1 ? 'good' : 'goods'} for sale` : 'Nothing for sale'}</small>${p.big ? `<small>Made here: ${p.made.map(goodName).join(', ')}</small>` : ''}${own.length ? `<small class="own">On your wagon: ${own.length === 1 ? goodName(own[0]) : `${own.length} goods`}</small>` : ''}</span></button>`;
+      <span><b>${p.name}</b><small>${n ? `${n} ${n === 1 ? 'good' : 'goods'} for sale` : 'Nothing for sale'}</small>${p.big && made.length ? `<small>Made here: ${made.map(goodName).join(', ')}</small>` : ''}${own.length ? `<small class="own">On your wagon: ${own.length === 1 ? goodName(own[0]) : `${own.length} goods`}</small>` : ''}</span></button>`;
   }).join('')}<button class="place" data-place="${BOARD}" ${posted ? '' : 'disabled'}><img src="${ART.board}" alt="" width="40" height="40">
       <span><b>Bulletin Board</b><small>${posted ? `${posted} ${posted === 1 ? 'contract' : 'contracts'} posted` : 'Nothing posted'}</small></span></button></div>`;
 }
@@ -167,21 +170,21 @@ function render() {
     const places = api.places(w.location), at = places.find(p => p.id === place), onBoard = place === BOARD, filtered = !at && !onBoard && (onlyWagon || onlyHere);
     if (onBoard) head = `<div class="card-h"><h3>Bulletin Board</h3><button class="btn alt" data-place="">Return to Town Center</button></div><p class="sub">Freight wanted out of ${api.townName(w.location)}. You supply the goods.</p>`;
     if (at) head = `<div class="card-h"><h3>${at.name}</h3><button class="btn alt" data-place="">Return to Town Center</button></div><p class="sub">${at.about}</p>`;
-    const shown = api.data.goods.filter(g => (at ? at.goods.includes(g.id) : filtered) && (units(stock[g.id]) > 0 || (w.cargo[g.id] || 0) > 0)
+    const shown = api.data.goods.filter(g => (at ? at.goods.includes(g.id) : filtered) && ((units(stock[g.id]) > 0 && open(w, g.id)) || (w.cargo[g.id] || 0) > 0)
       && (!filtered || (onlyWagon && (w.cargo[g.id] || 0) > 0) || (onlyHere && api.produces(w.location, g.id))));
     list = onBoard ? contractsUi.board(api, w.location, N) : !at && !filtered ? placeCards(w, places, stock) : shown.map(g => {
       const own = w.cargo[g.id] || 0;
       const free = queuedFree(w, g.id);
-      const avail = units(stock[g.id]);
+      const avail = units(stock[g.id]), may = open(w, g.id);
       const q = qtys.get(g.id) || 1;
       const buyQ = Math.min(q, Math.max(1, maxBuy(w, g.id) || 1)), sellN = Math.min(q, Math.max(1, free));
       const paid = own ? ` <span class="paid">(bought at ${Number(w.cost && w.cost[g.id]) > 0 ? '$' + num(w.cost[g.id]) : '?'})</span>` : '';
       const sellQ = api.quoteLot(w.location, g.id, sellN, 'sell');
       const sellNote = sellQ.units > 1 ? `avg ${money(Math.round(sellQ.avg))}` : '';
       return `<div class="row"><img src="${ART.good(g.id)}" alt="" width="40" height="40" onerror="this.style.visibility='hidden'">
-        <div class="nm"><b>${g.name}</b><small>For sale: ${num(avail)}${api.produces(w.location, g.id) ? ' (made here)' : ''}</small><small>On wagon: ${num(own)}${paid}</small>
+        <div class="nm"><b>${g.name}</b><small>${may ? `For sale: ${num(avail)}${api.produces(w.location, g.id) ? ' (made here)' : ''}` : `To buy more, you need a ${api.wagonFor(g.id)}`}</small><small>On wagon: ${num(own)}${paid}</small>
           <span class="qty" role="group" aria-label="How many ${g.name}"><button data-q="${g.id},-1" aria-label="One fewer">\u2212</button><b>${q}</b><button data-q="${g.id},1" aria-label="One more">+</button><button class="mx" data-q="${g.id},max">Max</button></span></div>
-        <button class="px" data-act="buy" data-good="${g.id}" ${avail && !busy ? '' : 'disabled'}><span>Buy ${buyQ}</span><b>${money(api.getPrice(w.location, g.id, 'buy'))}</b></button>
+        <button class="px" data-act="buy" data-good="${g.id}" ${avail && may && !busy ? '' : 'disabled'}><span>Buy ${buyQ}</span><b>${money(api.getPrice(w.location, g.id, 'buy'))}</b></button>
         <button class="px" data-act="sell" data-good="${g.id}" ${free > 0 && !busy ? '' : 'disabled'}><span>Sell ${sellN}${sellNote ? ' ' + sellNote : ''}</span><b>${money(api.getPrice(w.location, g.id, 'sell'))}</b></button></div>`;
     }).join('') || `<p class="empty">${at ? 'Nothing is for sale here right now, and you carry nothing to sell here.' : 'Nothing matches. Switch a filter off to see more.'}</p>`;
   }

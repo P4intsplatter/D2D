@@ -1,9 +1,16 @@
 # Changelog
 
-## Unreleased (quick UI fixes, Dev Tools, map fixes, loading, town specialties, Town Locales, the Notebook)
+## Unreleased (quick UI fixes, Dev Tools, map fixes, loading, town specialties, Town Locales, the Notebook, Moving Up)
+- **Goods open with the wagon.** A Buckboard buys 21 small everyday goods and livestock. The Farm Wagon adds costly goods, timber and coal; the Freight Wagon adds ore and heavy pieces. Goods a wagon may not buy are not listed, and a place with nothing for it is hidden. Any wagon can still sell whatever is aboard. `src/haul.js`, `docs/MOVING_UP.md`.
+- **Wagons need money, not levels,** and cost more: Farm $2,200 (was $900), Freight $4,000 ($2,300), Conestoga $7,500 ($4,800), Mule Team $12,000 ($8,400), Stagecoach $15,000 ($11,000). The wagon shop says what each one trades. Selling still pays a third of the price, so wagons already owned are worth more too.
+- **19 new kinds of contract** for beginners, posted only in towns that make the goods, and an empty board looks for beginner work first. Work too big for your wagon stays up and says "Needs a Farm Wagon".
+- Rumors about goods none of your wagons can buy come up a quarter as often.
+- Tucson also makes cornmeal, Yuma dried beans and Carson City draft oxen, so that every town of 1860 makes at least two goods a Buckboard can carry.
+- Old saves: a contract already taken for goods your wagon may no longer buy can only be filled with a bigger wagon. It lapses without a penalty.
 - Bulletin boards: contracts are posted on a board in each town's center, only for work that starts there, up to three at a time and for one to three weeks each. A wagon has to be parked in the town to take one. Contracts you have taken are at the top of the Notebook, and the Schedule tab is gone.
 - Contracts can now always be done: the deadline fits a loaded freight wagon, and none goes over a pass that will be shut. Before, a buckboard was too slow for 46% of the possible ones.
 - Prices: everyday goods such as cornmeal, timber and coal cost less where they are made, and usually sell at a profit in any town that buys them in. Twelve costly, light goods such as silk and watches still need a long haul. Towns pay 45% of their own price, was 50%, so yearly income is about what it was before the bulletin boards.
+- Barbed Wire Spools are now **Wire Spools**: plain annealed wire was in use in 1860, barbed wire was not. Old saves keep theirs.
 - Routes: roads that run side by side are one choice in the list, not two or three. **Another way** is offered when a road over different ground is at most 40% longer, such as round the south of Mount Hood from Portland to The Dalles.
 - Map: about 350 loose scraps of territory border along the coast, which looked like stray paths, are no longer drawn. The real borders are unchanged. `src/ui/borders.js`.
 - A tab is drawn as soon as it is opened. The Notebook could stay blank for half a second.

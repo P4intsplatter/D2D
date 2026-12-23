@@ -94,10 +94,10 @@ function render() {
 
   const shop = api.data.wagons.map(t => {
     const buyer = api.activeWagon();
-    const locked = S.level < t.unlock_level, poor = !buyer || (buyer.cash || 0) < t.cost || !buyer.location || Boolean(buyer.trip);
+    const poor = !buyer || (buyer.cash || 0) < t.cost || !buyer.location || Boolean(buyer.trip);
     return `<div class="row inv-shop"><div class="nm"><b>${t.name}</b>
-        <small>${lbs(t.capacity)}, ${t.speed_mph} mph${locked ? `, unlocks at level ${t.unlock_level}` : ''}</small></div>
-      <button class="px" data-shop="${t.id}" ${locked || poor ? 'disabled' : ''}><span>Buy</span><b>${money(t.cost)}</b></button></div>`;
+        <small>${lbs(t.capacity)}, ${t.speed_mph} mph</small><small>${t.trades}</small></div>
+      <button class="px" data-shop="${t.id}" ${poor ? 'disabled' : ''}><span>Buy</span><b>${money(t.cost)}</b></button></div>`;
   }).join('');
 
   const buyerW = api.activeWagon();

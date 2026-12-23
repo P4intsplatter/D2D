@@ -1,5 +1,21 @@
 # Balance measurements
 
+## Moving Up: goods by wagon, wagons for money (23 Dec 2026)
+One game year (12 h), medians. The bot buys a wagon when it costs at most 60% of its money ("cautious"); "bolder" is 80%.
+
+| | Casual net worth | Farm Wagon | Freight Wagon in the year | Contracts done, paid |
+|---|---|---|---|---|
+| Before (8 games) | $12.6k | 2.1 h | 6 of 8 | 3, $1.7k |
+| **Now, cautious (16 fresh games)** | **$11.2k** | 6.6 h | 4 of 16 | 23, $6.2k |
+| Now, bolder (the same 16) | $15.8k | 3.8 h | 9 of 16 | 25, $7.1k |
+
+- One hour is a game month: 3.8 h is late April, 6.6 h the middle of July. The target was 2 to 4 h, so only the bolder buyer meets it. The Farm Wagon cannot go under the $2,000 a player starts with, or it is bought on the first day.
+- Trader (2 games): $81.7k cautious, $100.9k bolder, against $88.8k before. No game went broke.
+- **Contracts are now about half of a casual player's first year.** They have to be: without the 19 new kinds a casual year ends near $6k, and 5 of 14 games never buy the Farm Wagon.
+- **Tried** (casual, 8 games): new contracts paying 1.4 to 1.6 times the base price $13.5k to $19.8k, now 1.2 to 1.35 (cattle 1.7); 75% of the first rewards $9.4k to $11.2k; Farm Wagon at $2,400 7.5 h; at $2,100 6.1 h.
+- **Side effect: the news is worth much less.** Reading the headlines against ignoring them: $11.6k against $11.2k (14 games) and $13.8k against $12.3k (12 other games) after one year, level at $41.0k after two. On the prices before this it was $17.1k against $10.0k. Without the new contracts it is $6.7k against $5.5k. So steady paid work takes about half of the edge, and the closed goods the rest.
+- Not measured: a player who sells the Buckboard, or who saves up for the Freight Wagon and skips the Farm Wagon.
+
 ## Everyday goods pay on any haul (23 Dec 2026)
 From the owner's note: cornmeal sold near its source for less than it cost there. Before, the median good paid 65% of its cost within 100 miles of its source and broke even only from about 450 miles, so 0 to 2% of hauls under 300 miles made a profit.
 

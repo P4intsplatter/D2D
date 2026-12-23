@@ -24,6 +24,7 @@ export const JOB_STATUS = {
   cash: 'Out of money on this wagon',
   stock: 'The town has none left',
   wagon_full: 'Wagon is full',
+  wrong_wagon: 'This takes a bigger wagon: cancel the order',
   storage: 'The town warehouse is full',
   agent_full: 'Your agent has no more room here',
   gone: 'Those goods are gone',

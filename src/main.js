@@ -27,6 +27,7 @@ import * as splashUi from './ui/splash_ui.js';
 import * as mishaps from './mishaps.js';
 import * as purse from './purse.js';
 import * as fleet from './fleet.js';
+import * as haul from './haul.js';
 import * as transfer from './transfer.js';
 import * as settingsUi from './ui/settings_ui.js';
 import * as hud from './ui/hud.js';
@@ -97,7 +98,7 @@ const ERRORS = {
   TALKED_OUT: 'There is nothing new to hear in this town for now.',
   NO_MONEY_FOR_DRINKS: 'This wagon cannot pay for a round.',
 };
-const friendly = (r) => (r && r.ok === false && r.error === 'PASS_CLOSED' ? { ...r, error: `${r.pass} is snowed in. No road until ${r.reopens}.` } : r && r.ok === false && r.error === 'NO_MONEY_FOR_FERRY' ? { ...r, error: `The ferry costs $${r.fee}. This wagon cannot pay it.` } : r && r.ok === false && ERRORS[r.error] ? { ...r, error: ERRORS[r.error] } : r);
+const friendly = (r) => (r && r.ok === false && r.error === 'WRONG_WAGON' ? { ...r, error: `You need a ${r.needs || 'bigger wagon'} to buy that.` } : r && r.ok === false && r.error === 'PASS_CLOSED' ? { ...r, error: `${r.pass} is snowed in. No road until ${r.reopens}.` } : r && r.ok === false && r.error === 'NO_MONEY_FOR_FERRY' ? { ...r, error: `The ferry costs $${r.fee}. This wagon cannot pay it.` } : r && r.ok === false && ERRORS[r.error] ? { ...r, error: ERRORS[r.error] } : r);
 
 let data, state, hadSave = false;
 let activeUid = null;
@@ -254,6 +255,8 @@ function buildApi() {
     setConsign(on) { consignOn = Boolean(on); try { localStorage.setItem(CONSIGN_KEY, on ? 'on' : 'off'); } catch (e) { /* storage unavailable */ } },
     // What an order would involve: {ok, value, units, instant, timed, hours, handsHours, handsCost}
     quoteOrder: (uid, kind, goodId, qty) => sim.quoteOrder(state, uid, { kind, good: goodId, qty }),
+    canBuy: (uid, goodId) => { const w = wagonByUid(uid); return Boolean(w) && haul.canBuy(w.type_id, goodId); }, // what each wagon may buy (haul.js)
+    wagonFor: (goodId) => (haul.wagonFor(goodId) || { name: 'bigger wagon' }).name,
     produces: (townId, goodId) => economy.produces(townId, goodId),
     places: (townId) => locales.placesOf(townId), // the market's five places, big or small in this town
     moveOrder(uid, jobId, delta) { const r = sim.moveOrder(state, uid, jobId, delta); updateUi(); return r; },
@@ -378,7 +381,6 @@ function buildApi() {
       if (!r.ok) {
         const msg = {
           UNKNOWN_WAGON: 'Unknown wagon.',
-          LOCKED: `Unlocks at level ${r.level}.`,
           NOT_IN_TOWN: 'Your active wagon has to be in a town to buy a new one.',
           INSUFFICIENT_CASH: `This wagon only has ${'$' + Math.round(r.have || 0).toLocaleString('en-US')}. Move money to it from another wagon in the same town first.`,
         }[r.error] || 'Purchase failed.';
@@ -820,6 +822,7 @@ async function boot() {
   data = await loadData();
   for (const k of ['towns', 'goods', 'wagons', 'skills']) data[k] = list(data[k], k);
 
+  haul.init(data);
   stateMod.init(data);
   economy.init(data);
   locales.init(data);

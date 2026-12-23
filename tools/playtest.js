@@ -42,6 +42,7 @@ import * as rumors from '../src/rumors.js';
 import * as happenings from '../src/happenings.js';
 import * as encounters from '../src/encounters.js';
 import * as locales from '../src/locales.js';
+import * as haul from '../src/haul.js';
 
 // Time is in game hours. One real minute at Normal speed is this many game hours:
 const MIN = (HOURS_PER_DAY * 60) / CLOCK.secondsPerDay[1];
@@ -68,7 +69,7 @@ export function loadData(dir = new URL('../data/', import.meta.url)) {
 }
 
 export function initEngine(data) {
-  for (const m of [stateMod, economy, travel, events, combat, progression, contracts, repair, status, guards, mishaps, fleet, sim, world, jobs, upkeep, locales, press, rumors, happenings, encounters]) m.init(data);
+  for (const m of [haul, stateMod, economy, travel, events, combat, progression, contracts, repair, status, guards, mishaps, fleet, sim, world, jobs, upkeep, locales, press, rumors, happenings, encounters]) m.init(data);
 }
 
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
@@ -168,12 +169,13 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
 
   // ---------- market planning ----------
   // Best cargo to load at A for a sale at D: greedy by margin per pound.
-  function bestFill(A, D, capLbs, cash, reserveUnits = null, capVol = Infinity) {
+  function bestFill(type, A, D, capLbs, cash, reserveUnits = null, capVol = Infinity) {
     loadPrices();
     const buy = priceCache.buy.get(A), sell = priceCache.sell.get(D);
     const items = [];
     for (let i = 0; i < data.goods.length; i++) {
       const g = data.goods[i];
+      if (!haul.canBuy(type, g.id)) continue;
       const stock = stockOf(A, g.id) - (reserveUnits?.[g.id] || 0);
       const margin = sell[i] - buy[i];
       if (margin > 0 && stock >= 1) items.push({ g, i, margin, stock, buy: buy[i], density: margin / Math.max(g.weight, (g.volume || 0) * 12) }); // 12 lb per cu ft: a wagon's own density
@@ -217,7 +219,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
         const m2 = travel.hoursBetween(state, w.uid, D.id, e.id);
         if (!Number.isFinite(m2)) continue;
         if (m2 > maxH) continue;
-        const f = bestFill(D.id, e.id, def.capacity, afterCash, null, def.volume);
+        const f = bestFill(w.type_id, D.id, e.id, def.capacity, afterCash, null, def.volume);
         const m2h = m2 + loadH(f.lbs, D.id) + handle(f.lbs, e.id);
         if (f.profit / (m2h + 4) > follow.profit / (follow.ms + 4)) follow = { profit: f.profit, ms: m2h };
       }
@@ -228,7 +230,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
 
     const flush = () => { cands.sort((a, b) => b.score - a.score); for (const c of cands.slice(0, 8)) evaluate(c.D, c.ms, c.direct); };
     for (const { d, ms } of dests) {
-      const f = bestFill(A, d.id, cap, purse.cashOf(w), null, capVol);
+      const f = bestFill(w.type_id, A, d.id, cap, purse.cashOf(w), null, capVol);
       if (f.profit > 0) consider(d, ms, f);
     }
 
@@ -239,6 +241,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
         if (c.locked) continue;
         const raw = state.contracts.available.find((x) => x.id === c.id);
         const g = goodsById.get(raw.goodId);
+        if (!haul.canTake(w.type_id, raw.goodId, raw.qty)) continue; // it asks for a bigger wagon
         const need = raw.qty * g.weight;
         if (need > cap || stockOf(A, raw.goodId) < raw.qty) continue;
         const unit = priceCache.buy.get(A)[goodIdx.get(raw.goodId)];
@@ -249,7 +252,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
         const ms = tripH(w, raw.toId);
         const deadlineH = raw.deadlineDays != null ? raw.deadlineDays * HOURS_PER_DAY : Infinity;
         if (ms > deadlineH * 0.85 || ms > maxH) continue;
-        const fill = bestFill(A, raw.toId, cap - need, purse.cashOf(w) - cCost, { [raw.goodId]: raw.qty }, capVol - raw.qty * (g.volume || 0));
+        const fill = bestFill(w.type_id, A, raw.toId, cap - need, purse.cashOf(w) - cCost, { [raw.goodId]: raw.qty }, capVol - raw.qty * (g.volume || 0));
         consider(toTown, ms, { profit: fill.profit, cost: fill.cost + cCost, load: fill.load, reward: raw.reward, contractCost: cCost, contractId: raw.id, contractGood: { gid: raw.goodId, qty: raw.qty } });
       }
     }
@@ -313,11 +316,11 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
         if (r.ok) { C.guardSpend += r.cost; C.guardsHired++; }
       }
     }
-    // wagons: add the most expensive unlocked type we do not own yet, while cash stays comfortable
+    // wagons: add the most expensive type we do not own yet, while cash stays comfortable
     if (state.wagons.length < strat.maxWagons) {
       const owned = new Set(state.wagons.map((x) => x.type_id));
       const options = data.wagons
-        .filter((d) => !owned.has(d.id) && (state.level || 1) >= d.unlock_level && d.cost <= purse.cashOf(w) * 0.6)
+        .filter((d) => !owned.has(d.id) && d.cost <= purse.cashOf(w) * 0.6)
         .sort((a, b) => b.cost - a.cost);
       if (options.length) {
         const d = options[0];

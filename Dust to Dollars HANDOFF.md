@@ -32,7 +32,7 @@ Checked against the code at 2.0-alpha.19 plus the unreleased work, 22 Dec 2026. 
 | Markets | `economy.js` (prices, stock, daily step), `jobs.js` (timed selling, hired hands), `loading.js` (loading at departure, Sundries), `agent.js` (goods left for sale, 2%) |
 | Towns | `world.js` (founding, population, market size, docks), `status.js` (boom, bust, hubs) |
 | Travel | `routes.js` (finds roads), `travel.js` (trips, time, wear, danger, fords, ferries, passes), `events.js`, `mishaps.js` |
-| Player | `fleet.js`, `purse.js` (cash rides on each wagon), `upkeep.js`, `repair.js`, `guards.js`, `combat.js`, `contracts.js`, `progression.js` and `awards.js` (levels, four skills) |
+| Player | `haul.js` (what each wagon may buy), `fleet.js`, `purse.js` (cash rides on each wagon), `upkeep.js`, `repair.js`, `guards.js`, `combat.js`, `contracts.js`, `progression.js` and `awards.js` (levels, four skills) |
 | Information | `seen.js` (last prices seen), `ledger.js`, `news.js` (the player's own log: Fame and Daybook, 100 entries each), `press.js` (headlines, and what the player knows of each town), `rumors.js`, `happenings.js` (economic events), `encounters.js` (peaceful meetings on the road). `docs/NEWS.md` |
 | Saves | `state.js`, `transfer.js` (save codes and files) |
 
@@ -63,8 +63,7 @@ Checked against the code at 2.0-alpha.19 plus the unreleased work, 22 Dec 2026. 
 - **Small random price shocks still have no cause.** Booms, busts and economic events are in the paper; a random shock is only ever heard of as a rumor that a town pays well.
 - **Prosperity has three positions** (bust, normal, boom) until Milestone 9 gives towns a real number.
 - **Town work is almost instant.** Loading is now 6 to 11 game hours for a full wagon, but at the present test speed that is about 2 real seconds. A Buckboard reaches the nearest town in about 7, and a typical 1860 town pair takes 53 (104 for a freight wagon).
-- **Money comes fast.** A game year is about 30 minutes of running clock. The trader bot ends it near $85k, the casual bot near $12k (measured 23 Dec 2026 with the bulletin boards and the everyday-goods prices, about the same as before both).
-- **Wagons still unlock by level,** though unlocking by capital was decided.
+- **Money comes fast.** A game year is about 30 minutes of running clock. The trader bot ends it near $85k, the casual bot near $11k (measured 23 Dec 2026 with Moving Up; the trader near $82k).
 - **The bot does not use** agents, hired hands for selling, rerouting or wagon sales, so it cannot measure changes to them.
 
 ## Milestones (order confirmed by the owner, 22 Dec 2026)
@@ -107,19 +106,20 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 
 **Built 22 Dec 2026, not yet released or played by the owner.** `docs/NEWS.md`
 - **Decided (owner):** the paper is read in town; one rumor is free on arrival and more cost a round of drinks; the tab says "Notebook", the page "Due Diligence".
-- **Measured** (bot, 24 games of one year each): reading the headlines ends the year at $18.4k against $13.7k for ignoring them, and wins 16 games of 24. The trader bot is unchanged ($83.4k).
+- **Measured** (bot, 24 games of one year each): reading the headlines ends the year at $18.4k against $13.7k for ignoring them, and wins 16 games of 24. The trader bot is unchanged ($83.4k). On the prices of 23 Dec 2026 (16 games): $17.1k against $10.0k. **With Moving Up the edge is small:** $11.6k against $11.2k and $13.8k against $12.3k after one year, none after two (`docs/BALANCE.md`).
 - **Honest note:** acting on rumors as well does worse than reading the paper alone ($16.8k with free ones, $15.8k buying rounds). They still beat ignoring everything. Rumors are true 65% of the time (owner, 22 Dec 2026). Rumors are a gamble and a bit of fun, not an edge.
 - **Bulletin boards (owner, 23 Dec 2026):** a town posts only work that starts there, up to three notices, each for one to three weeks, and only a wagon parked there can take it. The Schedule tab is gone. No work is posted that a loaded freight wagon could not deliver in time, or over a pass that will be shut. `src/contracts.js`, `docs/BALANCE.md`
-- **Known gap:** in 1860 seven towns never have a notice (Yankton, Fort Laramie, Fort Kearny, Salt Lake City, Kettle Falls, San Antonio, Walla Walla), and level 1 work is posted only in El Paso, Albuquerque, Los Angeles and Sacramento. More kinds of contract in `data/contracts.json` would fix it.
+- **Beginner work (Moving Up, 23 Dec 2026):** `"from_makes"` in `data/contracts.json` posts work only in towns that make the good, and an empty board tries level 1 work first. In 1860 every town but Yankton (no road until 1863) now has some.
 - **Left:** the owner's play-through on a phone. (The owner has rewritten the texts in `data/encounters.json`.)
 
-**Done when** following the news beats ignoring it, but not every time. (The bot says yes; the play-through decides.)
+**Done when** following the news beats ignoring it, but not every time. (The bot said yes before Moving Up, and barely after it; the play-through decides.)
 
 ### 7b. Moving Up (medium to large)
 **Goal:** the player starts small, and each new wagon opens a new kind of business.
-- What a wagon can trade grows with the wagon, and the Cattle Drive (9.8). Do this first and measure it with the bot: it changes the whole early game.
-- Hats that change prices by locale (9.9).
-- Wagons unlock by capital instead of level (moved here from Milestone 8), because what a wagon unlocks matters more once goods depend on it.
+- **Plan and decisions:** `docs/MOVING_UP.md`.
+- **Stages 1 and 2 built 23 Dec 2026, not yet released or played by the owner:** the goods a wagon may buy grow with the wagon (`"haul"` in `data/goods.json` and `data/wagons.json`, `src/haul.js`), wagons need only money, at higher prices, and 19 new kinds of contract. Numbers: `docs/BALANCE.md`.
+- **Left:** hats that change prices by locale (9.9), and the owner's play-through.
+- The Cattle Drive was dropped by the owner.
 
 **Done when** a new player has a short, readable market, and buying the next wagon opens goods worth having.
 
@@ -212,18 +212,18 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 	7. **More trail events than outlaws.** Trading or an overnight camp with Native people, natural vistas that show off the West, and crossing paths with other wagon trains.
 		- *Note:* fits the decision that the Indian Wars appear as unrest and never as fights (`docs/ROADS.md`). Name the nation that lived where the camp is, and check it against sources. Wagon trains and camps could pass on rumors (9.5).
 	8. **Goods limited by wagon.** Larger goods unlock with bigger wagons, for a simpler early game and a market that is not overwhelming. Some goods arrive with history: coal becomes a commodity only when rails appear. Small goods like food probably need balancing so that profit is easier.
-		- **Cattle Drive:** a special unlock that is not a wagon. It takes large herds with no volume limit, with a higher risk of loss to outlaws and of deaths on the way if the wrong route is taken. Perhaps water becomes part of planning.
+		- **Cattle Drive** (*Decided 23 Dec 2026:* dropped)**:** a special unlock that is not a wagon. It takes large herds with no volume limit, with a higher risk of loss to outlaws and of deaths on the way if the wrong route is taken. Perhaps water becomes part of planning.
 		- *Note:* clashes to settle. Pueblo, the nearest first stop from Denver, is known for cattle, so a new player would find its main trade closed. The Livestock Lot and Stockpiles could stand nearly empty early on. Coal is made in Omaha, Pueblo and Seattle from 1860, before rails reach them. Animals barely fit wagons today (one on a Buckboard, two or three on a Farm Wagon), so little is lost by moving them to the drive.
 		- *Note:* water could reuse what exists: desert terrain and mapped rivers along each road.
 		- *Decided:* locked goods are hidden, not greyed out, to keep the market simple.
-		- *Ask:* can a wagon still sell goods it could not buy?
+		- *Decided:* a wagon can still sell goods it could not buy.
 	9. **Hats.** The player puts on different hats to get better deals in certain locales, and worse ones where the hat looks wrong. This is the start of player upgrades.
 		- **Felted hat:** better ore prices, because you look knowledgeable to miners.
 		- **Top hat:** discounts on luxury goods, but higher prices at a mining camp, because you look rich.
 		- **Stetson:** better livestock prices.
 		- *Note:* the locales are built, so each hat maps onto one. The General Store and Stockpiles have no hat yet.
 		- *Decided:* one hat per town visit. If changing were free and instant, the best play would be to swap before every sale, a chore and not a choice.
-		- *Ask:* are hats bought or earned?
+		- *Decided:* hats are bought.
 	10. **Town pictures.** A placeholder in the Town tab for an individual image of each town.
 		- *Note:* 45 towns now, 75 with To Do 6. Keep the files small, and load each only when its town is opened, so phones are not slowed.
 

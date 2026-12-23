@@ -3796,7 +3796,7 @@
     "cornmeal": {
       "prod": 0,
       "cons": 1.44,
-      "near": 0.44
+      "near": 0.46
     },
     "salt_pork": {
       "prod": 0,
@@ -3940,9 +3940,8 @@
       "near": 0.55
     },
     "cornmeal": {
-      "prod": 0,
-      "cons": 2.52,
-      "near": 0.61
+      "prod": 4.56,
+      "cons": 1.2
     },
     "salt_pork": {
       "prod": 0,
@@ -3957,7 +3956,7 @@
     "dried_beans": {
       "prod": 0,
       "cons": 4.56,
-      "near": 1.22
+      "near": 1.33
     },
     "coffee_beans": {
       "prod": 0,
@@ -4111,7 +4110,7 @@
     "cornmeal": {
       "prod": 0,
       "cons": 1.32,
-      "near": 0.31
+      "near": 0.41
     },
     "salt_pork": {
       "prod": 0,
@@ -4126,7 +4125,7 @@
     "dried_beans": {
       "prod": 0,
       "cons": 2.4,
-      "near": 0.56
+      "near": 0.75
     },
     "coffee_beans": {
       "prod": 0,
@@ -4247,7 +4246,7 @@
     "cornmeal": {
       "prod": 0,
       "cons": 1.92,
-      "near": 0.3
+      "near": 0.56
     },
     "salt_pork": {
       "prod": 0,
@@ -4260,9 +4259,8 @@
       "near": 0.1
     },
     "dried_beans": {
-      "prod": 0,
-      "cons": 1.32,
-      "near": 0.38
+      "prod": 1.92,
+      "cons": 0.48
     },
     "coffee_beans": {
       "prod": 0,
@@ -4508,6 +4506,10 @@
       "prod": 0,
       "cons": 3.36,
       "near": 1.17
+    },
+    "draft_oxen": {
+      "prod": 1.8,
+      "cons": 0
     },
     "range_cattle": {
       "prod": 0,
@@ -4822,7 +4824,7 @@
     "draft_oxen": {
       "prod": 0,
       "cons": 1.32,
-      "near": 0.18
+      "near": 0.46
     },
     "range_cattle": {
       "prod": 0,
@@ -5161,7 +5163,7 @@
     "draft_oxen": {
       "prod": 0,
       "cons": 1.44,
-      "near": 0.16
+      "near": 0.31
     },
     "range_cattle": {
       "prod": 5.16,

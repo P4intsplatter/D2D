@@ -6,11 +6,12 @@ import * as contracts from '../src/contracts.js';
 import * as travel from '../src/travel.js';
 import * as world from '../src/world.js';
 import * as stateMod from '../src/state.js';
+import * as economy from '../src/economy.js';
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`../data/${n}.json`, import.meta.url), 'utf8'));
 const data = {};
 for (const n of ['towns', 'goods', 'wagons', 'contracts', 'economy', 'skills', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes']) data[n] = load(n);
-for (const m of [stateMod, travel, contracts]) m.init(data);
+for (const m of [stateMod, economy, travel, contracts]) m.init(data);
 
 const list = (x, k) => (Array.isArray(x) ? x : Array.isArray(x[k]) ? x[k] : Object.values(x));
 const towns = list(data.towns, 'towns');
@@ -40,6 +41,7 @@ const T = contracts.TUNING;
     assert.ok(from && to && from.id !== to.id, 'towns resolved and distinct');
     if (tpl.from_tag && tpl.from_tag !== 'any') assert.ok(from.tags.includes(tpl.from_tag), 'from_tag matches');
     if (tpl.to_tag && tpl.to_tag !== 'any') assert.ok(to.tags.includes(tpl.to_tag), 'to_tag matches');
+    if (tpl.from_makes) assert.ok(economy.produces(c.fromId, c.goodId), 'from_makes: the town makes it');
     const g = goods.find((x) => x.id === c.goodId);
     assert.equal(c.reward, Math.max(1, Math.round(g.base_price * c.qty * (tpl.reward_mult || 1))), 'price formula');
     assert.ok(travel.directMiles(c.fromId, c.toId, NOW) <= c.deadlineDays * T.milesPerDay, 'a road leads there, and the deadline can be met');

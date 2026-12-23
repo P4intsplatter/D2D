@@ -44,6 +44,7 @@ const PRECACHE = [
   "src/status.js",
   "src/transfer.js",
   "src/guards.js",
+  "src/haul.js",
   "src/progression.js",
   "src/repair.js",
   "src/seen.js",

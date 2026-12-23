@@ -10,6 +10,7 @@ import * as economy from './economy.js';
 import * as happenings from './happenings.js';
 import * as travel from './travel.js';
 import * as world from './world.js';
+import * as haul from './haul.js';
 import { cashOf } from './purse.js';
 import { HOURS_PER_DAY } from './clock.js';
 
@@ -22,6 +23,7 @@ export const TUNING = {
   eventDays: 16,         // an event rumor that has not come true by then was false
   priceDays: 10,         // a price tip checked later than this proves nothing
   priceAbove: 1.25,      // a true tip: the town pays at least this many times what it usually does
+  outOfReach: 0.25,      // talk of goods none of your wagons can buy comes up this much as often
   roundBase: 10, roundStep: 5, roundMax: 3, roundDays: 7, // $10, $15, $20 in one town, then the talk runs dry for a week
 };
 
@@ -43,6 +45,9 @@ const goodName = (id) => (GOODS.find((g) => g.id === id) || { name: id }).name;
 /** How much better than usual a town pays for a good now. */
 const paysMore = (state, town, g) => economy.getPrice(state, town, g, 'sell') / Math.max(1, economy.usualPrice(state, town, g, 'sell'));
 
+/** People tell you what is some use to you: goods one of your wagons can buy come up more. */
+const useful = (state, g) => ((state.wagons || []).some((w) => haul.canBuy(w.type_id, g)) ? 1 : TUNING.outOfReach);
+
 const MAKE = {
   event(state, hour, rng, truth, nearness) {
     const coming = (state.happenings || []).filter((e) => e.start_h > hour);
@@ -55,15 +60,15 @@ const MAKE = {
       if (!world.isActive(state, t.id) || !nearness(t.id)) continue;
       for (const g of Object.keys(ECON[t.id] || {})) if ((paysMore(state, t.id, g) >= TUNING.priceAbove) === real) all.push({ town: t.id, g });
     }
-    const x = happenings.pick(all, (y) => nearness(y.town), rng);
+    const x = happenings.pick(all, (y) => nearness(y.town) * useful(state, y.g), rng);
     return x && { about: x.town, good: x.g, t: `Word is they are paying over the odds for ${goodName(x.g)} in ${nameOf(x.town)}.` };
   },
   specialty(state, hour, rng, truth, nearness) {
     const real = rng() < truth;
-    const town = happenings.pick(TOWNS.filter((t) => world.isActive(state, t.id) && KNOWN[t.id]), (t) => nearness(t.id), rng);
+    const town = happenings.pick(TOWNS.filter((t) => world.isActive(state, t.id) && KNOWN[t.id]), (t) => nearness(t.id) * Math.max(...KNOWN[t.id].known.map((g) => useful(state, g))), rng);
     if (!town) return null;
     const own = KNOWN[town.id], goods = real ? own.known : Object.keys(ECON[town.id] || {}).filter((g) => !economy.produces(town.id, g));
-    const g = happenings.pick(goods || [], () => 1, rng);
+    const g = happenings.pick(goods || [], (x) => useful(state, x), rng);
     return g && { about: town.id, good: g, t: `If you want ${goodName(g)}, go to ${nameOf(town.id)}. They are known for it.` };
   },
   gossip(state, hour, rng) {

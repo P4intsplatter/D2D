@@ -22,7 +22,7 @@ const dear = types.slice().sort((a, b) => b.cost - a.cost)[0];
 // ---- buying
 {
   const cheap = types.filter((t) => t.id !== "buckboard").sort((a, b) => a.cost - b.cost)[0];
-  const s = game(Math.max(10, cheap.unlock_level || 1), W("w1", { cash: cheap.cost + 123, location: "denver" }), W("w2", { cash: 999 }));
+  const s = game(10, W("w1", { cash: cheap.cost + 123, location: "denver" }), W("w2", { cash: 999 }));
   const r = fleet.buy(s, "w1", cheap.id);
   assert.equal(r.ok, true);
   assert.equal(s.wagons.length, 3);
@@ -39,12 +39,7 @@ const dear = types.slice().sort((a, b) => b.cost - a.cost)[0];
   const poor = fleet.buy(game(10, W("w1", { cash: cheap.cost - 1 }), W("w2", { cash: 99999 })), "w1", cheap.id);
   assert.deepEqual([poor.ok, poor.error, poor.have, poor.cost], [false, "INSUFFICIENT_CASH", cheap.cost - 1, cheap.cost], "another wagon's money does not count");
   assert.equal(fleet.buy(game(10, W("w1", { cash: 99999, location: null, trip: road })), "w1", cheap.id).error, "NOT_IN_TOWN");
-  const gated = types.find((t) => (t.unlock_level || 1) > 1);
-  if (gated) {
-    const lock = fleet.buy(game(1, W("w1", { cash: 999999 })), "w1", gated.id);
-    assert.equal(lock.error, "LOCKED");
-    assert.equal(lock.level, gated.unlock_level);
-  }
+  assert.equal(fleet.buy(game(1, W("w1", { cash: 999999 })), "w1", dear.id).ok, true, "money is all it takes, at any level");
   // uids never collide, even after a sale leaves a gap
   const g2 = game(10, W("w1", { cash: 99999 }), W("w7"));
   assert.equal(fleet.buy(g2, "w1", cheap.id).uid, "w8");

@@ -1,16 +1,12 @@
 // progression.js
 let catalog = {
   skills: [],
-  wagons: [],
-  goods: [],
 };
 
 export function init(data) {
   if (!data || typeof data !== "object") return;
   catalog = {
     skills: Array.isArray(data.skills) ? data.skills : [],
-    wagons: Array.isArray(data.wagons) ? data.wagons : [],
-    goods: Array.isArray(data.goods) ? data.goods : [],
   };
 }
 
@@ -115,34 +111,4 @@ export function addXp(state, skillId, amount) {
   }
 
   return result;
-}
-
-/**
- * Return currently unlocked wagons and goods based on player level.
- * @returns {{ wagons: string[], goods: string[] }}
- */
-export function unlocked(state) {
-  const level = Math.max(1, Number(state?.level) || 1);
-  const wagons = [];
-  for (const w of catalog.wagons) {
-    if (!w || !w.id) continue;
-    const req = Number(w.unlock_level) || 1;
-    if (req <= level) wagons.push(w.id);
-  }
-
-  // Goods unlock by tier: tier 1 always, tier 2 at level 5, tier 3 at level 12
-  const goods = [];
-  for (const g of catalog.goods) {
-    if (!g || !g.id) continue;
-    const tier = Number(g.tier) || 1;
-    if (tier <= 1) {
-      goods.push(g.id);
-    } else if (tier === 2 && level >= 5) {
-      goods.push(g.id);
-    } else if (tier >= 3 && level >= 12) {
-      goods.push(g.id);
-    }
-  }
-
-  return { wagons, goods };
 }

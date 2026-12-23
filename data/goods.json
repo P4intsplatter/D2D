@@ -7,7 +7,8 @@
   "weight": 15,
   "perish": 0.005,
   "tier": 1,
-  "volume": 0.75
+  "volume": 0.75,
+  "haul": 1
  },
  {
   "id": "cornmeal",
@@ -17,7 +18,8 @@
   "weight": 50,
   "perish": 0.02,
   "tier": 1,
-  "volume": 1.67
+  "volume": 1.67,
+  "haul": 1
  },
  {
   "id": "salt_pork",
@@ -27,7 +29,8 @@
   "weight": 40,
   "perish": 0.015,
   "tier": 1,
-  "volume": 1.6
+  "volume": 1.6,
+  "haul": 1
  },
  {
   "id": "dried_salmon",
@@ -37,7 +40,8 @@
   "weight": 35,
   "perish": 0.008,
   "tier": 1,
-  "volume": 1.5
+  "volume": 1.5,
+  "haul": 1
  },
  {
   "id": "dried_beans",
@@ -47,7 +51,8 @@
   "weight": 45,
   "perish": 0.01,
   "tier": 1,
-  "volume": 1.12
+  "volume": 1.12,
+  "haul": 1
  },
  {
   "id": "coffee_beans",
@@ -57,7 +62,8 @@
   "weight": 25,
   "perish": 0.01,
   "tier": 2,
-  "volume": 1.25
+  "volume": 1.25,
+  "haul": 1
  },
  {
   "id": "canned_peaches",
@@ -67,7 +73,8 @@
   "weight": 30,
   "perish": 0.005,
   "tier": 2,
-  "volume": 0.86
+  "volume": 0.86,
+  "haul": 1
  },
  {
   "id": "trail_mules",
@@ -77,7 +84,8 @@
   "weight": 250,
   "perish": 0.01,
   "tier": 1,
-  "volume": 45
+  "volume": 45,
+  "haul": 1
  },
  {
   "id": "draft_oxen",
@@ -87,7 +95,8 @@
   "weight": 400,
   "perish": 0.01,
   "tier": 1,
-  "volume": 70
+  "volume": 70,
+  "haul": 1
  },
  {
   "id": "range_cattle",
@@ -97,7 +106,8 @@
   "weight": 300,
   "perish": 0.02,
   "tier": 1,
-  "volume": 55
+  "volume": 55,
+  "haul": 1
  },
  {
   "id": "breeding_horses",
@@ -107,7 +117,8 @@
   "weight": 280,
   "perish": 0.015,
   "tier": 2,
-  "volume": 50
+  "volume": 50,
+  "haul": 1
  },
  {
   "id": "iron_ore",
@@ -117,7 +128,8 @@
   "weight": 120,
   "perish": 0,
   "tier": 1,
-  "volume": 0.6
+  "volume": 0.6,
+  "haul": 3
  },
  {
   "id": "lead_galena",
@@ -127,7 +139,8 @@
   "weight": 140,
   "perish": 0,
   "tier": 1,
-  "volume": 0.56
+  "volume": 0.56,
+  "haul": 3
  },
  {
   "id": "copper_ingots",
@@ -137,7 +150,8 @@
   "weight": 80,
   "perish": 0,
   "tier": 2,
-  "volume": 0.27
+  "volume": 0.27,
+  "haul": 3
  },
  {
   "id": "silver_bullion",
@@ -148,7 +162,8 @@
   "perish": 0,
   "precious": true,
   "tier": 3,
-  "volume": 0.16
+  "volume": 0.16,
+  "haul": 2
  },
  {
   "id": "gold_dust",
@@ -159,7 +174,8 @@
   "perish": 0,
   "precious": true,
   "tier": 3,
-  "volume": 0.05
+  "volume": 0.05,
+  "haul": 2
  },
  {
   "id": "pine_timber",
@@ -169,7 +185,8 @@
   "weight": 90,
   "perish": 0.005,
   "tier": 1,
-  "volume": 2.57
+  "volume": 2.57,
+  "haul": 2
  },
  {
   "id": "cedar_shingles",
@@ -179,7 +196,8 @@
   "weight": 55,
   "perish": 0.01,
   "tier": 1,
-  "volume": 2.75
+  "volume": 2.75,
+  "haul": 1
  },
  {
   "id": "wagon_spokes",
@@ -189,7 +207,8 @@
   "weight": 35,
   "perish": 0.005,
   "tier": 2,
-  "volume": 3.5
+  "volume": 3.5,
+  "haul": 1
  },
  {
   "id": "redwood_planks",
@@ -199,7 +218,8 @@
   "weight": 85,
   "perish": 0.005,
   "tier": 2,
-  "volume": 2.83
+  "volume": 2.83,
+  "haul": 2
  },
  {
   "id": "canvas_bolt",
@@ -209,7 +229,8 @@
   "weight": 45,
   "perish": 0.015,
   "tier": 1,
-  "volume": 3
+  "volume": 3,
+  "haul": 1
  },
  {
   "id": "denim_bolts",
@@ -219,7 +240,8 @@
   "weight": 35,
   "perish": 0.015,
   "tier": 1,
-  "volume": 2.92
+  "volume": 2.92,
+  "haul": 1
  },
  {
   "id": "wool_blankets",
@@ -229,7 +251,8 @@
   "weight": 30,
   "perish": 0.02,
   "tier": 2,
-  "volume": 3.75
+  "volume": 3.75,
+  "haul": 1
  },
  {
   "id": "beaver_pelts",
@@ -240,7 +263,8 @@
   "perish": 0.005,
   "precious": true,
   "tier": 2,
-  "volume": 1.8
+  "volume": 1.8,
+  "haul": 2
  },
  {
   "id": "silk_ribbons",
@@ -251,7 +275,8 @@
   "perish": 0.025,
   "precious": true,
   "tier": 3,
-  "volume": 2
+  "volume": 2,
+  "haul": 2
  },
  {
   "id": "picks_shovels",
@@ -261,17 +286,19 @@
   "weight": 40,
   "perish": 0.005,
   "tier": 1,
-  "volume": 2
+  "volume": 2,
+  "haul": 1
  },
  {
   "id": "barbed_wire",
-  "name": "Barbed Wire Spools",
+  "name": "Wire Spools",
   "category": "tool",
   "base_price": 44,
   "weight": 80,
   "perish": 0.005,
   "tier": 2,
-  "volume": 2
+  "volume": 2,
+  "haul": 3
  },
  {
   "id": "blacksmith_anvils",
@@ -281,7 +308,8 @@
   "weight": 150,
   "perish": 0,
   "tier": 2,
-  "volume": 0.75
+  "volume": 0.75,
+  "haul": 3
  },
  {
   "id": "assay_scales",
@@ -292,7 +320,8 @@
   "perish": 0.005,
   "precious": true,
   "tier": 3,
-  "volume": 3
+  "volume": 3,
+  "haul": 2
  },
  {
   "id": "cap_ball_revolvers",
@@ -303,7 +332,8 @@
   "perish": 0.005,
   "precious": true,
   "tier": 2,
-  "volume": 0.75
+  "volume": 0.75,
+  "haul": 2
  },
  {
   "id": "lever_rifles",
@@ -314,7 +344,8 @@
   "perish": 0.005,
   "precious": true,
   "tier": 2,
-  "volume": 2.75
+  "volume": 2.75,
+  "haul": 2
  },
  {
   "id": "brass_ammunition",
@@ -324,7 +355,8 @@
   "weight": 50,
   "perish": 0.01,
   "tier": 1,
-  "volume": 0.83
+  "volume": 0.83,
+  "haul": 1
  },
  {
   "id": "gateway_whiskey",
@@ -334,7 +366,8 @@
   "weight": 35,
   "perish": 0.01,
   "tier": 2,
-  "volume": 1.4
+  "volume": 1.4,
+  "haul": 1
  },
  {
   "id": "havana_cigars",
@@ -345,7 +378,8 @@
   "perish": 0.03,
   "precious": true,
   "tier": 2,
-  "volume": 0.83
+  "volume": 0.83,
+  "haul": 2
  },
  {
   "id": "parlor_organs",
@@ -355,7 +389,8 @@
   "weight": 190,
   "perish": 0.005,
   "tier": 3,
-  "volume": 19
+  "volume": 19,
+  "haul": 3
  },
  {
   "id": "pocket_watches",
@@ -366,7 +401,8 @@
   "perish": 0,
   "precious": true,
   "tier": 3,
-  "volume": 0.12
+  "volume": 0.12,
+  "haul": 2
  },
  {
   "id": "bituminous_coal",
@@ -376,7 +412,8 @@
   "weight": 100,
   "perish": 0.005,
   "tier": 1,
-  "volume": 2
+  "volume": 2,
+  "haul": 2
  },
  {
   "id": "charcoal_sacks",
@@ -386,7 +423,8 @@
   "weight": 45,
   "perish": 0.01,
   "tier": 1,
-  "volume": 3.75
+  "volume": 3.75,
+  "haul": 1
  },
  {
   "id": "kerosene_drums",
@@ -396,7 +434,8 @@
   "weight": 60,
   "perish": 0.015,
   "tier": 2,
-  "volume": 1.5
+  "volume": 1.5,
+  "haul": 1
  },
  {
   "id": "quinine_tincture",
@@ -407,7 +446,8 @@
   "perish": 0.025,
   "precious": true,
   "tier": 2,
-  "volume": 0.27
+  "volume": 0.27,
+  "haul": 2
  },
  {
   "id": "laudanum_vials",
@@ -418,7 +458,8 @@
   "perish": 0.02,
   "precious": true,
   "tier": 2,
-  "volume": 0.2
+  "volume": 0.2,
+  "haul": 2
  },
  {
   "id": "surgeon_kits",
@@ -429,6 +470,7 @@
   "perish": 0.01,
   "precious": true,
   "tier": 3,
-  "volume": 2
+  "volume": 2,
+  "haul": 2
  }
 ]

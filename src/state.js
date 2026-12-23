@@ -68,7 +68,7 @@ function buildStarterWagon(townsList) {
     null;
   const wagonDef =
     [...catalog.wagons].sort(
-      (a, b) => (a.unlock_level || 0) - (b.unlock_level || 0)
+      (a, b) => (a.cost || 0) - (b.cost || 0)
     )[0] || null;
   return {
     uid: "wagon_1",

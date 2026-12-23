@@ -13,11 +13,13 @@
 //   limit: dollars. buy: the most you pay. sell/store: the least you take. 0 = none (store always has one).
 // status: 'working' | 'queued' (no crew time or dock room left this hour) | 'limit' | 'cash' | 'stock' | 'wagon_full'
 //         | 'storage' (the town warehouse is full) | 'agent_full' (your agent's share of it is full) | 'gone'
+//         | 'wrong_wagon' (an order from an older save, for goods this wagon may no longer buy: haul.js)
 import * as economy from './economy.js';
 import * as world from './world.js';
 import * as awards from './awards.js';
 import * as agent from './agent.js';
 import * as loading from './loading.js';
+import * as haul from './haul.js';
 
 // Buying is done at once, whatever its size: the goods are loaded when the wagon leaves (loading.js).
 // Small sales are instant; only a big one needs dock time. A sale worth $50 or less is done at once.
@@ -61,6 +63,7 @@ export function addJob(state, uid, { kind, good, qty, limit, consign, lot }) {
     if (n > l.qty) return { ok: false, error: 'INVALID_QTY' };
   }
   if (!goodsById.has(goodId)) return { ok: false, error: 'UNKNOWN_GOOD' };
+  if (kind === 'buy' && !haul.canBuy(w.type_id, goodId)) return { ok: false, error: 'WRONG_WAGON', needs: (haul.wagonFor(goodId) || {}).name };
   if (kind === 'store' && !(lim >= 1)) return { ok: false, error: 'LIMIT_REQUIRED' };
   if ((kind === 'sell' || kind === 'store') && n > (Number(w.cargo?.[goodId]) || 0) - queuedUnits(w, ['sell', 'store'], goodId)) return { ok: false, error: 'INSUFFICIENT_CARGO' };
   const job = {

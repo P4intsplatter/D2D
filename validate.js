@@ -58,6 +58,7 @@ for (const g of goods) {
   if (!num(g.weight) || g.weight <= 0) err(`${w}: weight must be > 0`);
   if (!num(g.perish) || g.perish < 0 || g.perish > 1) err(`${w}: perish must be 0..1`);
   if (!Number.isInteger(g.tier) || g.tier < 1) err(`${w}: tier must be an integer >= 1`);
+  if (![1, 2, 3].includes(g.haul)) err(`${w}: haul must be 1, 2 or 3 (src/haul.js)`);
   if (g.precious !== undefined && g.precious !== true) err(`${w}: precious must be true or left out`);
   if (!exists(`art/goods_${g.id}.svg`)) warn(`${w}: art/goods_${g.id}.svg is missing`);
 }
@@ -68,12 +69,13 @@ for (const v of wagons) {
   const w = `wagons.${v.id}`;
   for (const k of ['capacity', 'speed_mph', 'durability', 'cost']) if (!num(v[k]) || v[k] <= 0) err(`${w}: ${k} must be > 0`);
   if (!Number.isInteger(v.guard_slots) || v.guard_slots < 0) err(`${w}: guard_slots must be an integer >= 0`);
-  if (!Number.isInteger(v.unlock_level) || v.unlock_level < 1) err(`${w}: unlock_level must be an integer >= 1`);
+  if (![1, 2, 3].includes(v.haul)) err(`${w}: haul must be 1, 2 or 3 (src/haul.js)`);
+  if (typeof v.trades !== 'string' || !v.trades) err(`${w}: missing trades`);
   for (const terrain of TERRAINS) if (!num((v.terrain_mult || {})[terrain]) || v.terrain_mult[terrain] <= 0) err(`${w}: terrain_mult.${terrain} must be > 0`);
   for (const terrain of Object.keys(v.terrain_mult || {})) if (!TERRAINS.includes(terrain)) err(`${w}: terrain_mult has unknown terrain ${terrain}`);
   if (!exists(`art/wagon_${v.id}.svg`)) warn(`${w}: art/wagon_${v.id}.svg is missing`);
 }
-if (wagons.length && !wagons.some((v) => v.unlock_level === 1)) err('wagons: no wagon with unlock_level 1 for the starter');
+if (wagons.length && !wagons.some((v) => v.haul === 3)) err('wagons: no wagon can trade every good (haul 3)');
 
 // economy
 const produced = new Set();
@@ -176,6 +178,8 @@ for (const c of contracts) {
   if (!goodIds.has(c.good_id)) err(`${w}: unknown good ${c.good_id}`);
   if (!Number.isInteger(c.qty) || c.qty <= 0) err(`${w}: qty must be a positive integer`);
   for (const k of ['from_tag', 'to_tag']) if (c[k] !== 'any' && !tagsInUse.has(c[k])) err(`${w}: ${k} ${c[k]} matches no town`);
+  if (c.from_makes !== undefined && c.from_makes !== true) err(`${w}: from_makes must be true or left out`);
+  if (c.from_makes && !Object.values(economy).some((e) => e[c.good_id] && e[c.good_id].prod > 0)) err(`${w}: no town makes ${c.good_id}`);
   if (c.from_tag === c.to_tag && towns.filter((t) => t.tags.includes(c.from_tag)).length < 2) err(`${w}: from_tag and to_tag need two different towns`);
   if (!num(c.reward_mult) || c.reward_mult <= 0) err(`${w}: reward_mult must be > 0`);
   if (!num(c.deadline_game_days) || c.deadline_game_days <= 0) err(`${w}: deadline_game_days must be > 0`);

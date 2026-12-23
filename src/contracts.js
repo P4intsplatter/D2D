@@ -5,6 +5,8 @@
 import { daysToHours } from './clock.js';
 import * as travel from './travel.js';
 import * as world from './world.js';
+import * as haul from './haul.js';
+import { produces } from './economy.js';
 
 export const TUNING = {
   perTown: 3,        // notices on one board at most
@@ -91,9 +93,13 @@ function expiredAt(c, now) {
 // Put one new notice on a town's board, if some of the work the town gives out can be done in time.
 function post(state, cs, town, now, days, rng) {
   const taken = new Set([...cs.available, ...cs.active].filter((c) => c.fromId === town.id).map((c) => c.tplId));
-  const pool = TEMPLATES.filter((t) => !taken.has(t.id) && (!t.from_tag || t.from_tag === 'any' || (town.tags || []).includes(t.from_tag)));
-  while (pool.length) {
-    const tpl = pool.splice(Math.floor(rng() * pool.length), 1)[0];
+  const pool = TEMPLATES.filter((t) => !taken.has(t.id) && (!t.from_tag || t.from_tag === 'any' || (town.tags || []).includes(t.from_tag))
+    && (!t.from_makes || produces(town.id, t.good_id))); // from_makes: only a town that makes the good gives out this work
+  // a board with nothing for a beginner tries that first (level 1 work: small goods a Buckboard can take)
+  const easy = cs.available.some((c) => c.fromId === town.id && c.minLevel <= 1) ? [] : pool.filter((t) => (t.min_level || 1) <= 1);
+  const later = easy.length ? pool.filter((t) => !easy.includes(t)) : pool;
+  while (easy.length || later.length) {
+    const from = easy.length ? easy : later, tpl = from.splice(Math.floor(rng() * from.length), 1)[0];
     const due = tpl.deadline_days != null ? tpl.deadline_days : tpl.deadline_game_days != null ? tpl.deadline_game_days : null;
     const reach = due == null ? Infinity : due * TUNING.milesPerDay;
     // finding a road is slow, so towns too far even in a straight line go first, and only the town drawn is looked at.
@@ -156,6 +162,14 @@ export function refresh(state, now, rng) {
   return cs;
 }
 
+// The name of the wagon a notice asks for, if none of yours parked in its town can buy and carry the whole lot (haul.js), else null.
+function needsWagon(state, c) {
+  const here = (state.wagons || []).filter((w) => !w.trip && w.location === c.fromId);
+  if (!here.length || here.some((w) => haul.canTake(w.type_id, c.goodId, c.qty) || cargoQty(w.cargo, c.goodId) >= c.qty)) return null;
+  const t = haul.wagonFor(c.goodId, c.qty);
+  return t ? t.name : null;
+}
+
 export function accept(state, id, now) {
   const cs = ensure(state);
   const i = cs.available.findIndex((c) => c.id === id);
@@ -163,6 +177,8 @@ export function accept(state, id, now) {
   const c = cs.available[i];
   if (c.until_h <= now) return { ok: false, error: 'That notice has been taken down.' };
   if (!(state.wagons || []).some((w) => !w.trip && w.location === c.fromId)) return { ok: false, error: `You need a wagon in ${townName(c.fromId)} to take this.` };
+  const needs = needsWagon(state, c);
+  if (needs) return { ok: false, error: `You need a ${needs} for this.` };
   if ((state.level || 1) < c.minLevel) return { ok: false, error: `Requires level ${c.minLevel}.` };
   if (cs.active.length >= MAX_ACTIVE) return { ok: false, error: `You already have ${MAX_ACTIVE} contracts to deliver.` };
   cs.available.splice(i, 1);
@@ -217,6 +233,7 @@ function toView(state, c, now, active) {
     untilH: active ? null : c.until_h,
     minLevel: c.minLevel,
     locked,
+    needs: active ? null : needsWagon(state, c),
     canDeliver,
   };
 }

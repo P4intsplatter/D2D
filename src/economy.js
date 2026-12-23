@@ -1,3 +1,4 @@
+import * as haul from "./haul.js";
 import { MARKET_VOLUME } from "./config.js";
 import { HOURS_PER_DAY } from "./clock.js";
 import { skillBonus } from "./progression.js";
@@ -464,6 +465,7 @@ export function buyUnit(state, wagon, townId, goodId, maxPrice = Infinity) {
   if (!good || !town || !wagon) return { ok: false, reason: "invalid" };
   if (!town.stock || typeof town.stock !== "object") town.stock = {};
   if (Math.floor(Number(town.stock[goodId]) || 0) < 1) return { ok: false, reason: "stock" };
+  if (!haul.canBuy(wagon.type_id, goodId)) return { ok: false, reason: "wrong_wagon" };
   const lim = wagonLimits(wagon), load = cargoLoad(wagon);
   if (load.weight + (Number(good.weight) || 1) > lim.weight + 1e-9 || load.volume + (Number(good.volume) || 0) > lim.volume + 1e-9) return { ok: false, reason: "wagon_full" };
   const price = getPrice(state, townId, goodId, "buy");
@@ -546,6 +548,7 @@ export function trade(state, wagonUid, townId, goodId, qty) {
   if (!state.towns || !state.towns[townId]) return { ok: false, cost: 0, error: "TOWN_NOT_FOUND" };
   const n = Math.abs(qty);
   if (qty > 0) {
+    if (!haul.canBuy(wagon.type_id, goodId)) return { ok: false, cost: 0, error: "WRONG_WAGON" };
     const q = quoteLot(state, townId, goodId, n, "buy");
     if (q.units < n) return { ok: false, cost: 0, error: "INSUFFICIENT_STOCK" };
     const lim = wagonLimits(wagon), load = cargoLoad(wagon);

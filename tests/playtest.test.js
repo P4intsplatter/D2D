@@ -38,9 +38,9 @@ for (const seed of [101, 303, 505, 707, 909]) {
   // 12.5k; seed 101 idles about 500 game hours early, so one game is held to a stall floor and the median to 8k.
   assert.ok(r.final.net > 3_000 && r.final.net < 150_000, `net after 4h ${r.final.net}, seed ${seed}`);
   nets4h.push(r.final.net);
-  // wagon unlocks arrive at a sensible pace
+  // the first bigger wagon is earned, not bought on the first day, and not a long wait either. Moving Up (it costs $2,200, was $900):
   const farm = r.milestones.buy_farm_wagon;
-  assert.ok(farm >= 0.3 && farm <= 3.0, `farm wagon at ${farm}h, seed ${seed}`);
+  assert.ok(farm >= 1.0 && farm <= 4.0, `farm wagon at ${farm}h, seed ${seed}`);
 }
 {
   const m = [...nets4h].sort((a, b) => a - b)[2];

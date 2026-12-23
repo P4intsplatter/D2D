@@ -1081,7 +1081,7 @@ Live build: https://p4intsplatter.github.io/D2D/ · Repo: https://github.com/P4i
 
 ## Built
 * **Time (§5):** whole game hours since 1 Jan 1860; one clock button, "Wagons ho!" on a route or "Wait a day" (1 game day per 5 real seconds), no pause button. Saved event queue (`src/scheduler.js`), deterministic whatever the advance granularity. Arrivals always stop the clock.
-* **Freight (§6):** wagons with capacity and volume, wages and feed upkeep, guards (rudimentary combat and skills kept), trip events, reroute in transit, cash stays on wagons.
+* **Freight (§6):** wagons with capacity and volume, bought with money at any level; what a wagon may buy grows with it (`src/haul.js`), wages and feed upkeep, guards (rudimentary combat and skills kept), trip events, reroute in transit, cash stays on wagons.
 * **Map and roads (§14):** the frozen Western Atlas (Milestone 4.1 Revision 1, `map/`, MapLibre in `vendor/`, see `docs/MAP.md`) follows the game date: borders by day, snow by month, roads by year. Wagons travel the shortest open road (wagon roads, fictional freight trails and cattle trails; `src/routes.js`, `data/roads.json`), and reroutes leave from where the wagon is. Distances are the map's road miles; speed is unchanged.
 * **Orders:** small deals (up to $50, or the first 3 items) are instant; larger ones are timed jobs. Hired hands (3%, minimum $5) work 4x faster. Stuck jobs do not block the queue; queued orders can be reordered. Agents take 2% commission, no storage fees, and hold goods for sale or recall.
 * **Markets (§7):** finite stock per town, price by quantity (`quoteLot`), sell multiplier 0.45, everyday goods 25% cheaper where they are made, towns produce and store goods.
@@ -1092,7 +1092,7 @@ Live build: https://p4intsplatter.github.io/D2D/ · Repo: https://github.com/P4i
 * **Tooling:** `npm test` (28 suites), `validate.js`, `tools/build_roads.js`, `tools/build_stream_tiles.js`, balance bot `tools/playtest.js`, `tools/verify_files.js`, Playwright smoke `tools/ui_smoke.py`.
 
 ## Not built
-* Wagon unlock by capital and infrastructure (decided; `wagons.json` still uses `unlock_level`).
+* Wagon unlock by infrastructure (they need money alone since 23 Dec 2026).
 * Alternate-history events (§10; real history appears only as headlines), competitors, railroads and telegraph (§11).
 * Holdings (warehouses and buildings): tab is a placeholder. Settlement is minimal.
 * Population growth stops at 1876 although the campaign runs to 1890; economy data is scaled to 1876.

@@ -22,7 +22,6 @@ const parked = (w) => Boolean(w && w.location && !w.trip);
 export function buy(state, buyerUid, typeId) {
   const t = typeOf(typeId);
   if (!t) return { ok: false, error: "UNKNOWN_WAGON" };
-  if ((state.level || 1) < (t.unlock_level || 1)) return { ok: false, error: "LOCKED", level: t.unlock_level };
   const buyer = wagonOf(state, buyerUid);
   if (!parked(buyer)) return { ok: false, error: "NOT_IN_TOWN" };
   if (cashOf(buyer) < t.cost) return { ok: false, error: "INSUFFICIENT_CASH", have: cashOf(buyer), cost: t.cost };

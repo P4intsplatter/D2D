@@ -29,7 +29,7 @@ function render() {
   const pNeed = player.need > 0 ? `${num(player.xp)} / ${num(player.need)} XP to level ${player.level + 1}` : 'Max level';
   const html = `<div class="card sk-card"><div class="sk-head" style="display:flex;justify-content:space-between;gap:8px"><b>Player</b><span>Level ${player.level}</span></div>
     ${bar(player.pct, pNeed)}<small>${pNeed}</small>
-    <small>Higher levels unlock bigger wagons and better goods. All XP comes from your skills.</small></div>
+    <small>Higher levels bring better contracts. All XP comes from your skills.</small></div>
     ${skills.map(skill).join('')}`;
   if (html === last) return;
   last = html;

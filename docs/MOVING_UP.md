@@ -1,0 +1,93 @@
+# Milestone 7b: Moving Up (plan)
+
+Status: **decided 23 Dec 2026. Stages 1 and 2 are built (23 Dec 2026), not yet released or played by the owner. Stage 3, hats, is next.** Results: `docs/BALANCE.md`.
+
+**GOAL:** the player starts small, and each new wagon opens a new kind of business.
+
+**Done when** a new player has a short, readable market, and buying the next wagon opens goods worth having.
+
+## What the bot found
+One game year (12 h) on the 23 Dec 2026 prices. Casual: 8 games; trader: 2 (1 where marked *). Trials in scratch copies.
+
+| Trial | Casual | Trader | Casual buys the Farm Wagon |
+|---|---|---|---|
+| Today | $12.6k | $88.8k | 2.1 h |
+| A. Goods split by size only | $9.1k | $82.6k* | 1.5 h |
+| B. Costly goods wait for the Freight Wagon | $1.8k | $5.6k* | 5.7 h (6 of 8 games) |
+| **C. Small everyday goods first, costly goods with the Farm Wagon** | $7.8k | $69.2k | 1.6 h |
+| C, no wagon levels, today's wagon prices | $14.7k | $113.7k | **0.1 h** |
+| C, no levels, wagons cost double | $9.3k | $58.1k | 7.3 h (7 of 8) |
+| C, no levels, start with $1,000 | $5.5k | $90.4k | 7.2 h |
+
+One bot hour is a game month, so a wagon at 2 h is bought around the start of March.
+
+1. **Bigger is not better.** Heavy goods are worth the least per pound: a Buckboard of coal is $80, of watches $41,600. If a bigger wagon opened only bigger goods (A), it would open poor ones.
+2. **Costly goods are the real reward,** and they cannot come late (B strangles the game).
+3. **Dropping levels alone skips the start.** A new player has $2,000 and the Farm Wagon costs $900.
+4. **Livestock suits the Buckboard.** The trials above left livestock out, for a Cattle Drive that is now dropped. Added to trial C:
+
+| Livestock opens with | Casual | Trader (1 game) |
+|---|---|---|
+| Nothing (trial C) | $7.8k | $70.1k |
+| **Buckboard** | $10.7k | $94.6k |
+| Farm Wagon | $6.7k | $89.0k |
+| Freight Wagon | $7.9k | $81.7k |
+
+The gap between the last two and trial C is within the luck of 8 games. The Buckboard's lead held in 16 more casual games: $11.2k against $8.1k with no livestock.
+
+## Stage 1: goods by wagon
+Trial C. The reason in the game's world: costly goods need a guard, and the Farm Wagon is the first with a guard's seat.
+
+| Wagon | Opens | Goods |
+|---|---|---|
+| Buckboard | **Small everyday goods, livestock** | 21: all food, canvas, denim, blankets, picks, shingles, spokes, charcoal, kerosene, whiskey, cartridges; mules, oxen, cattle, horses |
+| Farm Wagon | **Costly goods**, timber, planks, coal | 15: silk, watches, guns, medicine, pelts, cigars, gold, silver |
+| Freight Wagon | **Ore and heavy pieces** | 6: iron, lead, copper, wire, anvils, melodeons |
+
+- A Buckboard's market in a typical town goes from 28 goods to 16 (13 without livestock). Hidden goods are not greyed out (decided). A place with nothing open is hidden too.
+- The rule belongs to the wagon, not the player: a Buckboard keeps its short list after you own a Freight Wagon.
+- **Towns adjusted** (`data/specialties.json`): Tucson, Yuma and Carson City made only one good a Buckboard can carry, so they now also make cornmeal, dried beans and draft oxen. (Without livestock it would be eight towns with one, Pueblo among them, and Fort Laramie with none.)
+- **Contracts:** a notice for goods the wagon cannot buy, or for more than it can carry at once, stays on the board as "Needs a Farm Wagon", so it advertises the next step. 19 new kinds, posted only where the good is made: in 1860 a beginner finds work on 63% of days in the average town (59% in Denver). Contracts keep their levels.
+- **Rumors** favor goods your wagons can buy (4 to 1).
+- **No goods are hidden by date.** Barbed wire became plain Wire Spools, which fit 1860. Whether coal waits for the railroads is settled with the railroads.
+
+## Stage 2: wagons bought with money
+- Levels no longer gate wagons. Skills keep their levels.
+- Prices rose so that the first step is earned: Farm $2,200, Freight $4,000, Conestoga $7,500, Mule Team $12,000, Stagecoach $15,000. The Farm Wagon has to cost more than the $2,000 a player starts with.
+- **Targets for the bot:** a casual player buys the Farm Wagon after 2 to 4 h and the Freight Wagon before the year ends. Casual ends the year at $8k to $13k. **Met** for the year's end; the Farm Wagon comes at 3.8 h for a bolder buyer and 6.6 h for the cautious bot.
+- Cutting the starting money instead is not advised: $2,000 was chosen because lower amounts left some games stuck (`docs/BALANCE.md`, alpha.11).
+
+## Stage 3: hats
+One hat per town visit (decided). A hat gives better prices in its place and slightly worse ones where it looks wrong.
+
+| Hat | Better | Worse | Useful from |
+|---|---|---|---|
+| Straw hat *(new idea)* | General Store | Pawnbroker | Buckboard |
+| Top hat | Pawnbroker | Mine Camp | Farm Wagon |
+| Felted hat | Mine Camp | General Store | Freight Wagon |
+| Stetson | Livestock Lot | none | Buckboard |
+
+- Start small: about 5% better or worse. Moving what towns pay from 47% to 45% of their price cut casual income by about a quarter to a third, so hats must be measured.
+- The first Stetson for the West dates from 1865. Before then it could be sold as a "wide-brimmed hat".
+
+## Side effects
+- **Old saves:** every wagon keeps its cargo and can sell it. A Buckboard can no longer buy some goods it bought before.
+- **A slower first year** until the prices are tuned: trial C alone costs casual players over a third of their income ($12.6k to $7.8k), or about 15% with livestock on the Buckboard ($10.7k).
+- **Two texts changed:** the wagon list says what each wagon trades, not its level, and the Skills page says "Higher levels bring better contracts".
+- **The news is worth less in the first two years,** because steady contract work competes with it (`docs/BALANCE.md`).
+
+## Decisions
+1. **Goods are split as in trial C.** *
+2. **A wagon can sell goods it could not buy,** so prizes and old cargo do not get stuck. *
+3. **Wagon prices rise,** tuned with the bot (Farm Wagon $2,200). *
+4. **Hats are bought.** The game needs places to spend money. *
+5. **No Cattle Drive** (owner).
+6. **Barbed wire stays from 1860, renamed Wire Spools** (owner; done 23 Dec 2026).
+7. **Livestock opens with the Buckboard** (owner), as before. One animal fits, tied behind.
+
+\* Claude's suggestion, which the owner left unchanged.
+
+## Order
+Stages 1 and 2 together, because each breaks the balance without the other. Then a bot run, a play-through and a release. Hats next.
+
+Source for the Stetson's date: [Boss of the Plains](https://en.wikipedia.org/wiki/Boss_of_the_Plains).
