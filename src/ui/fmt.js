@@ -1,8 +1,31 @@
-// Shared UI helpers. All art is referenced through ART (handoff D8): changing a format is a one-line edit.
+// Shared UI helpers. Commodity engraving IDs are explicit; all others retain SVG art.
+export const APPROVED_GOOD_ART = Object.freeze([
+  'bituminous_coal',
+  'canned_peaches',
+  'canvas_bolt',
+  'cedar_shingles',
+  'coffee_beans',
+  'copper_ingots',
+  'cornmeal',
+  'denim_bolts',
+  'dried_beans',
+  'gateway_whiskey',
+  'gold_dust',
+  'hard_tack',
+  'iron_ore',
+  'picks_shovels',
+  'pine_timber',
+  'redwood_planks',
+  'salt_pork',
+  'silver_bullion',
+  'wagon_spokes',
+  'wool_blankets',
+]);
+const APPROVED_GOOD_ART_SET = new Set(APPROVED_GOOD_ART);
 export const ART = {
   wagon: 'art/marker_wagon.svg',
   town: { normal: 'art/town_normal.svg', boom: 'art/town_boom.svg', bust: 'art/town_bust.svg' },
-  good: id => `art/goods_${id}.svg`,
+  good: id => `art/goods_${id}.${APPROVED_GOOD_ART_SET.has(id) ? 'png' : 'svg'}`,
   tab: id => `art/nav_${id}.svg`,
   board: 'art/bulletin_board.svg',
   townPicture: id => (TOWN_PICTURES.includes(id) ? `art/towns/${id}.webp` : null),
