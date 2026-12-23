@@ -4,7 +4,11 @@ export const ART = {
   town: { normal: 'art/town_normal.svg', boom: 'art/town_boom.svg', bust: 'art/town_bust.svg' },
   good: id => `art/goods_${id}.svg`,
   tab: id => `art/nav_${id}.svg`,
+  townPicture: id => (TOWN_PICTURES.includes(id) ? `art/towns/${id}.webp` : null),
 };
+// Towns with a picture of their own in art/towns/<id>.webp (about 800 x 300, under 60 KB). The rest show a placeholder.
+// A picture is loaded only when its town is opened.
+const TOWN_PICTURES = [];
 
 export const num = n => Math.round(n).toLocaleString('en-US');
 export const money = n => '$' + num(n);

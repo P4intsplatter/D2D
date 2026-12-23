@@ -4,7 +4,7 @@
 // Event types (state.queue):
 //   day         every midnight: market step, towns founded that day, wages and feed, spoilage, healing, contracts, price snapshot
 //   work        every hour while any wagon has buying, selling or storing to do (jobs.js) or an agent holds goods (agent.js)
-//   trip_event  something happens on the road (weather, outlaws, a mishap) {uid, depart, i}
+//   trip_event  something happens on the road (weather, outlaws, a mishap, a peaceful meeting) {uid, depart, i}
 //   loaded      the crew has loaded a wagon, and it leaves {uid, since} (loading.js)
 //   arrive      a wagon reaches its destination {uid, depart}
 //
@@ -26,6 +26,10 @@ import * as jobs from './jobs.js';
 import * as agent from './agent.js';
 import * as upkeep from './upkeep.js';
 import * as loading from './loading.js';
+import * as press from './press.js';
+import * as rumors from './rumors.js';
+import * as happenings from './happenings.js';
+import * as encounters from './encounters.js';
 
 let goodIds = [];
 
@@ -35,19 +39,22 @@ export function init(data) {
 
 const wagonOf = (state, uid) => state.wagons.find((w) => w.uid === uid) || null;
 
-/** Snapshot the prices of every town that has a wagon of yours in it (feeds the Mercantile Ledger). */
+/** Your wagons look around: the prices where they are (for the Mercantile Ledger), the paper, and which rumors held up. */
 export function observe(state) {
   const hour = state.clock.hour;
   seen.observeWagonTowns(state, hour, goodIds, (t, g, side) => economy.getPrice(state, t, g, side), {
     status: (town) => status.townStatus(state, town, hour),
   });
+  press.read(state);
+  rumors.settle(state);
 }
 
 // ---------- handlers ----------
 sched.register('day', (state, ev, ctx) => {
-  const at = ev.at;
+  const at = ev.at, before = press.moods(state), founded = world.foundedAt(at);
   economy.dayStep(state, ctx.rngFor('market', at));
-  for (const id of world.foundedAt(at)) ctx.notice({ type: 'town_founded', id });
+  press.day(state, at, before, founded, happenings.day(state, at, ctx.rngFor('happening', at)));
+  for (const id of founded) ctx.notice({ type: 'town_founded', id });
   upkeep.chargeDay(state);
   agent.spoilDay(state);
   repair.heal(state, 1);
@@ -72,6 +79,11 @@ sched.register('trip_event', (state, ev, ctx) => {
   if (e.type === 'mishap') {
     const m = mishaps.applyMishap(state, uid, e, ctx.rngFor('mishap', uid, ev.at, i));
     if (m) ctx.notice({ type: 'mishap', uid, text: m.text, lost: m.lost, foiled: m.foiled });
+    return;
+  }
+  if (e.type === 'encounter') {
+    const m = encounters.meet(state, uid, e, ev.at, ctx.rngFor('meet', uid, ev.at, i));
+    if (m) ctx.notice({ type: 'encounter', uid, ...m });
     return;
   }
   const r = events.applyEvent(state, uid, e);
@@ -99,10 +111,14 @@ sched.register('arrive', (state, ev, ctx) => {
   w.trip = null;
   const worn = travel.wearOnArrival(w, trip); // the road's wear (docs/ROADS.md)
   const ups = awards.forArrival(state, travel.tripMiles(trip)); // every leg counts, if it was rerouted
-  ctx.notice({ type: 'arrival', uid, from: trip.from, to: trip.to, ups, worn });
+  const expected = press.knownStatus(state, trip.to);
+  press.read(state);
+  const changed = press.knownStatus(state, trip.to) !== expected; // the map was out of date about this town
+  ctx.notice({ type: 'arrival', uid, from: trip.from, to: trip.to, ups, worn, changed });
   const gone = guards.rollDesertion(state, uid, trip.to, ctx.rngFor('guards', uid, ev.at), ev.at);
   if (gone > 0) ctx.notice({ type: 'desertion', uid, town: trip.to, count: gone });
   observe(state);
+  rumors.hear(state, w.location, ev.at, ctx.rngFor('rumor', uid, ev.at)); // the talk of the town: one comes free
   if (ctx.stopOnArrival) ctx.stop(); // the player asked to be stopped here, to get their bearings
 });
 
@@ -140,6 +156,7 @@ export function startTrip(state, uid, toId, kind = 'shortest') {
   const trip0 = wagonOf(state, uid).trip; // trouble from the road's danger (docs/ROADS.md), or as before for old roads
   events.rollEvents(state, uid, hour, rngFor(state.seed, 'trip', uid, hour), travel.tripDanger(trip0, hour), travel.trailcraftFactor(state));
   mishaps.rollTripMishap(state, uid, hour, rngFor(state.seed, 'tripmishap', uid, hour));
+  encounters.roll(state, uid, hour, rngFor(state.seed, 'encounter', uid, hour));
   const trip = wagonOf(state, uid).trip;
   (trip.events || []).forEach((e, i) => {
     sched.schedule(state, 'trip_event', Math.min(e.trigger_h, trip.eta_h), { uid, depart: trip.depart_h, i });
@@ -209,6 +226,7 @@ export function reroute(state, uid, toId, kind = 'shortest') {
   events.rollEvents(state, uid, hour, rngFor(state.seed, 'reroute', uid, hour), travel.tripDanger(w.trip, hour), travel.trailcraftFactor(state));
   w.trip.events = [...fired, ...(w.trip.events || [])];
   mishaps.rollTripMishap(state, uid, hour, rngFor(state.seed, 'reroutemishap', uid, hour));
+  encounters.roll(state, uid, hour, rngFor(state.seed, 'rerouteencounter', uid, hour));
   w.trip.events.forEach((e, i) => {
     if (i < fired.length) return;
     sched.schedule(state, 'trip_event', Math.min(e.trigger_h, w.trip.eta_h), { uid, depart: w.trip.depart_h, i });
@@ -222,8 +240,14 @@ export function start(state) {
   // after loading a save: goods may be waiting with an agent, so the hourly work clock has to be running
   if ((jobs.hasJobs(state) || agent.hasLots(state)) && !sched.pending(state, 'work').length) sched.schedule(state, 'work', state.clock.hour + 1);
   contracts.refresh(state, state.clock.hour, rngFor(state.seed, 'contracts', state.clock.hour));
+  press.firstEdition(state);
   observe(state);
+  const w = state.wagons.find((x) => !x.trip && x.location);
+  if (w && state.rumors.next === 1) rumors.hear(state, w.location, state.clock.hour, rngFor(state.seed, 'rumor', w.uid, state.clock.hour)); // the first one
 }
+
+/** Buy a round of drinks in the wagon's town and hear a rumor (rumors.js). */
+export const buyRound = (state, uid) => rumors.buyRound(state, uid, (...keys) => rngFor(state.seed, ...keys));
 
 /** What an order would involve (instant part, timed part, hours, cost of hands) without placing it. */
 export function quoteOrder(state, uid, job) {

@@ -73,6 +73,22 @@ h2,h3,h4{font-weight:700}
 #map-area .map-home:hover{background:var(--card)}
 #map-area .map-home:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #map-area .map-home[hidden]{display:none}
+/* a town was tapped: a small popup beside it, and the strip of routes along the bottom (src/ui/map_panel.js) */
+.mp-pop{position:absolute;z-index:4;width:184px;padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px;background:var(--paper) var(--grain);border:2px solid var(--leather);border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.mp-pop h3{font:700 20px/1.1 var(--display)}
+.mp-pop .btn{min-height:40px;padding:0 10px}
+/* opacity: fully opaque, browsers without a graphics card draw the map under it out of place */
+.mp-strip{opacity:.999;position:absolute;left:0;right:0;bottom:0;z-index:4;padding:6px 10px 8px;background:var(--paper) var(--grain);border-top:2px solid var(--leather)}
+.mp-head{display:flex;align-items:center;gap:8px}
+.mp-head b{flex:1;min-width:0;font:700 18px/1.1 var(--display)}
+.mp-head .btn{min-height:40px}
+.mp-x{width:40px;height:40px;border:0;background:none;font:26px/1 system-ui,sans-serif;color:var(--leather)}
+.mp-routes{display:flex;gap:6px;margin-top:4px;overflow-x:auto}
+.mp-route{flex:1 0 auto;min-height:48px;padding:4px 10px;text-align:left;border:1px solid var(--rule);border-radius:3px;background:transparent;font-size:14px;line-height:1.2}
+.mp-route b{display:block;font:700 16px/1.15 var(--display)}
+.mp-route span{display:block;white-space:nowrap}
+.mp-route[aria-pressed=true]{border-color:var(--leather);background:var(--card);box-shadow:inset 0 -3px 0 var(--gold)}
+#map-area.has-strip .map-home{bottom:132px}
 #map-area .map-error{position:absolute;left:8px;right:8px;bottom:8px;margin:0;padding:6px 10px;background:var(--paper);border:1px solid var(--leather);font-size:14px}
 #side{display:flex;flex-direction:column;min-height:0;background:var(--paper);border-left:3px double var(--leather)}
 #tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px;background:var(--card);border-bottom:1px solid var(--leather)}
@@ -111,6 +127,18 @@ h2,h3,h4{font-weight:700}
 .inv-head .btn{min-height:36px;flex:none;white-space:nowrap}
 .paper{margin:8px 0;padding:8px 10px;background:var(--card);border-left:3px solid var(--gold);border-radius:0 3px 3px 0}
 .paper p{font:18px/1.3 var(--display)}
+/* the notebook (src/ui/news_ui.js) */
+.nb-tabs{display:flex;flex-wrap:wrap;gap:0 2px;margin:4px 0 8px;border-bottom:1px solid var(--leather)}
+.nb-tabs button{flex:1 0 auto;min-height:44px;padding:0 6px;border:0;background:none;font:700 16px var(--display);color:var(--leather)}
+.nb-tabs button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--gold)}
+.nb-filter{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.nb-round{display:flex;align-items:center;gap:10px;margin:8px 0}
+.nb-round .btn{flex:none}
+.nb-res{display:block;margin-top:4px;font-size:14px;color:var(--leather)}
+.nb-res.true{color:var(--pos)}
+.nb-res.false{color:var(--neg)}
+.tbl.nb-alm th,.tbl.nb-alm td{text-align:left}
+@media (max-width:379px),(max-height:500px){.nb-tabs button{padding:0 3px;font-size:15px}}
 .dateline{display:block;font:italic 15px var(--display);color:var(--leather);opacity:1}
 .sec{font:700 20px var(--display);padding:14px 14px 4px;border-bottom:1px solid var(--rule);margin-bottom:4px}
 #p-map .sec,#p-town .tn-body .sec,#p-inventory .sec,#p-news .sec,#p-warehouses .sec{padding-left:0;padding-right:0}
@@ -137,6 +165,7 @@ h2,h3,h4{font-weight:700}
   #panel{grid-row:2;height:52dvh;border-top:3px double var(--leather)}
   #app[data-tab="map"] #panel{display:none}
   #app:not([data-tab="map"]) #map-area .map-home{display:none} /* the panel is up (town, trading, ...): the map is small */
+  #app:not([data-tab="map"]) .mp-strip{display:none}
   #tabs{grid-row:3;grid-template-columns:repeat(7,1fr);gap:0;padding:0 0 env(safe-area-inset-bottom);border-top:2px solid var(--gold);border-bottom:0}
   #tabs button{min-height:54px;font-size:12px;border-radius:0;padding:2px 0}
   #tabs button img{width:22px;height:22px}
@@ -210,9 +239,15 @@ h2,h3,h4{font-weight:700}
 .job{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;margin:4px 0;border:1px solid var(--gold);border-radius:3px;background:rgba(180,154,101,.14)}
 .job small{display:block;opacity:.85}
 .job .btn{min-height:32px;padding:0 10px}
-.mood{margin:6px 0 2px;font-size:15px;padding:4px 8px;border-left:4px solid;border-radius:0 3px 3px 0}
-.mood.boom{border-color:var(--pos);background:rgba(133,139,114,.22)}
-.mood.bust{border-color:var(--neg);background:rgba(142,59,50,.12)}
+/* prosperity: a line with a tick between hard times and riches */
+.prosper{display:flex;flex-wrap:wrap;justify-content:space-between;margin:10px 0 6px;font:italic 15px var(--display);color:var(--leather)}
+.ps-line{position:relative;flex:0 0 100%;height:16px}
+.ps-line::before{content:'';position:absolute;left:0;right:0;top:7px;height:2px;background:var(--leather)}
+.ps-line i{position:absolute;top:0;width:4px;height:16px;margin-left:-2px;background:var(--ink)}
+/* the town's picture, or a placeholder until it has one */
+.town-pic{display:block;width:100%;height:96px;margin:4px 0;object-fit:cover;border:1px solid var(--leather);border-radius:3px}
+.town-pic.none{display:grid;place-items:center;background:var(--card) var(--grain)}
+.town-pic.none img{opacity:.45}
 
 /* wagons, contracts, combat */
 .card{margin:8px 14px;padding:10px;border:1px solid var(--leather);border-radius:3px;background:var(--card);display:flex;flex-direction:column;gap:4px}
@@ -258,15 +293,14 @@ h2,h3,h4{font-weight:700}
 .lg-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 2px 12px;border-bottom:3px double var(--ledger-red)}
 .lg-head h2{font:700 21px var(--display);color:var(--leather)}
 .lg-close{width:48px;height:48px;border:0;background:none;font:30px/1 system-ui,sans-serif;color:var(--leather)}
-.lg-pick{display:flex;gap:8px;padding:6px 10px 2px}
-.lg-pick label{flex:1;min-width:0;display:flex;flex-direction:column;font-size:15px;color:var(--leather)}
-.lg-pick select{width:100%;min-height:44px;margin-top:1px;font:700 18px Caveat,'Bradley Hand',cursive;color:var(--ledger-ink);
-  background:#F8EFD3;border:2px solid var(--leather);border-radius:8px;padding:0 6px}
+/* one line, in step with the table's columns below it */
+.lg-pick{display:grid;grid-template-columns:28% 36% 36%}
+.lg-pick select{min-width:0;width:100%;min-height:40px;font:700 18px Caveat,'Bradley Hand',cursive;color:var(--ledger-ink);
+  background:transparent;border:0;border-left:3px double var(--ledger-red);border-radius:0;padding:0 2px;text-overflow:ellipsis}
+.lg-pick select:first-child{border-left:0;padding-left:4px}
 .lg-pick select:disabled{opacity:.55}
-.lg-legend{display:flex;flex-wrap:wrap;gap:2px 12px;padding:4px 12px;font-size:15px}
+.lg-legend{display:flex;flex-wrap:wrap;gap:0 12px;padding:3px 12px;font-size:14px;border-top:1px solid var(--ledger-rule)}
 .lg-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.lg-book .chips{padding:2px 8px 4px}
-.lg-book .chip{font-family:Caveat,cursive;font-size:16px;min-height:40px;padding:0 12px}
 .lg-note{padding:0 12px;color:var(--ledger-red);font-size:16px}
 .lg-note:empty{display:none}
 .lg-scroll{flex:1;overflow:auto;border-top:2px solid var(--ledger-red);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -277,10 +311,9 @@ h2,h3,h4{font-weight:700}
 .lg-table td.qty.zero{color:var(--ledger-red)}
 .lg-table td.none{text-align:center;opacity:.35}
 .lg-table thead th{position:sticky;z-index:3}
-.lg-table thead tr:first-child th{top:0;height:50px;vertical-align:bottom}
-.lg-table thead tr:nth-child(2) th{top:50px;height:22px;font-size:14px;text-align:right;border-bottom:2px solid var(--ledger-red)}
+.lg-table thead tr:first-child th{top:0;height:24px;vertical-align:bottom}
+.lg-table thead tr:nth-child(2) th{top:24px;height:22px;font-size:14px;text-align:right;border-bottom:2px solid var(--ledger-red)}
 .lg-table .lg-town{text-align:left;border-left:3px double var(--ledger-red);padding:2px 5px;font-weight:700}
-.lg-town .nm{display:block;font-size:18px;overflow:hidden;text-overflow:ellipsis}
 .lg-town .age,.lg-town .stat{display:inline-flex;align-items:center;gap:3px;font-size:14px;font-weight:400;margin-right:6px}
 .lg-town .stat.boom{color:var(--pos)}.lg-town .stat.bust{color:var(--neg)}
 .lg-table th.sub{border-left:1px solid var(--ledger-rule)}
@@ -291,7 +324,6 @@ h2,h3,h4{font-weight:700}
 /* age marks: fresh is plain ink, aging fades, stale is faded, slanted and stamped */
 .lg-table td.age-aging{opacity:.8}
 .lg-table td.age-stale{opacity:.55;font-style:italic}
-.lg-table th.age-stale .nm{opacity:.7}
 .mk,.fl{display:inline-block;vertical-align:middle}
 .mk.stamp{font:700 12px Caveat,cursive;text-transform:uppercase;letter-spacing:.05em;color:var(--ledger-red);border:2px solid var(--ledger-red);border-radius:3px;padding:0 3px;transform:rotate(-6deg);opacity:.9}
 .mk.ring:not(.v){width:20px;height:14px;border:2px solid var(--pos);border-radius:50%}
@@ -303,8 +335,6 @@ h2,h3,h4{font-weight:700}
 .fl.bust{border-top:8px solid var(--neg)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
-.lg-book .chip.toggle{border-style:dashed;font-weight:700}
-.lg-book .chip.toggle[aria-pressed=true]{border-style:solid}
 .lg-table .lg-good .paid{display:block;margin-top:2px;font-size:13px;font-weight:400;color:var(--ledger-red);line-height:1}
 
 /* ---- title screen (src/ui/splash_ui.js). Art hook: :root{--splash-art:url(art/title.jpg)} ---- */
@@ -366,6 +396,7 @@ h2,h3,h4{font-weight:700}
 /* Only the installed app sits under the status bar. Some Android browsers report that inset below their own address bar too, which left an empty strip. */
 @media (display-mode:standalone),(display-mode:fullscreen){.mg-bar{padding-top:calc(6px + env(safe-area-inset-top))}}
 .mg-title{font:700 20px var(--display);color:var(--paper);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mg-title.news{color:var(--gold);font-size:17px;white-space:normal;line-height:1.1}
 .mg .btn.alt{min-height:36px;flex:none;color:var(--paper);border-color:var(--paper)}
 .mg .btn.alt:hover{background:rgba(231,221,199,.12)}
 .mg-frame{flex:1;width:100%;min-height:0;border:0;display:block}

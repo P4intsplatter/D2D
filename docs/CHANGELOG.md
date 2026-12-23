@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased (quick UI fixes, Dev Tools, map fixes, loading, town specialties, Town Locales)
+## Unreleased (quick UI fixes, Dev Tools, map fixes, loading, town specialties, Town Locales, the Notebook)
+- The News tab is now the **Notebook**, titled "Due Diligence": Headlines, Rumors, Almanac, Fame and Daybook. `docs/NEWS.md`.
+- **Headlines** are always true, but you read the paper only in a town. The map and the Town panel show the fortunes you last read about, not the live ones.
+- **Rumors:** one free on every arrival; a round of drinks buys more ($10, $15, $20, three per town per week). About 65% are true, and the Notebook marks which once you can know.
+- A short message when a wagon arrives and the town is not in the state the map showed: "Something's different, but it looks like you're the last to know."
+- **Economic events:** 12 kinds, such as an ore strike, a fever or a bumper harvest, move the prices of a few goods in one town for 15 to 30 days.
+- **Meetings on the road:** wagon trains, camps of the nation living there at the time, and landmarks. Never a fight.
+- Map: tapping a town opens a small popup (Route Here, Last Market, Due Diligence) instead of its market. Routes are a slim strip along the bottom, so the map stays in view. The wagon's own town offers Open Market.
+- Ledger: opens on the selected wagon's town, then the town picked on the map, its destination, or the town seen last. Plain dropdowns and a smaller key leave more room for prices.
+- Town panel: a prosperity line from "Destitute Sharecroppers" to "Gilded Gentry" replaces the boom and bust text, and there is a place for a picture of each town.
+- A message says when a wagon arrives; during a Saloon game it shows in the bar above the game and never covers it.
+- The shortest road between two towns is remembered for the year, which keeps rumors and the balance bot quick. The roads chosen are the same (1,466 town pairs checked).
 - The market is five places to visit: **Livestock Lot, General Store, Mine Camp, Stockpiles** and **Pawnbroker**. A place is big in a town known for one of its goods. "On my wagon" and "Made here" still list goods from every place at once. Prices, stock and what a town buys are unchanged. `data/locales.json`, `src/locales.js`.
 - Map: closed roads are marked with bold red bars along their whole closed length, not one small bar at the summit. Every road a pass closes is marked (some were missed), and so is a pass that will be shut by the time the wagon gets there.
 - Map: the road drawn for a parked wagon follows the season. It used to stay on the old road when a pass opened or closed.

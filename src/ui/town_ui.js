@@ -19,11 +19,9 @@ export function mount(rootEl, state, a) {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     const id = api.townInFocus();
     if (b.dataset.go !== undefined) {
-      const w = api.activeWagon(), r = w.trip ? api.reroute(w.uid, id) : await leave(w, id);
+      const r = await sendTo(id);
       if (!r) return; // cancelled
       note = r.ok ? '' : (r.error || 'The trip could not start.');
-      if (r.ok) api.selectTown(null, false);
-      else if (!w.trip) { const q = api.repairQuote(w.uid); if (q && !q.canTravel) toast(`Repair wagon for ${money(q.cost)}`); }
     } else if (b.dataset.ho !== undefined) api.go();
     else if (b.dataset.open) { api.setActiveWagon(b.dataset.open); note = ''; }
     else if (b.dataset.ledger !== undefined) api.openLedger(id);
@@ -36,6 +34,24 @@ export function mount(rootEl, state, a) {
     const w = api.activeWagon(), id = api.townInFocus();
     if (w && id) api.setRouteKind(w.uid, id, r.dataset.route);
   };
+}
+
+/** Send (or reroute) the active wagon to a town. Resolves with the result, or null if the player backs out. */
+export async function sendTo(id) {
+  const w = api.activeWagon(), r = w.trip ? api.reroute(w.uid, id) : await leave(w, id);
+  if (!r) return null;
+  if (r.ok) api.selectTown(null, false);
+  else if (!w.trip) { const q = api.repairQuote(w.uid); if (q && !q.canTravel) { toast(`Repair wagon for ${money(q.cost)}`); return { ...r, told: true }; } }
+  return r;
+}
+
+/** Why no road leads there, from a trip quote. */
+export const noRoad = (q) => (q.error === 'PASS_CLOSED' ? `${q.pass} is snowed in. No road until ${q.reopens}.` : 'No wagon road or cattle trail reaches here yet.');
+
+/** Scroll the panel to the market, or to the prices last seen here. */
+export function showMarket() {
+  const el = mkt.hidden ? body : mkt, panel = root.parentElement;
+  panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top;
 }
 
 // Leaving town: goods bought here have to be loaded first. Resolves with the result, or null if the player backs out.
@@ -89,10 +105,18 @@ function agentLine(id, w) {
     ${a.cash > 0 ? `<button class="btn" data-collect ${here ? '' : 'disabled'}>Collect</button>` : ''}</div></div>`;
 }
 
-const MOOD = {
-  boom: 'Boom: money is flowing. Prices run high and producers have plenty on the shelves.',
-  bust: 'Bust: nobody can afford much. Prices are low and the shelves are thin.',
-};
+// How the town is doing, as far as you know. The engine has three states, so the tick has three places.
+const WEALTH = { bust: [8, 'hard times'], normal: [50, 'ordinary times'], boom: [92, 'booming'] };
+function prosperity(st) {
+  const [at, word] = WEALTH[st] || WEALTH.normal;
+  return `<div class="prosper" role="img" aria-label="Prosperity: ${word}"><div class="ps-line"><i style="left:${at}%"></i></div><span>Destitute Sharecroppers</span><span>Gilded Gentry</span></div>`;
+}
+
+// The town's picture, or a placeholder until it has one (fmt.js TOWN_PICTURES).
+function picture(id) {
+  const src = ART.townPicture(id);
+  return src ? `<img class="town-pic" src="${src}" alt="">` : `<div class="town-pic none" aria-hidden="true"><img src="${ART.town.normal}" alt="" width="40" height="40"></div>`;
+}
 
 export function update(state, now) {
   S = state; N = now;
@@ -109,7 +133,7 @@ export function update(state, now) {
     h = '<h2 class="town-name">No town selected</h2><p class="empty">Pick a town on the map to see it here.</p>';
   } else {
     const t = api.town(id), pop = api.population(id), st = api.townStatus(id);
-    const e = api.seenAt(id), mood = api.townMood(id);
+    const e = api.seenAt(id);
     const others = state.wagons.filter(x => x !== w && !x.trip && x.location === id);
     let info = '', can = false, routes = '';
     if (!w) info = 'Buy a wagon to travel.';
@@ -119,14 +143,15 @@ export function update(state, now) {
     else if (w.location === id && !w.trip) info = `${api.wagonName(w)} is here.`;
     else {
       const q = api.quoteTrip(w.uid, id);
-      if (!q.road) info = q.error === 'PASS_CLOSED' ? `${q.pass} is snowed in. No road until ${q.reopens}.` : 'No wagon road or cattle trail reaches here yet.';
+      if (!q.road) info = noRoad(q);
       else if (q.options && q.options.length) { routes = routeList(q, w, Boolean(w.trip), N); can = true; }
       else { info = `${num(q.distanceMiles)} miles by road, about ${durH(q.etaH - Math.floor(N))} to arrive.`; can = true; }
     }
     h = `<div class="th"><h2 class="town-name">${t.name}</h2><button class="ledger-btn" data-ledger title="Open the Mercantile Ledger" aria-label="Open the Mercantile Ledger"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M5 11 L24 15 L43 11 V39 L24 43 L5 39 Z" fill="#8A3B2A" stroke="#393A32" stroke-width="2" stroke-linejoin="round"/><path d="M8 13 L24 17 L40 13 V36 L24 40 L8 36 Z" fill="#E7DDC7" stroke="#393A32" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 17 V40" stroke="#393A32" stroke-width="1.5"/><path d="M11 20 L21 22.5 M11 25 L21 27.5 M11 30 L21 32.5 M27 22.5 L37 20 M27 27.5 L37 25 M27 32.5 L37 30" stroke="#A59D8C" stroke-width="1.4" stroke-linecap="round"/><path d="M33 4 V15 L36 12.5 L39 15 V5 Z" fill="#B49A65" stroke="#393A32" stroke-width="1.2" stroke-linejoin="round"/></svg></button></div>
+      ${picture(id)}
       <p class="sub">${(t.tags || []).includes('native') ? 'Native settlement' : settlement(pop)} | ${pretty(t.region)}, ${pretty(t.terrain)} terrain</p>
       <dl class="facts"><div><dt>Population</dt><dd>${num(pop)}</dd></div><div><dt>Founded</dt><dd>${t.founded_note || t.founded}</dd></div></dl>
-      ${MOOD[st] ? `<p class="mood ${st}"><b>${MOOD[st]}</b>${mood ? ` About ${mood.daysLeft} ${mood.daysLeft === 1 ? 'day' : 'days'} left.` : ''}</p>` : ''}
+      ${prosperity(st)}
       <p>${api.blurb(id)}</p>
       ${routes || `<p class="trip-info"><b>${info}</b></p>`}
       ${agentLine(id, w)}

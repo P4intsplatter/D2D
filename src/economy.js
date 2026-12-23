@@ -90,7 +90,7 @@ function getStockAndDemand(state, townId, goodId) {
   const lux = goodsById.get(goodId)?.category === "luxury";
   const baselineStock = normalBaseline * moodEffects(townStatus(state, townId, state?.clock?.hour), prod, lux).stock;
   const demandPressure = cons > prod + near ? 1 + Math.min(TUNING.demandCap, (cons - prod - near) / Math.max(1, normalBaseline)) : 1;
-  return { stock, prod, cons, baselineStock, demandPressure };
+  return { stock, prod, cons, near, normalBaseline, baselineStock, demandPressure };
 }
 
 function getActiveShockMult(townState, goodId, now) {
@@ -135,6 +135,26 @@ export function priceAt(state, townId, goodId, side, stockOverride) {
   const bustCapped = statusNow === "bust" && Number(TUNING.bustStockCap?.[goodId]) >= 0;
   const rawPrice = basePrice * (bustCapped ? TUNING.priceMin : clampedRatio) * demandPressure * shockMult * moodMult * sideMult;
   return Math.max(1, Math.round(rawPrice));
+}
+
+/**
+ * What a good usually costs (or pays) in a town: its price with the shelf where it settles by itself and no shock.
+ * `status` is the town's condition to assume, by default its ordinary one. For judging rumors, and for the balance bot.
+ */
+export function usualPrice(state, townId, goodId, side = "buy", status = isBoomtown(townId) ? "boom" : "normal") {
+  const good = goodsById.get(goodId);
+  if (!good) return 0;
+  const { prod, cons, near, normalBaseline, demandPressure } = getStockAndDemand(state, townId, goodId);
+  const lux = good.category === "luxury", mood = moodEffects(status, prod, lux);
+  const baseline = normalBaseline * mood.stock;
+  let qEq = baseline + (prod * mood.stock - (cons - near) * (status === "bust" ? TUNING.bustStock : 1)) / TUNING.driftK;
+  if (status === "bust" && lux) qEq = normalBaseline * TUNING.bustLuxury;
+  const keep = 1 - Math.max(0, Number(good.perish) || 0), pull = 1 - Math.exp(-TUNING.driftK);
+  const stock = Math.max(0, (keep * pull * qEq) / (1 - keep * (1 - pull))); // where the daily step comes to rest
+  const ratio = Math.pow(baseline / Math.max(1, stock + baseline * 0.25), TUNING.priceExp);
+  const skillAdj = getBargainingDiscountOrBonus(state);
+  const sideMult = side === "sell" ? Math.max(0.4, TUNING.sellMult + skillAdj) : Math.max(0.75, 1.0 - skillAdj * 0.5);
+  return Math.max(1, Math.round(Math.max(1, Number(good.base_price) || 1) * Math.max(TUNING.priceMin, Math.min(TUNING.priceMax, ratio)) * demandPressure * mood.price * sideMult));
 }
 
 function getActiveSpoilMult(state, now) {
@@ -224,6 +244,7 @@ function maybeTriggerTownShock(townId, townState, now, rng, chance) {
   const goodId = goodIds[Math.floor(rng() * goodIds.length)];
   const good = goodsById.get(goodId);
   const roll = rng();
+  if (townState.shock[goodId]?.ev) return; // an event has hold of this good (happenings.js)
 
   let mult = 1.35;
   if (good?.category === "ore" && roll > 0.55) {

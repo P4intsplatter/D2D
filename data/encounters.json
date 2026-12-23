@@ -1,5 +1,5 @@
 {
-  "note": "Peaceful meetings on the road (Milestone 7, src/encounters.js). `at` is [lon, lat] and `miles` a rough radius. Each nation is placed only where and when sources put it (checked 22 Dec 2026; `check` says what was found), and never inside a war area of data/road_dangers.json in its years unless `always` is true (the nation was at peace there). Years are inclusive and stop a year short of a removal. Areas are rough: to be reviewed by the owner.",
+  "note": "Peaceful meetings on the road (Milestone 7, src/encounters.js). `at` is [lon, lat] and `miles` a rough radius. Each nation is placed only where and when sources put it (checked 22 Dec 2026; `check` says what was found), and never inside a war area of data/road_dangers.json in its years unless `always` is true (the nation was at peace there). Years are inclusive and stop a year short of a removal. Areas are rough. `trains` pass on a rumor; `quiet` lines have nobody to talk to, so they never do.",
   "nations": [
     { "id": "cheyenne_arapaho", "at": [-103.6, 39.7], "miles": 95, "from": 1860, "to": 1863, "source": "The Cheyenne and Arapaho camp",
       "text": "You camped beside a Cheyenne and Arapaho village on the plains, and traded stories. The children loved meeting your oxen.",
@@ -52,7 +52,7 @@
     { "id": "shoshone_falls", "at": [-114.40, 42.60], "text": "You could hear the Shoshone Falls long before you saw them. You pause to watch Snake River go over the edge." },
     { "id": "multnomah_falls", "at": [-122.12, 45.58], "text": "Multnomah Falls came down the cliff in two long leaps, splashing the road." },
     { "id": "mount_hood", "at": [-121.70, 45.37], "text": "After days, the clouds parted. There stood Mount Hood with a snow-white mantle." },
-    { "id": "mount_shasta", "at": [-122.20, 41.41], "text": "Mount Shasta loomed over the forest and seemed watch the wagon all day." },
+    { "id": "mount_shasta", "at": [-122.20, 41.41], "text": "Mount Shasta loomed over the forest and seemed to watch the wagon all day." },
     { "id": "lake_tahoe", "at": [-120.04, 39.10], "text": "You passed Lake Tahoe, so clear you could count stones far below the surface." },
     { "id": "redwoods", "at": [-124.00, 40.35], "text": "The redwoods tower next to the trail, leaving you wondering if anything you do actually matters at all." },
     { "id": "painted_desert", "at": [-109.78, 35.07], "text": "The Painted Desert stretched out at sunset. Pink became violet as the sun went down." },
@@ -64,11 +64,13 @@
   ],
   "trains": [
     "You nooned with a wagon train going the other way. They wished you luck.",
-    "A company of emigrants shared your water hole for the night. You couldn't tell if they were Cornish or Norweigian.",
+    "A company of emigrants shared your water hole for the night. You couldn't tell if they were Cornish or Norwegian.",
     "You met a fellow freighter who seemed to have two weeks of trail silence he needed to break.",
     "Two families with a broken axle were glad of a hand, and of some extra sundries.",
+    "A religious caravan crossed your path, but you politely declined camping together overnight."
+  ],
+  "quiet": [
     "A lone figure shadowed you for half a day.",
-    "A religious caravan crossed your path, but you politely declined camping together overnight.",
     "You crossed a bleached wagon, picked clean. Thankfully there were no headstones."
   ]
 }

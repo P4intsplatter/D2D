@@ -1,16 +1,16 @@
 // dialog.js: small popups over the game.
 
-// toast(text): a short message over the game that needs no answer. It shows for a second, then fades.
+// toast(text, ms): a short message over the game that needs no answer. It shows for a second (or `ms`), then fades.
 let shown = null;
-export function toast(text) {
+export function toast(text, ms = 1000) {
   if (shown) shown.remove();
   const el = shown = document.createElement('div');
   el.className = 'toast';
   el.setAttribute('role', 'status');
   el.textContent = text;
   (document.getElementById('app') || document.body).appendChild(el);
-  setTimeout(() => el.classList.add('out'), 1000);
-  setTimeout(() => { el.remove(); if (shown === el) shown = null; }, 1300); // the fade is 0.3 s (style.css)
+  setTimeout(() => el.classList.add('out'), ms);
+  setTimeout(() => { el.remove(); if (shown === el) shown = null; }, ms + 300); // the fade is 0.3 s (style.css)
 }
 
 // ask({title, body, choices:[{label, value, disabled?, alt?}]}): a choice. Resolves with the chosen value, or null if

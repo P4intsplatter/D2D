@@ -1,10 +1,11 @@
 // Mercantile Ledger: full-screen overlay comparing the prices you have seen in two towns (see src/ledger.js).
 // A toggle limits the rows to goods in your wagons, and carried goods show what you paid.
 // A circled buy means you have seen that good sell for more elsewhere; a double-underlined sell means you have seen it for less elsewhere.
-// Defaults to the two most recently visited towns; two dropdowns choose any pair of visited towns.
+// Opens on the selected wagon's last town and the town it compares best with (ledger.js openingPair); two dropdowns, in
+// line with their columns, choose any pair of visited towns.
 // api needs: data.goods, townName(id), openLedger is provided by main.js and calls open() below.
 // Art hooks for later: set --ledger-art on :root (see style.css), or restyle the .lg-* classes.
-import { build, recentTowns } from '../ledger.js';
+import { build, recentTowns, openingPair } from '../ledger.js';
 import { agoH, num, pretty } from './fmt.js';
 
 const CATS = ['all', 'food', 'livestock', 'ore', 'lumber', 'textile', 'tool', 'weapon', 'luxury', 'fuel', 'medicine'];
@@ -19,26 +20,23 @@ export function mount(rootEl, state, a) {
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Mercantile Ledger');
   el.innerHTML = `<div class="lg-book">
     <header class="lg-head"><h2>Mercantile Ledger</h2><button class="lg-close" data-close aria-label="Close ledger">\u00d7</button></header>
-    <div class="lg-pick"><label>Town 1 <select data-slot="0"></select></label><label>Town 2 <select data-slot="1"></select></label></div>
-    <div class="lg-legend" aria-label="Key to the marks"></div>
-    <div class="chips lg-cats" role="group" aria-label="Goods category"></div>
+    <div class="lg-pick"><select data-show aria-label="Goods to show"></select><select data-slot="0" aria-label="First town"></select><select data-slot="1" aria-label="Second town"></select></div>
     <p class="lg-note" role="status"></p>
-    <div class="lg-scroll" tabindex="0"><table class="lg-table"></table></div></div>`;
+    <div class="lg-scroll" tabindex="0"><table class="lg-table"></table></div>
+    <div class="lg-legend" aria-label="Key to the marks"></div></div>`;
   rootEl.appendChild(el);
-  parts = { pick: el.querySelectorAll('.lg-pick select'), legend: el.querySelector('.lg-legend'), cats: el.querySelector('.lg-cats'),
+  parts = { pick: el.querySelectorAll('[data-slot]'), legend: el.querySelector('.lg-legend'), show: el.querySelector('[data-show]'),
             note: el.querySelector('.lg-note'), scroll: el.querySelector('.lg-scroll'), table: el.querySelector('.lg-table') };
-  parts.cats.innerHTML = '<button class="chip toggle" data-held>In my wagons</button>' + CATS.map(c => `<button class="chip" data-cat="${c}">${pretty(c)}</button>`).join('');
+  parts.show.innerHTML = `<option value="all">All goods</option><option value="held">In my wagons</option>${CATS.slice(1).map(c => `<option value="${c}">${pretty(c)}</option>`).join('')}`;
   parts.legend.innerHTML = `<span><i class="mk ring"></i> good buy</span><span><i class="mk dbl"></i> good sell</span>
     <span><i class="fl boom"></i> boom</span><span><i class="fl bust"></i> bust</span><span><i class="mk stamp">stale</i> old</span>`;
   el.onclick = e => {
     if (e.target.closest('[data-close]') || e.target === el) return close();
-    if (e.target.closest('[data-held]')) { onlyHeld = !onlyHeld; last = ''; render(); return; }
-    const c = e.target.closest('[data-cat]');
-    if (c) { cat = c.dataset.cat; last = ''; render(); return; }
     const g = e.target.closest('.lg-good');
     if (g) { hl = hl === g.dataset.good ? null : g.dataset.good; last = ''; render(); }
   };
   el.onchange = e => {
+    if (e.target === parts.show) { onlyHeld = parts.show.value === 'held'; cat = onlyHeld ? 'all' : parts.show.value; last = ''; render(); return; }
     const s = e.target.closest('select[data-slot]');
     if (!s) return;
     const slot = Number(s.dataset.slot), pair = shown().slice();
@@ -50,12 +48,10 @@ export function mount(rootEl, state, a) {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !el.hidden) close(); });
 }
 
-// townId: the town the player opened the ledger from (map sheet), shown beside the most recent other town.
+// townId: the town the player opened the ledger from (the Town panel).
 export function open(townId) {
-  const recent = recentTowns(S, 40);
-  sel = null;
-  if (townId && recent.includes(townId)) sel = [townId, recent.find(id => id !== townId)].filter(Boolean);
-  pickNote = townId && !recent.includes(townId) ? `No entries for ${api.townName(townId)} yet. Visit it to fill in its page.` : '';
+  sel = openingPair(S, api.activeWagon(), townId);
+  pickNote = townId && !api.seenAt(townId) ? `No entries for ${api.townName(townId)} yet. Visit it to fill in its page.` : '';
   el.hidden = false; last = ''; pickKey = '';
   render();
   el.querySelector('[data-close]').focus();
@@ -76,7 +72,7 @@ function head(c) {
     : c.ageClass === 'stale' ? `<span class="age"><i class="mk stamp">stale</i> ${t}</span>`
     : c.ageClass === 'aging' ? `<span class="age">~ ${t}</span>`
     : `<span class="age">${t}</span>`;
-  return `<th colspan="3" class="lg-town age-${c.ageClass}" data-town="${c.id}"><span class="nm">${c.name}</span>${flag}${age}</th>`;
+  return `<th colspan="3" class="lg-town age-${c.ageClass}" data-town="${c.id}"><span class="sr">${c.name}</span>${flag}${age}</th>`;
 }
 
 // "bought at": the average price per unit paid for what is in your wagons now ("?" for cargo from before purchases were tracked)
@@ -109,8 +105,6 @@ function syncPickers(visited, pair) {
 
 function render() {
   if (!el || el.hidden) return;
-  parts.cats.querySelectorAll('[data-cat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cat === cat));
-  parts.cats.querySelector('[data-held]').setAttribute('aria-pressed', onlyHeld);
   const pair = shown();
   const { cols, rows, visited, heldCount } = build(S, api.data.goods, api.townName, N, cat, pair, { onlyHeld });
   syncPickers(visited, pair);
@@ -121,7 +115,7 @@ function render() {
   let html = '';
   if (cols.length) {
     // fixed column widths in percent so two towns always fit the screen without sideways scrolling
-    const goodsW = cols.length > 1 ? 28 : 40, unit = (100 - goodsW) / cols.length;
+    const goodsW = 28, unit = (100 - goodsW) / cols.length;
     const colgroup = `<colgroup><col style="width:${goodsW}%">${cols.map(() =>
       `<col style="width:${(unit * 0.36).toFixed(2)}%"><col style="width:${(unit * 0.36).toFixed(2)}%"><col style="width:${(unit * 0.28).toFixed(2)}%">`).join('')}</colgroup>`;
     html = `${colgroup}<thead><tr><th class="lg-corner" rowspan="2">Goods</th>${cols.map(head).join('')}</tr>

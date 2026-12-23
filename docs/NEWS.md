@@ -1,0 +1,29 @@
+# News, rumors and the notebook (Milestone 7)
+
+The tab is **Notebook**, the page is **Due Diligence** (`src/ui/news_ui.js`). Everything here follows the seed: the same choices give the same news.
+
+| Section | What it holds | Engine |
+|---|---|---|
+| Headlines | Always true: booms, busts, economic events, passes, towns founded, 27 dated events of history (`data/history.json`) | `press.js` |
+| Rumors | Hearsay, with "proved true" or "proved false" once the player can know | `rumors.js`, `data/rumors.json` |
+| Almanac | When each pass is snowed in and opens again, and when the rivers run high | `travel.almanac` |
+| Fame | Levels, wagons bought and sold, great sights | `news.js` |
+| Daybook | Arrivals, sales, trouble and meetings on the trail | `news.js` |
+
+Fame and the Daybook keep 100 entries each, so daily business never pushes out a big moment.
+
+## Rules
+- **The paper is read in town** (owner, 22 Dec 2026). It is current while any wagon is in a town. On the road the player has only what they last read, and the map icons and Town panel show the fortunes they last read about, not the live ones. The ledger shows how a town was when a wagon was last there.
+- **The last to know** (owner, 22 Dec 2026). When a wagon arrives and the town is booming, struggling or normal against what the map showed, a one-second message says so, after the arrival message. During a Saloon game it waits until the game is closed. About 7% of arrivals on random trips.
+- **Rumors are paid for** (owner, 22 Dec 2026). One is free on arrival. A round of drinks buys another: $10, then $15, then $20, three per town per week, from the wagon's cash. The button is in the Notebook and in the Saloon.
+- **How often a rumor is true:** 65%, whatever it is about (owner, 22 Dec 2026). Gossip is of no use. A camp's word is 95%.
+- **Economic events** (`src/happenings.js`, `data/happenings.json`): 12 kinds, one planned about every six days, 5 to 15 days ahead, lasting 15 to 30 days. Goods cost 1.5 to 1.6 times the usual in a shortage and 0.65 in a glut. A rumor can run before the headline.
+- **Meetings on the road** (`src/encounters.js`, `data/encounters.json`): at most one a trip, 18% a day, peaceful, and on top of the dangers. A wagon train or a camp passes on a rumor; a few sights with nobody to talk to do not (`quiet` in the data). A landmark gives 15 trailcraft the first time.
+
+## Nations
+A camp is named for the nation living there in that year. None is met inside a war area (`data/road_dangers.json`) unless the nation was at peace there. Each entry has a `check` note saying what its place and years rest on. The places are circles, so their edges are rough. The owner rewrote the texts on 22 Dec 2026.
+
+Sources: NPS Sand Creek timeline and Oklahoma Historical Society (Cheyenne and Arapaho), History Nebraska (Pawnee), NPS Santa Fe Trail and Kansas Historical Society (Kaw, Osage), WyoHistory (Eastern Shoshone), Oklahoma State treaties collection and Denver Public Library (Ute), National Museum of the American Indian (Navajo, 1868), Santo Domingo Pueblo and NPS (Kewa), Salt River and Gila River communities (Akimel O'odham), CTUIR and HistoryLink (Cayuse, Umatilla, Walla Walla), Northwest Power and Conservation Council and HistoryLink (Kettle Falls).
+
+## Does it pay?
+See `docs/BALANCE.md`. Tests: `tests/press.test.js`. `validate.js` checks the data files.

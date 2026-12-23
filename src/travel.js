@@ -28,12 +28,13 @@ let wagonsById = new Map();
 let RULES = null;
 let DANGER = null; // road_dangers.json, with areasById
 const memo = new Map(); // `${year}|${kind}|${wagonType}|${from}|${to}` -> road (or null); roads never change within a year
+const openMemo = new Map(); // the same for the shortest road with every pass open
 
 export function init(data) {
   world.init(data);
   townsById = new Map();
   wagonsById = new Map();
-  memo.clear();
+  memo.clear(); openMemo.clear();
   RULES = null;
   if (!data || typeof data !== "object") return;
   if (Array.isArray(data.towns)) for (const town of data.towns) if (town && town.id) townsById.set(town.id, { ...town });
@@ -141,6 +142,32 @@ export function passReopenAt(idx, hour) {
     h = month === 12 ? hourOf(year + 1, 1, 1) : hourOf(year, month + 1, 1);
   }
   return h;
+}
+
+/** The passes that shut and the passes that opened at midnight `hour`, by name (the paper reports them: press.js). */
+export function passNews(hour) {
+  const out = { shut: [], opened: [] };
+  (PASSES ? PASSES.passes : []).forEach((p, i) => {
+    const now = passClosedAt(i, hour), was = passClosedAt(i, hour - 1);
+    if (now !== was) (now ? out.shut : out.opened).push(p.name);
+  });
+  return out;
+}
+
+/**
+ * The seasons a player can plan by: { passes: [{ name, months: [first, last], shut, change }], melt: { months, mult, on } }.
+ * `change` is the game hour a pass next shuts or opens. Months are 1-12.
+ */
+export function almanac(hour) {
+  const passes = (PASSES ? PASSES.passes : []).map((p, i) => {
+    const shut = passClosedAt(i, hour);
+    let h = hour;
+    for (let k = 0; k < 24 && passClosedAt(i, h) === shut; k++) { const { year, month } = dateOf(h); h = month === 12 ? hourOf(year + 1, 1, 1) : hourOf(year, month + 1, 1); }
+    const m = p.closed, first = m.find((x) => !m.includes(x === 1 ? 12 : x - 1)), last = m.find((x) => !m.includes(x === 12 ? 1 : x + 1));
+    return { name: p.name, months: [first, last], shut, change: h };
+  });
+  const s = (RULES && RULES.fords && RULES.fords.snowmelt) || null;
+  return { passes, melt: s && { months: s.months, mult: s.mult, on: s.months.includes(dateOf(hour).month) } };
 }
 
 /**
@@ -367,8 +394,17 @@ export function roadBetween(fromId, toId, now, kind = "shortest", state = null, 
   if (fromId !== toId && lonLatOf(fromId) && lonLatOf(toId)) {
     if (routes.loaded()) {
       const w = k === "shortest" ? null : weightFor(state, uid, k, year);
-      road = routes.find(year, fromId, toId, w, k === "shortest" ? closedTest(null, null, now) : closedTest(state, uid, now));
-      if (road && PASSES) markDetour(road, routes.find(year, fromId, toId, w));
+      if (k === "shortest") {
+        // the road with every pass open is the same all year, and is still the shortest unless a shut pass is on it
+        const yearKey = `open|${year}|${fromId}|${toId}`;
+        if (!openMemo.has(yearKey)) { if (openMemo.size > 20000) openMemo.clear(); openMemo.set(yearKey, routes.find(year, fromId, toId)); }
+        const open = openMemo.get(yearKey), t = Number(now) || 0;
+        const blocked = PASSES && open && (open.passes || []).some(([kmAt, idx]) => passClosedAt(idx, t + (kmAt / KM) / NOMINAL_MPH));
+        road = blocked ? markDetour(routes.find(year, fromId, toId, null, closedTest(null, null, now)), open) : open;
+      } else {
+        road = routes.find(year, fromId, toId, w, closedTest(state, uid, now));
+        if (road && PASSES) markDetour(road, routes.find(year, fromId, toId, w));
+      }
     } else road = routes.straight(lonLatOf(fromId), lonLatOf(toId), "t:" + fromId, "t:" + toId);
   }
   if (memo.size > 5000) memo.clear();

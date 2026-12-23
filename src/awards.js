@@ -10,6 +10,7 @@ export const RATES = {
   rewardPerBargainXp: 8,     // $320 contract = 40 bargaining XP
   fightWinXp: 15,            // marksmanship, plus strengthBonusXp per outlaw strength
   strengthBonusXp: 5,
+  landmarkXp: 15,            // trailcraft, the first time you see a natural wonder (encounters.js)
   fightOtherXp: 5,           // lost or fled: you still learned something
 };
 
@@ -28,6 +29,13 @@ export function forArrival(state, miles) {
   const m = Math.max(0, Number(miles) || 0);
   grant(state, 'trailcraft', Math.max(1, m / RATES.milesPerTrailcraftXp), ups);
   grant(state, 'animal_handling', m / RATES.milesPerAnimalXp, ups);
+  return ups;
+}
+
+/** First sight of a landmark on the road. */
+export function forLandmark(state) {
+  const ups = [];
+  grant(state, 'trailcraft', RATES.landmarkXp, ups);
   return ups;
 }
 

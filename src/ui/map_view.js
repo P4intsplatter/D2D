@@ -24,6 +24,7 @@ const MOVE_PX = 0.5, MAX_FPS = 30, REFRESH_MS = 500; // overlay: redraw when a w
 let api, S, N = 0, wrap, cv, ctx, map = null, ready = false, failed = '';
 let cw = 0, ch = 0, dpr = 1, dirty = true, lastSel = null, lastFocus = null, lastRoute = '', opened = false;
 let lastDraw = 0, drawnWagons = [], creeks = null; // creeks: { zoom, url } until the creek names are loaded
+let afterDraw = null; // map_panel.js keeps its popup beside the town
 let reveal = null, homeBtn = null; // reveal: { id, until } a town just tapped, kept in view if the panel then covers it
 let pts = [], byId = new Map(), political = null, shownYear = 0, shownMonth = 0, shownSnapshot = null;
 let preview = { key: '', road: null, others: [], shut: [] };
@@ -248,11 +249,17 @@ export function mount(root, state, a) {
 function tap(x, y) {
   let best = null, bd = 24; // 24 px radius = 48 px tap target
   for (const p of pts) { if (!api.isActive(p.t.id)) continue; const q = project(p.ll), d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; best = p; } }
-  if (best) { reveal = { id: best.t.id, until: performance.now() + 1000 }; api.selectTown(best.t.id); dirty = true; } // the Town panel shows it
+  if (best) { reveal = { id: best.t.id, until: performance.now() + 1000 }; api.pickTown(best.t.id); dirty = true; } // a popup beside the town (map_panel.js)
+  else if (api.pickTown(null)) dirty = true; // a tap on open map puts the popup away
   else if (window.matchMedia('(max-width: 699px)').matches) { // phone held upright: the panel covers the map, so a tap on open map puts it away
     api.selectTown(null, false); api.showTab('map'); dirty = true;
   }
 }
+
+/** Calls `fn` after every redraw. */
+export function onDraw(fn) { afterDraw = fn; }
+/** Where a town is on the map area, in CSS pixels: { x, y }, or null. */
+export function screenPoint(id) { const p = byId.get(id); return p && cw ? project(p.ll) : null; }
 
 // The road the active wagon would take to the picked town, by the route picked in the Town panel, and the other route
 // options (drawn faintly): recomputed when the wagon, the destination, the route or the hour changes.
@@ -404,6 +411,7 @@ function draw() {
     }
     ctx.restore();
   }
+  if (afterDraw) afterDraw();
 }
 
 // For the Dev Tools: what is drawn at a point of the window: { town, wagon, lon, lat, zoom, layers: ["layer: name", ...] }

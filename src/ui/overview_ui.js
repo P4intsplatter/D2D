@@ -1,5 +1,5 @@
 // "Map" panel on wide screens: an at-a-glance summary beside the map (hidden on phones, where the map fills the screen).
-// api needs: activeWagon, wagonName, townName, contracts(now), news(n), dateOf, totalCash, jobsOf
+// api needs: activeWagon, wagonName, townName, contracts(now), headlines, dateOf, totalCash, jobsOf
 import { money, durH } from './fmt.js';
 
 let root, api, last = '';
@@ -21,7 +21,7 @@ export function update(state, now) {
     <h3 class="sec">Deadlines</h3>${act.length
       ? `<ul class="plain">${act.map(c => `<li>${c.title}: ${c.deadlineH > now ? durH(c.deadlineH - now) + ' left' : '<b class="neg">overdue</b>'} (${money(c.reward)})</li>`).join('')}</ul>`
       : '<p class="empty">No deadlines.</p>'}
-    <h3 class="sec">Latest news</h3>${api.news(3).map(n => `<article class="paper"><small class="dateline">${api.dateOf(n.h)}</small><p>${n.t}</p></article>`).join('') || '<p class="empty">Nothing yet.</p>'}`;
+    <h3 class="sec">Latest news</h3>${api.headlines().slice(0, 3).map(n => `<article class="paper"><small class="dateline">${api.dateOf(n.h)}</small><p>${n.t}</p></article>`).join('') || '<p class="empty">Nothing yet.</p>'}`;
   if (html === last) return;
   last = html; root.innerHTML = html;
 }

@@ -1,6 +1,6 @@
 # Dust to Dollars: handoff (state at 2.0-alpha.19)
 
-Paste this into a new conversation. Details are in `D2D Bible.md` (§18 status, §19 decisions) and `docs/`: MAP, ROADS, CLOCK, FREIGHT, BALANCE, CHANGELOG, TODO, SYNC_PLAN.
+Paste this into a new conversation. Details are in `D2D Bible.md` (§18 status, §19 decisions) and `docs/`: MAP, ROADS, CLOCK, FREIGHT, NEWS, BALANCE, CHANGELOG, TODO, SYNC_PLAN.
 
 ## What it is
 A freight and trading economic simulation of the American West, 1860 to 1890, as an installable PWA for desktop and phone. Vanilla JS ES modules. Start in Denver, 1860, with $2,000. Work towards the goal of developing a town the way an ancient tycoon would. Saloon games to keep players busy on longer routes.
@@ -17,7 +17,7 @@ A freight and trading economic simulation of the American West, 1860 to 1890, as
 5. Update the Handoff document at the end of each milestone.
 
 ## Architecture
-Checked against the code at 2.0-alpha.19, 22 Dec 2026. Detail lives in `docs/`; this is the overview.
+Checked against the code at 2.0-alpha.19 plus the unreleased work, 22 Dec 2026. Detail lives in `docs/`; this is the overview.
 
 **Shape.** No build step and no framework: the repo is served as it is. Three layers:
 - **Engine** (`src/*.js`): pure rules. No DOM, no real time, no `Math.random`. (`state.js` alone touches `localStorage`.)
@@ -33,7 +33,7 @@ Checked against the code at 2.0-alpha.19, 22 Dec 2026. Detail lives in `docs/`; 
 | Towns | `world.js` (founding, population, market size, docks), `status.js` (boom, bust, hubs) |
 | Travel | `routes.js` (finds roads), `travel.js` (trips, time, wear, danger, fords, ferries, passes), `events.js`, `mishaps.js` |
 | Player | `fleet.js`, `purse.js` (cash rides on each wagon), `upkeep.js`, `repair.js`, `guards.js`, `combat.js`, `contracts.js`, `progression.js` and `awards.js` (levels, four skills) |
-| Information | `seen.js` (last prices seen), `ledger.js`, `news.js` (the player's own log, last 100 entries) |
+| Information | `seen.js` (last prices seen), `ledger.js`, `news.js` (the player's own log: Fame and Daybook, 100 entries each), `press.js` (headlines, and what the player knows of each town), `rumors.js`, `happenings.js` (economic events), `encounters.js` (peaceful meetings on the road). `docs/NEWS.md` |
 | Saves | `state.js`, `transfer.js` (save codes and files) |
 
 - **Time:** whole game hours since 1 Jan 1860. One running speed: a game day is 5 real seconds. The clock stops itself on arrivals and fights. The same seed and choices always give the same world (`rngFor(seed, ...keys)`). `docs/CLOCK.md`
@@ -45,7 +45,7 @@ Checked against the code at 2.0-alpha.19, 22 Dec 2026. Detail lives in `docs/`; 
 - Edited by hand: `data/road_overrides.json`, `road_regions.json`, `road_rules.json`, `road_dangers.json`, `road_passes.json`.
 - Routes offered: Shortest (default), Fastest, Easiest, Safest.
 
-**Interface.** Seven tabs: Map, Town, Holdings (Fleet, Inventory, Warehouses), News, Saloon, Schedule (contracts), Settings. Three layouts: desktop, phone portrait, phone landscape. File names that mislead: `inventory_ui.js` draws the wagon cards in Fleet, `cargo_ui.js` draws Inventory, and `holdings_ui.js` draws Warehouses.
+**Interface.** Seven tabs: Map, Town, Holdings (Fleet, Inventory, Warehouses), Notebook ("Due Diligence"; still `news` in the code), Saloon, Schedule (contracts), Settings. Three layouts: desktop, phone portrait, phone landscape. File names that mislead: `inventory_ui.js` draws the wagon cards in Fleet, `cargo_ui.js` draws Inventory, `holdings_ui.js` draws Warehouses, and `news_ui.js` draws the Notebook. `map_panel.js` is the popup and route strip on the map.
 
 **Saloon games.** Four separate pages in `minigames/<id>/` (packing, poker, weevil, weaving), shown in a frame while the game runs underneath. They share no code with `src/`. Packing also opens from the Town panel to load a wagon for real, with the clock held. Prizes come back by message through `saloon_ui.js`. Progress (in all but Packing) has its own browser storage and is not in the save or save codes. `minigames/README.md`
 
@@ -55,12 +55,13 @@ Checked against the code at 2.0-alpha.19, 22 Dec 2026. Detail lives in `docs/`; 
 - **New file:** add it to `PRECACHE` in `sw.js` or it will not work offline. Each release bumps `VERSION` in `sw.js` and `GAME_VERSION` in `config.js`; `MAP_CACHE` changes only with `map/`, `tiles/streams/` or `tiles/routes/`.
 - **Numbers:** content is in `data/`; tuning is in each module's `TUNING` block and `config.js`.
 
-**Tools:** `npm test` (about 6 minutes, nearly all of it the balance test), `node validate.js`, `node tools/playtest.js --strategy trader|cautious|fighter|casual` (balance bot), `tools/ui_smoke.py`, `tools/regions_preview.html` (terrain and danger areas), `tools/verify_files.js`, and the Dev Tools inside the game (open it with `?dev`; `docs/DEVTOOLS.md`).
+**Tools:** `npm test` (several minutes, most of it the balance and road tests; `sim.test.js` has a speed limit, so it can fail if the computer is busy), `node validate.js`, `node tools/playtest.js --strategy trader|cautious|fighter|casual|ignores|reads|overhears|listens` (balance bot; the last four compare ways of using the news), `tools/ui_smoke.py`, `tools/regions_preview.html` (terrain and danger areas), `tools/verify_files.js`, and the Dev Tools inside the game (open it with `?dev`; `docs/DEVTOOLS.md`).
 
 **Limits that shape what comes next**
 - **Towns cannot be changed by the player.** Population is worked out from the date and `data/towns.json`, and stays flat after 1876. Market size, docks and storage all follow from it.
 - **The player can own only wagons.** There is no saved state for a home, a building or stored money.
-- **The world has news but does not report it.** Booms, busts and price shocks already happen. Moods show only on the map and in the Town panel, and the cause of a price shock is never shown.
+- **Small random price shocks still have no cause.** Booms, busts and economic events are in the paper; a random shock is only ever heard of as a rumor that a town pays well.
+- **Prosperity has three positions** (bust, normal, boom) until Milestone 9 gives towns a real number.
 - **Town work is almost instant.** Loading is now 6 to 11 game hours for a full wagon, but at the present test speed that is about 2 real seconds. A Buckboard reaches the nearest town in about 7, and a typical 1860 town pair takes 53 (104 for a freight wagon).
 - **Money comes fast.** A game year is about 30 minutes of running clock. The trader bot ends it near $84k, the casual bot near $12k (measured with town specialties, 22 Dec 2026).
 - **Wagons still unlock by level,** though unlocking by capital was decided.
@@ -81,7 +82,7 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 **Goal:** what already exists feels finished, and changes are easy to point at.
 - Quick UI fixes (1) and Dev Tools (2), both done 22 Dec 2026 and not yet released, and the map's tile seams and speed (3, also done).
 - Milestone 4.2 is closed: the owner approved the ford and ferry numbers as they are (22 Dec 2026). The route list now shows the ferry fee before the wagon leaves.
-- A second round of quick fixes before the release: the map popup (9.1), the ledger (9.2, 9.3), the prosperity scale (9.4), the arrival popup (9.6) and the town picture placeholder (9.10).
+- A second round of quick fixes before the release: the map popup (9.1), the ledger (9.2, 9.3), the prosperity scale (9.4), the arrival popup (9.6) and the town picture placeholder (9.10). All built 22 Dec 2026.
 - **Left:** the play-through below, then a release.
 
 **Done when** the owner plays a full game year on phone and desktop and has no quick fixes left to list.
@@ -104,7 +105,13 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 - Then new economic events the player can act on (7).
 - All of this lives in the new notebook, "Due Diligence" (9.5), which replaces the News tab. The peaceful trail encounters (9.7) come with it, since they are a natural source of rumors.
 
-**Done when** following the news beats ignoring it, but not every time.
+**Built 22 Dec 2026, not yet released or played by the owner.** `docs/NEWS.md`
+- **Decided (owner):** the paper is read in town; one rumor is free on arrival and more cost a round of drinks; the tab says "Notebook", the page "Due Diligence".
+- **Measured** (bot, 24 games of one year each): reading the headlines ends the year at $18.4k against $13.7k for ignoring them, and wins 16 games of 24. The trader bot is unchanged ($83.4k).
+- **Honest note:** acting on rumors as well does worse than reading the paper alone ($16.8k with free ones, $15.8k buying rounds). They still beat ignoring everything. Rumors are true 65% of the time (owner, 22 Dec 2026). Rumors are a gamble and a bit of fun, not an edge.
+- **Left:** the owner's play-through on a phone. (The owner has rewritten the texts in `data/encounters.json`.)
+
+**Done when** following the news beats ignoring it, but not every time. (The bot says yes; the play-through decides.)
 
 ### 7b. Moving Up (medium to large)
 **Goal:** the player starts small, and each new wagon opens a new kind of business.
@@ -178,11 +185,11 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 	- Build infrastructure and the arts, developing a town the way an ancient tycoon family did.
 	- Competitors, like Hearst and Rockefeller
 
-9. **Owner's ideas, 22 Dec 2026** (none built; *Note* and *Ask* lines are Claude's, *Decided* lines are the owner's answers)
+9. **Owner's ideas, 22 Dec 2026** (9.1 to 9.7 and 9.10 built 22 Dec 2026, not yet released; 9.8 and 9.9 wait for Moving Up; *Note* and *Ask* lines are Claude's, *Decided* lines are the owner's answers)
 	1. **Map popup instead of the market.** Picking a town on the map stops opening its market, which covers the routes and makes planning hard, and is probably stale anyway. A small popup offers three choices: **Route Here**, **Last Market** and **Due Diligence** (the notebook in 9.5, filtered to that town).
 		- *Note:* until 9.5 exists, the third button can open today's News, filtered by the town's name.
 		- *Decided:* after Route Here, the route list (Shortest, Fastest, Easiest, Safest) is a slim strip along the bottom, so the map stays in view.
-		- *Ask:* what does the popup show for the town the wagon is in?
+		- *Decided:* for the town the wagon is in, the popup offers **Open Market** and Due Diligence.
 	2. **Ledger opens on the right town.** It should load the last town the *selected* wagon was in. Now it can load another wagon's town, which makes the comparison useless.
 		- *Note:* cause found. `recentTowns()` in `src/ledger.js` takes the towns seen last by any wagon. A parked wagon has its town; a wagon on the road has the town it left (`trip.from`).
 		- *Decided:* the second column is the wagon's destination if it is on the road and you have seen its prices, else the town you saw last.
@@ -197,7 +204,7 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 		- **Headlines:** always true: major historic events, towns founded.
 		- *Note:* today's log is mostly arrivals, trail trouble and sales, which fit none of the four. It keeps only the last 100 entries, so routine lines would push out the headlines. Weather exists only as trouble on a trip, so an Almanac needs weather that belongs to a region and a date. Closed passes are its first real entry.
 		- *Decided:* a fifth section, the **Daybook**, holds daily business (arrivals, trail trouble, sales), so it does not bury the headlines.
-		- *Ask:* is "Due Diligence" the final name?
+		- *Decided:* the tab says "Notebook" and the page is titled "Due Diligence".
 	6. **Arrival popup.** A small popup when a wagon arrives, above all during a Saloon game.
 		- *Note:* an arrival stops the clock, so a player in a Saloon game loses travel time without knowing it. Must not interrupt a hand of poker or steal a tap.
 	7. **More trail events than outlaws.** Trading or an overnight camp with Native people, natural vistas that show off the West, and crossing paths with other wagon trains.
@@ -219,7 +226,7 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 		- *Note:* 45 towns now, 75 with To Do 6. Keep the files small, and load each only when its town is opened, so phones are not slowed.
 
 ## Suggested next
-1. Milestone 6: play the Town Locales, then see whether two towns feel different to trade in (the milestone's goal)
-2. The second round of quick fixes (Milestone 5), then a release (version numbers)
+1. Play a full game year on phone and desktop. It closes Milestones 5, 6 and 7 together: quick fixes, whether two towns feel different, and whether the news sends you somewhere
+2. A release (version numbers in `sw.js` and `config.js`), then Milestone 7b, Moving Up
 3. The *Ask* lines left in To Do 9, each before its milestone starts
 

@@ -31,6 +31,8 @@ import * as transfer from './transfer.js';
 import * as settingsUi from './ui/settings_ui.js';
 import * as hud from './ui/hud.js';
 import * as mapView from './ui/map_view.js';
+import * as mapPanel from './ui/map_panel.js';
+import { toast } from './ui/dialog.js';
 import * as overviewUi from './ui/overview_ui.js';
 import * as townUi from './ui/town_ui.js';
 import * as cargoUi from './ui/cargo_ui.js';
@@ -40,11 +42,15 @@ import * as holdingsUi from './ui/holdings_ui.js';
 import * as saloonUi from './ui/saloon_ui.js';
 import * as contractsUi from './ui/contracts_ui.js';
 import * as news from './news.js';
+import * as press from './press.js';
+import * as rumors from './rumors.js';
+import * as happenings from './happenings.js';
+import * as encounters from './encounters.js';
 import * as install from './ui/install.js';
 import { createAudio } from './ui/audio.js';
 import * as combatUi from './ui/combat_ui.js';
 
-const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes', 'specialties', 'locales'];
+const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes', 'specialties', 'locales', 'happenings', 'history', 'rumors', 'encounters'];
 const SAVE_KEY = stateMod.STORAGE_KEY;
 const BACKUP_KEY = 'dtd_save_backup';
 const DEVICE_KEY = 'dtd_device_id';
@@ -88,6 +94,9 @@ const ERRORS = {
   ALREADY_FULL: 'This wagon needs no repairs.',
   NO_SLOTS: 'This wagon has no room for guards.',
   FULL: 'All guard slots are filled.',
+  NOT_IN_SALOON: 'Your wagon has to be in a town.',
+  TALKED_OUT: 'There is nothing new to hear in this town for now.',
+  NO_MONEY_FOR_DRINKS: 'This wagon cannot pay for a round.',
 };
 const friendly = (r) => (r && r.ok === false && r.error === 'PASS_CLOSED' ? { ...r, error: `${r.pass} is snowed in. No road until ${r.reopens}.` } : r && r.ok === false && r.error === 'NO_MONEY_FOR_FERRY' ? { ...r, error: `The ferry costs $${r.fee}. This wagon cannot pay it.` } : r && r.ok === false && ERRORS[r.error] ? { ...r, error: ERRORS[r.error] } : r);
 
@@ -135,7 +144,7 @@ function skillName(id) {
   return sk ? sk.name : id;
 }
 
-// Level-ups go in the News logbook. `ups` comes from awards.js.
+// Level-ups go in the notebook, under Fame. `ups` comes from awards.js.
 function logLevels(ups) {
   news.add(state, state.clock.hour, 'level', awards.describe(ups || [], skillName));
 }
@@ -148,7 +157,7 @@ function buildApi() {
     town: townById,
     townName: (id) => (townById(id) ? townById(id).name : id),
     blurb: (id) => (data.flavor && data.flavor.towns && data.flavor.towns[id] ? data.flavor.towns[id].desc : ''),
-    townStatus: (id) => status.townStatus(state, id, state.clock.hour),
+    townStatus: (id) => press.knownStatus(state, id), // as far as the player knows: from the last paper they read
 
     // ---- game clock ----
     // The one clock button. With a wagon on the road it sets off (until one arrives); with none it waits a day.
@@ -171,6 +180,16 @@ function buildApi() {
       if (selectedTown && open) hud.showTab('town');
       updateUi();
     },
+    // A town tapped on the map: a popup beside it (map_panel.js). null: open map was tapped; true if that closed the popup.
+    pickTown(id) {
+      if (!id) return mapPanel.pick(null);
+      if (window.matchMedia('(max-width: 699px)').matches) hud.showTab('map'); // phone held upright: the popup needs the whole map
+      api.selectTown(id, false);
+      mapPanel.pick(id);
+      return true;
+    },
+    // The live market if the active wagon is there, else the prices last seen
+    openMarket(id) { api.selectTown(id); townUi.showMarket(); },
     selectedTown: () => (selectedTown && world.isActive(state, selectedTown) ? selectedTown : null),
     passMarks: (hour, also) => travel.passMarksAt(hour, also), // closed roads on the map (2.0-alpha.18)
     shutOnWay: (uid, toId) => travel.shutOnWay(state, uid, toId, state.clock.hour), // passes that will be shut on arrival
@@ -179,7 +198,23 @@ function buildApi() {
       const w = activeWagonOf();
       return w ? (w.trip ? w.trip.to : w.location) : null;
     },
-    news: (n = 20) => news.recent(state, n),
+    // ---- the notebook, Due Diligence (news_ui.js) ----
+    headlines: () => press.headlines(state),
+    readAt: () => state.press.read_h,
+    rumors: () => rumors.list(state),
+    rumorRound() {
+      const w = activeWagonOf(), town = w && !w.trip ? w.location : null;
+      return town ? { town, cash: purse.cashOf(w), ...rumors.round(state, town, state.clock.hour) } : { town: null };
+    },
+    buyRound() {
+      const w = activeWagonOf(), r = friendly(sim.buyRound(state, w && w.uid));
+      if (r.ok) audio.play('cash');
+      updateUi();
+      return r;
+    },
+    almanac: () => travel.almanac(state.clock.hour),
+    journal: (section) => news.recent(state, news.MAX, section),
+    openNotebook(townId = null) { newsUi.open(townId); hud.showTab('news'); updateUi(); },
     dateOf: (h) => formatDate(h),
     setActiveWagon(uid) {
       if (wagonByUid(uid)) activeUid = uid;
@@ -221,7 +256,6 @@ function buildApi() {
     quoteOrder: (uid, kind, goodId, qty) => sim.quoteOrder(state, uid, { kind, good: goodId, qty }),
     produces: (townId, goodId) => economy.produces(townId, goodId),
     places: (townId) => locales.placesOf(townId), // the market's five places, big or small in this town
-    townMood: (id) => status.moodInfo(state, id, state.clock.hour),
     moveOrder(uid, jobId, delta) { const r = sim.moveOrder(state, uid, jobId, delta); updateUi(); return r; },
     // ---- goods left with local agents (agent.js) ----
     // [{town, lots:[{id, good, qty, limit, cost}], cash, space:{used, capacity}}] for every town where you have goods or proceeds
@@ -351,6 +385,7 @@ function buildApi() {
         return { ok: false, error: msg };
       }
       audio.play('cash');
+      news.add(state, state.clock.hour, 'fleet', `Bought a ${t ? t.name : 'wagon'} in ${townById(buyer.location).name}.`);
       updateUi();
       return { ok: true, uid: r.uid, name: t ? t.name : '' };
     },
@@ -369,12 +404,14 @@ function buildApi() {
     // ---- selling an old wagon ----
     sellQuote: (uid) => fleet.sellQuote(state, uid),
     sellWagon(uid, toUid) {
+      const old = wagonByUid(uid), what = old && wagonLabel(old), where = old && old.location;
       const r = fleet.sell(state, uid, toUid);
       if (!r.ok) {
         return { ok: false, error: { LAST_WAGON: 'You cannot sell your last wagon.', NOT_IN_TOWN: 'The wagon has to be parked in a town.', HAS_CARGO: 'Empty the wagon first (sell its goods at the Market).', NO_PARTNER: 'Another of your wagons has to be parked here to receive the money.' }[r.error] || 'Could not sell the wagon.' };
       }
       if (activeUid === uid) activeUid = r.receiver;
       audio.play('cash');
+      news.add(state, state.clock.hour, 'fleet', `Sold your ${what} in ${townById(where).name}.`);
       updateUi();
       return r;
     },
@@ -566,6 +603,14 @@ function startFight(uid, strength) {
   news.add(state, state.clock.hour, 'trail', 'Outlaws ambushed a wagon on the trail.');
 }
 
+// The town is not in the state the map showed. Waits for a Saloon game to end, so it never covers one.
+function tellLate(uid, town) {
+  const w = wagonByUid(uid);
+  if (!w || w.location !== town) return; // it has left, or another game was loaded
+  if (saloonUi.isOpen()) setTimeout(() => tellLate(uid, town), 500);
+  else toast('Something\u2019s different, but it looks like you\u2019re the last to know.');
+}
+
 // What the engine tells us happened while the clock ran (see sim.js notices).
 function handleNotices(notices) {
   const log = (kind, text) => news.add(state, state.clock.hour, kind, text);
@@ -576,6 +621,10 @@ function handleNotices(notices) {
       log('arrival', `${aw ? wagonLabel(aw) : 'A wagon'} reached ${townById(n.to) ? townById(n.to).name : n.to}.${wornPct >= 1 ? ` The road wore it ${wornPct}%.` : ''}`);
       logLevels(n.ups);
       stopClock(); // the player gets their bearings: read the news, look over the town
+      const place = townById(n.to) ? townById(n.to).name : n.to;
+      if (saloonUi.isOpen()) saloonUi.notify(`Arrived in ${place}. The clock has stopped.`);
+      else toast(`${aw ? wagonLabel(aw) : 'A wagon'} reached ${place}`, 2500);
+      if (n.changed) setTimeout(() => tellLate(n.uid, n.to), 2900); // once the arrival message has faded
       // Watching the map as your wagon pulls in? Open the market so you can start trading. Not if you are somewhere
       // else in the app, another wagon arrived, or something (title screen, ledger, settings, a fight) is on screen.
       const watched = wagonByUid(activeUid) || state.wagons[0];
@@ -597,10 +646,9 @@ function handleNotices(notices) {
       const town = townById(n.town);
       const msg = `${n.count === 1 ? 'A guard' : n.count + ' guards'} deserted for the gold fields at ${town ? town.name : n.town}.`;
       log('crew', msg);
-    } else if (n.type === 'town_founded') {
-      const t = townById(n.id);
-      const msg = `${t ? t.name : n.id} has been founded and is now on the map.`;
-      log('world', msg);
+    } else if (n.type === 'encounter') {
+      log(n.kind === 'landmark' ? 'sight' : 'trail', n.text);
+      logLevels(n.ups);
     } else if (n.type === 'agent_done') {
       const g = goodById(n.good), t = townById(n.town);
       const msg = `Your agent in ${t ? t.name : n.town} sold the last ${n.units} ${g ? g.name : n.good} for $${n.money.toLocaleString()} (less 2%).`;
@@ -789,6 +837,10 @@ async function boot() {
   world.init(data);
   jobs.init(data);
   upkeep.init(data);
+  press.init(data);
+  rumors.init(data);
+  happenings.init(data);
+  encounters.init(data);
 
   device = deviceId();
   const loaded = stateMod.load();
@@ -805,6 +857,7 @@ async function boot() {
   const plan = [
     [hud, appEl], // hud.js builds the status bar and the navigation tabs, and switches panels
     [mapView, appEl.querySelector('#map-area')],
+    [mapPanel, appEl.querySelector('#map-area')],
     [overviewUi, panel('map')],
     [townUi, panel('town')],
     [cargoUi, panel('inventory')],

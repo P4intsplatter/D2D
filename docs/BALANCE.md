@@ -1,5 +1,23 @@
 # Balance measurements
 
+## After 2.0-alpha.19: the news (Milestone 7)
+Same casual trader, 24 games of one year (12 h), differing only in what it knows. Unlike the older "casual", the first four do not see live prices in distant towns.
+
+| | Median | Mean | Beats ignoring the news |
+|---|---|---|---|
+| Ignores the news | $13.7k | $14.2k | |
+| **Reads the headlines** | **$18.4k** | $18.6k | 16 of 24 |
+| Headlines and free rumors | $16.8k | $17.1k | 15 of 24 |
+| Headlines, and buys rounds (about 118 a year) | $15.8k | $15.2k | 14 of 24 |
+| Casual (sees every price) | $11.8k | $12.9k | |
+
+- Headlines are worth about a third more. Rumors cost a little: false leads, and the price of the drinks.
+- The casual bot sees every live price and still earns less than the one that ignores the news. The cause was not looked into, so compare casual only with older casual runs ($12.7k median over five seeds before this work).
+- Trader, five seeds: $83.4k ($76.9k to $92.1k), against $83.6k before.
+- Rumors are true 65% of the time here. With the first odds (events 60%, prices 70%, specialties 85%) the two rumor rows were $16.8k and $15.2k: no real difference.
+- 24 games are enough to say headlines help, not to tell the two rumor rows apart.
+- Not measured: a player who waits for a rumor to be confirmed before acting on it.
+
 ## After 2.0-alpha.19: town specialties, prices that rise with distance
 Each town makes a short list (`docs/TOWNS.md`); a good is dearest `REACH_MILES` (600, `data/gen_economy.js`) from its source. Bot waits for its crew to load. Medians.
 

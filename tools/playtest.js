@@ -5,6 +5,8 @@
 //   node tools/playtest.js --strategy casual --hours 72     a 15-minute session every 4 hours (6 a day, 90 minutes of play)
 //   node tools/playtest.js --no-crossings           the same, with no fords or ferries (the alpha.18 baseline)
 //   node tools/playtest.js --load pack              how it loads: wait (default), hands (always pays) or pack (always packs well)
+//   node tools/playtest.js --strategy ignores,reads,listens --hours 24     is the news worth following? (see STRATEGIES)
+//   node tools/playtest.js --seeds 1 --from 3       only the third seed, to run several at once
 //   node tools/playtest.js --json                   machine-readable output
 //   node tools/playtest.js --tune '{"economy":{"priceMax":1.6},"awards":{"payoutPerBargainXp":40}}'   try balance numbers without editing files
 //
@@ -35,12 +37,17 @@ import * as mishaps from '../src/mishaps.js';
 import * as purse from '../src/purse.js';
 import * as fleet from '../src/fleet.js';
 import * as guards from '../src/guards.js';
+import * as press from '../src/press.js';
+import * as rumors from '../src/rumors.js';
+import * as happenings from '../src/happenings.js';
+import * as encounters from '../src/encounters.js';
+import * as locales from '../src/locales.js';
 
 // Time is in game hours. One real minute at Normal speed is this many game hours:
 const MIN = (HOURS_PER_DAY * 60) / CLOCK.secondsPerDay[1];
 const HOUR = MIN * 60;
 const T0 = 0;
-const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes'];
+const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes', 'specialties', 'locales', 'happenings', 'history', 'rumors', 'encounters'];
 
 export const STRATEGIES = {
   trader:   { combat: 'smart',   hireGuards: true,  maxWagons: 6, minMarginRatio: 0.8, session: null },
@@ -48,6 +55,11 @@ export const STRATEGIES = {
   fighter:  { combat: 'fight',   hireGuards: true,  maxWagons: 6, minMarginRatio: 0.8, session: null },
   casual:   { combat: 'smart',   hireGuards: true,  maxWagons: 3, minMarginRatio: 0.8, session: { everyH: 2 * HOURS_PER_DAY, lengthH: 1 } },
 };
+// The strategies above know every price in the West. These four play like casual, but know only the town they are in,
+// the prices they saw in the last ten days, and what each town usually charges. Compare them to value the news.
+for (const [id, news, rounds] of [['ignores', 'none', 0], ['reads', 'headlines', 0], ['overhears', 'rumors', 0], ['listens', 'rumors', 0.01]]) STRATEGIES[id] = { ...STRATEGIES.casual, news, rounds };
+// rounds: buys a round of drinks when it costs no more than this share of the wagon's money
+
 
 export function loadData(dir = new URL('../data/', import.meta.url)) {
   const data = {};
@@ -56,7 +68,7 @@ export function loadData(dir = new URL('../data/', import.meta.url)) {
 }
 
 export function initEngine(data) {
-  for (const m of [stateMod, economy, travel, events, combat, progression, contracts, repair, status, guards, mishaps, fleet, sim, world, jobs, upkeep]) m.init(data);
+  for (const m of [stateMod, economy, travel, events, combat, progression, contracts, repair, status, guards, mishaps, fleet, sim, world, jobs, upkeep, locales, press, rumors, happenings, encounters]) m.init(data);
 }
 
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
@@ -80,7 +92,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
     trips: 0, miles: 0, sold: 0, bought: 0, tradeProfit: 0, contractIncome: 0, contractsDone: 0, handsSpend: 0, sundries: 0, loads: 0, loadH: 0, loadValue: 0, loadBundles: 0,
     fights: 0, won: 0, lost: 0, fled: 0, paid: 0, payoffSpend: 0, lootCash: 0, cargoLostValue: 0,
     repairSpend: 0, guardSpend: 0, wagonSpend: 0, desertions: 0, guardsHired: 0, idleH: 0, softlockH: 0,
-    events: 0, weatherEvents: 0, taxPaid: 0, mishaps: 0, mishapUnits: 0, bankRuns: 0,
+    rounds: 0, meetings: 0, events: 0, weatherEvents: 0, taxPaid: 0, mishaps: 0, mishapUnits: 0, bankRuns: 0,
   };
   const milestones = {};
   const mark = (key) => { if (milestones[key] === undefined) milestones[key] = round((t - T0) / HOUR, 2); };
@@ -89,12 +101,39 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
   let lastNet = null;
 
   const priceCache = { at: -1, buy: null, sell: null };
+  // What a player with limited knowledge expects a price to be somewhere else (strat.news).
+  const SEEN_H = 10 * HOURS_PER_DAY;
+  const outlook = () => { // town -> { since, status, mult: { good }, hope: { good } }, from the paper and the talk
+    const out = {}, at = (id) => (out[id] ||= { since: -1, status: undefined, mult: {}, hope: {} });
+    if (!strat.news || strat.news === 'none') return out;
+    for (const x of press.headlines(state)) {
+      if (x.ev) { const e = state.happenings.find((y) => y.id === x.ev), ty = e && happenings.typeOf(e.type); if (ty) { const o = at(e.town); o.since = Math.max(o.since, x.h); for (const g of ty.goods) o.mult[g] = ty.mult; } }
+      else if ((x.k === 'boom' || x.k === 'bust') && press.knownStatus(state, x.town) === x.k) { const o = at(x.town); o.since = Math.max(o.since, x.h); o.status = x.k; }
+    }
+    if (strat.news === 'rumors') for (const x of rumors.list(state)) {
+      if (x.res) continue;
+      if (x.k === 'event' && t < x.by_h) { const ty = happenings.typeOf(x.ev.split(':')[0]); for (const g of ty.goods) at(x.about).hope[g] = 1 + (ty.mult - 1) * 0.5; }
+      else if (x.k === 'price' && t - x.h < SEEN_H) at(x.about).hope[x.good] = 1.2;
+    }
+    return out;
+  };
+  const expected = (o, id, gid, side) => {
+    const e = state.seen[id], hope = (o && o.hope[gid]) || 1;
+    if (e && t - e.at_h <= SEEN_H && !(o && o.since > e.at_h)) return e.g[gid][side === 'buy' ? 0 : 1] * hope;
+    return economy.usualPrice(state, id, gid, side, o && o.status) * ((o && o.mult[gid]) || 1) * hope;
+  };
   const loadPrices = () => {
     if (priceCache.at === t && priceCache.stamp === state.clock.hour) return;
     priceCache.at = t; priceCache.stamp = state.clock.hour;
     priceCache.buy = new Map(); priceCache.sell = new Map();
+    const known = strat.news ? outlook() : null, here = new Set(state.wagons.filter((w) => !w.trip).map((w) => w.location));
     for (const tn of activeNow()) {
       const b = [], s = [];
+      if (known && !here.has(tn.id)) {
+        for (const g of data.goods) { b.push(expected(known[tn.id], tn.id, g.id, 'buy')); s.push(expected(known[tn.id], tn.id, g.id, 'sell')); }
+        priceCache.buy.set(tn.id, b); priceCache.sell.set(tn.id, s);
+        continue;
+      }
       for (const g of data.goods) {
         b.push(economy.getPrice(state, tn.id, g.id, 'buy'));
         s.push(economy.getPrice(state, tn.id, g.id, 'sell'));
@@ -314,6 +353,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
       maintain(w);
       const q = repair.quote(state, w.uid);
       if (q && !q.canTravel) { w.idleUntil = t + MIN; return 'wait'; } // too damaged: heal for free
+      for (let q; strat.rounds && (q = rumors.round(state, w.location, t)).left > 0 && q.cost <= purse.cashOf(w) * strat.rounds;) { if (!sim.buyRound(state, w.uid).ok) break; C.rounds++; }
       const plan = planRoute(w);
       if (!plan) { w.idleUntil = t + MIN; return 'idle'; }
       if (plan.direct.contractId) {
@@ -321,9 +361,8 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
         if (!a.ok) { w.idleUntil = t + MIN; return 'idle'; }
         place(w, { kind: 'buy', good: plan.direct.contractGood.gid, qty: plan.direct.contractGood.qty, limit: 0 });
       }
-      const sellQ = economy.getPrice; // limits: stop buying once the price eats the margin
       for (const it of plan.direct.load) {
-        const dest = economy.getPrice(state, plan.D.id, it.gid, 'sell');
+        const dest = priceCache.sell.get(plan.D.id)[goodIdx.get(it.gid)]; // stop buying once the price eats the margin
         place(w, { kind: 'buy', good: it.gid, qty: it.qty, limit: Math.max(1, Math.floor(dest * strat.minMarginRatio)) });
       }
       b.phase = 'buying'; b.since = t; b.plan = plan;
@@ -395,6 +434,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
     if (n.type === 'event') { C.events++; C.weatherEvents++; }
     else if (n.type === 'combat') { C.weatherEvents--; pendingFights.push({ uid: n.uid, strength: n.strength }); }
     else if (n.type === 'mishap') { if (!n.foiled) { C.mishaps++; C.mishapUnits += Object.values(n.lost || {}).reduce((a, b) => a + b, 0); } }
+    else if (n.type === 'encounter') C.meetings++;
     else if (n.type === 'desertion') C.desertions += n.count;
     else if (n.type === 'job_done') { if (n.kind === 'sell') C.sold += n.money; else C.bought += n.money; }
   }
@@ -546,6 +586,7 @@ function main() {
   const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };
   const hours = Number(opt('hours', 12));
   const seeds = Number(opt('seeds', 5));
+  const from = Number(opt('from', 1));
   const which = opt('strategy', 'all');
   const names = which === 'all' ? ['trader', 'cautious', 'fighter'] : which.split(',');
   const json = args.includes('--json');
@@ -562,7 +603,7 @@ function main() {
   const out = [];
   for (const name of names) {
     const reports = [];
-    for (let s = 1; s <= seeds; s++) reports.push(simulate({ data, seed: s * 101, hours, strategy: name, load: opt('load', 'wait') }));
+    for (let s = from; s < from + seeds; s++) reports.push(simulate({ data, seed: s * 101, hours, strategy: name, load: opt('load', 'wait') }));
     const agg = aggregate(reports);
     out.push(agg);
     if (!json) printAgg(agg);

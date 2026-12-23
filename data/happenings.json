@@ -1,0 +1,29 @@
+{
+  "note": "Economic events (Milestone 7, src/happenings.js). One is planned about every six days, 5 to 15 days ahead, so a rumor can run before the headline. While it lasts (15 to 30 days) the goods listed cost `mult` times the usual in that town; `stock` is what happens to the shelves the day it starts. A town must have one of `tags` (or be in `towns`) and deal in at least one of the goods. `months` and `years` limit when it can start; `north` is the lowest latitude. In the texts {town} and {goods} are filled in; the headline is followed by how long it is expected to last.",
+  "types": [
+    { "id": "ore_strike", "weight": 3, "tags": ["mining"], "goods": ["picks_shovels", "salt_pork", "gateway_whiskey"], "mult": 1.5, "stock": 0.4,
+      "headline": "New vein struck near {town}. Miners are pouring in, and {goods} are dear.", "rumor": "a new vein is about to be opened near {town}, and the miners will want {goods}" },
+    { "id": "food_shortage", "weight": 3, "tags": ["mining", "fort", "ranching", "lumber"], "goods": ["cornmeal", "dried_beans", "salt_pork", "hard_tack"], "mult": 1.6, "stock": 0.3,
+      "headline": "Food runs short in {town}. {goods} fetch high prices.", "rumor": "the storehouses in {town} are nearly empty, and folk there will soon pay well for {goods}" },
+    { "id": "fort_contract", "weight": 2, "tags": ["fort"], "goods": ["lever_rifles", "cap_ball_revolvers", "brass_ammunition", "wool_blankets"], "mult": 1.5, "stock": 0.5,
+      "headline": "Quartermaster at {town} is buying. {goods} wanted at good prices.", "rumor": "the quartermaster at {town} has orders to buy {goods}" },
+    { "id": "estate_sale", "weight": 2, "tags": ["capital", "hub", "trading_post", "coastal"], "goods": ["parlor_organs", "pocket_watches", "silk_ribbons", "havana_cigars"], "mult": 0.65, "stock": 1.6,
+      "headline": "Great estate sold off in {town}. {goods} go cheap.", "rumor": "a rich man in {town} is on his deathbed, and his heirs mean to sell {goods}" },
+    { "id": "fever", "weight": 2, "tags": ["river_port", "coastal", "mining", "farming"], "goods": ["quinine_tincture", "laudanum_vials", "surgeon_kits"], "mult": 1.6, "stock": 0.4,
+      "headline": "Fever in {town}. Doctors beg for {goods}.", "rumor": "there is sickness spreading in {town}, and the doctors will be crying out for {goods}" },
+    { "id": "town_fire", "weight": 2, "tags": ["mining", "railhead", "trading_post", "lumber"], "goods": ["pine_timber", "cedar_shingles", "redwood_planks"], "mult": 1.6, "stock": 0.3,
+      "headline": "Fire sweeps {town}. Rebuilding has begun, and {goods} are in demand.", "rumor": "{town} is all dry boards and careless stoves, bound to burn, and will soon want {goods}" },
+    { "id": "emigrant_train", "weight": 2, "tags": ["trading_post", "fort"], "goods": ["hard_tack", "draft_oxen", "wagon_spokes", "canvas_bolt"], "mult": 1.5, "stock": 0.5, "months": [4, 5, 6, 7, 8], "years": [1860, 1869],
+      "headline": "Emigrant trains crowd {town}. They are buying {goods}.", "rumor": "a great company of emigrants is making for {town}, short of {goods}" },
+    { "id": "bumper_harvest", "weight": 3, "tags": ["farming"], "goods": ["cornmeal", "dried_beans", "canned_peaches"], "mult": 0.65, "stock": 1.8, "months": [8, 9, 10],
+      "headline": "Bumper harvest at {town}. {goods} are cheap.", "rumor": "the fields round {town} are heavy, and {goods} will be going cheap" },
+    { "id": "cattle_glut", "weight": 2, "tags": ["ranching"], "goods": ["range_cattle", "breeding_horses"], "mult": 0.65, "stock": 1.8, "months": [5, 6, 7, 8, 9], "years": [1866, 1890],
+      "headline": "Drovers bring great herds to {town}. {goods} are cheap.", "rumor": "big herds are on the trail to {town}, and {goods} will go for little" },
+    { "id": "hard_winter", "weight": 4, "tags": ["mining", "fort", "railhead", "ranching"], "goods": ["wool_blankets", "bituminous_coal", "charcoal_sacks"], "mult": 1.6, "stock": 0.4, "months": [11, 12, 1, 2], "north": 37,
+      "headline": "Bitter cold grips {town}. {goods} are scarce.", "rumor": "{town} is in for a cruel cold spell, and will want {goods}" },
+    { "id": "ship_in_port", "weight": 2, "tags": ["coastal"], "goods": ["coffee_beans", "silk_ribbons", "havana_cigars"], "mult": 0.65, "stock": 1.8,
+      "headline": "Laden ships put in at {town}. {goods} are cheap on the wharf.", "rumor": "ships are due at {town}, low in the water with {goods}" },
+    { "id": "salmon_run", "weight": 3, "towns": ["kettle_falls", "the_dalles", "portland"], "goods": ["dried_salmon"], "mult": 0.65, "stock": 2, "months": [6, 7, 8],
+      "headline": "A great salmon run at {town}. {goods} is plentiful and cheap.", "rumor": "the salmon are coming up thick, and {town} will have {goods} to spare" }
+  ]
+}

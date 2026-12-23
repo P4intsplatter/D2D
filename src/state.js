@@ -5,6 +5,9 @@ import * as world from "./world.js";
 import { sanitize as sanitizeNews } from "./news.js";
 import { sanitize as sanitizeHoldings } from "./agent.js";
 import { sanitize as sanitizeLoading } from "./loading.js";
+import * as press from "./press.js";
+import * as rumors from "./rumors.js";
+import { sanitize as sanitizeHappenings } from "./happenings.js";
 
 // Version 3: the 1849 map and its new towns. Older saves are not read.
 export const STORAGE_KEY = "dtd_save_v3";
@@ -101,6 +104,10 @@ export function newGame(seed) {
     nextEventId: 2,
     nextJobId: 1,
     news: [],
+    press: press.fresh(),
+    rumors: rumors.fresh(),
+    happenings: [],
+    sights: [],
     holdings: {},
     nextLotId: 1,
     log: [],
@@ -246,6 +253,10 @@ export function migrate(state) {
     clock,
     queue: q.queue,
     news: sanitizeNews(state.news),
+    press: press.sanitize(state.press),
+    rumors: rumors.sanitize(state.rumors),
+    happenings: sanitizeHappenings(state.happenings),
+    sights: Array.isArray(state.sights) ? state.sights.filter((x) => typeof x === "string") : [],
     holdings: sanitizeHoldings(state.holdings),
     nextLotId: Number.isFinite(Number(state.nextLotId)) && Number(state.nextLotId) >= 1 ? Math.floor(Number(state.nextLotId)) : 1,
     nextJobId: Number.isFinite(Number(state.nextJobId)) && Number(state.nextJobId) >= 1 ? Math.floor(Number(state.nextJobId)) : 1,

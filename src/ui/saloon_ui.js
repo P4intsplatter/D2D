@@ -1,6 +1,8 @@
 // Saloon panel: minigames to play while wagons travel.
 // Each game is its own page, minigames/<id>/index.html (see minigames/README.md). Playing one opens it
 // full screen over the game in a frame; the game keeps running underneath.
+import { roundButton } from './news_ui.js';
+
 const GAMES = [
   {
     id: 'packing',
@@ -49,7 +51,7 @@ const PRIZES = {
   eyedazzlers: wovenSet('Eyedazzlers'),
 };
 
-let overlay = null;
+let overlay = null, talk = null, lastTalk = '', note = '';
 let openGame = null;   // id of the game in the overlay
 let api = null;
 let onPacked = null;   // set while a real load is being packed: told once, true (packed well) or false
@@ -72,17 +74,43 @@ export function mount(root, _state, gameApi) {
   window.addEventListener('message', onMessage);
   root.innerHTML = `<h2 class="town-name">Saloon</h2>
     <p class="saloon-intro">A quiet table while the wagons roll.</p>
+    <div class="card sl-talk"></div>
     ${GAMES.map((g) => `<div class="card">
       <div class="card-h"><h3>${titleOf(g)}</h3><button class="btn" data-game="${g.id}">Play</button></div>
       <p>${g.blurb}</p>
     </div>`).join('')}`;
+  talk = root.querySelector('.sl-talk');
   root.addEventListener('click', (e) => {
+    if (e.target.closest('[data-round]')) {
+      const r = api.buyRound();
+      note = r.ok ? `<article class="paper"><small class="dateline">${r.item.src}</small><p>${r.item.t}</p></article>` : `<p class="note neg">${r.error}</p>`;
+      update();
+      const again = talk.querySelector('[data-round]'); if (again) again.focus({ preventScroll: true });
+      return;
+    }
     const b = e.target.closest('[data-game]');
     if (b) open(GAMES.find((g) => g.id === b.dataset.game));
   });
 }
 
-export function update() { /* nothing to refresh */ }
+// The talk of the town: a round of drinks buys a rumor, which also goes in the notebook.
+let talkTown = null;
+export function update() {
+  if (!talk) return;
+  const q = api.rumorRound();
+  if (q.town !== talkTown) { talkTown = q.town; note = ''; } // what you heard in the last town is in the notebook
+  const html = `<div class="card-h"><h3>Rumors</h3></div>${roundButton(q)}<div role="status">${note}</div>`;
+  if (html !== lastTalk) { lastTalk = html; talk.innerHTML = html; }
+}
+
+/** Is a Saloon game on screen? */
+export const isOpen = () => Boolean(overlay);
+
+/** Say something in the bar above an open game, in place of its title: nothing covers the game or takes a tap. */
+export function notify(text) {
+  const t = overlay && overlay.querySelector('.mg-title'); if (!t) return;
+  t.textContent = text; t.classList.add('news'); t.setAttribute('role', 'status');
+}
 
 function onKey(e) {
   if (e.key === 'Escape') { e.stopPropagation(); close(); }

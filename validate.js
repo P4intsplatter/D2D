@@ -294,6 +294,36 @@ else {
   if (n !== meta.tiles) err(`tiles/routes: ${n} tiles on disk, meta.json lists ${meta.tiles}: run node tools/build_route_tiles.js`);
 }
 
+// the news (Milestone 7): economic events, dated history, rumors, meetings on the road
+{
+  const hp = load('happenings'), hs = load('history'), ru = load('rumors'), en = load('encounters'), T = load('towns'), G = load('goods'), E = load('economy');
+  const towns = Array.isArray(T) ? T : T.towns, goods = new Set((Array.isArray(G) ? G : G.goods).map((g) => g.id)), tags = new Set(towns.flatMap((t) => t.tags || []));
+  const once = (list, w) => { const ids = list.map((x) => x.id); if (new Set(ids).size !== ids.length) err(`${w}: duplicate id`); };
+  const months = (m) => m === undefined || (Array.isArray(m) && m.length && m.every((x) => Number.isInteger(x) && x >= 1 && x <= 12));
+  once(hp.types, 'happenings'); once(en.nations, 'encounters.nations'); once(en.landmarks, 'encounters.landmarks');
+  for (const t of hp.types) {
+    const w = `happenings.${t.id}`;
+    if (!(t.weight > 0) || !(t.mult > 0) || !(t.stock > 0)) err(`${w}: weight, mult and stock must be above 0`);
+    for (const g of t.goods) if (!goods.has(g)) err(`${w}: unknown good ${g}`);
+    for (const x of t.tags || []) if (!tags.has(x)) err(`${w}: no town has the tag ${x}`);
+    for (const x of t.towns || []) if (!towns.some((y) => y.id === x)) err(`${w}: unknown town ${x}`);
+    if (!t.tags === !t.towns) err(`${w}: needs tags or towns, not both`);
+    if (!months(t.months)) err(`${w}: months must be 1 to 12`);
+    for (const k of ['headline', 'rumor']) if (!/\{town\}/.test(t[k] || '') || !/\{goods\}/.test(t[k] || '')) err(`${w}: ${k} needs {town} and {goods}`);
+    if (!towns.some((y) => (t.towns ? t.towns.includes(y.id) : (y.tags || []).some((x) => t.tags.includes(x))) && t.goods.some((g) => E[y.id] && E[y.id][g]))) err(`${w}: could never happen`);
+  }
+  let last = -Infinity;
+  for (const [y, m, d, t] of hs.events) {
+    const at = Date.UTC(y, m - 1, d), back = new Date(at);
+    if (back.getUTCMonth() !== m - 1 || y < 1860 || y > 1890 || !t) err(`history: bad entry ${y}-${m}-${d}`);
+    if (at < last) err(`history: ${y}-${m}-${d} is out of order`); last = at;
+  }
+  if (!ru.sources.length || !ru.gossip.length || !en.trains.length) err('rumors and encounters: need sources, gossip and trains');
+  for (const x of [...en.trains, ...(en.quiet || [])]) if (typeof x !== 'string' || !x) err('encounters: trains and quiet must be lines of text');
+  for (const x of [...en.nations, ...en.landmarks]) if (!Array.isArray(x.at) || x.at[0] > -90 || x.at[0] < -125 || x.at[1] < 25 || x.at[1] > 50 || !x.text) err(`encounters.${x.id}: needs a text and a place on the map, [lon, lat]`);
+  for (const n of en.nations) if (!(n.miles > 0) || !(n.from >= 1860 && n.to >= n.from && n.to <= 1890) || !n.source || !n.check || !months(n.months)) err(`encounters.${n.id}: needs miles, years, source and check`);
+}
+
 for (const w of warnings) console.log(`warning: ${w}`);
 for (const e of errors) console.log(`ERROR: ${e}`);
 console.log(`${errors.length} error(s), ${warnings.length} warning(s)`);

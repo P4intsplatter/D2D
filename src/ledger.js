@@ -47,6 +47,17 @@ export function recentTowns(state, n = 2) {
 }
 
 /**
+ * The two towns the ledger opens on: the last town the selected wagon was in, then the town picked on the map, its
+ * destination if it is on the road, or the town seen last, whichever comes first and has prices on record.
+ */
+export function openingPair(state, wagon, picked = null) {
+  const recent = recentTowns(state, Infinity), has = (id) => recent.includes(id);
+  const first = [wagon && (wagon.trip ? wagon.trip.from : wagon.location), picked, recent[0]].find(has);
+  const second = [picked, wagon && wagon.trip && wagon.trip.to, ...recent].find((id) => has(id) && id !== first);
+  return [first, second].filter(Boolean);
+}
+
+/**
  * show: optional list of town ids to include as columns (in that order). The good-price marks are still judged
  * against every town in the ledger, so a plain cell means nothing better is known here, without saying where. visited lists every town with an entry, for the pickers.
  */

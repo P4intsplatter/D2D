@@ -1,0 +1,18 @@
+{
+  "note": "Who tells the player a rumor in town, and idle gossip that means nothing (Bible, Newspapers and Rumors). src/rumors.js",
+  "sources": ["A teamster", "The barkeep", "A drummer selling buttons", "An off-duty clerk", "The blacksmith", "A card player", "The undertaker", "A stage driver", "A laundress", "A prospector"],
+  "gossip": [
+    "Local man found drunk in tree. Timber prices are down.",
+    "A wealthy widow has married the preacher, and they have disappeared into the hills.",
+    "A new government trail is planned. None expect it to actually help.",
+    "Lightning has struck the saloon twice this year. The barkeep blames the piano.",
+    "The mayor's mule has been seen in the bank again. It is thought to have an account.",
+    "A man swears he sold the same horse three times in one day, and bought it back twice.",
+    "The barber is also the dentist, and lately the surgeon. Tip him well.",
+    "Someone has painted eyebrows on the general's statue. The likeness is improved.",
+    "The new schoolteacher shoots better than the sheriff. The sheriff has asked for lessons.",
+    "A goat ate the town charter. Lawyers are divided.",
+    "The brass band has learned a second tune. Folk preferred the first.",
+    "An inventor promises a wagon that needs no oxen. He arrived on foot."
+  ]
+}
