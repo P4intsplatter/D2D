@@ -31,10 +31,13 @@ First owner-approved Engraving Engine batch (G1.2), exported 2026-12-23. Only 80
 
 - **cornmeal**: Visible pixels touch the source edge. Review possible clipping or leftover backdrop.
 - **denim_bolts**: Visible pixels touch the source edge. Review possible clipping or leftover backdrop.
-- **pine_timber**: Border is not uniformly light. Backdrop retained; consider regenerating on white or transparent background.
 - **salt_pork**: 4 distant larger fragment(s) retained for review.
 - **silver_bullion**: Visible pixels touch the source edge. Review possible clipping or leftover backdrop.
 - **wagon_spokes**: Visible pixels touch the source edge. Review possible clipping or leftover backdrop.
 - **wool_blankets**: Visible pixels touch the source edge. Review possible clipping or leftover backdrop.
 
 Inspect these at actual market/inventory display size during visual review; the exported artwork was not modified.
+
+## Post-integration fix — pine timber
+
+The original source had an opaque white exterior and touched the frame on multiple sides, so the conservative border check retained its background. Reprocessed from the archived master with a one-pixel white border to allow the existing connected-exterior cleanup, retained enclosed whites, and refit to the same 80×80 padded RGBA format. Original batch digest above is retained for provenance; deployed replacement SHA-256: `7964459d1045252fafc9027c77fed907e0af686a22365b1b63e08dc456e8f54a`. No other artwork changed.
