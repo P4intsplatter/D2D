@@ -4,7 +4,7 @@ The game reads `data/specialties.json`; this page is the readable copy (after 2.
 
 - **To change a town:** edit its line in `data/specialties.json`, run `node data/gen_economy.js` (it rewrites `data/economy.json`), then `node validate.js` and `npm test`. Update this page. Never edit `economy.json` by hand: a test compares the two.
 - **Known for** goods are made in the largest amounts (1.5 times normal). **Also makes** goods are made in normal amounts.
-- **Bought in:** what else a town uses still comes from its tags. It is cheap next door to a source and dearest from 600 miles away, in a straight line. Only sources that were there when the town joined the game count (1860 for the first towns).
+- **Bought in:** what else a town uses still comes from its tags. It is cheapest next door to a source and dearest from 600 miles away, in a straight line. Everyday goods cost 25% less where they are made and usually sell at a profit in any town that buys them in; the 12 precious ones (`"precious"` in `data/goods.json`) only after a long haul. Only sources that were there when the town joined the game count (1860 for the first towns).
 - The choices are best guesses at the history, not looked up. Some goods are earlier than they should be, such as barbed wire in 1860.
 
 ## Towns open in 1860

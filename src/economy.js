@@ -45,7 +45,8 @@ export const TUNING = {
   priceMax: 1.7,    // dearest when a town has none
   priceExp: 0.55,   // how sharply price follows stock
   demandCap: 0.2,   // extra price pressure in towns that consume more than they produce (capped by this value)
-  sellMult: 0.50,   // what a town pays you, as a share of its buy price (the dealer's cut). 0.52 nearly triples wealth by game year 4; see docs/BALANCE.md
+  sellMult: 0.45,   // what a town pays you, as a share of its buy price (the dealer's cut). Money is very sensitive to it; see docs/BALANCE.md
+  makerMult: 0.75,  // everyday goods cost this much less in a town that makes them, so they sell at a profit elsewhere (not goods marked "precious")
   // Finite markets: a town buys only as fast as its docks (world.dockRate) and wagon crews can unload, every unit sold
   // raises its shelf and lowers the next unit's price, and its warehouse (world.TUNING.storage*) can fill up.
   volume: MARKET_VOLUME, // market size: multiplies every town's production and consumption in economy.json (set in config.js)
@@ -93,6 +94,9 @@ function getStockAndDemand(state, townId, goodId) {
   return { stock, prod, cons, near, normalBaseline, baselineStock, demandPressure };
 }
 
+/** The price level of a good where it is made. Precious goods (goods.json) pay only on long hauls, so they have no such discount. */
+const makerLevel = (good, prod) => (prod > 0 && !good.precious ? TUNING.makerMult : 1);
+
 function getActiveShockMult(townState, goodId, now) {
   const shock = townState?.shock?.[goodId];
   if (!shock || typeof shock !== "object") return 1;
@@ -133,7 +137,7 @@ export function priceAt(state, townId, goodId, side, stockOverride) {
   // A capped good in a bust town stays at the cheap glut price however few are on the shelf, so the cap limits how
   // many you can take, not how cheap they are.
   const bustCapped = statusNow === "bust" && Number(TUNING.bustStockCap?.[goodId]) >= 0;
-  const rawPrice = basePrice * (bustCapped ? TUNING.priceMin : clampedRatio) * demandPressure * shockMult * moodMult * sideMult;
+  const rawPrice = basePrice * makerLevel(good, sd.prod) * (bustCapped ? TUNING.priceMin : clampedRatio) * demandPressure * shockMult * moodMult * sideMult;
   return Math.max(1, Math.round(rawPrice));
 }
 
@@ -154,7 +158,7 @@ export function usualPrice(state, townId, goodId, side = "buy", status = isBoomt
   const ratio = Math.pow(baseline / Math.max(1, stock + baseline * 0.25), TUNING.priceExp);
   const skillAdj = getBargainingDiscountOrBonus(state);
   const sideMult = side === "sell" ? Math.max(0.4, TUNING.sellMult + skillAdj) : Math.max(0.75, 1.0 - skillAdj * 0.5);
-  return Math.max(1, Math.round(Math.max(1, Number(good.base_price) || 1) * Math.max(TUNING.priceMin, Math.min(TUNING.priceMax, ratio)) * demandPressure * mood.price * sideMult));
+  return Math.max(1, Math.round(Math.max(1, Number(good.base_price) || 1) * makerLevel(good, prod) * Math.max(TUNING.priceMin, Math.min(TUNING.priceMax, ratio)) * demandPressure * mood.price * sideMult));
 }
 
 function getActiveSpoilMult(state, now) {

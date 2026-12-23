@@ -53,4 +53,25 @@ for (const t of towns) {
   assert.ok(source.price < close.price && close.price < mid.price && mid.price < far.price, `prices ${[source, close, mid, far].map((x) => x.price)}`);
   assert.ok(source.stock > close.stock && close.stock > far.stock, "shelves thin out with distance");
 }
+// 5. an everyday good sells for more than it cost where it was made, and more so farther away (Dev Tools note, 23 Dec 2026).
+// Precious goods still need a long haul: next door they sell at a loss, or silk and watches would make a fortune.
+{
+  const state0 = { clock: { hour: 24 * 130 }, towns: {}, wagons: [] };
+  economy.init({ goods, wagons: [], towns, economy: rates });
+  const miles = (a, b) => { const r = Math.PI / 180, h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lon - a.lon) * r) / 2) ** 2; return 7918 * Math.asin(Math.sqrt(h)); };
+  const first = towns.filter((t) => t.founded <= 1860), price = (t, g, side) => economy.usualPrice(state0, t.id, g.id, side, "normal");
+  const share = (precious, lo, hi) => {
+    let n = 0, up = 0;
+    for (const g of goods) if (Boolean(g.precious) === precious) for (const m of first) if (economy.produces(m.id, g.id)) for (const t of first) {
+      const d = miles(m, t); if (t === m || d < lo || d >= hi || !rates[t.id][g.id] || economy.produces(t.id, g.id)) continue;
+      n++; if (price(t, g, "sell") > price(m, g, "buy")) up++;
+    }
+    assert.ok(n > 5, `${n} hauls from ${lo} to ${hi} miles`);
+    return up / n;
+  };
+  for (const [lo, hi, least] of [[0, 300, 0.7], [300, 3000, 0.85]]) assert.ok(share(false, lo, hi) >= least, `everyday goods, ${lo} to ${hi} miles: ${(100 * share(false, lo, hi)).toFixed(0)}% at a profit`);
+  assert.ok(share(true, 0, 300) < 0.1, `precious goods, under 300 miles: ${(100 * share(true, 0, 300)).toFixed(0)}% at a profit`);
+  const at = (id) => towns.find((t) => t.id === id), corn = goods.find((g) => g.id === "cornmeal");
+  for (const id of ["portland", "the_dalles", "denver"]) assert.ok(price(at(id), corn, "sell") > price(at("walla_walla"), corn, "buy"), `cornmeal from Walla Walla pays in ${id}`);
+}
 console.log("specialties.test.js OK");

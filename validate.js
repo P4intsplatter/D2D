@@ -58,6 +58,7 @@ for (const g of goods) {
   if (!num(g.weight) || g.weight <= 0) err(`${w}: weight must be > 0`);
   if (!num(g.perish) || g.perish < 0 || g.perish > 1) err(`${w}: perish must be 0..1`);
   if (!Number.isInteger(g.tier) || g.tier < 1) err(`${w}: tier must be an integer >= 1`);
+  if (g.precious !== undefined && g.precious !== true) err(`${w}: precious must be true or left out`);
   if (!exists(`art/goods_${g.id}.svg`)) warn(`${w}: art/goods_${g.id}.svg is missing`);
 }
 

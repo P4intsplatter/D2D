@@ -146,6 +146,7 @@
   "base_price": 320,
   "weight": 65,
   "perish": 0,
+  "precious": true,
   "tier": 3,
   "volume": 0.16
  },
@@ -156,6 +157,7 @@
   "base_price": 460,
   "weight": 20,
   "perish": 0,
+  "precious": true,
   "tier": 3,
   "volume": 0.05
  },
@@ -236,6 +238,7 @@
   "base_price": 70,
   "weight": 18,
   "perish": 0.005,
+  "precious": true,
   "tier": 2,
   "volume": 1.8
  },
@@ -246,6 +249,7 @@
   "base_price": 145,
   "weight": 12,
   "perish": 0.025,
+  "precious": true,
   "tier": 3,
   "volume": 2
  },
@@ -286,6 +290,7 @@
   "base_price": 210,
   "weight": 18,
   "perish": 0.005,
+  "precious": true,
   "tier": 3,
   "volume": 3
  },
@@ -296,6 +301,7 @@
   "base_price": 75,
   "weight": 15,
   "perish": 0.005,
+  "precious": true,
   "tier": 2,
   "volume": 0.75
  },
@@ -306,6 +312,7 @@
   "base_price": 140,
   "weight": 22,
   "perish": 0.005,
+  "precious": true,
   "tier": 2,
   "volume": 2.75
  },
@@ -336,6 +343,7 @@
   "base_price": 90,
   "weight": 10,
   "perish": 0.03,
+  "precious": true,
   "tier": 2,
   "volume": 0.83
  },
@@ -356,6 +364,7 @@
   "base_price": 260,
   "weight": 5,
   "perish": 0,
+  "precious": true,
   "tier": 3,
   "volume": 0.12
  },
@@ -396,6 +405,7 @@
   "base_price": 65,
   "weight": 8,
   "perish": 0.025,
+  "precious": true,
   "tier": 2,
   "volume": 0.27
  },
@@ -406,6 +416,7 @@
   "base_price": 80,
   "weight": 6,
   "perish": 0.02,
+  "precious": true,
   "tier": 2,
   "volume": 0.2
  },
@@ -416,6 +427,7 @@
   "base_price": 240,
   "weight": 20,
   "perish": 0.01,
+  "precious": true,
   "tier": 3,
   "volume": 2
  }

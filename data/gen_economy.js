@@ -6,7 +6,8 @@
  *
  * Schema output: { "<town_id>": { "<good_id>": { prod, cons, near? } } }
  * near: what arrives from towns close by that make the good. It meets part of the demand, so a good is cheap near
- * its source and dearest REACH_MILES away or farther.
+ * its source and dearest REACH_MILES away or farther. For everyday goods the share stays within EVERYDAY_NEAR, so a
+ * short haul still pays a little; for goods marked "precious" in goods.json it runs from all to none.
  * (units per game-day; omits goods where both prod and cons are 0)
  *
  * MARKET_SIZE scales every rate after rounding. It was set to 0.12 by the v1.4 balance pass
@@ -35,6 +36,7 @@ const specialties = JSON.parse(fs.readFileSync(path.join(dataDir, 'specialties.j
 
 const KNOWN_MULT = 1.5;   // a town makes this much more of what it is known for
 const REACH_MILES = 600;  // straight-line miles at which a source no longer helps (docs/BALANCE.md)
+const EVERYDAY_NEAR = [0.1, 0.4]; // share of the demand for an everyday good met from close by: at REACH_MILES, and next door
 
 /**
  * Tag -> Good base daily production & consumption rules (at reference pop = 2,500).
@@ -326,7 +328,8 @@ for (const town of towns) {
         prod: Math.round(prod * MARKET_SIZE * 100) / 100,
         cons: Math.round(cons * MARKET_SIZE * 100) / 100,
       };
-      const near = prod > 0 ? 0 : Math.round(townEcon[goodId].cons * nearness(town, goodId) * 100) / 100;
+      const [least, most] = meta?.precious ? [0, 1] : EVERYDAY_NEAR;
+      const near = prod > 0 ? 0 : Math.round(townEcon[goodId].cons * (least + (most - least) * nearness(town, goodId)) * 100) / 100;
       if (near > 0) townEcon[goodId].near = near;
     }
   }

@@ -3,6 +3,7 @@
 ## Unreleased (quick UI fixes, Dev Tools, map fixes, loading, town specialties, Town Locales, the Notebook)
 - Bulletin boards: contracts are posted on a board in each town's center, only for work that starts there, up to three at a time and for one to three weeks each. A wagon has to be parked in the town to take one. Contracts you have taken are at the top of the Notebook, and the Schedule tab is gone.
 - Contracts can now always be done: the deadline fits a loaded freight wagon, and none goes over a pass that will be shut. Before, a buckboard was too slow for 46% of the possible ones.
+- Prices: everyday goods such as cornmeal, timber and coal cost less where they are made, and usually sell at a profit in any town that buys them in. Twelve costly, light goods such as silk and watches still need a long haul. Towns pay 45% of their own price, was 50%, so yearly income is about what it was before the bulletin boards.
 - Routes: roads that run side by side are one choice in the list, not two or three. **Another way** is offered when a road over different ground is at most 40% longer, such as round the south of Mount Hood from Portland to The Dalles.
 - Map: about 350 loose scraps of territory border along the coast, which looked like stray paths, are no longer drawn. The real borders are unchanged. `src/ui/borders.js`.
 - A tab is drawn as soon as it is opened. The Notebook could stay blank for half a second.

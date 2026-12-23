@@ -491,7 +491,8 @@ function makeState(allOverrides = {}) {
   const thin = rows.filter((r) => r.s < 5).length / rows.length;
   assert.equal(MARKET_VOLUME, 5, "shipped market size (change on purpose, with a playtest)");
   // 7, was 8: with town specialties most goods are bought in, on the same shelves as before, and makers' shelves are bigger
-  assert.ok(medStock >= 7, `median shelf should hold 7+ units, got ${medStock.toFixed(1)}`);
+  // 6.5, was 7: towns near a source are no longer flooded with everyday goods; makers' shelves are unchanged
+  assert.ok(medStock >= 6.5, `median shelf should hold 6.5+ units, got ${medStock.toFixed(1)}`);
   assert.ok(thin <= 0.4, `at most 40% of markets under 5 for sale, got ${(thin * 100).toFixed(0)}%`);
   assert.ok(medDrop > -0.2, `selling 5 units should drop the sell price under 20% (median), got ${(medDrop * 100).toFixed(0)}%`);
   Object.assign(economy.TUNING, saved);

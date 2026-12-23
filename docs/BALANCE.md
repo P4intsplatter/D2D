@@ -1,5 +1,28 @@
 # Balance measurements
 
+## Everyday goods pay on any haul (23 Dec 2026)
+From the owner's note: cornmeal sold near its source for less than it cost there. Before, the median good paid 65% of its cost within 100 miles of its source and broke even only from about 450 miles, so 0 to 2% of hauls under 300 miles made a profit.
+
+- **Everyday goods** (30 of 42) cost 25% less where they are made (`makerMult`), and distance changes their price less (`EVERYDAY_NEAR`). They now pay 1.14 times their cost under 100 miles and about 1.35 from 450.
+- **Precious goods** (12, marked `"precious"` in `data/goods.json`: $3 a pound and up, against $1.70 and under for the rest) keep the old rule and pay only on long hauls.
+- **Dealer's cut 55%, was 50%** (`sellMult` 0.45), to take back the extra income, and that of the bulletin boards. It also makes precious goods pay 10% less.
+
+One game year (12 h), medians:
+
+| | Casual, 20 games | Trader, 4 games |
+|---|---|---|
+| Before the bulletin boards | $13.0k (16 games) | $84.8k |
+| With them, old prices | $8.8k and $17.1k | $101.9k and $97.5k |
+| **New prices, 55% cut (chosen)** | $12.6k and $12.0k | $88.8k and $81.3k |
+
+- Two figures: 8 casual and 2 trader games used for tuning, then 12 and 2 fresh ones. The old prices were played on the same games. They range from $8.8k to $17.1k, so a single median is only good to a few thousand dollars.
+- **Tried** (casual 8 games, trader 2): the same rule for every good $45k to $61k and $196k to $226k, from short hauls of watches and silk; a 50% cut $18.3k and $130.2k (with a 20% maker's discount); 53% $18.0k and $110.0k; 54% $15.8k and $96.3k.
+- **Shelves:** bought-in shelves are a little thinner, makers' shelves are unchanged. The median floor in `tests/economy.test.js` went from 7 to 6.5.
+- **Four game years** (casual, 4 games): $66.5k, against $87.8k with the old prices and the boards.
+- **In live markets** (12 games, with moods and shocks): an everyday good carried under 300 miles sells at a profit 73% of the time on day 130, was 8%.
+- **Not solved: the first week.** Every town opens with overfull shelves (`world.freshStock`), so the same hauls pay 4% of the time on day 0, 48% on day 5 and 75% from day 10.
+- Not measured: the years after most later towns open.
+
 ## Bulletin boards (23 Dec 2026)
 One game year (12 h), the same games before and after contracts moved to town boards (`src/contracts.js` TUNING). Medians:
 

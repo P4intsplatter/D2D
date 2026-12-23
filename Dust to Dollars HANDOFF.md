@@ -37,7 +37,7 @@ Checked against the code at 2.0-alpha.19 plus the unreleased work, 22 Dec 2026. 
 | Saves | `state.js`, `transfer.js` (save codes and files) |
 
 - **Time:** whole game hours since 1 Jan 1860. One running speed: a game day is 5 real seconds. The clock stops itself on arrivals and fights. The same seed and choices always give the same world (`rngFor(seed, ...keys)`). `docs/CLOCK.md`
-- **Markets:** 45 towns (27 in 1860) and 42 goods. Every unit traded moves the next unit's price. What each town makes is set by hand in `data/specialties.json`; `data/gen_economy.js` turns it into `data/economy.json`. Prices rise with distance from the source. `docs/TOWNS.md`, `docs/FREIGHT.md`, `docs/BALANCE.md`
+- **Markets:** 45 towns (27 in 1860) and 42 goods. Every unit traded moves the next unit's price. What each town makes is set by hand in `data/specialties.json`; `data/gen_economy.js` turns it into `data/economy.json`. Prices rise with distance from the source: everyday goods pay a little on any haul, the 12 precious ones only on long hauls. A town pays 45% of its own price. `docs/TOWNS.md`, `docs/FREIGHT.md`, `docs/BALANCE.md`
 
 **Roads and map.** `docs/ROADS.md`, `docs/MAP.md`
 - `map/` is the frozen Western Atlas, drawn by MapLibre (`vendor/`). `src/ui/map_view.js` draws towns, wagons and routes on a canvas above it.
@@ -63,7 +63,7 @@ Checked against the code at 2.0-alpha.19 plus the unreleased work, 22 Dec 2026. 
 - **Small random price shocks still have no cause.** Booms, busts and economic events are in the paper; a random shock is only ever heard of as a rumor that a town pays well.
 - **Prosperity has three positions** (bust, normal, boom) until Milestone 9 gives towns a real number.
 - **Town work is almost instant.** Loading is now 6 to 11 game hours for a full wagon, but at the present test speed that is about 2 real seconds. A Buckboard reaches the nearest town in about 7, and a typical 1860 town pair takes 53 (104 for a freight wagon).
-- **Money comes fast.** A game year is about 30 minutes of running clock. The trader bot ends it near $102k, the casual bot near $17k (measured with the bulletin boards, 23 Dec 2026; $85k and $13k before them).
+- **Money comes fast.** A game year is about 30 minutes of running clock. The trader bot ends it near $85k, the casual bot near $12k (measured 23 Dec 2026 with the bulletin boards and the everyday-goods prices, about the same as before both).
 - **Wagons still unlock by level,** though unlocking by capital was decided.
 - **The bot does not use** agents, hired hands for selling, rerouting or wagon sales, so it cannot measure changes to them.
 
