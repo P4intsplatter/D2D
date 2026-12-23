@@ -8,7 +8,7 @@ import { sendTo, noRoad } from './town_ui.js';
 import { toast } from './dialog.js';
 import { num, durH, money } from './fmt.js';
 
-const NAME = { shortest: 'Shortest', fastest: 'Fastest', easiest: 'Easiest', safest: 'Safest' };
+const NAME = { shortest: 'Shortest', fastest: 'Fastest', easiest: 'Easiest', safest: 'Safest', other: 'Another way' };
 let area, api, pop, strip, N = 0, popTown = null, stripTown = null, lastPop = '', lastStrip = '', busy = false;
 
 export function mount(rootEl, state, a) {

@@ -1,8 +1,18 @@
 // contracts.js: pure engine module (no DOM, Date.now(), Math.random()).
+// Freight contracts, posted on each town's bulletin board. A notice is work that starts in that town: it hangs for one to
+// three weeks, and only a wagon parked there can take it. state.contracts = { active, available (every town's notices,
+// by fromId, each up until until_h), board_h (the last day the boards were looked after) }.
 import { daysToHours } from './clock.js';
+import * as travel from './travel.js';
 import * as world from './world.js';
 
-const MAX_AVAILABLE = 6;
+export const TUNING = {
+  perTown: 3,        // notices on one board at most
+  perDay: 0.12,      // chance per town per day of a new one, while there is room
+  startFill: 0.5,    // chance that each place on a board is taken when the boards are first filled
+  minDays: 7, maxDays: 21, // how long a notice hangs (owner, 23 Dec 2026)
+  milesPerDay: 50,   // work is only posted if this pace meets the deadline: about what a loaded freight wagon does
+};
 const MAX_ACTIVE = 5;
 const LOG_CAP = 50;
 
@@ -30,7 +40,7 @@ const townName = (id) => (townById(id) ? townById(id).name : id);
 function ensure(state) {
   if (!state.contracts) state.contracts = { active: [], available: [] };
   if (!state.contracts.active) state.contracts.active = [];
-  if (!state.contracts.available) state.contracts.available = [];
+  if (!Array.isArray(state.contracts.available)) state.contracts.available = [];
   return state.contracts;
 }
 
@@ -68,8 +78,6 @@ function takeCargo(cargo, goodId, qty) {
   }
 }
 
-const pick = (arr, rng) => arr[Math.floor(rng() * arr.length) % arr.length];
-
 function townsWithTag(tag, state) {
   const open = TOWNS.filter((t) => world.isActive(state, t.id)); // towns not founded yet cannot send or take freight
   if (!tag || tag === 'any') return open;
@@ -80,8 +88,49 @@ function expiredAt(c, now) {
   return c.deadlineH != null && now > c.deadlineH;
 }
 
+// Put one new notice on a town's board, if some of the work the town gives out can be done in time.
+function post(state, cs, town, now, days, rng) {
+  const taken = new Set([...cs.available, ...cs.active].filter((c) => c.fromId === town.id).map((c) => c.tplId));
+  const pool = TEMPLATES.filter((t) => !taken.has(t.id) && (!t.from_tag || t.from_tag === 'any' || (town.tags || []).includes(t.from_tag)));
+  while (pool.length) {
+    const tpl = pool.splice(Math.floor(rng() * pool.length), 1)[0];
+    const due = tpl.deadline_days != null ? tpl.deadline_days : tpl.deadline_game_days != null ? tpl.deadline_game_days : null;
+    const reach = due == null ? Infinity : due * TUNING.milesPerDay;
+    // finding a road is slow, so towns too far even in a straight line go first, and only the town drawn is looked at.
+    // No work is posted over a pass that will be shut.
+    const far = townsWithTag(tpl.to_tag, state).filter((t) => t.id !== town.id && travel.distanceMiles(town.id, t.id) <= reach);
+    let toTown = null;
+    while (!toTown && far.length) {
+      const t = far.splice(Math.floor(rng() * far.length), 1)[0], mi = travel.directMiles(town.id, t.id, now);
+      if (mi != null && mi <= reach) toTown = t;
+    }
+    if (!toTown) continue; // nobody near enough wants it: try other work
+    const goodId = tpl.good_id || tpl.good, good = goodById(goodId), qty = tpl.qty;
+    const base = good && good.base_price != null ? good.base_price : tpl.base_price || 0;
+    let id = `${tpl.id}_${Math.floor(rng() * 1e6)}`;
+    while ([...cs.available, ...cs.active].some((c) => c.id === id)) id += 'x';
+    cs.available.push({
+      id, tplId: tpl.id, title: tpl.title || tpl.name || tpl.id, goodId, qty,
+      fromId: town.id, toId: toTown.id,
+      reward: Math.max(1, Math.round(base * qty * (tpl.reward_mult || 1))),
+      deadlineDays: due,
+      minLevel: tpl.min_level != null ? tpl.min_level : tpl.unlock_level != null ? tpl.unlock_level : 1,
+      until_h: now + daysToHours(days),
+    });
+    return true;
+  }
+  return false;
+}
+
+/** Have the boards been filled yet? Not in a new game, nor in a save from before the boards (2.0-alpha.20). */
+export const posted = (state) => Number.isFinite(ensure(state).board_h);
+
+/**
+ * One day on the bulletin boards: notices that have hung long enough come down, and each town may put up a new one.
+ * The first time, every board is filled as if it had always been there.
+ */
 export function refresh(state, now, rng) {
-  const cs = ensure(state);
+  const cs = ensure(state), first = !posted(state);
 
   // Drop expired active contracts.
   cs.active = cs.active.filter((c) => {
@@ -92,48 +141,18 @@ export function refresh(state, now, rng) {
     return true;
   });
 
-  const used = new Set([...cs.available, ...cs.active].map((c) => c.tplId));
-  const level = state.level || 1;
-  let guard = 0;
+  for (const c of cs.available) if (!Number.isFinite(c.until_h)) c.until_h = now + daysToHours(TUNING.maxDays); // from an older save
+  cs.available = cs.available.filter((c) => c.until_h > now);
 
-  while (cs.available.length < MAX_AVAILABLE && guard++ < 60) {
-    const pool = TEMPLATES.filter((t) => !used.has(t.id));
-    if (!pool.length) break;
-    const tpl = pick(pool, rng);
-
-    const fromPool = townsWithTag(tpl.from_tag, state);
-    const fromTown = fromPool.length ? pick(fromPool, rng) : null;
-    const toPool = townsWithTag(tpl.to_tag, state).filter((t) => !fromTown || t.id !== fromTown.id);
-    const toTown = toPool.length ? pick(toPool, rng) : null;
-    if (!fromTown || !toTown) {
-      used.add(tpl.id); // unresolvable template, skip it
-      continue;
+  const life = () => TUNING.minDays + Math.floor(rng() * (TUNING.maxDays - TUNING.minDays + 1));
+  for (const town of TOWNS) {
+    if (!world.isActive(state, town.id)) continue;
+    for (let i = cs.available.filter((c) => c.fromId === town.id).length; i < TUNING.perTown; i++) {
+      if (first) { if (rng() < TUNING.startFill) post(state, cs, town, now, 1 + Math.floor(rng() * life()), rng); }
+      else { if (rng() < TUNING.perDay) post(state, cs, town, now, life(), rng); break; } // at most one new notice a day
     }
-
-    const goodId = tpl.good_id || tpl.good;
-    const good = goodById(goodId);
-    const qty = tpl.qty;
-    const base = good && good.base_price != null ? good.base_price : tpl.base_price || 0;
-    const reward = Math.max(1, Math.round(base * qty * (tpl.reward_mult || 1)));
-
-    let id = `${tpl.id}_${Math.floor(rng() * 1e6)}`;
-    while ([...cs.available, ...cs.active].some((c) => c.id === id)) id += 'x';
-
-    cs.available.push({
-      id,
-      tplId: tpl.id,
-      title: tpl.title || tpl.name || tpl.id,
-      goodId,
-      qty,
-      fromId: fromTown.id,
-      toId: toTown.id,
-      reward,
-      deadlineDays: tpl.deadline_days != null ? tpl.deadline_days : tpl.deadline_game_days != null ? tpl.deadline_game_days : null,
-      minLevel: tpl.min_level != null ? tpl.min_level : tpl.unlock_level != null ? tpl.unlock_level : 1,
-    });
-    used.add(tpl.id);
   }
-  void level;
+  cs.board_h = now;
   return cs;
 }
 
@@ -142,8 +161,10 @@ export function accept(state, id, now) {
   const i = cs.available.findIndex((c) => c.id === id);
   if (i < 0) return { ok: false, error: 'Contract not available.' };
   const c = cs.available[i];
+  if (c.until_h <= now) return { ok: false, error: 'That notice has been taken down.' };
+  if (!(state.wagons || []).some((w) => !w.trip && w.location === c.fromId)) return { ok: false, error: `You need a wagon in ${townName(c.fromId)} to take this.` };
   if ((state.level || 1) < c.minLevel) return { ok: false, error: `Requires level ${c.minLevel}.` };
-  if (cs.active.length >= MAX_ACTIVE) return { ok: false, error: 'Too many active contracts.' };
+  if (cs.active.length >= MAX_ACTIVE) return { ok: false, error: `You already have ${MAX_ACTIVE} contracts to deliver.` };
   cs.available.splice(i, 1);
   cs.active.push({
     ...c,
@@ -192,16 +213,19 @@ function toView(state, c, now, active) {
     toName: townName(c.toId),
     reward: c.reward,
     deadlineH: active ? c.deadlineH : null,
+    deadlineDays: c.deadlineDays,
+    untilH: active ? null : c.until_h,
     minLevel: c.minLevel,
     locked,
     canDeliver,
   };
 }
 
-export function view(state, now) {
+/** The contracts taken, and the notices on one town's board (or on every board, without a town). */
+export function view(state, now, townId = null) {
   const cs = ensure(state);
   return {
-    available: cs.available.map((c) => toView(state, c, now, false)),
+    available: cs.available.filter((c) => !townId || c.fromId === townId).map((c) => toView(state, c, now, false)),
     active: cs.active.map((c) => toView(state, c, now, true)),
   };
 }

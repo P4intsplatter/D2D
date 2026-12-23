@@ -1087,14 +1087,14 @@ Live build: https://p4intsplatter.github.io/D2D/ · Repo: https://github.com/P4i
 * **Markets (§7):** finite stock per town, price by quantity (`quoteLot`), sell multiplier 0.50, towns produce and store goods.
 * **Towns (§8):** 45 towns appear in their founding year; population grows from founding to 1876; slow booms and busts (30–60 days); hubs (San Francisco, Salt Lake City, Denver) never go bust. Start in Denver, 1860.
 * **Information (§11):** the Notebook, "Due Diligence": headlines (true, read in town), rumors (paid for, not always true), an almanac of passes and high water, and the player's own Fame and Daybook. Economic events move prices in one town at a time. Peaceful meetings on the road. `docs/NEWS.md`.
-* **Interface (§14):** status bar, map, and seven tabs (Map, Town, Holdings, Notebook, Saloon, Schedule, Settings); Holdings contains Inventory, Fleet and Warehouses; the Saloon is an empty page awaiting minigames. Three layouts: desktop two-column, phone portrait (bottom tab bar, slide-up panel, tap map to put panel away), phone landscape (icon-only tabs). Ledger opens from a book icon beside the town name.
+* **Interface (§14):** status bar, map, and six tabs (Map, Town, Holdings, Notebook, Saloon, Settings); contracts are posted on each town's bulletin board, and those taken are listed in the Notebook; Holdings contains Inventory, Fleet and Warehouses; the Saloon is an empty page awaiting minigames. Three layouts: desktop two-column, phone portrait (bottom tab bar, slide-up panel, tap map to put panel away), phone landscape (icon-only tabs). Ledger opens from a book icon beside the town name.
 * **Saves:** key `dtd_save_v2`, version 2; Frontier Freight saves are refused; transfer codes prefix `DD2`.
 * **Tooling:** `npm test` (28 suites), `validate.js`, `tools/build_roads.js`, `tools/build_stream_tiles.js`, balance bot `tools/playtest.js`, `tools/verify_files.js`, Playwright smoke `tools/ui_smoke.py`.
 
 ## Not built
 * Wagon unlock by capital and infrastructure (decided; `wagons.json` still uses `unlock_level`).
 * Alternate-history events (§10; real history appears only as headlines), competitors, railroads and telegraph (§11).
-* Holdings (warehouses and buildings): tab is a placeholder. Settlement and Schedule are minimal.
+* Holdings (warehouses and buildings): tab is a placeholder. Settlement is minimal.
 * Population growth stops at 1876 although the campaign runs to 1890; economy data is scaled to 1876.
 * Road attributes (Milestone 4.2): terrain and season on the road, ferries (Galveston Bay, Columbia River), capacity, rail/river/coastal shipping, player-built roads.
 * The map's 30 extra settlements (they are road junctions only until they get population and economy data).

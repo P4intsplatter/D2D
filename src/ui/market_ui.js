@@ -1,17 +1,20 @@
 // The market inside the Town panel (shown when the active wagon is parked in the town). It opens on the town's five places
-// (data/locales.json); picking one shows its goods. The two filters list matching goods from every place at once.
+// (data/locales.json) and its bulletin board of contracts; picking one shows its goods, or the notices. The two filters list matching goods from every place at once.
 // Quantities: each good has a small − n + stepper. Buying is instant (the goods are loaded when the wagon leaves:
 // town_ui.js); a big sale needs dock time and asks whether to hire hands. While timed work is running, buying and selling are switched off so the queue stays short.
 // api needs: activeWagon, getPrice, quoteLot, quoteOrder, order, jobsOf, cancelOrder, moveOrder, produces, places, storage, dockRate,
-//            loadRate, capacityFor, volumeFor, cargoWeight, cargoVolume, workAt, wagonName, townName, openLedger, data.goods
+//            loadRate, capacityFor, volumeFor, cargoWeight, cargoVolume, workAt, wagonName, townName, openLedger, contracts,
+//            acceptContract, data.goods
 import { money, lbs, num, units, durH, ART } from './fmt.js';
 import { jobsHtml, jobsClick } from './jobs_view.js';
 import { ask, toast } from './dialog.js';
+import * as contractsUi from './contracts_ui.js';
 
 const LIMIT_MARGIN = 0.3; // default price limit: stop if the price moves 30% against you
 
 let root, api, S, N = 0, onlyWagon = false, onlyHere = false;
 let note = { text: '', good: true }, last = '', parts = {}, townKey = null;
+const BOARD = 'board'; // the bulletin board: a place with work instead of goods
 let place = null; // id of the place being visited, or null at the list of places
 const qtys = new Map(); // good id -> how many the stepper is set to
 
@@ -42,6 +45,9 @@ export function mount(rootEl, state, a) {
       const cur = qtys.get(gid) || 1;
       if (how === 'max') qtys.set(gid, Math.max(1, maxBuy(w, gid), queuedFree(w, gid))); // as many as you could buy, or all you carry: each button uses what it can
       else qtys.set(gid, Math.max(1, cur + (+how)));
+    } else if (b.dataset.accept) {
+      const r = api.acceptContract(b.dataset.accept);
+      note = r.ok ? { text: 'Contract accepted. It is in your Notebook.', good: true } : { text: r.error || 'Could not accept.', good: false };
     } else if (b.dataset.act) await trade(b.dataset.act, b.dataset.good);
     render();
   };
@@ -63,13 +69,15 @@ function visit(id) {
 
 const goodName = (gid) => api.data.goods.find(g => g.id === gid).name;
 
-// The five places. Big ones (the town is known for something there) come first and get the full width.
+// The five places and the board. Big ones (the town is known for something there) come first and get the full width.
 function placeCards(w, places, stock) {
+  const posted = api.contracts(N, w.location).available.length;
   return `<div class="places">${[...places].sort((a, b) => b.big - a.big).map(p => {
     const n = p.goods.filter(g => units(stock[g]) > 0).length, own = p.goods.filter(g => (w.cargo[g] || 0) > 0);
     return `<button class="place${p.big ? ' big' : ''}" data-place="${p.id}" ${n || own.length ? '' : 'disabled'}><img src="${ART.good(p.sign)}" alt="" width="40" height="40">
       <span><b>${p.name}</b><small>${n ? `${n} ${n === 1 ? 'good' : 'goods'} for sale` : 'Nothing for sale'}</small>${p.big ? `<small>Made here: ${p.made.map(goodName).join(', ')}</small>` : ''}${own.length ? `<small class="own">On your wagon: ${own.length === 1 ? goodName(own[0]) : `${own.length} goods`}</small>` : ''}</span></button>`;
-  }).join('')}</div>`;
+  }).join('')}<button class="place" data-place="${BOARD}" ${posted ? '' : 'disabled'}><img src="${ART.board}" alt="" width="40" height="40">
+      <span><b>Bulletin Board</b><small>${posted ? `${posted} ${posted === 1 ? 'contract' : 'contracts'} posted` : 'Nothing posted'}</small></span></button></div>`;
 }
 
 const queuedFree = (w, gid) => (w.cargo[gid] || 0) - (w.jobs || []).filter(j => (j.kind === 'sell' || j.kind === 'store') && j.good === gid).reduce((n, j) => n + j.qty, 0);
@@ -156,11 +164,12 @@ function render() {
       <small>Town warehouse ${pct(room.used, room.capacity)}% full</small>${wait}${extra}${w.loading ? '' : busy ? '<p class="busy-note"><b>Handling in progress.</b> Buying and selling are switched off until it finishes (or you cancel it).</p>' : (jl.length ? '<p class="busy-note">An earlier order is waiting for its price. You can place another, or cancel it below.</p>' : '')}`;
     jobs = jobsHtml(api, jl);
     const stock = S.towns[w.location].stock;
-    const places = api.places(w.location), at = places.find(p => p.id === place), filtered = !at && (onlyWagon || onlyHere);
-    if (at) head = `<div class="card-h"><h3>${at.name}</h3><button class="btn alt" data-place="">All places</button></div><p class="sub">${at.about}</p>`;
+    const places = api.places(w.location), at = places.find(p => p.id === place), onBoard = place === BOARD, filtered = !at && !onBoard && (onlyWagon || onlyHere);
+    if (onBoard) head = `<div class="card-h"><h3>Bulletin Board</h3><button class="btn alt" data-place="">Return to Town Center</button></div><p class="sub">Freight wanted out of ${api.townName(w.location)}. You supply the goods.</p>`;
+    if (at) head = `<div class="card-h"><h3>${at.name}</h3><button class="btn alt" data-place="">Return to Town Center</button></div><p class="sub">${at.about}</p>`;
     const shown = api.data.goods.filter(g => (at ? at.goods.includes(g.id) : filtered) && (units(stock[g.id]) > 0 || (w.cargo[g.id] || 0) > 0)
       && (!filtered || (onlyWagon && (w.cargo[g.id] || 0) > 0) || (onlyHere && api.produces(w.location, g.id))));
-    list = !at && !filtered ? placeCards(w, places, stock) : shown.map(g => {
+    list = onBoard ? contractsUi.board(api, w.location, N) : !at && !filtered ? placeCards(w, places, stock) : shown.map(g => {
       const own = w.cargo[g.id] || 0;
       const free = queuedFree(w, g.id);
       const avail = units(stock[g.id]);

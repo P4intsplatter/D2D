@@ -94,13 +94,14 @@ Today a trip has one flat chance of an event (40%, less with trailcraft), picked
 
 ### Routing (decided 21 Dec 2026)
 - **Autoroute takes the shortest open road**, even if it is rougher or more dangerous. That is what a player gets by picking a town, and what hired hands and the bot use.
-- **The player can choose another route** before setting off, and again when rerouting on the road. The trip quote lists up to three alternatives next to the shortest, found by the same planner with different weights:
+- **The player can choose another route** before setting off, and again when rerouting on the road. The trip quote lists up to four alternatives next to the shortest, found by the same planner with different weights:
   - **Shortest** (the default).
   - **Fastest:** less time on good roads and easy ground.
   - **Easiest on the wagon:** least wear.
   - **Safest:** least time in dangerous country.
+  - **Another way** (23 Dec 2026): a road over different ground, such as round the south of Mount Hood from Portland to The Dalles. Listed only when it is at most 40% longer than the shortest and at least half of it is more than 5 km from every road above (`OTHER_WAY` in `travel.js`). It can be worse on every measure; it is there for the player to choose.
 
-  Identical routes are merged ("Shortest and safest"). Each option shows miles, days, ferry fees, expected wear, a danger rating, and passes or fords on the way. The map draws the picked option.
+  Routes that are the same choice are merged ("Shortest and safest"): the same road, or roads that stay within 5 km of each other for 90% of the way and differ by no more than 5% in time (or an hour), one point of wear and three points of danger (`SAME_CHOICE`). The map itself still draws both roads. Each option shows miles, days, ferry fees, expected wear, a danger rating, and passes or fords on the way. The map draws the picked option.
 - A closed pass is never on any option. If every road is closed, the quote says when the first one reopens.
 - The chosen road is saved with the trip, as today, so a route is never changed behind the player's back.
 - `routes.js` stays pure: `find(year, month, from, to, weight)`, with the memo keyed on all five.

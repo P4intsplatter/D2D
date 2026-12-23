@@ -67,6 +67,29 @@ const mkState = (typeId = 'buckboard', location = 'denver') => ({
   assert.ok(travel.roadHours(m, 'w1', road, 'santa_fe') > Math.ceil(plain), 'a mule team is slowed on wagon roads and trails');
 }
 
+// another way (Dev Tools note, 23 Dec 2026): Portland to The Dalles goes up the river, or round the south of Mount Hood
+{
+  const s = mkState('buckboard', 'portland'), q = travel.quote(s, 'w1', 'the_dalles', T0), rows = q.options.filter((o) => !o.dup);
+  assert.deepEqual(rows.map((o) => o.kind), ['shortest', 'other'], 'the best roads all go up the river: one choice, and another way');
+  assert.deepEqual(rows[0].same, ['fastest', 'easiest', 'safest']);
+  const south = (road) => { for (let i = 0; i < road.pts.length; i += 2) if (road.pts[i] > -121.9 && road.pts[i] < -121.6 && road.pts[i + 1] < 45.4) return true; return false; };
+  assert.ok(south(rows[1].road) && !south(rows[0].road));
+  assert.ok(rows[1].distanceMiles <= rows[0].distanceMiles * travel.OTHER_WAY.maxLonger);
+  const r = travel.startTrip(s, 'w1', 'the_dalles', T0, 'other');
+  assert.ok(r.ok && Math.abs(r.miles - rows[1].distanceMiles) < 1e-6 && south(s.wagons[0].trip.road), 'the wagon takes the road the list showed');
+  // from the road it is still offered, or not, without upsetting anything; and where there is no other way, the shortest is taken
+  assert.ok(travel.quote(s, 'w1', 'olympia', T0 + 5).options.length >= 4);
+  assert.ok(travel.reroute(s, 'w1', 'olympia', T0 + 5, 'other').ok);
+  // two games with the same wagon at the same hour on different roads never see each other's answer
+  const fresh = (from) => { const g = mkState('buckboard', from); travel.startTrip(g, 'w1', 'the_dalles', T0); return travel.quote(g, 'w1', 'portland', T0 + 3).options.map((o) => o.distanceMiles); };
+  const alone = fresh('olympia'); fresh('walla_walla');
+  assert.deepEqual(fresh('olympia'), alone);
+  const d = mkState(), none = travel.quote(d, 'w1', 'pueblo', T0);
+  assert.ok(!none.options.some((o) => o.kind === 'other'));
+  assert.equal(travel.startTrip(d, 'w1', 'pueblo', T0, 'other').miles, none.distanceMiles);
+  assert.equal(d.wagons[0].trip.route, undefined);
+}
+
 // route options: shortest is never longer, fastest never slower, easiest never wears more; identical ones merge
 for (const type of ['buckboard', 'freight_wagon', 'mule_team']) {
   for (const [a, b] of [['denver', 'santa_fe'], ['santa_fe', 'tucson'], ['denver', 'salt_lake_city'], ['omaha', 'galveston']]) {

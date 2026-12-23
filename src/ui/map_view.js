@@ -3,6 +3,7 @@
 // and what they are doing, agents' goods, and the road a trip would take. The base follows the game date.
 // MapLibre handles panning and zooming; the overlay only draws and lets taps through.
 import { ART } from './fmt.js';
+import { withoutScraps } from './borders.js';
 
 const INK = '#2E2A22', PAPER = '#F0E4C6', LABEL = '700 15px "EB Garamond", Garamond, Georgia, serif';
 const STYLE_URL = 'map/styles/west-1860.json';
@@ -92,7 +93,7 @@ const activeOn = (fc, day) => ({ type: 'FeatureCollection', features: fc.feature
 function boundaryOn(data, day) {
   const s = data.snapshots.find((f) => f.properties.fromDay <= day && day < f.properties.toDay);
   if (!s) return { id: null, fc: { type: 'FeatureCollection', features: [] } };
-  return { id: s.properties.id, fc: { type: 'FeatureCollection', features: [{ type: 'Feature', id: s.id, properties: s.properties, geometry: { type: 'MultiLineString', coordinates: s.lineIds.map((i) => data.features[i].geometry.coordinates) } }] } };
+  return { id: s.properties.id, fc: { type: 'FeatureCollection', features: [{ type: 'Feature', id: s.id, properties: s.properties, geometry: { type: 'MultiLineString', coordinates: withoutScraps(s.lineIds.map((i) => data.features[i].geometry.coordinates)) } }] } };
 }
 
 const routeFilter = (mode, year) => ['all', ['==', ['get', 'mode'], mode], ['!=', ['get', 'basis'], 'schematic-rail-reference'], ['!=', ['get', 'basis'], 'gameplay-corridor'], ['<=', ['get', 'fromYear'], year], ['>', ['get', 'toYear'], year]];

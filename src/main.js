@@ -40,7 +40,6 @@ import * as newsUi from './ui/news_ui.js';
 import * as fleetUi from './ui/fleet_ui.js';
 import * as holdingsUi from './ui/holdings_ui.js';
 import * as saloonUi from './ui/saloon_ui.js';
-import * as contractsUi from './ui/contracts_ui.js';
 import * as news from './news.js';
 import * as press from './press.js';
 import * as rumors from './rumors.js';
@@ -174,6 +173,7 @@ function buildApi() {
       updateUi();
     },
     showTab: (id) => hud.showTab(id),
+    redraw: () => updateUi(), // a panel just opened: do not wait for the next tick
     // The town in the Town panel: the one picked on the map, else where the active wagon is (or is heading).
     selectTown(id, open = true) {
       selectedTown = id && world.isActive(state, id) ? id : null;
@@ -416,7 +416,7 @@ function buildApi() {
       return r;
     },
 
-    contracts: (t = state.clock.hour) => contracts.view(state, t),
+    contracts: (t = state.clock.hour, townId = null) => contracts.view(state, t, townId), // with a town: the notices on its board
     acceptContract(id) {
       const r = contracts.accept(state, id, state.clock.hour);
       updateUi();
@@ -865,7 +865,6 @@ async function boot() {
     [fleetUi, panel('fleet')],
     [holdingsUi, panel('warehouses')],
     [saloonUi, panel('saloon')],
-    [contractsUi, panel('schedule')],
     [settingsUi, appEl],
     [ledgerUi, appEl],
     [combatUi, appEl],

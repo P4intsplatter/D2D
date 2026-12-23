@@ -209,7 +209,7 @@ export function stopLoading(state, uid) {
   return { ok: true };
 }
 
-/** What a trip would take, without starting it, by route `kind` (shortest, fastest, easiest); lists every option. */
+/** What a trip would take, without starting it, by route `kind` (travel.ROUTE_KINDS); lists every option. */
 export function quoteTrip(state, uid, toId, kind = 'shortest') {
   return travel.quote(state, uid, toId, state.clock.hour, kind); // works parked or on the road
 }
@@ -235,11 +235,11 @@ export function reroute(state, uid, toId, kind = 'shortest') {
   return r;
 }
 
-/** Call once after loading or starting a game: make sure there are contracts on offer. */
+/** Call once after loading or starting a game: fills the bulletin boards the first time, and starts what has to be running. */
 export function start(state) {
   // after loading a save: goods may be waiting with an agent, so the hourly work clock has to be running
   if ((jobs.hasJobs(state) || agent.hasLots(state)) && !sched.pending(state, 'work').length) sched.schedule(state, 'work', state.clock.hour + 1);
-  contracts.refresh(state, state.clock.hour, rngFor(state.seed, 'contracts', state.clock.hour));
+  if (!contracts.posted(state)) contracts.refresh(state, state.clock.hour, rngFor(state.seed, 'contracts', state.clock.hour));
   press.firstEdition(state);
   observe(state);
   const w = state.wagons.find((x) => !x.trip && x.location);

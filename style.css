@@ -91,7 +91,7 @@ h2,h3,h4{font-weight:700}
 #map-area.has-strip .map-home{bottom:132px}
 #map-area .map-error{position:absolute;left:8px;right:8px;bottom:8px;margin:0;padding:6px 10px;background:var(--paper);border:1px solid var(--leather);font-size:14px}
 #side{display:flex;flex-direction:column;min-height:0;background:var(--paper);border-left:3px double var(--leather)}
-#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px;background:var(--card);border-bottom:1px solid var(--leather)}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px;background:var(--card);border-bottom:1px solid var(--leather)}
 #tabs button{min-height:58px;padding:4px 2px 2px;border:1px solid transparent;border-radius:3px;background:none;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:700 15px var(--display)}
 #tabs button:hover{background:rgba(101,83,68,.1)}
 #tabs button[aria-current]{background:var(--paper);border-color:var(--leather);box-shadow:inset 0 -3px 0 var(--gold)}
@@ -131,6 +131,7 @@ h2,h3,h4{font-weight:700}
 .nb-tabs{display:flex;flex-wrap:wrap;gap:0 2px;margin:4px 0 8px;border-bottom:1px solid var(--leather)}
 .nb-tabs button{flex:1 0 auto;min-height:44px;padding:0 6px;border:0;background:none;font:700 16px var(--display);color:var(--leather)}
 .nb-tabs button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--gold)}
+.nb-jobs{margin-bottom:10px}
 .nb-filter{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .nb-round{display:flex;align-items:center;gap:10px;margin:8px 0}
 .nb-round .btn{flex:none}
@@ -166,7 +167,7 @@ h2,h3,h4{font-weight:700}
   #app[data-tab="map"] #panel{display:none}
   #app:not([data-tab="map"]) #map-area .map-home{display:none} /* the panel is up (town, trading, ...): the map is small */
   #app:not([data-tab="map"]) .mp-strip{display:none}
-  #tabs{grid-row:3;grid-template-columns:repeat(7,1fr);gap:0;padding:0 0 env(safe-area-inset-bottom);border-top:2px solid var(--gold);border-bottom:0}
+  #tabs{grid-row:3;grid-template-columns:repeat(6,1fr);gap:0;padding:0 0 env(safe-area-inset-bottom);border-top:2px solid var(--gold);border-bottom:0}
   #tabs button{min-height:54px;font-size:12px;border-radius:0;padding:2px 0}
   #tabs button img{width:22px;height:22px}
   .town-name{font-size:26px}
@@ -178,7 +179,7 @@ h2,h3,h4{font-weight:700}
   #hud{padding:3px 12px}
   #hud .cash{font-size:18px}.wag{min-height:36px}
   #game{grid-template-columns:minmax(0,1fr) clamp(300px,42%,440px)}
-  #tabs{grid-template-columns:repeat(7,1fr);gap:2px;padding:4px}
+  #tabs{grid-template-columns:repeat(6,1fr);gap:2px;padding:4px}
   #tabs button{min-height:44px}
   #tabs button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 }

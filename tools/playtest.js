@@ -233,7 +233,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
     }
 
     // contracts: buy the contract good here, deliver it there, fill the rest of the wagon with trade goods
-    const view = contracts.view(state, t);
+    const view = contracts.view(state, t, A);
     if (view.active.length < 5) {
       for (const c of view.available) {
         if (c.locked) continue;

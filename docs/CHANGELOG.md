@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased (quick UI fixes, Dev Tools, map fixes, loading, town specialties, Town Locales, the Notebook)
+- Bulletin boards: contracts are posted on a board in each town's center, only for work that starts there, up to three at a time and for one to three weeks each. A wagon has to be parked in the town to take one. Contracts you have taken are at the top of the Notebook, and the Schedule tab is gone.
+- Contracts can now always be done: the deadline fits a loaded freight wagon, and none goes over a pass that will be shut. Before, a buckboard was too slow for 46% of the possible ones.
+- Routes: roads that run side by side are one choice in the list, not two or three. **Another way** is offered when a road over different ground is at most 40% longer, such as round the south of Mount Hood from Portland to The Dalles.
+- Map: about 350 loose scraps of territory border along the coast, which looked like stray paths, are no longer drawn. The real borders are unchanged. `src/ui/borders.js`.
+- A tab is drawn as soon as it is opened. The Notebook could stay blank for half a second.
+- From the owner's Dev Tools notes: "All places" in a town is now "Return to Town Center"; Packing the Wagon is off the Saloon's list (it still comes up when a wagon leaves town); the weaving game is listed as "Atłʼóóh: the Weaver".
 - The News tab is now the **Notebook**, titled "Due Diligence": Headlines, Rumors, Almanac, Fame and Daybook. `docs/NEWS.md`.
 - **Headlines** are always true, but you read the paper only in a town. The map and the Town panel show the fortunes you last read about, not the live ones.
 - **Rumors:** one free on every arrival; a round of drinks buys more ($10, $15, $20, three per town per week). About 65% are true, and the Notebook marks which once you can know.

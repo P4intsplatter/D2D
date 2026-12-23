@@ -14,7 +14,7 @@ See `docs/MAP.md` and the To Do list in `Dust to Dollars HANDOFF.md`.
 - Wagon unlock by capital and infrastructure instead of level (decided; `wagons.json` still uses `unlock_level`).
 - World growth and history after 1876 (campaign runs to 1890).
 - Money sinks: theatre, bank investment, mansion, rail-station art commission.
-- Contracts are rarely worth taking; rebalance.
+- Contracts: more kinds, so every town has some and a beginner finds work (since the bulletin boards they do pay; see `docs/BALANCE.md`).
 - Hold the buy price; ledger ideas; sell a wagon with cargo.
 - Cloud sync (`docs/SYNC_PLAN.md`); choose a license.
 - Real-device checks: install, offline, phone sizes.

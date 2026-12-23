@@ -3,12 +3,8 @@
 // full screen over the game in a frame; the game keeps running underneath.
 import { roundButton } from './news_ui.js';
 
+const PACKING = { id: 'packing', title: 'Packing the Wagon' }; // not on the Saloon's list: it comes up when a wagon leaves town (packWagon)
 const GAMES = [
-  {
-    id: 'packing',
-    title: 'Packing the Wagon',
-    blurb: 'Goods come in over the tailgate. Turn them and fit them snug; every full row is lashed and pushed forward. Stow eight bundles to load the wagon. Packing here is for practice: a real load, with sundries to win, comes up when you leave a town.',
-  },
   {
     id: 'poker',
     title: 'Poker',
@@ -29,8 +25,8 @@ const GAMES = [
   },
   {
     id: 'weaving',
-    title: 'Atłʼóóh',
-    titleHtml: 'At<span class="l-stroke">l</span>ʼóóh', // the bundled EB Garamond has no l with a stroke
+    title: 'Atłʼóóh: the Weaver',
+    titleHtml: 'At<span class="l-stroke">l</span>ʼóóh: the Weaver', // the bundled EB Garamond has no l with a stroke
     blurb: 'Weave twenty rugs on an upright Navajo loom. Lift thread groups, choose a yarn and send it across, one row at a time, to match each order in as few moves as you can. Every set of five earns a bale of Wool Blankets.',
   },
 ];
@@ -119,7 +115,7 @@ function onKey(e) {
 /** Pack a real load of `bundles` on the way out of town (town_ui.js). Resolves true if it was packed well. */
 export function packWagon(bundles) {
   return new Promise((resolve) => {
-    open({ ...GAMES[0], query: () => `?load=${bundles}` }, 'Give up packing');
+    open({ ...PACKING, query: () => `?load=${bundles}` }, 'Give up packing');
     overlay.dataset.hold = ''; // the game clock waits (main.js clockBlocked)
     onPacked = resolve;
   });

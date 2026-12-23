@@ -8,7 +8,7 @@
 // - wear: a share of the wagon's durability per 100 miles, by class and terrain (road_rules.json), for every wagon.
 //   Charged when the wagon arrives, or for the stretch travelled when it is rerouted.
 // Route options: autoroute takes the shortest open road; the player may pick the fastest, the easiest on the wagon or
-// (2.0-alpha.17) the safest.
+// (2.0-alpha.17) the safest. "other" is another way: the best road over different ground, when there is one not much longer.
 // Roads without a mix (saved before alpha.16, or no road data) use the destination's terrain and do not wear.
 //
 // Danger (2.0-alpha.17, data/road_dangers.json): every km carries weather danger by terrain, a little outlaw danger,
@@ -22,13 +22,20 @@ import { skillBonus, skillLevelFromXp } from "./progression.js";
 import { canTravel, maxHp } from "./repair.js";
 
 const KM = routes.KM_PER_MILE;
-export const ROUTE_KINDS = ["shortest", "fastest", "easiest", "safest"];
+export const ROUTE_KINDS = ["shortest", "fastest", "easiest", "safest", "other"];
+const BEST_KINDS = ROUTE_KINDS.slice(0, 4); // each the best road by one measure
+// Another way: at most maxLonger times the shortest road, with at least newGround of it away from every best road. In the
+// search a km beside one of those costs besideCost km.
+export const OTHER_WAY = { maxLonger: 1.4, newGround: 0.5, besideCost: 3 };
+// Two options over the same ground (all but `apart` of each) that differ by no more than this are one choice.
+const SAME_CHOICE = { apart: 0.1, time: 0.05, wear: 0.01, danger: 0.03 };
 let townsById = new Map();
 let wagonsById = new Map();
 let RULES = null;
 let DANGER = null; // road_dangers.json, with areasById
 const memo = new Map(); // `${year}|${kind}|${wagonType}|${from}|${to}` -> road (or null); roads never change within a year
 const openMemo = new Map(); // the same for the shortest road with every pass open
+const otherFrom = new WeakMap(); // trip -> { key, road }: another way for a wagon on the road, the last one asked for
 
 export function init(data) {
   world.init(data);
@@ -380,9 +387,33 @@ export function distanceMiles(townA, townB) {
   return routes.greatCircleKm(a, b) / KM;
 }
 
+/** The shortest road between two towns in a year with every pass open: the same all year, so it is looked up once. */
+function openRoad(year, fromId, toId) {
+  const key = `open|${year}|${fromId}|${toId}`;
+  if (!openMemo.has(key)) { if (openMemo.size > 20000) openMemo.clear(); openMemo.set(key, routes.find(year, fromId, toId)); }
+  return openMemo.get(key);
+}
+/** Will a wagon that leaves at `now` find a pass on this road shut? */
+const shutAhead = (road, now) => Boolean(PASSES) && (road.passes || []).some(([kmAt, idx]) => passClosedAt(idx, (Number(now) || 0) + (kmAt / KM) / NOMINAL_MPH));
+
+/** Road miles between two towns by the direct road, or null if there is none or a pass on it will be shut. Quick to ask often. */
+export function directMiles(fromId, toId, now) {
+  if (!routes.loaded()) return distanceMiles(fromId, toId);
+  const road = openRoad(yearAt(now), fromId, toId);
+  return road && !shutAhead(road, now) ? road.km / KM : null;
+}
+
+/** Another way (OTHER_WAY), or null. `best` are the roads of BEST_KINDS, the shortest first; `search(weight)` finds a road. */
+function anotherWay(best, search) {
+  const shown = best.filter(Boolean);
+  if (!shown.length || !routes.hasMix()) return null;
+  const c = routes.covers(shown), road = search((edge, km) => km * (1 + (OTHER_WAY.besideCost - 1) * c.edge(edge)));
+  return road && road.km <= shown[0].km * OTHER_WAY.maxLonger && c.road(road) <= 1 - OTHER_WAY.newGround ? road : null;
+}
+
 /**
  * The road between two towns in the year of game hour `now`, or null if none is open. The shortest unless `kind` and
- * a wagon (state, uid) are given: then the fastest or the easiest on the wagon for that wagon type.
+ * a wagon (state, uid) are given: then the fastest or the easiest on the wagon for that wagon type, or another way.
  */
 export function roadBetween(fromId, toId, now, kind = "shortest", state = null, uid = null) {
   const year = yearAt(now);
@@ -393,14 +424,12 @@ export function roadBetween(fromId, toId, now, kind = "shortest", state = null, 
   let road = null;
   if (fromId !== toId && lonLatOf(fromId) && lonLatOf(toId)) {
     if (routes.loaded()) {
-      const w = k === "shortest" ? null : weightFor(state, uid, k, year);
+      const w = k === "shortest" || k === "other" ? null : weightFor(state, uid, k, year);
       if (k === "shortest") {
-        // the road with every pass open is the same all year, and is still the shortest unless a shut pass is on it
-        const yearKey = `open|${year}|${fromId}|${toId}`;
-        if (!openMemo.has(yearKey)) { if (openMemo.size > 20000) openMemo.clear(); openMemo.set(yearKey, routes.find(year, fromId, toId)); }
-        const open = openMemo.get(yearKey), t = Number(now) || 0;
-        const blocked = PASSES && open && (open.passes || []).some(([kmAt, idx]) => passClosedAt(idx, t + (kmAt / KM) / NOMINAL_MPH));
-        road = blocked ? markDetour(routes.find(year, fromId, toId, null, closedTest(null, null, now)), open) : open;
+        const open = openRoad(year, fromId, toId); // still the shortest unless a shut pass is on it
+        road = open && shutAhead(open, now) ? markDetour(routes.find(year, fromId, toId, null, closedTest(null, null, now)), open) : open;
+      } else if (k === "other") {
+        road = anotherWay(BEST_KINDS.map((b) => roadBetween(fromId, toId, now, b, state, uid)), (cost) => routes.find(year, fromId, toId, cost, closedTest(state, uid, now)));
       } else {
         road = routes.find(year, fromId, toId, w, closedTest(state, uid, now));
         if (road && PASSES) markDetour(road, routes.find(year, fromId, toId, w));
@@ -494,12 +523,17 @@ function roadFrom(state, wagon, toId, now, kind = "shortest") {
     return p && b ? routes.straight(p, b, null, "t:" + toId) : null;
   }
   const year = yearAt(now);
-  const weight = kind === "shortest" ? null : weightFor(state, wagon.uid, kind, year);
+  const weight = kind === "shortest" || kind === "other" ? null : weightFor(state, wagon.uid, kind, year);
   // turning back along the old road costs what that road costs per km, on average
   let rate = 1;
   if (weight && kind === "safest") { const dd = roadDanger(road, year); rate = dd && road.km > 0 ? dd.total / road.km : 1; }
   else if (weight && road.mix && road.km > 0) rate = sumMix(road.mix, (k) => (kind === "fastest" ? hoursPerKm(state, wagon.uid, k) : wearPerKm(k))) / road.km;
   const block = closedTest(state, wagon.uid, now);
+  if (kind === "other") {
+    const key = `${toId}|${now}|${wagon.trip.eta_h}`; // asked for by the list and by the map
+    if (otherFrom.get(wagon.trip)?.key !== key) otherFrom.set(wagon.trip, { key, road: anotherWay(BEST_KINDS.map((b) => roadFrom(state, wagon, toId, now, b)), (cost) => routes.fromRoad(year, road, here, toId, cost, 1, block)) });
+    return otherFrom.get(wagon.trip).road;
+  }
   const r = routes.fromRoad(year, road, here, toId, weight, rate, block);
   return block && r ? markDetour(r, routes.fromRoad(year, road, here, toId, weight, rate)) : r;
 }
@@ -535,8 +569,8 @@ export function canStart(state, wagonUid, toId, now = state?.clock?.hour, kind =
   if (fromId === toId) return { ok: false, etaH: 0, error: "SAME_TOWN" };
   if (!canTravel(wagon)) return { ok: false, etaH: 0, error: "WAGON_TOO_DAMAGED" };
 
-  const route = kindOf(kind);
-  const road = roadBetween(fromId, toId, currentNow, route, state, wagonUid);
+  let route = kindOf(kind), road = roadBetween(fromId, toId, currentNow, route, state, wagonUid);
+  if (!road && route === "other") { route = "shortest"; road = roadBetween(fromId, toId, currentNow); } // no other way any more
   if (!road) return { ok: false, etaH: 0, ...(passBlock(fromId, toId, currentNow) || { error: "NO_ROAD" }) };
   const fee = ferryFee(state, wagonUid, road);
   if (fee > 0 && (Number(wagon.cash) || 0) < fee) return { ok: false, etaH: 0, error: "NO_MONEY_FOR_FERRY", fee };
@@ -573,10 +607,11 @@ export function reroute(state, wagonUid, toId, now = state?.clock?.hour, kind = 
   if (bad) return { ok: false, etaH: 0, error: bad };
   if (toId === old.to) return { ok: false, etaH: 0, error: "SAME_DESTINATION" };
 
-  const route = kindOf(kind);
+  let route = kindOf(kind);
   const here = tripPoint(old, t);
   const legDone = fractionAt(old, t) * roadOf(old).km / KM;
-  const road = roadFrom(state, wagon, toId, t, route);
+  let road = roadFrom(state, wagon, toId, t, route);
+  if (!road && route === "other") { route = "shortest"; road = roadFrom(state, wagon, toId, t); }
   if (!road) return { ok: false, etaH: 0, error: "NO_ROAD" };
   if (payFerry(state, wagonUid, road) === null) return { ok: false, etaH: 0, error: "NO_MONEY_FOR_FERRY", fee: ferryFee(state, wagonUid, road) };
   applyWear(wagon, wearSoFar(old, t)); // the stretch already behind it
@@ -615,8 +650,19 @@ function describe(road) {
 }
 
 const sameRoad = (a, b) => a && b && Math.abs(a.km - b.km) < 1e-6 && a.marks.length === b.marks.length && a.marks.every((m, i) => m[2] === b.marks[i][2]);
-// two options the player could not tell apart (parallel ruts: within a mile, an hour and half a percent of wear) are one
-const looksSame = (o, road, etaH, wear, danger) => sameRoad(o.road, road) || (Math.abs(o.road.km - road.km) < KM && Math.abs(o.etaH - etaH) < 1 && Math.abs(o.wear - wear) < 0.005 && Math.abs((o.danger ? o.danger.chance : 0) - (danger ? danger.chance : 0)) < 0.01);
+// How much of road b runs beside road a. Roads are remembered (memo), so each pair is worked out once.
+const beside = new WeakMap();
+function besideShare(a, b) {
+  if (!beside.has(a)) beside.set(a, { c: routes.covers([a]), of: new WeakMap() });
+  const e = beside.get(a);
+  if (!e.of.has(b)) e.of.set(b, e.c.road(b));
+  return e.of.get(b);
+}
+// two options the player could not tell apart are one: on the map they are the same line, and the figures are as good as equal
+const sameChoice = (o, road, etaH, wear, danger, t) => Math.abs(o.etaH - etaH) <= Math.max(1, (o.etaH - t) * SAME_CHOICE.time) && Math.abs(o.wear - wear) < SAME_CHOICE.wear
+  && Math.abs((o.danger ? o.danger.chance : 0) - (danger ? danger.chance : 0)) < SAME_CHOICE.danger
+  && besideShare(o.road, road) >= 1 - SAME_CHOICE.apart && besideShare(road, o.road) >= 1 - SAME_CHOICE.apart;
+const looksSame = (o, road, etaH, wear, danger, t) => sameRoad(o.road, road) || sameChoice(o, road, etaH, wear, danger, t) || (Math.abs(o.road.km - road.km) < KM && Math.abs(o.etaH - etaH) < 1 && Math.abs(o.wear - wear) < 0.005 && Math.abs((o.danger ? o.danger.chance : 0) - (danger ? danger.chance : 0)) < 0.01);
 
 /**
  * What a trip would take from where the wagon is now (parked or on the road). Changes nothing.
@@ -643,7 +689,7 @@ export function quote(state, wagonUid, toId, now = state?.clock?.hour, kind = "s
     const wear = roadWear(road), etaH = t + roadH + waitH;
     const dd = roadDanger(road, year);
     const danger = dd ? { ...dd, chance: dd.chance * tf, word: dangerWord(dd.chance * tf) } : null;
-    const first = options.find((o) => !o.dup && looksSame(o, road, etaH, wear, danger));
+    const first = k === "other" ? null : options.find((o) => !o.dup && looksSame(o, road, etaH, wear, danger, t));
     const o = { kind: k, road, distanceMiles: road.km / KM, etaH, wear, wearHp: wear * maxHp(wagon), danger, ferryFee: ferryFee(state, wagonUid, road), ...describe(road), same: [], dup: Boolean(first) };
     if (first) first.same.push(k);
     options.push(o);

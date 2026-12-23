@@ -4,6 +4,7 @@ export const ART = {
   town: { normal: 'art/town_normal.svg', boom: 'art/town_boom.svg', bust: 'art/town_bust.svg' },
   good: id => `art/goods_${id}.svg`,
   tab: id => `art/nav_${id}.svg`,
+  board: 'art/bulletin_board.svg',
   townPicture: id => (TOWN_PICTURES.includes(id) ? `art/towns/${id}.webp` : null),
 };
 // Towns with a picture of their own in art/towns/<id>.webp (about 800 x 300, under 60 KB). The rest show a placeholder.

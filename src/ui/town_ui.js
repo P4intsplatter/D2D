@@ -79,7 +79,7 @@ async function leave(w, id) {
   return r;
 }
 
-const ROUTE_NAME = { shortest: 'Shortest', fastest: 'Fastest', easiest: 'Easiest on the wagon', safest: 'Safest' };
+const ROUTE_NAME = { shortest: 'Shortest', fastest: 'Fastest', easiest: 'Easiest on the wagon', safest: 'Safest', other: 'Another way' };
 
 // The route list (docs/ROADS.md): each distinct road once, the kinds it also is noted below the list.
 function routeList(q, w, rerouting, now) {

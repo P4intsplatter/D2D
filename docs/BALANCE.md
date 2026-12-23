@@ -1,5 +1,17 @@
 # Balance measurements
 
+## Bulletin boards (23 Dec 2026)
+One game year (12 h), the same games before and after contracts moved to town boards (`src/contracts.js` TUNING). Medians:
+
+| Bot | Net worth before | after | Contracts done | Paid by contracts |
+|---|---|---|---|---|
+| Trader (4 games) | $84.8k | $101.9k | 3 to 12.5 | $1.7k to $19.6k |
+| Casual (16 games) | $13.0k | $17.1k | 1 to 2.5 | $0.6k to $1.3k |
+
+- Likely cause: the work can now be done in time. Before, many contracts were too far for their deadline (46% of the possible ones for a buckboard, 75% for a freight wagon).
+- All 4 trader games ended richer. Casual games vary widely, and 10 of 16 did better.
+- In 1860 about 24 notices hang at any time, 3 of them open to level 1 and 11 to level 5.
+
 ## After 2.0-alpha.19: the news (Milestone 7)
 Same casual trader, 24 games of one year (12 h), differing only in what it knows. Unlike the older "casual", the first four do not see live prices in distant towns.
 

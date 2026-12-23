@@ -225,6 +225,7 @@ export function migrate(state) {
           available: Array.isArray(state.contracts.available)
             ? [...state.contracts.available]
             : [],
+          ...(Number.isFinite(state.contracts.board_h) ? { board_h: state.contracts.board_h } : {}),
         }
       : { active: [], available: [] };
 

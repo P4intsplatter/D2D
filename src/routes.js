@@ -34,10 +34,11 @@ let ZONES = null;    // edge -> [["areaId|class", km], ...] (edges outside every
 let PASS_OF = null;  // edge -> index into data/road_passes.json's passes (2.0-alpha.18), null without it
 let FORD_OF = null;  // edge -> [[kmAlong, size index, river]] (2.0-alpha.19, road_attrs fords), null without it
 let FERRY = null;    // Set of edges that are ferries (2.0-alpha.19)
+const edgeDots = new Map(); // edge -> its line as dots, for covers()
 
 export function init(roads, attrs = null, passes = null) {
   R = roads && Array.isArray(roads.edges) ? roads : null;
-  adjCache.clear();
+  adjCache.clear(); edgeDots.clear();
   townIx = new Map(); townIds = [];
   MIX = null; ZONES = null; PASS_OF = null; FORD_OF = null; FERRY = null;
   if (!R) return;
@@ -301,6 +302,42 @@ export function fromRoad(year, road, kmAlong, toId, weight = null, prefixRate = 
     prefix.marks.push([0, 0, null]);
   }
   return assemble(r.seed, r.hops, prefix);
+}
+
+// ---- the ground a road covers: many of the map's roads run side by side, and on the ground those are one road ----
+const NEAR_KM = 5, DOT_KM = 2, CELL = 0.1; // degrees; a cell is wider than NEAR_KM everywhere on the map
+const LAT_KM = 110.57, lonKm = (lat) => 111.32 * Math.cos((lat * Math.PI) / 180);
+function dotsOf(pts) {
+  const out = [];
+  for (let i = 0; i + 3 < pts.length; i += 2) {
+    const [x, y, x1, y1] = [pts[i], pts[i + 1], pts[i + 2], pts[i + 3]], n = Math.max(1, Math.ceil(Math.hypot((x1 - x) * lonKm(y), (y1 - y) * LAT_KM) / DOT_KM));
+    for (let k = 0; k < n; k++) out.push(x + ((x1 - x) * k) / n, y + ((y1 - y) * k) / n);
+  }
+  if (pts.length > 1) out.push(pts[pts.length - 2], pts[pts.length - 1]);
+  return out;
+}
+/** How much (0 to 1) of another road, or of one edge, runs within NEAR_KM of these roads: { road(road), edge(i) }. */
+export function covers(roads) {
+  const grid = new Map(), cell = (x, y) => Math.floor(x / CELL) * 10000 + Math.floor(y / CELL);
+  for (const r of roads) { const d = dotsOf(r.pts); for (let i = 0; i < d.length; i += 2) { const k = cell(d[i], d[i + 1]); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(d[i], d[i + 1]); } }
+  const near = (x, y) => {
+    const kx = lonKm(y), c = cell(x, y);
+    for (const dx of [0, -10000, 10000]) for (let dy = -1; dy <= 1; dy++) {
+      const g = grid.get(c + dx + dy);
+      if (g) for (let i = 0; i < g.length; i += 2) if (((g[i] - x) * kx) ** 2 + ((g[i + 1] - y) * LAT_KM) ** 2 < NEAR_KM * NEAR_KM) return true;
+    }
+    return false;
+  };
+  const share = (d) => { let n = 0; for (let i = 0; i < d.length; i += 2) if (near(d[i], d[i + 1])) n++; return d.length ? (2 * n) / d.length : 0; };
+  const known = new Map();
+  return {
+    road: (r) => share(dotsOf(r.pts)),
+    edge(i) {
+      if (i < 0) return 0;
+      if (!known.has(i)) { if (!edgeDots.has(i)) edgeDots.set(i, dotsOf(R.shapes[i])); known.set(i, share(edgeDots.get(i))); }
+      return known.get(i);
+    },
+  };
 }
 
 /** A straight stand-in road between two [lon, lat] points (used when no road data is loaded, e.g. engine tests). */

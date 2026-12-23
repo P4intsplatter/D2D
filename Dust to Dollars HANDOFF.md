@@ -43,9 +43,9 @@ Checked against the code at 2.0-alpha.19 plus the unreleased work, 22 Dec 2026. 
 - `map/` is the frozen Western Atlas, drawn by MapLibre (`vendor/`). `src/ui/map_view.js` draws towns, wagons and routes on a canvas above it.
 - Built by tools, never by hand: `data/roads.json` (`build_roads.js`), then `data/road_attrs.json` (`build_road_attrs.js`), `tiles/streams/` (`build_stream_tiles.js`) and `tiles/routes/` (`build_route_tiles.js`).
 - Edited by hand: `data/road_overrides.json`, `road_regions.json`, `road_rules.json`, `road_dangers.json`, `road_passes.json`.
-- Routes offered: Shortest (default), Fastest, Easiest, Safest.
+- Routes offered: Shortest (default), Fastest, Easiest, Safest, and Another way when a road over different ground is at most 40% longer. Look-alike routes are listed once. Hired hands and the bot take the shortest.
 
-**Interface.** Seven tabs: Map, Town, Holdings (Fleet, Inventory, Warehouses), Notebook ("Due Diligence"; still `news` in the code), Saloon, Schedule (contracts), Settings. Three layouts: desktop, phone portrait, phone landscape. File names that mislead: `inventory_ui.js` draws the wagon cards in Fleet, `cargo_ui.js` draws Inventory, `holdings_ui.js` draws Warehouses, and `news_ui.js` draws the Notebook. `map_panel.js` is the popup and route strip on the map.
+**Interface.** Six tabs: Map, Town, Holdings (Fleet, Inventory, Warehouses), Notebook ("Due Diligence"; still `news` in the code), Saloon, Settings. Contracts are on each town's Bulletin Board (in the Town panel), and the ones you have taken are at the top of the Notebook; `contracts_ui.js` draws both. Three layouts: desktop, phone portrait, phone landscape. File names that mislead: `inventory_ui.js` draws the wagon cards in Fleet, `cargo_ui.js` draws Inventory, `holdings_ui.js` draws Warehouses, and `news_ui.js` draws the Notebook. `map_panel.js` is the popup and route strip on the map.
 
 **Saloon games.** Four separate pages in `minigames/<id>/` (packing, poker, weevil, weaving), shown in a frame while the game runs underneath. They share no code with `src/`. Packing also opens from the Town panel to load a wagon for real, with the clock held. Prizes come back by message through `saloon_ui.js`. Progress (in all but Packing) has its own browser storage and is not in the save or save codes. `minigames/README.md`
 
@@ -63,7 +63,7 @@ Checked against the code at 2.0-alpha.19 plus the unreleased work, 22 Dec 2026. 
 - **Small random price shocks still have no cause.** Booms, busts and economic events are in the paper; a random shock is only ever heard of as a rumor that a town pays well.
 - **Prosperity has three positions** (bust, normal, boom) until Milestone 9 gives towns a real number.
 - **Town work is almost instant.** Loading is now 6 to 11 game hours for a full wagon, but at the present test speed that is about 2 real seconds. A Buckboard reaches the nearest town in about 7, and a typical 1860 town pair takes 53 (104 for a freight wagon).
-- **Money comes fast.** A game year is about 30 minutes of running clock. The trader bot ends it near $84k, the casual bot near $12k (measured with town specialties, 22 Dec 2026).
+- **Money comes fast.** A game year is about 30 minutes of running clock. The trader bot ends it near $102k, the casual bot near $17k (measured with the bulletin boards, 23 Dec 2026; $85k and $13k before them).
 - **Wagons still unlock by level,** though unlocking by capital was decided.
 - **The bot does not use** agents, hired hands for selling, rerouting or wagon sales, so it cannot measure changes to them.
 
@@ -109,6 +109,8 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 - **Decided (owner):** the paper is read in town; one rumor is free on arrival and more cost a round of drinks; the tab says "Notebook", the page "Due Diligence".
 - **Measured** (bot, 24 games of one year each): reading the headlines ends the year at $18.4k against $13.7k for ignoring them, and wins 16 games of 24. The trader bot is unchanged ($83.4k).
 - **Honest note:** acting on rumors as well does worse than reading the paper alone ($16.8k with free ones, $15.8k buying rounds). They still beat ignoring everything. Rumors are true 65% of the time (owner, 22 Dec 2026). Rumors are a gamble and a bit of fun, not an edge.
+- **Bulletin boards (owner, 23 Dec 2026):** a town posts only work that starts there, up to three notices, each for one to three weeks, and only a wagon parked there can take it. The Schedule tab is gone. No work is posted that a loaded freight wagon could not deliver in time, or over a pass that will be shut. `src/contracts.js`, `docs/BALANCE.md`
+- **Known gap:** in 1860 seven towns never have a notice (Yankton, Fort Laramie, Fort Kearny, Salt Lake City, Kettle Falls, San Antonio, Walla Walla), and level 1 work is posted only in El Paso, Albuquerque, Los Angeles and Sacramento. More kinds of contract in `data/contracts.json` would fix it.
 - **Left:** the owner's play-through on a phone. (The owner has rewritten the texts in `data/encounters.json`.)
 
 **Done when** following the news beats ignoring it, but not every time. (The bot says yes; the play-through decides.)
@@ -224,6 +226,12 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 		- *Ask:* are hats bought or earned?
 	10. **Town pictures.** A placeholder in the Town tab for an individual image of each town.
 		- *Note:* 45 towns now, 75 with To Do 6. Keep the files small, and load each only when its town is opened, so phones are not slowed.
+
+10. **Rework the rumors and their writing** (owner, 23 Dec 2026, from the Dev Tools notes)
+	- More vernacular, and less direct mention of specific goods. Allusions are better: "pays well for food", or "might get some expensive stuff cheap" for luxury items.
+	- *Note:* where the texts are now. Event rumors: the `rumor` lines in `data/happenings.json`. Gossip and speakers: `data/rumors.json`. The "paying over the odds" and "known for it" sentences are in the code (`MAKE` in `src/rumors.js`) and should move to `data/rumors.json`, so the owner can edit them all.
+	- *Ask:* when a rumor only names a kind of goods, what makes it true? Suggested: at least one good of that kind pays well there. The check in the notebook (`settle` in `src/rumors.js`) has to judge the same way.
+	- *Ask:* is a round of drinks still worth $10 to $20 when the tip is vaguer? Measure with the bot (`listens`).
 
 ## Suggested next
 1. Play a full game year on phone and desktop. It closes Milestones 5, 6 and 7 together: quick fixes, whether two towns feel different, and whether the news sends you somewhere

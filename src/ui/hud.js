@@ -3,7 +3,7 @@
 import { money, durH, ART } from './fmt.js';
 import { formatDate } from '../clock.js';
 
-const TABS = [['map', 'Map'], ['town', 'Town'], ['holdings', 'Holdings'], ['news', 'Notebook'], ['saloon', 'Saloon'], ['schedule', 'Schedule'], ['settings', 'Settings']];
+const TABS = [['map', 'Map'], ['town', 'Town'], ['holdings', 'Holdings'], ['news', 'Notebook'], ['saloon', 'Saloon'], ['settings', 'Settings']];
 // The Holdings tab holds three panels, with their own row of buttons at the top. It always opens on the first.
 const HOLDINGS = [['fleet', 'Fleet', 'fleet'], ['inventory', 'Inventory', 'inventory'], ['warehouses', 'Warehouses', 'holdings']]; // [panel, label, icon]
 const tabOf = id => HOLDINGS.some(([p]) => p === id) ? 'holdings' : id;
@@ -42,12 +42,12 @@ export function mount(root, state, a) {
     const b = e.target.closest('[data-tab]'); if (!b) return;
     if (b.dataset.tab === 'settings') { api.openSettings(); return; } // a screen over the game, not a panel: the tab you were on stays put
     if (b.dataset.tab === 'map') api.selectTown(null, false); // the Map tab clears the picked town and returns to the map
-    show(root, b.dataset.tab);
+    show(root, b.dataset.tab); api.redraw();
   };
   const sub = root.querySelector('#subnav');
   sub.innerHTML = HOLDINGS.map(([id, label, icon]) =>
     `<button data-sub="${id}"><img src="${ART.tab(icon)}" alt="" width="22" height="22" onerror="this.remove()"><span>${label}</span></button>`).join('');
-  sub.onclick = e => { const b = e.target.closest('[data-sub]'); if (b) show(root, b.dataset.sub); };
+  sub.onclick = e => { const b = e.target.closest('[data-sub]'); if (b) { show(root, b.dataset.sub); api.redraw(); } };
   show(root, 'map');
 }
 

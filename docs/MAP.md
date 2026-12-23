@@ -76,6 +76,7 @@ What changed, all in `src/ui/map_view.js` unless named:
 
 ### Route tiles and failed squares (after 2.0-alpha.19)
 - **Route tiles.** `tools/build_route_tiles.js` does for `routes.geojson` (6.6 MB) what the stream tiles do: `tiles/routes/`, zoom 4–10, 3,447 tiles, 1.9 MB. The opening view on a phone loads about 100 KB of routes. Compared with the single file at five zooms in 1860 and 1885, at most 0.24% of pixels differ. Wagons do not use these; their roads are `data/roads.json`.
+- **Border scraps.** The atlas kept hundreds of loose bits of shoreline as borders, most round Puget Sound and the Gulf. `borders.js` leaves out any loose piece under 60 km, except along the 49th parallel. The atlas files are unchanged.
 - **Failed squares.** A square that fails to download is shown blurred from the zoom above. MapLibre never asks for it again, so `map_view.js` does: after 2, 4, 8, 16, then every 30 seconds while it is on screen, and at once when the connection returns.
 - `tests/map_tiles.test.js` and `validate.js` guard both.
 

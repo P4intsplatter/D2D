@@ -1,22 +1,26 @@
-// Notebook tab: "Due Diligence", the entrepreneur's notebook, in five sections:
+// Notebook tab: "Due Diligence", the entrepreneur's notebook. The contracts you have taken are at the top (contracts_ui.js),
+// then five sections:
 //   Headlines  always true, but only as fresh as your last stop in a town (press.js)
 //   Rumors     hearsay, right or wrong, with what became of each (rumors.js); a round of drinks buys another
 //   Almanac    the seasons a player can plan by: passes and high water (travel.js almanac)
 //   Fame       your own big moments; Daybook: daily business (news.js)
 // It can be narrowed to one town (Due Diligence on the map's popup); the Almanac and Fame are not about towns.
-// api needs: headlines(), readAt(), rumors(), rumorRound(), buyRound(), almanac(), journal(section), town, townName, dateOf
+// api needs: headlines(), readAt(), rumors(), rumorRound(), buyRound(), almanac(), journal(section), town, townName, dateOf,
+//            contracts(now), deliverContract(id)
 import { money, num, agoH } from './fmt.js';
+import * as contractsUi from './contracts_ui.js';
 
 const SECTIONS = [['headlines', 'Headlines'], ['rumors', 'Rumors'], ['almanac', 'Almanac'], ['fame', 'Fame'], ['daybook', 'Daybook']];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const RESULT = { true: 'This proved true', false: 'This proved false', old: 'Too long ago to tell' };
-let root, api, last = '', section = 'headlines', town = null, note = '', N = 0, S;
+let root, api, last = '', section = 'headlines', town = null, note = '', job = null, N = 0, S; // job: what came of the last delivery, { text, good }
 
 export function mount(rootEl, state, a) {
   root = rootEl; api = a; S = state;
   root.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.dataset.sec) { section = b.dataset.sec; note = ''; }
+    if (b.dataset.sec) { section = b.dataset.sec; note = ''; job = null; }
+    else if (b.dataset.deliver) { const r = api.deliverContract(b.dataset.deliver); job = r.ok ? { text: `Delivered. Earned ${money(r.reward)}.`, good: true } : { text: r.error || 'Could not deliver.', good: false }; }
     else if (b.dataset.all !== undefined) town = null;
     else if (b.dataset.round !== undefined) { const r = api.buyRound(); note = r.ok ? '' : r.error; }
     else return;
@@ -28,7 +32,7 @@ export function mount(rootEl, state, a) {
 }
 
 /** Open the notebook on one town's entries (null: every town). */
-export function open(townId) { town = townId; section = 'headlines'; note = ''; if (root) update(S, N); }
+export function open(townId) { town = townId; section = 'headlines'; note = ''; job = null; if (root) update(S, N); }
 
 const card = (line, text, extra = '') => `<article class="paper"><small class="dateline">${line}</small><p>${text}</p>${extra}</article>`;
 const empty = (text) => `<p class="empty">${text}</p>`;
@@ -72,7 +76,9 @@ export function update(state, now) {
   S = state; N = now;
   if (!root || root.hidden) return; // drawn when it is opened
   const byTown = town && section !== 'almanac' && section !== 'fame';
+  const jobs = contractsUi.taken(api, now);
   const html = `<h2 class="town-name">Due Diligence</h2>
+    ${job ? `<p class="note ${job.good ? 'pos' : 'neg'}" role="status">${job.text}</p>` : ''}${jobs ? `<h3 class="sec">Contracts to deliver</h3><div class="nb-jobs">${jobs}</div>` : ''}
     <div class="nb-tabs" role="group" aria-label="Sections">${SECTIONS.map(([id, label]) => `<button data-sec="${id}" aria-pressed="${id === section}">${label}</button>`).join('')}</div>
     ${byTown ? `<p class="nb-filter"><b>${api.townName(town)} only</b><button class="btn alt" data-all>Show all</button></p>` : ''}
     ${note ? `<p class="note neg" role="status">${note}</p>` : ''}${VIEW[section]()}`;

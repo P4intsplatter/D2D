@@ -1,49 +1,27 @@
-// Schedule panel: available and active freight contracts.
-// api needs: contracts(now) -> {available:[V], active:[V]}, acceptContract(id) -> {ok, error?},
-//            deliverContract(id) -> {ok, reward?, error?}, data.goods
-// V = {id, title, goodId, qty, fromName, toName, reward, deadlineH|null, minLevel, locked, canDeliver}
+// Freight contracts, drawn in two places: the notices on a town's bulletin board (market_ui.js) and the contracts you have
+// taken, at the top of the Notebook (news_ui.js). Those panels handle the buttons: data-accept and data-deliver.
+// api needs: contracts(now, townId) -> {available:[V], active:[V]}, data.goods
+// V = {id, title, goodId, qty, fromName, toName, reward, deadlineH|null, deadlineDays, untilH|null, minLevel, locked, canDeliver}
 import { money, num, durH, pretty, ART } from './fmt.js';
 
-let root, api, S, N = 0, last = '', note = { text: '', good: true };
+const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
-export function mount(rootEl, state, a) {
-  root = rootEl; api = a; S = state;
-  root.innerHTML = '<p class="note" role="status"></p><div class="ct"></div>';
-  root.onclick = e => {
-    const b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.dataset.accept) {
-      const r = api.acceptContract(b.dataset.accept);
-      note = r.ok ? { text: 'Contract accepted.', good: true } : { text: r.error || 'Could not accept.', good: false };
-    } else if (b.dataset.deliver) {
-      const r = api.deliverContract(b.dataset.deliver);
-      note = r.ok ? { text: `Delivered. Earned ${money(r.reward)}.`, good: true } : { text: r.error || 'Could not deliver.', good: false };
-    }
-    render();
-  };
-  render();
-}
-
-export function update(state, now) { S = state; N = now; render(); }
-
-function card(c, active) {
-  const g = api.data.goods.find(x => x.id === c.goodId) || { name: pretty(c.goodId) };
-  const left = c.deadlineH ? ` | ${c.deadlineH > N ? durH(c.deadlineH - N) + ' left' : 'Overdue'}` : '';
-  const btn = active
-    ? `<button class="btn" data-deliver="${c.id}" ${c.canDeliver ? '' : 'disabled'}>Deliver</button>`
-    : `<button class="btn" data-accept="${c.id}" ${c.locked ? 'disabled' : ''}>${c.locked ? `Level ${c.minLevel}` : 'Accept'}</button>`;
+function card(api, c, where, time, btn) {
+  const g = api.data.goods.find((x) => x.id === c.goodId) || { name: pretty(c.goodId) };
   return `<div class="row ct-row"><img src="${ART.good(c.goodId)}" alt="" width="40" height="40" onerror="this.style.visibility='hidden'">
-    <div class="nm"><b>${c.title}</b><small>${num(c.qty)} ${g.name}: ${c.fromName} to ${c.toName}${left}</small>
-    <small>Reward ${money(c.reward)}</small></div>${btn}</div>`;
+    <div class="nm"><b>${c.title}</b><small>${num(c.qty)} ${g.name} ${where}</small><small>Pays ${money(c.reward)}${time ? ` | ${time}` : ''}</small></div>${btn}</div>`;
 }
 
-function render() {
-  if (!root) return;
-  const { available, active } = api.contracts(N);
-  const html = `<h2 class="sec">Deliveries and deadlines</h2>${active.map(c => card(c, true)).join('') || '<p class="empty">No active contracts.</p>'}
-    <h2 class="sec">Contracts on offer</h2>${available.map(c => card(c, false)).join('') || '<p class="empty">No contracts posted right now.</p>'}`;
-  const key = html + note.text + note.good;
-  if (key === last) return;
-  last = key;
-  root.querySelector('.ct').innerHTML = html;
-  const n = root.querySelector('.note'); n.textContent = note.text; n.className = 'note ' + (note.good ? 'pos' : 'neg');
+/** The notices on a town's board. */
+export function board(api, townId, now) {
+  return api.contracts(now, townId).available.map((c) => card(api, c, `to ${c.toName}`, c.deadlineDays != null ? `${days(c.deadlineDays)} to deliver` : '',
+    `<button class="btn" data-accept="${c.id}" ${c.locked ? 'disabled' : ''}>${c.locked ? `Level ${c.minLevel}` : 'Accept'}</button>`)).join('')
+    || '<p class="empty">Nothing is posted right now. New work goes up every week or so.</p>';
+}
+
+/** The contracts you have taken ('' if none), the most urgent first. */
+export function taken(api, now) {
+  return [...api.contracts(now).active].sort((a, b) => (a.deadlineH ?? Infinity) - (b.deadlineH ?? Infinity)).map((c) => card(api, c, `from ${c.fromName} to ${c.toName}`,
+    !c.deadlineH ? '' : c.deadlineH > now ? `${durH(c.deadlineH - now)} left` : '<b class="neg">Overdue</b>',
+    `<button class="btn" data-deliver="${c.id}" ${c.canDeliver ? '' : 'disabled'}>Deliver</button>`)).join('');
 }

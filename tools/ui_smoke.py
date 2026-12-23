@@ -29,7 +29,7 @@ try:
         print(name,(w,h),json.dumps(info))
         pg.screenshot(path=f'shots/{name}_map.png')
         # open the Town tab, then others, take screenshots
-        for t in ['town','holdings','news','saloon','schedule']:
+        for t in ['town','holdings','news','saloon']:
             pg.locator(f'#tabs [data-tab="{t}"]').click(); pg.wait_for_timeout(250)
             if name in('desktop','phone','phone_land') : pg.screenshot(path=f'shots/{name}_{t}.png')
         pg.close()
