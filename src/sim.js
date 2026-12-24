@@ -53,7 +53,9 @@ export function observe(state) {
 sched.register('day', (state, ev, ctx) => {
   const at = ev.at, before = press.moods(state), founded = world.foundedAt(at);
   economy.dayStep(state, ctx.rngFor('market', at));
-  press.day(state, at, before, founded, happenings.day(state, at, ctx.rngFor('happening', at)));
+  const began = happenings.day(state, at, ctx.rngFor('happening', at)), posted = {};
+  for (const e of began) { const type = happenings.typeOf(e.type); posted[e.id] = contracts.postWanted(state, e, type, happenings.goodsAt(type, e.town), at, ctx.rngFor('wanted', e.id)); }
+  press.day(state, at, before, founded, began, posted);
   for (const id of founded) ctx.notice({ type: 'town_founded', id });
   upkeep.chargeDay(state);
   agent.spoilDay(state);

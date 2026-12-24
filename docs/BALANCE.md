@@ -1,5 +1,27 @@
 # Balance measurements
 
+## Work from the news (23 Dec 2026)
+Shortages in the paper post well-paid contracts (`docs/NEWS.md`). One game year (12 h), medians, cautious buyer.
+
+| 16 games | Net worth | Farm Wagon | Freight Wagon in the year | News jobs, paid |
+|---|---|---|---|---|
+| Ignores the news | $13.2k | 5.6 h | 5 of 16 | 3, $1.5k |
+| **Reads the headlines** | **$16.1k** | 4.8 h | 10 of 16 | 4, $2.4k |
+
+- The reader ends ahead in 12 of 16 games. Means: $16.1k against $13.1k. After four months there is no edge yet (7 of 16); after eight, 12 of 16.
+- One who ignores the paper still finds some of this work by chance, on the board of the town they are in.
+
+The same games with these notices off and on:
+
+| | Off | On |
+|---|---|---|
+| Casual (12 games) | $11.3k | $12.3k |
+| Reads the headlines (8) | $11.6k | $15.6k |
+| Trader (4) | $81.7k | $92.2k |
+
+- **Tried** (8 games; pay times base price, dollars a mile, most the goods are worth): 1.2, $0.30, $350 gave reader $13.4k, ignorer $11.5k; **1.4, $0.40, $450 (chosen)** $18.6k and $13.1k; 1.7, $0.50, $600 $17.6k and $13.5k. The highest pay helped those who ignore the paper as much as those who read it.
+- The bot reads which boards the paper names and plans for them. Not measured: the second year, and rumors.
+
 ## Moving Up: goods by wagon, wagons for money (23 Dec 2026)
 One game year (12 h), medians. The bot buys a wagon when it costs at most 60% of its money ("cautious"); "bolder" is 80%.
 

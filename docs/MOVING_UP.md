@@ -74,7 +74,7 @@ One hat per town visit (decided). A hat gives better prices in its place and sli
 - **Old saves:** every wagon keeps its cargo and can sell it. A Buckboard can no longer buy some goods it bought before.
 - **A slower first year** until the prices are tuned: trial C alone costs casual players over a third of their income ($12.6k to $7.8k), or about 15% with livestock on the Buckboard ($10.7k).
 - **Two texts changed:** the wagon list says what each wagon trades, not its level, and the Skills page says "Higher levels bring better contracts".
-- **The news is worth less in the first two years,** because steady contract work competes with it (`docs/BALANCE.md`).
+- **The news was worth less,** because steady contract work competed with it. Fixed 23 Dec 2026 (owner): shortages in the paper now post well-paid contracts of their own. Reading it is worth $16.1k against $13.2k after a year (`docs/BALANCE.md`).
 
 ## Decisions
 1. **Goods are split as in trial C.** *

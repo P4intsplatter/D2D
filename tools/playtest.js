@@ -93,7 +93,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
     trips: 0, miles: 0, sold: 0, bought: 0, tradeProfit: 0, contractIncome: 0, contractsDone: 0, handsSpend: 0, sundries: 0, loads: 0, loadH: 0, loadValue: 0, loadBundles: 0,
     fights: 0, won: 0, lost: 0, fled: 0, paid: 0, payoffSpend: 0, lootCash: 0, cargoLostValue: 0,
     repairSpend: 0, guardSpend: 0, wagonSpend: 0, desertions: 0, guardsHired: 0, idleH: 0, softlockH: 0,
-    rounds: 0, meetings: 0, events: 0, weatherEvents: 0, taxPaid: 0, mishaps: 0, mishapUnits: 0, bankRuns: 0,
+    newsJobs: 0, newsPay: 0, rounds: 0, meetings: 0, events: 0, weatherEvents: 0, taxPaid: 0, mishaps: 0, mishapUnits: 0, bankRuns: 0,
   };
   const milestones = {};
   const mark = (key) => { if (milestones[key] === undefined) milestones[key] = round((t - T0) / HOUR, 2); };
@@ -141,6 +141,12 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
       }
       priceCache.buy.set(tn.id, b); priceCache.sell.set(tn.id, s);
     }
+  };
+  // Work the paper has told of: the notices on other towns' boards (a player who reads the headlines goes and gets them).
+  const wantedAt = (townId) => {
+    if (!strat.news || strat.news === 'none') return [];
+    const told = new Set(press.headlines(state).map((x) => x.ev).filter(Boolean));
+    return state.contracts.available.filter((c) => c.ev && c.fromId === townId && told.has(c.ev));
   };
   const goodIdx = new Map(data.goods.map((g, i) => [g.id, i]));
   const stockOf = (townId, gid) => Math.floor(Number(state.towns[townId]?.stock?.[gid]) || 0);
@@ -223,15 +229,22 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
         const m2h = m2 + loadH(f.lbs, D.id) + handle(f.lbs, e.id);
         if (f.profit / (m2h + 4) > follow.profit / (follow.ms + 4)) follow = { profit: f.profit, ms: m2h };
       }
+      for (const c of wantedAt(D.id)) { // or a notice the paper says hangs there
+        if (!haul.canTake(w.type_id, c.goodId, c.qty) || state.contracts.active.length >= 5 || c.until_h <= t + ms) continue;
+        const m2 = travel.hoursBetween(state, w.uid, D.id, c.toId), g = goodsById.get(c.goodId), cost = priceCache.buy.get(D.id)[goodIdx.get(c.goodId)] * c.qty;
+        if (!(m2 <= maxH) || m2 > c.deadlineDays * HOURS_PER_DAY * 0.85 || cost > afterCash) continue;
+        const m2h = m2 + loadH(c.qty * g.weight, D.id), profit = c.reward - cost;
+        if (profit / (m2h + 4) > follow.profit / (follow.ms + 4)) follow = { profit, ms: m2h };
+      }
       const total = direct.profit + (direct.reward || 0) - (direct.contractCost || 0) + 0.8 * follow.profit;
       const rate = total / (ms + loadH(direct.lbs || 0, A) + handle(direct.lbs || 0, D.id) + 0.8 * follow.ms + 4);
       if (!best || rate > best.rate) best = { rate, D, ms, direct };
     };
 
-    const flush = () => { cands.sort((a, b) => b.score - a.score); for (const c of cands.slice(0, 8)) evaluate(c.D, c.ms, c.direct); };
+    const flush = () => { cands.sort((a, b) => b.score - a.score); for (const [i, c] of cands.entries()) if (i < 8 || wantedAt(c.D.id).length) evaluate(c.D, c.ms, c.direct); };
     for (const { d, ms } of dests) {
       const f = bestFill(w.type_id, A, d.id, cap, purse.cashOf(w), null, capVol);
-      if (f.profit > 0) consider(d, ms, f);
+      if (f.profit > 0 || wantedAt(d.id).length) consider(d, ms, f);
     }
 
     // contracts: buy the contract good here, deliver it there, fill the rest of the wagon with trade goods
@@ -291,6 +304,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
       const r = contracts.deliver(state, w.uid, c.id, t);
       if (r.ok) {
         C.contractIncome += r.reward; C.contractsDone++;
+        if (c.ev) { C.newsJobs++; C.newsPay += r.reward; }
         awards.forDelivery(state, r.reward);
         mark('first_contract');
       }

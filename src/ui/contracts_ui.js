@@ -4,6 +4,7 @@
 // V = {id, title, goodId, qty, fromName, toName, reward, deadlineH|null, deadlineDays, untilH|null, minLevel, locked, needs (name of the wagon it takes, or null), canDeliver}
 import { money, num, durH, pretty, ART } from './fmt.js';
 
+const FROM_THE_NEWS = { agent: 'A government agent is paying well for aid.', merchant: 'Local merchants need a restock at once.' };
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
 
 function card(api, c, where, time, btn, needs = '') {
@@ -16,7 +17,7 @@ function card(api, c, where, time, btn, needs = '') {
 export function board(api, townId, now) {
   return api.contracts(now, townId).available.map((c) => card(api, c, `to ${c.toName}`, c.deadlineDays != null ? `${days(c.deadlineDays)} to deliver` : '',
     `<button class="btn" data-accept="${c.id}" ${c.locked || c.needs ? 'disabled' : ''}>${c.locked ? `Level ${c.minLevel}` : 'Accept'}</button>`,
-    c.needs ? `<small><b>Needs a ${c.needs}</b></small>` : '')).join('')
+    `${c.by ? `<small><i>${FROM_THE_NEWS[c.by]}</i></small>` : ''}${c.needs ? `<small><b>Needs a ${c.needs}</b></small>` : ''}`)).join('')
     || '<p class="empty">Nothing is posted right now. New work goes up every week or so.</p>';
 }
 

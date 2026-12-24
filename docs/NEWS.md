@@ -18,6 +18,11 @@ Fame and the Daybook keep 100 entries each, so daily business never pushes out a
 - **Rumors are paid for** (owner, 22 Dec 2026). One is free on arrival. A round of drinks buys another: $10, then $15, then $20, three per town per week, from the wagon's cash. The button is in the Notebook and in the Saloon.
 - **How often a rumor is true:** 65%, whatever it is about (owner, 22 Dec 2026). Gossip is of no use. A camp's word is 95%.
 - **Economic events** (`src/happenings.js`, `data/happenings.json`): 12 kinds, one planned about every six days, 5 to 15 days ahead, lasting 15 to 30 days. Goods cost 1.5 to 1.6 times the usual in a shortage and 0.65 in a glut. A rumor can run before the headline.
+- **Work from the news** (owner, 23 Dec 2026). A shortage posts one notice in each of the three nearest towns, within 700 miles, that make the goods and have some to spare. The headline ends with where to look: "A government agent is paying well for aid: see the board in Pueblo or Omaha."
+  - *Government agents:* food shortage, fever, hard winter, fort contract. *Local merchants:* ore strike, town fire, emigrant train. Set by `wanted` in `data/happenings.json`, titles included. The two sentences are in `src/press.js` (paper) and `src/ui/contracts_ui.js` (board).
+  - A notice hangs for 14 days or until the shortage ends, needs no level, and does not take one of the board's three ordinary places. Time to deliver is the ride at 50 miles a day plus 2 days.
+  - It pays 1.4 times the goods' base price and $0.40 a mile. Typical: $405 for goods that cost $104. The load fits the smallest wagon that may buy the goods; a Buckboard can take 84% of them.
+  - About 43 shortages and 62 notices a year. A third of shortages (46 of 129) post none, because no town in reach makes the goods or can spare them. The headline then names no board.
 - **Meetings on the road** (`src/encounters.js`, `data/encounters.json`): at most one a trip, 18% a day, peaceful, and on top of the dangers. A wagon train or a camp passes on a rumor; a few sights with nobody to talk to do not (`quiet` in the data). A landmark gives 15 trailcraft the first time.
 
 ## Nations
@@ -26,4 +31,4 @@ A camp is named for the nation living there in that year. None is met inside a w
 Sources: NPS Sand Creek timeline and Oklahoma Historical Society (Cheyenne and Arapaho), History Nebraska (Pawnee), NPS Santa Fe Trail and Kansas Historical Society (Kaw, Osage), WyoHistory (Eastern Shoshone), Oklahoma State treaties collection and Denver Public Library (Ute), National Museum of the American Indian (Navajo, 1868), Santo Domingo Pueblo and NPS (Kewa), Salt River and Gila River communities (Akimel O'odham), CTUIR and HistoryLink (Cayuse, Umatilla, Walla Walla), Northwest Power and Conservation Council and HistoryLink (Kettle Falls).
 
 ## Does it pay?
-See `docs/BALANCE.md`. Tests: `tests/press.test.js`. `validate.js` checks the data files.
+See `docs/BALANCE.md`. Tests: `tests/press.test.js`, `tests/wanted.test.js`. `validate.js` checks the data files.

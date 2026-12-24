@@ -308,6 +308,8 @@ else {
   once(hp.types, 'happenings'); once(en.nations, 'encounters.nations'); once(en.landmarks, 'encounters.landmarks');
   for (const t of hp.types) {
     const w = `happenings.${t.id}`;
+    if (t.wanted && !(['agent', 'merchant'].includes(t.wanted.by) && typeof t.wanted.title === 'string' && t.wanted.title.includes('{town}'))) err(`${w}: wanted needs by (agent or merchant) and a title with {town}`);
+    if (t.wanted && !(t.mult > 1)) err(`${w}: wanted is for a shortage (mult above 1)`);
     if (!(t.weight > 0) || !(t.mult > 0) || !(t.stock > 0)) err(`${w}: weight, mult and stock must be above 0`);
     for (const g of t.goods) if (!goods.has(g)) err(`${w}: unknown good ${g}`);
     for (const x of t.tags || []) if (!tags.has(x)) err(`${w}: no town has the tag ${x}`);

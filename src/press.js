@@ -43,8 +43,16 @@ const MOOD = {
 };
 const printMood = (state, at, id, m) => print(state, at, m.kind, MOOD[m.kind](NAMES.get(id) || id, Math.max(1, Math.round(m.daysLeft / 7))), { town: id });
 
-/** Print the day's paper. `before`: moods() from before the market's day; `founded`: towns founded today; `began`: events. */
-export function day(state, at, before, founded = [], began = []) {
+const WANTED = {
+  agent: (where) => ` A government agent is paying well for aid: see the board in ${where}.`,
+  merchant: (where) => ` Local merchants need a restock at once and will pay for it: see the board in ${where}.`,
+};
+
+/**
+ * Print the day's paper. `before`: moods() from before the market's day; `founded`: towns founded today; `began`: events;
+ * `posted`: { event id: [the towns with a notice for it] } (contracts.postWanted).
+ */
+export function day(state, at, before, founded = [], began = [], posted = {}) {
   for (const t of HISTORY.get(at) || []) print(state, at, 'history', t);
   for (const id of founded) print(state, at, 'founded', `${NAMES.get(id) || id} has been founded.`, { town: id });
   const { shut, opened } = travel.passNews(at);
@@ -52,7 +60,12 @@ export function day(state, at, before, founded = [], began = []) {
   if (opened.length) print(state, at, 'pass', `${join(opened)} ${opened.length > 1 ? 'are' : 'is'} open again.`);
   const now = liveMoods(state, at);
   for (const [id, m] of Object.entries(now)) if (!before[id] || before[id].kind !== m.kind) printMood(state, at, id, m);
-  for (const e of began) print(state, at, 'event', happenings.headline(e), { town: e.town, ev: e.id });
+  for (const e of began) print(state, at, 'event', happenings.headline(e) + wantedText(e, posted[e.id]), { town: e.town, ev: e.id });
+}
+
+function wantedText(e, towns) {
+  const type = happenings.typeOf(e.type), names = (towns || []).map((id) => NAMES.get(id) || id);
+  return names.length && type.wanted ? WANTED[type.wanted.by](names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names[0]) : '';
 }
 
 /** A save from before the paper existed: report the booms and busts already running, so the map's icons are explained. */

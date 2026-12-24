@@ -63,7 +63,7 @@ Checked against the code at 2.0-alpha.19 plus the unreleased work, 22 Dec 2026. 
 - **Small random price shocks still have no cause.** Booms, busts and economic events are in the paper; a random shock is only ever heard of as a rumor that a town pays well.
 - **Prosperity has three positions** (bust, normal, boom) until Milestone 9 gives towns a real number.
 - **Town work is almost instant.** Loading is now 6 to 11 game hours for a full wagon, but at the present test speed that is about 2 real seconds. A Buckboard reaches the nearest town in about 7, and a typical 1860 town pair takes 53 (104 for a freight wagon).
-- **Money comes fast.** A game year is about 30 minutes of running clock. The trader bot ends it near $85k, the casual bot near $11k (measured 23 Dec 2026 with Moving Up; the trader near $82k).
+- **Money comes fast.** A game year is about 30 minutes of running clock. With Moving Up and work from the news the casual bot ends it near $12k and the trader bot near $92k (measured 23 Dec 2026).
 - **The bot does not use** agents, hired hands for selling, rerouting or wagon sales, so it cannot measure changes to them.
 
 ## Milestones (order confirmed by the owner, 22 Dec 2026)
@@ -106,13 +106,14 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 
 **Built 22 Dec 2026, not yet released or played by the owner.** `docs/NEWS.md`
 - **Decided (owner):** the paper is read in town; one rumor is free on arrival and more cost a round of drinks; the tab says "Notebook", the page "Due Diligence".
-- **Measured** (bot, 24 games of one year each): reading the headlines ends the year at $18.4k against $13.7k for ignoring them, and wins 16 games of 24. The trader bot is unchanged ($83.4k). On the prices of 23 Dec 2026 (16 games): $17.1k against $10.0k. **With Moving Up the edge is small:** $11.6k against $11.2k and $13.8k against $12.3k after one year, none after two (`docs/BALANCE.md`).
+- **Measured** (bot, 24 games of one year each): reading the headlines ends the year at $18.4k against $13.7k for ignoring them, and wins 16 games of 24. The trader bot is unchanged ($83.4k). On the prices of 23 Dec 2026 (16 games): $17.1k against $10.0k. Moving Up shrank the edge ($11.6k against $11.2k), and work from the news brought it back: **$16.1k against $13.2k, ahead in 12 games of 16** (`docs/BALANCE.md`).
 - **Honest note:** acting on rumors as well does worse than reading the paper alone ($16.8k with free ones, $15.8k buying rounds). They still beat ignoring everything. Rumors are true 65% of the time (owner, 22 Dec 2026). Rumors are a gamble and a bit of fun, not an edge.
 - **Bulletin boards (owner, 23 Dec 2026):** a town posts only work that starts there, up to three notices, each for one to three weeks, and only a wagon parked there can take it. The Schedule tab is gone. No work is posted that a loaded freight wagon could not deliver in time, or over a pass that will be shut. `src/contracts.js`, `docs/BALANCE.md`
 - **Beginner work (Moving Up, 23 Dec 2026):** `"from_makes"` in `data/contracts.json` posts work only in towns that make the good, and an empty board tries level 1 work first. In 1860 every town but Yankton (no road until 1863) now has some.
+- **Work from the news (owner, 23 Dec 2026):** a shortage in the paper posts well-paid contracts in the nearest towns that make the goods, from government agents paying for aid or local merchants who need a restock. The headline names the boards. `contracts.postWanted`, `wanted` in `data/happenings.json`, `docs/NEWS.md`
 - **Left:** the owner's play-through on a phone. (The owner has rewritten the texts in `data/encounters.json`.)
 
-**Done when** following the news beats ignoring it, but not every time. (The bot said yes before Moving Up, and barely after it; the play-through decides.)
+**Done when** following the news beats ignoring it, but not every time. (The bot says yes; the play-through decides.)
 
 ### 7b. Moving Up (medium to large)
 **Goal:** the player starts small, and each new wagon opens a new kind of business.

@@ -2,6 +2,7 @@
 // Freight contracts, posted on each town's bulletin board. A notice is work that starts in that town: it hangs for one to
 // three weeks, and only a wagon parked there can take it. state.contracts = { active, available (every town's notices,
 // by fromId, each up until until_h), board_h (the last day the boards were looked after) }.
+// News makes work too: a shortage in the paper (happenings.js) puts well-paid notices up where the goods are made (postWanted).
 import { daysToHours } from './clock.js';
 import * as travel from './travel.js';
 import * as world from './world.js';
@@ -13,6 +14,12 @@ export const TUNING = {
   perDay: 0.12,      // chance per town per day of a new one, while there is room
   startFill: 0.5,    // chance that each place on a board is taken when the boards are first filled
   minDays: 7, maxDays: 21, // how long a notice hangs (owner, 23 Dec 2026)
+  wantedTowns: 3,    // a shortage in the paper puts a notice up in this many of the nearest towns that make the goods...
+  wantedMiles: 700,  // ...no farther off than this by road...
+  wantedDays: 14,    // ...for this long, or until the shortage ends
+  wantedPay: 1.4, wantedPerMile: 0.4, // what they pay: times the goods' usual worth, and dollars for every mile
+  wantedWorth: 450,  // the goods are worth about this much at most, and small goods fit on a Buckboard
+  spareDays: 2,      // days to deliver, on top of the ride at milesPerDay: it is urgent
   milesPerDay: 50,   // work is only posted if this pace meets the deadline: about what a loaded freight wagon does
 };
 const MAX_ACTIVE = 5;
@@ -96,7 +103,7 @@ function post(state, cs, town, now, days, rng) {
   const pool = TEMPLATES.filter((t) => !taken.has(t.id) && (!t.from_tag || t.from_tag === 'any' || (town.tags || []).includes(t.from_tag))
     && (!t.from_makes || produces(town.id, t.good_id))); // from_makes: only a town that makes the good gives out this work
   // a board with nothing for a beginner tries that first (level 1 work: small goods a Buckboard can take)
-  const easy = cs.available.some((c) => c.fromId === town.id && c.minLevel <= 1) ? [] : pool.filter((t) => (t.min_level || 1) <= 1);
+  const easy = cs.available.some((c) => c.fromId === town.id && c.minLevel <= 1 && !c.ev) ? [] : pool.filter((t) => (t.min_level || 1) <= 1);
   const later = easy.length ? pool.filter((t) => !easy.includes(t)) : pool;
   while (easy.length || later.length) {
     const from = easy.length ? easy : later, tpl = from.splice(Math.floor(rng() * from.length), 1)[0];
@@ -153,7 +160,7 @@ export function refresh(state, now, rng) {
   const life = () => TUNING.minDays + Math.floor(rng() * (TUNING.maxDays - TUNING.minDays + 1));
   for (const town of TOWNS) {
     if (!world.isActive(state, town.id)) continue;
-    for (let i = cs.available.filter((c) => c.fromId === town.id).length; i < TUNING.perTown; i++) {
+    for (let i = cs.available.filter((c) => c.fromId === town.id && !c.ev).length; /* work from the news hangs on top */ i < TUNING.perTown; i++) {
       if (first) { if (rng() < TUNING.startFill) post(state, cs, town, now, 1 + Math.floor(rng() * life()), rng); }
       else { if (rng() < TUNING.perDay) post(state, cs, town, now, life(), rng); break; } // at most one new notice a day
     }
@@ -168,6 +175,39 @@ function needsWagon(state, c) {
   if (!here.length || here.some((w) => haul.canTake(w.type_id, c.goodId, c.qty) || cargoQty(w.cargo, c.goodId) >= c.qty)) return null;
   const t = haul.wagonFor(c.goodId, c.qty);
   return t ? t.name : null;
+}
+
+// How many of a good one notice asks for: a load for the smallest wagon that may buy it, and never more than the shelf can spare.
+function wantedQty(good, shelf) {
+  const [lb, cuft] = good.haul > 1 ? [1200, 110] : [650, 60];
+  return Math.min(Math.max(1, Math.floor(Math.min(lb / good.weight, good.volume > 0 ? cuft / good.volume : Infinity, TUNING.wantedWorth / good.base_price))), Math.floor(shelf * 0.8));
+}
+
+/**
+ * An event has begun that leaves a town short of goods: put notices up in the nearest towns that make them.
+ * `ev` = { id, type, town, until_h } and `type` its entry in data/happenings.json. Returns the ids of the towns with a notice.
+ */
+export function postWanted(state, ev, type, goods, now, rng) {
+  const cs = ensure(state), out = [];
+  if (!type || !type.wanted || cs.available.some((c) => c.ev === ev.id)) return out;
+  const near = TOWNS.filter((t) => t.id !== ev.town && world.isActive(state, t.id) && goods.some((g) => produces(t.id, g)))
+    .map((t) => ({ t, mi: travel.distanceMiles(t.id, ev.town) })).filter((x) => x.mi <= TUNING.wantedMiles).sort((a, b) => a.mi - b.mi || (a.t.id < b.t.id ? -1 : 1));
+  for (const { t } of near) {
+    if (out.length >= TUNING.wantedTowns) break;
+    const mi = travel.directMiles(t.id, ev.town, now);
+    if (mi == null || mi > TUNING.wantedMiles) continue;
+    const pool = goods.filter((g) => produces(t.id, g)).map((g) => ({ g: goodById(g), qty: wantedQty(goodById(g), Number(state.towns?.[t.id]?.stock?.[g]) || 0) })).filter((x) => x.qty >= 1);
+    if (!pool.length) continue;
+    const { g, qty } = pool[Math.floor(rng() * pool.length)];
+    cs.available.push({
+      id: `${ev.id}:${t.id}`, tplId: ev.type, title: type.wanted.title.replace('{town}', townName(ev.town)), goodId: g.id, qty, fromId: t.id, toId: ev.town,
+      reward: Math.round(g.base_price * qty * TUNING.wantedPay + mi * TUNING.wantedPerMile),
+      deadlineDays: Math.ceil(mi / TUNING.milesPerDay) + TUNING.spareDays, minLevel: 1,
+      until_h: Math.min(now + daysToHours(TUNING.wantedDays), ev.until_h), ev: ev.id, by: type.wanted.by,
+    });
+    out.push(t.id);
+  }
+  return out;
 }
 
 export function accept(state, id, now) {
@@ -232,6 +272,7 @@ function toView(state, c, now, active) {
     deadlineDays: c.deadlineDays,
     untilH: active ? null : c.until_h,
     minLevel: c.minLevel,
+    by: c.by || null, // 'agent' or 'merchant': work from the news
     locked,
     needs: active ? null : needsWagon(state, c),
     canDeliver,
