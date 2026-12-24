@@ -1,6 +1,6 @@
 # Milestone 7b: Moving Up (plan)
 
-Status: **decided 23 Dec 2026. All three stages are built (24 Dec 2026), not yet released or played by the owner.** Results: `docs/BALANCE.md`.
+Status: **decided 23 Dec 2026. All three stages are in 2.0-alpha.20 (24 Dec 2026), not yet played through by the owner.** Results: `docs/BALANCE.md`.
 
 **GOAL:** the player starts small, and each new wagon opens a new kind of business.
 

@@ -1,6 +1,6 @@
-# Dust to Dollars: handoff (state at 2.0-alpha.19)
+# Dust to Dollars: handoff (state at 2.0-alpha.20, 24 Dec 2026)
 
-Paste this into a new conversation. Details are in `D2D Bible.md` (§18 status, §19 decisions) and `docs/`: MAP, ROADS, CLOCK, FREIGHT, NEWS, BALANCE, CHANGELOG, TODO, SYNC_PLAN.
+Paste this into a new conversation. Details are in `D2D Bible.md` (§18 status, §19 decisions) and `docs/`: MAP, ROADS, CLOCK, FREIGHT, TOWNS, NEWS, MOVING_UP, BALANCE, CHANGELOG, TODO, SYNC_PLAN.
 
 ## What it is
 A freight and trading economic simulation of the American West, 1860 to 1890, as an installable PWA for desktop and phone. Vanilla JS ES modules. Start in Denver, 1860, with $2,000. Work towards the goal of developing a town the way an ancient tycoon would. Saloon games to keep players busy on longer routes.
@@ -17,7 +17,7 @@ A freight and trading economic simulation of the American West, 1860 to 1890, as
 5. Update the Handoff document at the end of each milestone.
 
 ## Architecture
-Checked against the code at 2.0-alpha.19 plus the unreleased work, 22 Dec 2026. Detail lives in `docs/`; this is the overview.
+Checked against the code at 2.0-alpha.20, 24 Dec 2026. Detail lives in `docs/`; this is the overview.
 
 **Shape.** No build step and no framework: the repo is served as it is. Three layers:
 - **Engine** (`src/*.js`): pure rules. No DOM, no real time, no `Math.random`. (`state.js` alone touches `localStorage`.)
@@ -79,10 +79,10 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 
 ### 5. Solid Ground (small)
 **Goal:** what already exists feels finished, and changes are easy to point at.
-- Quick UI fixes (1) and Dev Tools (2), both done 22 Dec 2026 and not yet released, and the map's tile seams and speed (3, also done).
+- Quick UI fixes (1) and Dev Tools (2), both done 22 Dec 2026, and the map's tile seams and speed (3, also done).
 - Milestone 4.2 is closed: the owner approved the ford and ferry numbers as they are (22 Dec 2026). The route list now shows the ferry fee before the wagon leaves.
 - A second round of quick fixes before the release: the map popup (9.1), the ledger (9.2, 9.3), the prosperity scale (9.4), the arrival popup (9.6) and the town picture placeholder (9.10). All built 22 Dec 2026.
-- **Left:** the play-through below, then a release.
+- Released in 2.0-alpha.20. **Left:** the play-through below.
 
 **Done when** the owner plays a full game year on phone and desktop and has no quick fixes left to list.
 
@@ -92,6 +92,7 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 - **Town Locales (built 22 Dec 2026, names by the owner):** the market is five places to visit: Livestock Lot, General Store (food, cloth, medicine), Mine Camp (ore, tools), Stockpiles (lumber, fuel), Pawnbroker (luxuries, weapons). A place is big if the town is known for one of its goods. `data/locales.json`, `src/locales.js`, `src/ui/market_ui.js`.
 - **Decided (owner, 22 Dec 2026):** for now every town has all five places and buys every good. Where a place has nothing on its shelves, people there still buy what you bring.
 - Loading becomes something the player feels and plans around (4). **First version built 22 Dec 2026:** pack it yourself for Sundries, hire hands at 3%, or wait for the crew. The owner has played it and approved the Sundries bonus; all three now set off without "Wagons ho!".
+- Released in 2.0-alpha.20. **Left:** the play-through decides.
 - **Planned speed (owner):** the clock is fast now only for testing. In the finished game loading takes 1 to 2 real minutes, a short trip about 3 and a long one up to 25. Loading hours are set for a clock of about 11 real seconds a game hour (now 0.2).
 
 **Done when** two towns feel different to trade in, and a big load is a decision.
@@ -104,7 +105,7 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 - Then new economic events the player can act on (7).
 - All of this lives in the new notebook, "Due Diligence" (9.5), which replaces the News tab. The peaceful trail encounters (9.7) come with it, since they are a natural source of rumors.
 
-**Built 22 Dec 2026, not yet released or played by the owner.** `docs/NEWS.md`
+**In 2.0-alpha.20, not yet played through by the owner.** `docs/NEWS.md`
 - **Decided (owner):** the paper is read in town; one rumor is free on arrival and more cost a round of drinks; the tab says "Notebook", the page "Due Diligence".
 - **Measured** (bot, 24 games of one year each): reading the headlines ends the year at $18.4k against $13.7k for ignoring them, and wins 16 games of 24. The trader bot is unchanged ($83.4k). On the prices of 23 Dec 2026 (16 games): $17.1k against $10.0k. Moving Up shrank the edge ($11.6k against $11.2k), and work from the news brought it back: **$16.1k against $13.2k, ahead in 12 games of 16** (`docs/BALANCE.md`).
 - **Honest note:** acting on rumors as well does worse than reading the paper alone ($16.8k with free ones, $15.8k buying rounds). They still beat ignoring everything. Rumors are true 65% of the time (owner, 22 Dec 2026). Rumors are a gamble and a bit of fun, not an edge.
@@ -118,9 +119,9 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 ### 7b. Moving Up (medium to large)
 **Goal:** the player starts small, and each new wagon opens a new kind of business.
 - **Plan and decisions:** `docs/MOVING_UP.md`.
-- **Stages 1 and 2 built 23 Dec 2026, not yet released or played by the owner:** the goods a wagon may buy grow with the wagon (`"haul"` in `data/goods.json` and `data/wagons.json`, `src/haul.js`), wagons need only money, at higher prices, and 19 new kinds of contract. Numbers: `docs/BALANCE.md`.
-- **Hats built 24 Dec 2026 (stage 3):** four that change prices by place and three for looks, with the owner's art and strengths. `data/hats.json`, `src/hats.js`.
-- **Left:** the owner's play-through.
+- **All three stages are in 2.0-alpha.20.** Stages 1 and 2 (23 Dec 2026): the goods a wagon may buy grow with the wagon (`"haul"` in `data/goods.json` and `data/wagons.json`, `src/haul.js`), wagons need only money, at higher prices, and 19 new kinds of contract. Numbers: `docs/BALANCE.md`.
+- **Hats (stage 3, 24 Dec 2026):** four that change prices by place and three for looks, with the owner's art and strengths. `data/hats.json`, `src/hats.js`.
+- **Left:** the owner's play-through. The question the bot cannot answer: do the first months on the Buckboard feel like building something, or like waiting? The cautious bot buys its Farm Wagon in mid-June.
 - The Cattle Drive was dropped by the owner.
 
 **Done when** a new player has a short, readable market, and buying the next wagon opens goods worth having.
@@ -153,7 +154,7 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 Rail, river and coastal shipping, then competitors (8). Both need towns that can change, so they wait for Milestone 9.
 
 ## To Do
-1. **Quick UI fixes** (all six done 22 Dec 2026, not yet released; the map credits moved to Settings, because some sources ask to be cited)
+1. **Quick UI fixes** (all six done 22 Dec 2026; the map credits moved to Settings, because some sources ask to be cited)
 	 - Switch the order of "Inventory" and "Fleet" under Holdings tab. Holdings should default to "Fleet", with Inventory second, and Warehouses third.
 	 - Under "Fleet", consolidate the "Repair Wagon", "Move money" and "Sell Wagon" buttons to a single line above inventory. Remove flavor text for these buttons.
 	 - Add a quick (1s, with fade) "Repair wagons for $x" pop-up for when wagons are too damaged to travel.
@@ -189,7 +190,7 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 	- Build infrastructure and the arts, developing a town the way an ancient tycoon family did.
 	- Competitors, like Hearst and Rockefeller
 
-9. **Owner's ideas, 22 Dec 2026** (9.1 to 9.7 and 9.10 built 22 Dec 2026, not yet released; 9.8 and 9.9 wait for Moving Up; *Note* and *Ask* lines are Claude's, *Decided* lines are the owner's answers)
+9. **Owner's ideas, 22 Dec 2026** (all ten built, in 2.0-alpha.20; *Note* and *Ask* lines are Claude's, *Decided* lines are the owner's answers)
 	1. **Map popup instead of the market.** Picking a town on the map stops opening its market, which covers the routes and makes planning hard, and is probably stale anyway. A small popup offers three choices: **Route Here**, **Last Market** and **Due Diligence** (the notebook in 9.5, filtered to that town).
 		- *Note:* until 9.5 exists, the third button can open today's News, filtered by the town's name.
 		- *Decided:* after Route Here, the route list (Shortest, Fastest, Easiest, Safest) is a slim strip along the bottom, so the map stays in view.
@@ -223,7 +224,7 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 		- **Felted hat:** better ore prices, because you look knowledgeable to miners.
 		- **Top hat:** discounts on luxury goods, but higher prices at a mining camp, because you look rich.
 		- **Stetson:** better livestock prices.
-		- *Note:* the locales are built, so each hat maps onto one. The General Store and Stockpiles have no hat yet.
+		- *Note:* the locales are built, so each hat maps onto one. (Now only Stockpiles has no hat that helps.)
 		- *Decided:* one hat per town visit. If changing were free and instant, the best play would be to swap before every sale, a chore and not a choice.
 		- *Decided:* hats are bought.
 		- **Built 24 Dec 2026** (Moving Up, stage 3). The Stetson became the "10 Galón Hat"; the spelling is on purpose. `docs/MOVING_UP.md`
@@ -236,8 +237,17 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 	- *Ask:* when a rumor only names a kind of goods, what makes it true? Suggested: at least one good of that kind pays well there. The check in the notebook (`settle` in `src/rumors.js`) has to judge the same way.
 	- *Ask:* is a round of drinks still worth $10 to $20 when the tip is vaguer? Measure with the bot (`listens`).
 
+11. **Small things waiting for the owner's word** (all found or offered by Claude; nothing here was asked for)
+	- **The first week:** every town opens with overfull shelves, so hauls that pay 75% of the time later pay 4% of the time on day 0 and 48% on day 5. It is a new player's first impression.
+	- **Wire Spools** still show barbs in their picture (`art/goods_barbed_wire.svg`).
+	- **Army supply work** says a government agent is "paying well for aid", which reads oddly for rifles. "Paying well for supplies"? The sentence is in `src/press.js` and `src/ui/contracts_ui.js`.
+	- Roads that run side by side are still drawn twice on the map (the route list already merges them).
+	- The price ledger lists all 42 goods; it could leave out those your wagons cannot buy.
+	- Contracts still have level limits, though wagons no longer do.
+	- `art/nav_schedule.svg` is not used by anything and can go.
+
 ## Suggested next
-1. Play a full game year on phone and desktop. It closes Milestones 5, 6 and 7 together: quick fixes, whether two towns feel different, and whether the news sends you somewhere
-2. A release (version numbers in `sw.js` and `config.js`), then Milestone 7b, Moving Up
-3. The *Ask* lines left in To Do 9, each before its milestone starts
+1. Play a full game year of 2.0-alpha.20 on phone and desktop. It closes Milestones 5, 6, 7 and 7b together: quick fixes, whether two towns feel different, whether the news sends you somewhere, and whether the start is worth playing. Mark things with the Dev Tools (`?dev`)
+2. Fix what the play-through finds, with To Do 10 (rumors) and 11 (small things)
+3. Milestone 8, Hang Your Hat. Start with a plan and its prices: money needs somewhere to go, and a strong player has about $100k after one game year
 

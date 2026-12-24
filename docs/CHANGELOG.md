@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased (quick UI fixes, Dev Tools, map fixes, loading, town specialties, Town Locales, the Notebook, Moving Up, hats)
+## 2.0-alpha.20 (24 Dec 2026: Town Locales and specialties, the Notebook, bulletin boards, Moving Up, hats, loading, Dev Tools, map fixes)
+- 20 goods have new engraved pictures by the owner (`docs/COMMODITY_ART.md`).
 - **Goods open with the wagon.** A Buckboard buys 21 small everyday goods and livestock. The Farm Wagon adds costly goods, timber and coal; the Freight Wagon adds ore and heavy pieces. Goods a wagon may not buy are not listed, and a place with nothing for it is hidden. Any wagon can still sell whatever is aboard. `src/haul.js`, `docs/MOVING_UP.md`.
 - **Wagons need money, not levels,** and cost more: Farm $2,200 (was $900), Freight $4,000 ($2,300), Conestoga $7,500 ($4,800), Mule Team $12,000 ($8,400), Stagecoach $15,000 ($11,000). The wagon shop says what each one trades. Selling still pays a third of the price, so wagons already owned are worth more too.
 - **19 new kinds of contract** for beginners, posted only in towns that make the goods, and an empty board looks for beginner work first. Work too big for your wagon stays up and says "Needs a Farm Wagon".
