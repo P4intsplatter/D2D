@@ -2,6 +2,7 @@
 // Run from the repo root:  node validate.js     Exit code 1 if any ERROR; warnings do not fail.
 import fs from 'node:fs';
 import { TERRAINS } from './src/config.js';
+import { ART, APPROVED_GOOD_ART } from './src/ui/fmt.js';
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`./data/${n}.json`, import.meta.url), 'utf8'));
 const exists = (p) => fs.existsSync(new URL(`./${p}`, import.meta.url));
@@ -51,6 +52,7 @@ for (const t of towns) {
 
 // goods
 const goodIds = uniqueIds(goods, 'goods');
+for (const id of APPROVED_GOOD_ART) if (!goodIds.has(id)) err(`approved commodity artwork: unknown ID ${id}`);
 for (const g of goods) {
   const w = `goods.${g.id}`;
   if (typeof g.name !== 'string' || !g.name) err(`${w}: missing name`);
@@ -60,7 +62,14 @@ for (const g of goods) {
   if (!Number.isInteger(g.tier) || g.tier < 1) err(`${w}: tier must be an integer >= 1`);
   if (![1, 2, 3].includes(g.haul)) err(`${w}: haul must be 1, 2 or 3 (src/haul.js)`);
   if (g.precious !== undefined && g.precious !== true) err(`${w}: precious must be true or left out`);
-  if (!exists(`art/goods_${g.id}.svg`)) warn(`${w}: art/goods_${g.id}.svg is missing`);
+  const goodArt = ART.good(g.id);
+  if (!exists(goodArt)) {
+    if (goodArt.endsWith('.png')) err(`${w}: approved artwork ${goodArt} is missing`);
+    else warn(`${w}: ${goodArt} is missing`);
+  } else if (goodArt.endsWith('.png')) {
+    const png = fs.readFileSync(new URL(`./${goodArt}`, import.meta.url));
+    if (png.length < 33 || !png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) || png.toString('ascii', 12, 16) !== 'IHDR' || png.readUInt32BE(16) !== 80 || png.readUInt32BE(20) !== 80 || png[25] !== 6) err(`${w}: approved artwork must be an 80x80 RGBA PNG`);
+  }
 }
 
 // wagons

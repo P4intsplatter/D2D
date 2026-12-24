@@ -1,6 +1,6 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v25";
+const VERSION = "dtd-v27";
 // The map's files (map/, tiles/) live in their own cache, which a game update keeps: they are frozen, so a tile
 // downloaded once never needs downloading again. Bump MAP_CACHE only when a new map freeze replaces map/ or
 // tiles/streams/ or tiles/routes/ is rebuilt (docs/MAP.md); every other release bumps VERSION alone.
@@ -113,6 +113,27 @@ const PRECACHE = [
   "audio/cash.ogg",
   "audio/gunshot.ogg",
   "audio/travel.ogg",
+  // Approved engraving batch; legacy SVGs are kept for rollback.
+  "art/goods_bituminous_coal.png",
+  "art/goods_canned_peaches.png",
+  "art/goods_canvas_bolt.png",
+  "art/goods_cedar_shingles.png",
+  "art/goods_coffee_beans.png",
+  "art/goods_copper_ingots.png",
+  "art/goods_cornmeal.png",
+  "art/goods_denim_bolts.png",
+  "art/goods_dried_beans.png",
+  "art/goods_gateway_whiskey.png",
+  "art/goods_gold_dust.png",
+  "art/goods_hard_tack.png",
+  "art/goods_iron_ore.png",
+  "art/goods_picks_shovels.png",
+  "art/goods_pine_timber.png",
+  "art/goods_redwood_planks.png",
+  "art/goods_salt_pork.png",
+  "art/goods_silver_bullion.png",
+  "art/goods_wagon_spokes.png",
+  "art/goods_wool_blankets.png",
   "art/goods_assay_scales.svg",
   "art/goods_barbed_wire.svg",
   "art/goods_bituminous_coal.svg",
