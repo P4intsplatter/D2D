@@ -28,6 +28,7 @@ export const ART = {
   good: id => `art/goods_${id}.${APPROVED_GOOD_ART_SET.has(id) ? 'png' : 'svg'}`,
   tab: id => `art/nav_${id}.svg`,
   board: 'art/bulletin_board.svg',
+  hat: id => `art/hats/${id}.png`,
   townPicture: id => (TOWN_PICTURES.includes(id) ? `art/towns/${id}.webp` : null),
 };
 // Towns with a picture of their own in art/towns/<id>.webp (about 800 x 300, under 60 KB). The rest show a placeholder.

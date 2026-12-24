@@ -28,6 +28,7 @@ import * as mishaps from './mishaps.js';
 import * as purse from './purse.js';
 import * as fleet from './fleet.js';
 import * as haul from './haul.js';
+import * as hats from './hats.js';
 import * as transfer from './transfer.js';
 import * as settingsUi from './ui/settings_ui.js';
 import * as hud from './ui/hud.js';
@@ -50,7 +51,7 @@ import * as install from './ui/install.js';
 import { createAudio } from './ui/audio.js';
 import * as combatUi from './ui/combat_ui.js';
 
-const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes', 'specialties', 'locales', 'happenings', 'history', 'rumors', 'encounters'];
+const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes', 'specialties', 'locales', 'hats', 'happenings', 'history', 'rumors', 'encounters'];
 const SAVE_KEY = stateMod.STORAGE_KEY;
 const BACKUP_KEY = 'dtd_save_backup';
 const DEVICE_KEY = 'dtd_device_id';
@@ -96,6 +97,12 @@ const ERRORS = {
   FULL: 'All guard slots are filled.',
   NOT_IN_SALOON: 'Your wagon has to be in a town.',
   TALKED_OUT: 'There is nothing new to hear in this town for now.',
+  HAT_NOT_IN_TOWN: 'Your wagon has to be in a town.',
+  HAT_NOT_YOURS: 'You do not have that hat.',
+  HAT_SETTLED: 'You have traded here already. The hat stays on until this wagon leaves town.',
+  HAT_UNKNOWN: 'There is no such hat.',
+  HAT_OWNED: 'You already have that hat.',
+  NO_MONEY_FOR_HAT: 'This wagon cannot pay for that hat.',
   NO_MONEY_FOR_DRINKS: 'This wagon cannot pay for a round.',
 };
 const friendly = (r) => (r && r.ok === false && r.error === 'WRONG_WAGON' ? { ...r, error: `You need a ${r.needs || 'bigger wagon'} to buy that.` } : r && r.ok === false && r.error === 'PASS_CLOSED' ? { ...r, error: `${r.pass} is snowed in. No road until ${r.reopens}.` } : r && r.ok === false && r.error === 'NO_MONEY_FOR_FERRY' ? { ...r, error: `The ferry costs $${r.fee}. This wagon cannot pay it.` } : r && r.ok === false && ERRORS[r.error] ? { ...r, error: ERRORS[r.error] } : r);
@@ -227,10 +234,11 @@ function buildApi() {
     // market and travel (pre-bound to state)
     seenAt: (townId) => seen.get(state, townId),
     openLedger: (townId) => ledgerUi.open(townId),
-    getPrice: (townId, goodId, side) => economy.getPrice(state, townId, goodId, side),
+    // with a wagon's uid: the price its driver gets, hat and all
+    getPrice: (townId, goodId, side, uid = null) => economy.getPrice(state, townId, goodId, side, uid ? (wagonByUid(uid) || {}).hat : null),
     // ---- buying and selling are timed jobs (see jobs.js) ----
     // quoteLot: what `qty` units would cost or pay unit by unit -> {units, total, first, last, avg}
-    quoteLot: (townId, goodId, qty, side) => economy.quoteLot(state, townId, goodId, qty, side),
+    quoteLot: (townId, goodId, qty, side, uid = null) => economy.quoteLot(state, townId, goodId, qty, side, uid ? (wagonByUid(uid) || {}).hat : null),
     storage: (townId) => economy.storage(state, townId),               // {used, capacity} cubic feet of warehouse
     dockRate: (townId) => world.dockRate(state, townId),               // pounds per hour the town can handle in all
     loadRate: (uid) => { const w = wagonByUid(uid); const t = w && wagonType(w.type_id); return t ? Number(t.load_rate) || 0 : 0; },
@@ -259,6 +267,17 @@ function buildApi() {
     wagonFor: (goodId) => (haul.wagonFor(goodId) || { name: 'bigger wagon' }).name,
     produces: (townId, goodId) => economy.produces(townId, goodId),
     places: (townId) => locales.placesOf(townId), // the market's five places, big or small in this town
+    // ---- hats (hats.js): { owned: [hat], worn: hat or null, settled } for a wagon; a hat = its entry in data/hats.json ----
+    hats(uid) { const w = wagonByUid(uid); return { owned: hats.owned(state), worn: w ? hats.def(w.hat) : null, settled: Boolean(w && w.hatSet) }; },
+    hatEdge: (hatId, placeId) => hats.edgeAt(hatId, placeId),
+    hatsForSale: (placeId) => hats.forSale(state, placeId),
+    wearHat(uid, hatId) { const r = friendly(hats.wear(state, uid, hatId)); updateUi(); return r; },
+    buyHat(uid, hatId) {
+      const r = friendly(hats.buy(state, uid, hatId));
+      if (r.ok) { audio.play('cash'); news.add(state, state.clock.hour, 'trade', `Bought a ${hats.def(hatId).name} for $${r.price} in ${townById(wagonByUid(uid).location).name}.`); }
+      updateUi();
+      return r;
+    },
     moveOrder(uid, jobId, delta) { const r = sim.moveOrder(state, uid, jobId, delta); updateUi(); return r; },
     // ---- goods left with local agents (agent.js) ----
     // [{town, lots:[{id, good, qty, limit, cost}], cash, space:{used, capacity}}] for every town where you have goods or proceeds
@@ -823,6 +842,7 @@ async function boot() {
   for (const k of ['towns', 'goods', 'wagons', 'skills']) data[k] = list(data[k], k);
 
   haul.init(data);
+  hats.init(data);
   stateMod.init(data);
   economy.init(data);
   locales.init(data);

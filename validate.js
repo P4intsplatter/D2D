@@ -120,6 +120,20 @@ for (const gid of goodIds) {
   for (const c of new Set(goods.map((g) => g.category))) if (!seen.has(c)) err(`locales: no place sells ${c}`);
 }
 
+// hats: sold in a place that exists, with a picture; a strength needs a place where it helps
+{
+  const placeIds = new Set(load('locales').places.map((p) => p.id)), seen = new Set();
+  for (const h of load('hats').hats) {
+    const w = `hats.${h.id}`;
+    if (!h.id || seen.has(h.id)) err(`${w}: missing or repeated id`); seen.add(h.id);
+    if (!h.name || !h.about || !(h.price > 0)) err(`${w}: needs a name, an about line and a price`);
+    if (!placeIds.has(h.sold)) err(`${w}: unknown place ${h.sold}`);
+    for (const k of ['better', 'worse']) if (h[k] && !placeIds.has(h[k])) err(`${w}: unknown place ${h[k]}`);
+    if (h.pct ? !(h.pct > 0 && h.pct <= 10 && h.better) : h.better || h.worse) err(`${w}: pct (up to 10) and better go together`);
+    if (!fs.existsSync(new URL(`./art/hats/${h.id}.png`, import.meta.url))) err(`${w}: art/hats/${h.id}.png is missing`);
+  }
+}
+
 // specialties: what each town makes (economy.json is generated from it: node data/gen_economy.js)
 for (const id of Object.keys(specialties)) if (!townIds.has(id)) err(`specialties: unknown town ${id}`);
 for (const id of townIds) {

@@ -216,10 +216,21 @@ h2,h3,h4{font-weight:700}
 .place span{min-width:0}
 .place b{display:block;font:700 18px/1.15 var(--display)}
 .place small{display:block;line-height:1.2}
+.place small b{display:inline;font:inherit;font-weight:700}
 .place .own{color:var(--neg);font-style:italic}
 .place.big{grid-column:1/-1;border-left:4px solid var(--gold);padding:12px}
 .place.big img{width:52px;height:52px}
 .place.big b{font-size:23px}
+.hats{display:flex;flex-wrap:wrap;gap:6px;padding:4px 14px}
+.hat{width:78px;min-height:76px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;border:1px solid var(--rule);border-radius:3px;background:transparent;color:var(--ink);font-size:14px;line-height:1.1}
+.hat img,.hat i{width:48px;height:48px}
+.hat:hover:not([disabled]){border-color:var(--leather)}
+.hat[aria-pressed=true]{border-color:var(--leather);background:var(--card);box-shadow:inset 0 -3px 0 var(--gold);font-weight:700}
+.hat[disabled]{cursor:default}
+.hat[disabled]:not([aria-pressed=true]){opacity:.5}
+.hat-line{padding:0 14px 8px;font-size:15px;color:var(--leather)}
+.hat-here{display:flex;align-items:center;gap:8px;margin-top:4px}
+.row.hat-row{grid-template-columns:48px minmax(0,1fr) 76px;background:rgba(180,154,101,.12)}
 .mk-place:not(:empty){padding:8px 14px 4px;border-top:1px solid var(--rule)}
 .mk-place h3{font:700 23px var(--display)}
 .mk-list .note,.mk-list .empty{padding:12px}

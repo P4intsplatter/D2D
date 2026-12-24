@@ -32,7 +32,7 @@ Checked against the code at 2.0-alpha.19 plus the unreleased work, 22 Dec 2026. 
 | Markets | `economy.js` (prices, stock, daily step), `jobs.js` (timed selling, hired hands), `loading.js` (loading at departure, Sundries), `agent.js` (goods left for sale, 2%) |
 | Towns | `world.js` (founding, population, market size, docks), `status.js` (boom, bust, hubs) |
 | Travel | `routes.js` (finds roads), `travel.js` (trips, time, wear, danger, fords, ferries, passes), `events.js`, `mishaps.js` |
-| Player | `haul.js` (what each wagon may buy), `fleet.js`, `purse.js` (cash rides on each wagon), `upkeep.js`, `repair.js`, `guards.js`, `combat.js`, `contracts.js`, `progression.js` and `awards.js` (levels, four skills) |
+| Player | `haul.js` (what each wagon may buy), `hats.js` (better prices by place), `fleet.js`, `purse.js` (cash rides on each wagon), `upkeep.js`, `repair.js`, `guards.js`, `combat.js`, `contracts.js`, `progression.js` and `awards.js` (levels, four skills) |
 | Information | `seen.js` (last prices seen), `ledger.js`, `news.js` (the player's own log: Fame and Daybook, 100 entries each), `press.js` (headlines, and what the player knows of each town), `rumors.js`, `happenings.js` (economic events), `encounters.js` (peaceful meetings on the road). `docs/NEWS.md` |
 | Saves | `state.js`, `transfer.js` (save codes and files) |
 
@@ -63,7 +63,7 @@ Checked against the code at 2.0-alpha.19 plus the unreleased work, 22 Dec 2026. 
 - **Small random price shocks still have no cause.** Booms, busts and economic events are in the paper; a random shock is only ever heard of as a rumor that a town pays well.
 - **Prosperity has three positions** (bust, normal, boom) until Milestone 9 gives towns a real number.
 - **Town work is almost instant.** Loading is now 6 to 11 game hours for a full wagon, but at the present test speed that is about 2 real seconds. A Buckboard reaches the nearest town in about 7, and a typical 1860 town pair takes 53 (104 for a freight wagon).
-- **Money comes fast.** A game year is about 30 minutes of running clock. With Moving Up and work from the news the casual bot ends it near $12k and the trader bot near $92k (measured 23 Dec 2026).
+- **Money comes fast.** A game year is about 30 minutes of running clock. With Moving Up and work from the news the casual bot ends it near $12k and the trader bot near $92k; with hats near $14k and $100k (measured 24 Dec 2026).
 - **The bot does not use** agents, hired hands for selling, rerouting or wagon sales, so it cannot measure changes to them.
 
 ## Milestones (order confirmed by the owner, 22 Dec 2026)
@@ -119,7 +119,8 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 **Goal:** the player starts small, and each new wagon opens a new kind of business.
 - **Plan and decisions:** `docs/MOVING_UP.md`.
 - **Stages 1 and 2 built 23 Dec 2026, not yet released or played by the owner:** the goods a wagon may buy grow with the wagon (`"haul"` in `data/goods.json` and `data/wagons.json`, `src/haul.js`), wagons need only money, at higher prices, and 19 new kinds of contract. Numbers: `docs/BALANCE.md`.
-- **Left:** hats that change prices by locale (9.9), and the owner's play-through.
+- **Hats built 24 Dec 2026 (stage 3):** four that change prices by place and three for looks, with the owner's art and strengths. `data/hats.json`, `src/hats.js`.
+- **Left:** the owner's play-through.
 - The Cattle Drive was dropped by the owner.
 
 **Done when** a new player has a short, readable market, and buying the next wagon opens goods worth having.
@@ -225,6 +226,7 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 		- *Note:* the locales are built, so each hat maps onto one. The General Store and Stockpiles have no hat yet.
 		- *Decided:* one hat per town visit. If changing were free and instant, the best play would be to swap before every sale, a chore and not a choice.
 		- *Decided:* hats are bought.
+		- **Built 24 Dec 2026** (Moving Up, stage 3). The Stetson became the "10 Galón Hat"; the spelling is on purpose. `docs/MOVING_UP.md`
 	10. **Town pictures.** A placeholder in the Town tab for an individual image of each town.
 		- *Note:* 45 towns now, 75 with To Do 6. Keep the files small, and load each only when its town is opened, so phones are not slowed.
 

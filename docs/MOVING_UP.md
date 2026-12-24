@@ -1,6 +1,6 @@
 # Milestone 7b: Moving Up (plan)
 
-Status: **decided 23 Dec 2026. Stages 1 and 2 are built (23 Dec 2026), not yet released or played by the owner. Stage 3, hats, is next.** Results: `docs/BALANCE.md`.
+Status: **decided 23 Dec 2026. All three stages are built (24 Dec 2026), not yet released or played by the owner.** Results: `docs/BALANCE.md`.
 
 **GOAL:** the player starts small, and each new wagon opens a new kind of business.
 
@@ -57,18 +57,31 @@ Trial C. The reason in the game's world: costly goods need a guard, and the Farm
 - **Targets for the bot:** a casual player buys the Farm Wagon after 2 to 4 h and the Freight Wagon before the year ends. Casual ends the year at $8k to $13k. **Met** for the year's end; the Farm Wagon comes at 3.8 h for a bolder buyer and 6.6 h for the cautious bot.
 - Cutting the starting money instead is not advised: $2,000 was chosen because lower amounts left some games stuck (`docs/BALANCE.md`, alpha.11).
 
-## Stage 3: hats
-One hat per town visit (decided). A hat gives better prices in its place and slightly worse ones where it looks wrong.
+## Stage 3: hats (built 24 Dec 2026)
+**Goal:** arriving in a town starts with a small choice: whom do I want to impress today?
 
-| Hat | Better | Worse | Useful from |
-|---|---|---|---|
-| Straw hat *(new idea)* | General Store | Pawnbroker | Buckboard |
-| Top hat | Pawnbroker | Mine Camp | Farm Wagon |
-| Felted hat | Mine Camp | General Store | Freight Wagon |
-| Stetson | Livestock Lot | none | Buckboard |
+| Hat | Better at | Worse at | Strength | Price | Sold at |
+|---|---|---|---|---|---|
+| Straw Hat | General Store | Pawnbroker | 5% | $75 | General Store |
+| 10 Galón Hat | Livestock Lot | nowhere | 10% | $150 | Livestock Lot |
+| Felt Hat | Mine Camp | General Store | 5% | $200 | Mine Camp |
+| Top Hat | Pawnbroker | Mine Camp | 3% | $400 | Pawnbroker |
+| Knit, Raccoon, Railroad | looks only | | | $20, $60, $40 | General Store (two), Stockpiles |
 
-- Start small: about 5% better or worse. Moving what towns pay from 47% to 45% of their price cut casual income by about a quarter to a third, so hats must be measured.
-- The first Stetson for the West dates from 1865. Before then it could be sold as a "wide-brimmed hat".
+The strengths and the art are the owner's (24 Dec 2026); prices, texts and where each is sold are Claude's. All of it is in `data/hats.json`. **"10 Galón Hat" is spelled that way on purpose:** galón, Spanish for braid, is one story of where the name comes from. Its id is `10_gallon_hat`.
+
+### How it works
+1. **Bought once, worn by any wagon.** A hat is bought in the place it suits, in any town. Each wagon keeps the hat it wore last, so a player with six wagons is never asked.
+2. **Changed until the first trade.** The first sale or purchase settles the hat until that wagon leaves town. A hat bought after that can be worn from the next town.
+3. **Shown in three spots:** a rack of your hats above the town's places (once you own one), on the places it changes, and inside such a place.
+4. **Not affected:** contracts, agents' sales, the ledger and remembered prices.
+5. **A town never pays more than it charges.** At Bargaining 10 a town pays 75% and charges 85%, so 10% on both would let you sell cattle back at a profit on the spot. A hat therefore lifts what a town pays to at most 95% of what it charges. Only the 10 Galón Hat at Bargaining 8 and up and the 5% hats at 10 are held back, and only when selling.
+
+### Is it a real choice?
+Yes. From every sale and purchase of 16 casual and 4 trader games of one year, before hats: 89% of visits trade in two or more kinds of place, in about 40% two different hats would each help, and the best hat is the same as at the last stop only 41% of the time. Stockpiles have no helpful hat; they are 4 to 8% of the money traded. Results: `docs/BALANCE.md`.
+
+### Adding a hat
+A line in `data/hats.json`, a 160x160 picture with a clear background in `art/hats/<id>.png`, and that path in `sw.js`. Without `pct` it is only for looks.
 
 ## Side effects
 - **Old saves:** every wagon keeps its cargo and can sell it. A Buckboard can no longer buy some goods it bought before.
@@ -88,6 +101,4 @@ One hat per town visit (decided). A hat gives better prices in its place and sli
 \* Claude's suggestion, which the owner left unchanged.
 
 ## Order
-Stages 1 and 2 together, because each breaks the balance without the other. Then a bot run, a play-through and a release. Hats next.
-
-Source for the Stetson's date: [Boss of the Plains](https://en.wikipedia.org/wiki/Boss_of_the_Plains).
+Stages 1 and 2 together, because each breaks the balance without the other. Then a bot run, a play-through and a release. Hats came last.

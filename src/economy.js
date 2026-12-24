@@ -1,4 +1,5 @@
 import * as haul from "./haul.js";
+import * as hats from "./hats.js";
 import { MARKET_VOLUME } from "./config.js";
 import { HOURS_PER_DAY } from "./clock.js";
 import { skillBonus } from "./progression.js";
@@ -111,12 +112,23 @@ function getBargainingDiscountOrBonus(state) {
   return skillBonus(state, "bargaining");
 }
 
-export function getPrice(state, townId, goodId, side = "buy") {
-  return priceAt(state, townId, goodId, side, undefined);
+/** `hat` is the id of the hat the dealer sees (hats.js), or null: agents, the ledger and other towns' prices have none. */
+export function getPrice(state, townId, goodId, side = "buy", hat = null) {
+  return priceAt(state, townId, goodId, side, undefined, hat);
 }
 
+// The town's share on each side: what it pays you (sell) and what it charges (buy), with the bargaining skill and the hat.
+// A good hat never lifts what a town pays to what it charges, or a skilled dealer could sell goods back where they were bought.
+function sideShare(state, side, hatEdge = 0) {
+  const skill = getBargainingDiscountOrBonus(state);
+  const pays = Math.max(0.4, TUNING.sellMult + skill), charges = Math.max(0.75, 1.0 - skill * 0.5) * (1 - hatEdge);
+  if (side !== "sell") return charges;
+  return hatEdge > 0 ? Math.max(pays, Math.min(pays * (1 + hatEdge), charges * HAT_CEILING)) : pays * (1 + hatEdge);
+}
+const HAT_CEILING = 0.95;
+
 /** The unit price at a given shelf level (default: the town's current stock). Used to price a lot unit by unit. */
-export function priceAt(state, townId, goodId, side, stockOverride) {
+export function priceAt(state, townId, goodId, side, stockOverride, hat = null) {
   const good = goodsById.get(goodId);
   if (!good) return 0;
 
@@ -130,8 +142,7 @@ export function priceAt(state, townId, goodId, side, stockOverride) {
   const clampedRatio = Math.max(TUNING.priceMin, Math.min(TUNING.priceMax, Math.pow(ratio, TUNING.priceExp)));
   const shockMult = getActiveShockMult(state?.towns?.[townId], goodId, state?.clock?.hour ?? 0);
 
-  const skillAdj = getBargainingDiscountOrBonus(state);
-  const sideMult = side === "sell" ? Math.max(0.4, TUNING.sellMult + skillAdj) : Math.max(0.75, 1.0 - skillAdj * 0.5);
+  const sideMult = sideShare(state, side, hats.edge(hat, goodId));
 
   const statusNow = townStatus(state, townId, state?.clock?.hour);
   const moodMult = moodEffects(statusNow, 0).price;
@@ -157,8 +168,7 @@ export function usualPrice(state, townId, goodId, side = "buy", status = isBoomt
   const keep = 1 - Math.max(0, Number(good.perish) || 0), pull = 1 - Math.exp(-TUNING.driftK);
   const stock = Math.max(0, (keep * pull * qEq) / (1 - keep * (1 - pull))); // where the daily step comes to rest
   const ratio = Math.pow(baseline / Math.max(1, stock + baseline * 0.25), TUNING.priceExp);
-  const skillAdj = getBargainingDiscountOrBonus(state);
-  const sideMult = side === "sell" ? Math.max(0.4, TUNING.sellMult + skillAdj) : Math.max(0.75, 1.0 - skillAdj * 0.5);
+  const sideMult = sideShare(state, side);
   return Math.max(1, Math.round(Math.max(1, Number(good.base_price) || 1) * makerLevel(good, prod) * Math.max(TUNING.priceMin, Math.min(TUNING.priceMax, ratio)) * demandPressure * mood.price * sideMult));
 }
 
@@ -438,7 +448,7 @@ export function storage(state, townId) {
  * Returns { units, total, first, last, avg }; units may be fewer than asked (a town can only sell what it has,
  * and a full warehouse stops buying).
  */
-export function quoteLot(state, townId, goodId, qty, side) {
+export function quoteLot(state, townId, goodId, qty, side, hat = null) {
   const n = Math.max(0, Math.floor(Number(qty) || 0));
   let stock = Number(state?.towns?.[townId]?.stock?.[goodId]) || 0;
   const vol = Number(goodsById.get(goodId)?.volume) || 0;
@@ -448,7 +458,7 @@ export function quoteLot(state, townId, goodId, qty, side) {
   for (let i = 0; i < n; i++) {
     if (side === "sell") { if (vol > free) break; free -= vol; }
     else if (Math.floor(stock) < 1) break;
-    const p = priceAt(state, townId, goodId, side, stock);
+    const p = priceAt(state, townId, goodId, side, stock, hat);
     if (i === 0) first = p;
     last = p; total += p; units++;
     stock += side === "sell" ? 1 : -1;
@@ -468,11 +478,12 @@ export function buyUnit(state, wagon, townId, goodId, maxPrice = Infinity) {
   if (!haul.canBuy(wagon.type_id, goodId)) return { ok: false, reason: "wrong_wagon" };
   const lim = wagonLimits(wagon), load = cargoLoad(wagon);
   if (load.weight + (Number(good.weight) || 1) > lim.weight + 1e-9 || load.volume + (Number(good.volume) || 0) > lim.volume + 1e-9) return { ok: false, reason: "wagon_full" };
-  const price = getPrice(state, townId, goodId, "buy");
+  const price = getPrice(state, townId, goodId, "buy", wagon.hat);
   if (price > maxPrice) return { ok: false, reason: "limit", price };
   if (cashOf(wagon) < price) return { ok: false, reason: "cash", price };
   if (!wagon.cargo || typeof wagon.cargo !== "object") wagon.cargo = {};
   wagon.cash = cashOf(wagon) - price;
+  wagon.hatSet = true; // the first trade settles the hat for this visit
   town.stock[goodId] = Math.max(0, roundCents(Number(town.stock[goodId]) - 1));
   // average price paid per unit, kept per wagon and good for the ledger's "bought at"
   const heldBefore = Number(wagon.cargo[goodId]) || 0;
@@ -506,14 +517,14 @@ export function grantUnit(wagon, goodId) {
  * The town buys one unit onto its shelf at the current sell price, if that is at least `minPrice` and its
  * warehouse has room. Shared by sales from a wagon and sales by an agent. { ok, price } or { ok:false, reason }.
  */
-export function acceptUnit(state, townId, goodId, minPrice = 0) {
+export function acceptUnit(state, townId, goodId, minPrice = 0, hat = null) {
   const good = goodsById.get(goodId);
   const town = state?.towns?.[townId];
   if (!good || !town) return { ok: false, reason: "invalid" };
   if (!town.stock || typeof town.stock !== "object") town.stock = {};
   const room = storage(state, townId);
   if (room.used + (Number(good.volume) || 0) > room.capacity) return { ok: false, reason: "storage" };
-  const price = getPrice(state, townId, goodId, "sell");
+  const price = getPrice(state, townId, goodId, "sell", hat);
   if (price < minPrice) return { ok: false, reason: "limit", price };
   town.stock[goodId] = roundCents((Number(town.stock[goodId]) || 0) + 1);
   return { ok: true, price };
@@ -523,9 +534,10 @@ export function acceptUnit(state, townId, goodId, minPrice = 0) {
 export function sellUnit(state, wagon, townId, goodId, minPrice = 0) {
   if (!wagon || !state?.towns?.[townId] || !goodsById.has(goodId)) return { ok: false, reason: "invalid" };
   if (!(Number(wagon.cargo && wagon.cargo[goodId]) >= 1)) return { ok: false, reason: "cargo" };
-  const r = acceptUnit(state, townId, goodId, minPrice);
+  const r = acceptUnit(state, townId, goodId, minPrice, wagon.hat);
   if (!r.ok) return r;
   const price = r.price;
+  wagon.hatSet = true;
   if (wagon.cargo[goodId] <= 1) { delete wagon.cargo[goodId]; if (wagon.cost) delete wagon.cost[goodId]; }
   else wagon.cargo[goodId] -= 1;
   earn(wagon, price); // what a wagon earns stays on it (and pays any wages it owes first)
@@ -549,7 +561,7 @@ export function trade(state, wagonUid, townId, goodId, qty) {
   const n = Math.abs(qty);
   if (qty > 0) {
     if (!haul.canBuy(wagon.type_id, goodId)) return { ok: false, cost: 0, error: "WRONG_WAGON" };
-    const q = quoteLot(state, townId, goodId, n, "buy");
+    const q = quoteLot(state, townId, goodId, n, "buy", wagon.hat);
     if (q.units < n) return { ok: false, cost: 0, error: "INSUFFICIENT_STOCK" };
     const lim = wagonLimits(wagon), load = cargoLoad(wagon);
     if (load.weight + n * (Number(good.weight) || 1) > lim.weight + 1e-9 || load.volume + n * (Number(good.volume) || 0) > lim.volume + 1e-9) {
@@ -560,7 +572,7 @@ export function trade(state, wagonUid, townId, goodId, qty) {
     return { ok: true, cost: q.total };
   }
   if ((Number(wagon.cargo && wagon.cargo[goodId]) || 0) < n) return { ok: false, cost: 0, error: "INSUFFICIENT_CARGO" };
-  const q = quoteLot(state, townId, goodId, n, "sell");
+  const q = quoteLot(state, townId, goodId, n, "sell", wagon.hat);
   if (q.units < n) return { ok: false, cost: 0, error: "STORAGE_FULL" };
   for (let i = 0; i < n; i++) sellUnit(state, wagon, townId, goodId);
   return { ok: true, cost: -q.total, gross: q.total };

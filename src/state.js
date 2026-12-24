@@ -6,6 +6,7 @@ import { sanitize as sanitizeNews } from "./news.js";
 import { sanitize as sanitizeHoldings } from "./agent.js";
 import { sanitize as sanitizeLoading } from "./loading.js";
 import * as press from "./press.js";
+import { sanitize as sanitizeHats } from "./hats.js";
 import * as rumors from "./rumors.js";
 import { sanitize as sanitizeHappenings } from "./happenings.js";
 
@@ -108,6 +109,7 @@ export function newGame(seed) {
     rumors: rumors.fresh(),
     happenings: [],
     sights: [],
+    hats: [],
     holdings: {},
     nextLotId: 1,
     log: [],
@@ -186,6 +188,8 @@ export function migrate(state) {
             }
           : {}),
         ...sanitizeLoading(w),
+        ...(typeof w?.hat === "string" ? { hat: w.hat } : {}),
+        ...(w?.hatSet ? { hatSet: true } : {}),
         location: w?.location ?? null,
         trip: w?.trip && typeof w.trip === "object" ? { ...w.trip } : null,
       }))
@@ -258,6 +262,7 @@ export function migrate(state) {
     rumors: rumors.sanitize(state.rumors),
     happenings: sanitizeHappenings(state.happenings),
     sights: Array.isArray(state.sights) ? state.sights.filter((x) => typeof x === "string") : [],
+    hats: sanitizeHats(state.hats),
     holdings: sanitizeHoldings(state.holdings),
     nextLotId: Number.isFinite(Number(state.nextLotId)) && Number(state.nextLotId) >= 1 ? Math.floor(Number(state.nextLotId)) : 1,
     nextJobId: Number.isFinite(Number(state.nextJobId)) && Number(state.nextJobId) >= 1 ? Math.floor(Number(state.nextJobId)) : 1,

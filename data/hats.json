@@ -1,0 +1,12 @@
+{
+  "note": "Hats (Moving Up, stage 3; src/hats.js, docs/MOVING_UP.md). Each is bought once, in the place of the market named by `sold`, and any wagon can wear it. `pct` is how much better prices are in the place `better` and how much worse in `worse` (ids from data/locales.json); a hat without `pct` is only for looks. The picture is art/hats/<id>.png. The 10 Galón Hat is spelled that way on purpose: galón is the braid the name is said to come from.",
+  "hats": [
+    { "id": "straw_hat", "name": "Straw Hat", "price": 75, "sold": "general_store", "better": "general_store", "worse": "pawnbroker", "pct": 5, "about": "Shade for the field, and a friendly face at the counter." },
+    { "id": "10_gallon_hat", "name": "10 Galón Hat", "price": 150, "sold": "livestock_lot", "better": "livestock_lot", "worse": null, "pct": 10, "about": "Fine braid on a tall crown. Any drover will talk to you." },
+    { "id": "felt_hat", "name": "Felt Hat", "price": 200, "sold": "mine_camp", "better": "mine_camp", "worse": "general_store", "pct": 5, "about": "Dusty, shapeless and respected wherever people dig." },
+    { "id": "top_hat", "name": "Top Hat", "price": 400, "sold": "pawnbroker", "better": "pawnbroker", "worse": "mine_camp", "pct": 3, "about": "Tall, dark and expensive. So, they assume, are you." },
+    { "id": "knit_hat", "name": "Knit Hat", "price": 20, "sold": "general_store", "about": "Warm and plain." },
+    { "id": "racoon_hat", "name": "Raccoon Hat", "price": 60, "sold": "general_store", "about": "The tail is included." },
+    { "id": "railroad_hat", "name": "Railroad Hat", "price": 40, "sold": "stockpiles", "about": "All you need now is a railroad." }
+  ]
+}

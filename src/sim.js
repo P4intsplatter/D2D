@@ -30,6 +30,7 @@ import * as press from './press.js';
 import * as rumors from './rumors.js';
 import * as happenings from './happenings.js';
 import * as encounters from './encounters.js';
+import * as hats from './hats.js';
 
 let goodIds = [];
 
@@ -155,6 +156,7 @@ export function startTrip(state, uid, toId, kind = 'shortest') {
   if (!r.ok) return r;
   if (hadJobs) jobs.cancelJob(state, uid, null); // leaving with business unfinished: the goods stay on the wagon
   loading.done(wagonOf(state, uid));
+  hats.leave(wagonOf(state, uid));
   const trip0 = wagonOf(state, uid).trip; // trouble from the road's danger (docs/ROADS.md), or as before for old roads
   events.rollEvents(state, uid, hour, rngFor(state.seed, 'trip', uid, hour), travel.tripDanger(trip0, hour), travel.trailcraftFactor(state));
   mishaps.rollTripMishap(state, uid, hour, rngFor(state.seed, 'tripmishap', uid, hour));

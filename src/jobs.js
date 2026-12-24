@@ -109,7 +109,7 @@ export function quoteOrder(state, uid, { kind, good, qty }) {
   const g = goodsById.get(good);
   const n = Math.floor(Number(qty));
   if (!w || !w.location || !g || !(n >= 1) || (kind !== 'buy' && kind !== 'sell')) return { ok: false };
-  const q = economy.quoteLot(state, w.location, good, n, kind);
+  const q = economy.quoteLot(state, w.location, good, n, kind, w.hat);
   const units = Math.max(0, Math.min(n, q.units));
   const instant = kind === 'buy' || q.total <= HANDLING.freeValue ? units : Math.min(HANDLING.freeUnits, units);
   const timed = units - instant;

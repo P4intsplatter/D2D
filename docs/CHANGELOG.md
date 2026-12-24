@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased (quick UI fixes, Dev Tools, map fixes, loading, town specialties, Town Locales, the Notebook, Moving Up)
+## Unreleased (quick UI fixes, Dev Tools, map fixes, loading, town specialties, Town Locales, the Notebook, Moving Up, hats)
 - **Goods open with the wagon.** A Buckboard buys 21 small everyday goods and livestock. The Farm Wagon adds costly goods, timber and coal; the Freight Wagon adds ore and heavy pieces. Goods a wagon may not buy are not listed, and a place with nothing for it is hidden. Any wagon can still sell whatever is aboard. `src/haul.js`, `docs/MOVING_UP.md`.
 - **Wagons need money, not levels,** and cost more: Farm $2,200 (was $900), Freight $4,000 ($2,300), Conestoga $7,500 ($4,800), Mule Team $12,000 ($8,400), Stagecoach $15,000 ($11,000). The wagon shop says what each one trades. Selling still pays a third of the price, so wagons already owned are worth more too.
 - **19 new kinds of contract** for beginners, posted only in towns that make the goods, and an empty board looks for beginner work first. Work too big for your wagon stays up and says "Needs a Farm Wagon".
+- **Hats.** Seven, sold in the places of the market and worn by any wagon. The Straw Hat (General Store) and Felt Hat (Mine Camp) make prices 5% better there and 5% worse in one other place, the Top Hat (Pawnbroker) 3%, and the 10 Galón Hat makes livestock prices 10% better with no bad side. The Knit, Raccoon and Railroad Hats are for looks. A hat can be changed until your first trade in a town. `data/hats.json`, `src/hats.js`, `docs/MOVING_UP.md`.
 - **The news makes work.** When a town runs short, up to three of the nearest towns that make the goods post a well-paid, urgent contract: a government agent paying for aid (food, medicine, army supply, winter relief) or local merchants who need a restock at once (a strike, a fire, emigrant trains). The headline names the boards. `docs/NEWS.md`.
 - Rumors about goods none of your wagons can buy come up a quarter as often.
 - Tucson also makes cornmeal, Yuma dried beans and Carson City draft oxen, so that every town of 1860 makes at least two goods a Buckboard can carry.

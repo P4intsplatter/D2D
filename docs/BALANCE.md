@@ -1,5 +1,19 @@
 # Balance measurements
 
+## Hats (24 Dec 2026)
+One game year (12 h), the same games with and without the bot buying hats. It buys each helpful hat when it costs at most a tenth of a wagon's money, and picks one for what it carries.
+
+| | No hats | Hats | Ahead with hats |
+|---|---|---|---|
+| Casual (10 games) | $12.7k, mean $13.3k | $14.1k, mean $15.4k | 7 of 10 |
+| Trader (6 games) | $92.2k, mean $92.1k | $105.9k, mean $100.0k | 4 of 6 |
+
+- Single games range from $9k to $25k (casual) and $77k to $113k (trader), so read this as "about 10 to 15% more", no finer.
+- The straw hat and the 10 Galón Hat are bought in the first days, the felt hat in the first month, the top hat around September (casual).
+- The bot wears a helpful hat on 60 of about 85 visits.
+- **Small prices move in whole dollars.** At 5% about two thirds of a Buckboard's General Store prices change on screen, at 3% half.
+- Not measured: the livestock trade by itself (1 to 2% of what the bot trades), and more than one year.
+
 ## Work from the news (23 Dec 2026)
 Shortages in the paper post well-paid contracts (`docs/NEWS.md`). One game year (12 h), medians, cautious buyer.
 
