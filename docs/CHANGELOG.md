@@ -11,6 +11,7 @@
 - **Give back to your town:** a school ($60,000), a bank ($75,000), a theatre ($110,000) and an opera house ($190,000). The school keeps the town from ever going bust, each step raises its prices and fills its shelves a little more, and with the opera house it booms for good.
 - **Local agents are gone,** and so is the Warehouses panel in Holdings. A sale that cannot reach its price waits, and the goods stay on the wagon.
 - Old saves: whatever an agent still held is paid to your first wagon when the save is loaded (the money, plus what the goods cost you), with a line in the Daybook.
+- The weaving game has a woodcut loom, frames and four yarn pictures by the owner. Each color always uses the same picture. The Mirror button is gone: every row is woven by hand and counts toward the stars.
 
 ## 2.0-alpha.20 (24 Dec 2026: Town Locales and specialties, the Notebook, bulletin boards, Moving Up, hats, loading, Dev Tools, map fixes)
 - 20 goods have new engraved pictures by the owner (`docs/COMMODITY_ART.md`).
