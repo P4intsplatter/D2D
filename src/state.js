@@ -2,13 +2,13 @@ import { STARTING_CASH, MARKET_VOLUME, START_TOWN, mulberry32 } from "./config.j
 import { sanitize as sanitizeSeen } from "./seen.js";
 import { newClock, HOURS_PER_DAY } from "./clock.js";
 import * as world from "./world.js";
-import { sanitize as sanitizeNews } from "./news.js";
-import { sanitize as sanitizeHoldings } from "./agent.js";
+import { sanitize as sanitizeNews, add as addNews } from "./news.js";
 import { sanitize as sanitizeLoading } from "./loading.js";
 import * as press from "./press.js";
 import { sanitize as sanitizeHats } from "./hats.js";
 import * as rumors from "./rumors.js";
 import { sanitize as sanitizeHappenings } from "./happenings.js";
+import { sanitizeHomes, sanitizeLetters } from "./home.js";
 
 // Version 3: the 1849 map and its new towns. Older saves are not read.
 export const STORAGE_KEY = "dtd_save_v3";
@@ -110,8 +110,8 @@ export function newGame(seed) {
     happenings: [],
     sights: [],
     hats: [],
-    holdings: {},
-    nextLotId: 1,
+    letters: [],
+    homes: [],
     log: [],
   };
 }
@@ -136,6 +136,22 @@ function sanitizeQueue(q, hour) {
     out.splice(i, 0, { id: next++, at, type: "day", data: {} });
   }
   return { queue: out, nextEventId: next };
+}
+
+/**
+ * Saves up to 2.0-alpha.20 could leave goods and money with local agents (state.holdings), which are gone from the game.
+ * What they still owe the player: the money taken in, and the goods at the price paid for them (or half their base price).
+ */
+function owedByAgents(holdings) {
+  let sum = 0;
+  for (const h of Object.values(holdings && typeof holdings === "object" ? holdings : {})) {
+    sum += Math.max(0, Number(h?.cash) || 0);
+    for (const l of Array.isArray(h?.lots) ? h.lots : []) {
+      const each = Number(l?.cost) > 0 ? Number(l.cost) : (Number(catalog.goods.find((g) => g.id === l?.good)?.base_price) || 0) * 0.5;
+      sum += Math.max(0, Math.floor(Number(l?.qty) || 0)) * each;
+    }
+  }
+  return Math.round(sum);
 }
 
 export function migrate(state) {
@@ -174,16 +190,14 @@ export function migrate(state) {
           ? {
               jobSince: Number(w.jobSince) || 0,
               jobs: w.jobs
-                .filter((j) => j && ["buy", "sell", "store", "recall"].includes(j.kind) && typeof j.good === "string" && Number(j.qty) >= 1)
+                .filter((j) => j && ["buy", "sell"].includes(j.kind) && typeof j.good === "string" && Number(j.qty) >= 1)
                 .map((j) => ({
                   id: Math.floor(Number(j.id)) || 0, kind: j.kind, good: j.good,
                   qty: Math.floor(Number(j.qty)), total: Math.floor(Number(j.total)) || Math.floor(Number(j.qty)),
                   done: Math.max(0, Math.floor(Number(j.done)) || 0), money: Math.max(0, Math.round(Number(j.money)) || 0),
                   carry: Math.max(0, Number(j.carry) || 0), limit: Number(j.limit) > 0 ? Math.round(Number(j.limit)) : 0,
                   status: typeof j.status === "string" ? j.status : "queued",
-                  ...(j.consign ? { consign: true } : {}),
                   ...(j.hands ? { hands: true } : {}),
-                  ...(j.kind === "recall" ? { lot: Math.floor(Number(j.lot)) || 0 } : {}),
                 })),
             }
           : {}),
@@ -222,6 +236,9 @@ export function migrate(state) {
     migratedWagons[0].cash = own + Math.max(0, Math.round(Number(state.cash)));
   }
 
+  const settled = owedByAgents(state.holdings); // not saved again, so it is paid only once
+  migratedWagons[0].cash += settled;
+
   const contracts =
     state.contracts && typeof state.contracts === "object"
       ? {
@@ -245,7 +262,7 @@ export function migrate(state) {
         }
       : null;
 
-  return {
+  const out = {
     version: CURRENT_VERSION,
     seed: Number.isFinite(Number(state.seed)) ? Number(state.seed) >>> 0 : base.seed,
     level: Number.isFinite(Number(state.level)) ? Number(state.level) : 1,
@@ -263,13 +280,15 @@ export function migrate(state) {
     happenings: sanitizeHappenings(state.happenings),
     sights: Array.isArray(state.sights) ? state.sights.filter((x) => typeof x === "string") : [],
     hats: sanitizeHats(state.hats),
-    holdings: sanitizeHoldings(state.holdings),
-    nextLotId: Number.isFinite(Number(state.nextLotId)) && Number(state.nextLotId) >= 1 ? Math.floor(Number(state.nextLotId)) : 1,
+    letters: sanitizeLetters(state.letters),
+    homes: sanitizeHomes(state.homes),
     nextJobId: Number.isFinite(Number(state.nextJobId)) && Number(state.nextJobId) >= 1 ? Math.floor(Number(state.nextJobId)) : 1,
     nextEventId: Math.max(q.nextEventId, Number.isFinite(Number(state.nextEventId)) ? Math.floor(Number(state.nextEventId)) : 0),
     log: Array.isArray(state.log) ? [...state.log] : [],
     ...(meta ? { meta } : {}),
   };
+  if (settled > 0) addNews(out, clock.hour, "trade", `Your local agents have closed their books and paid you $${settled.toLocaleString("en-US")} for the goods and money they held.`);
+  return out;
 }
 
 function getStorage() {

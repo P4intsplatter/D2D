@@ -1,6 +1,6 @@
 // map_view.js: the map. The frozen Western Atlas (map/, MapLibre GL in vendor/) is the base: terrain, seasonal snow,
 // water, dated borders and the period's roads. On top sits a 2D canvas with the game's own marks: towns, your wagons
-// and what they are doing, agents' goods, and the road a trip would take. The base follows the game date.
+// and what they are doing, and the road a trip would take. The base follows the game date.
 // MapLibre handles panning and zooming; the overlay only draws and lets taps through.
 import { ART } from './fmt.js';
 import { withoutScraps } from './borders.js';
@@ -23,7 +23,7 @@ const TILE_CACHE_ZOOMS = 7;
 const MOVE_PX = 0.5, MAX_FPS = 30, REFRESH_MS = 500; // overlay: redraw when a wagon moves half a pixel, at most 30 times a second
 
 let api, S, N = 0, wrap, cv, ctx, map = null, ready = false, failed = '';
-let cw = 0, ch = 0, dpr = 1, dirty = true, lastSel = null, lastFocus = null, lastRoute = '', opened = false;
+let cw = 0, ch = 0, dpr = 1, dirty = true, lastSel = null, lastFocus = null, lastRoute = '', lastHome = '', opened = false;
 let lastDraw = 0, drawnWagons = [], creeks = null; // creeks: { zoom, url } until the creek names are loaded
 let afterDraw = null; // map_panel.js keeps its popup beside the town
 let reveal = null, homeBtn = null; // reveal: { id, until } a town just tapped, kept in view if the panel then covers it
@@ -371,11 +371,6 @@ function draw() {
       ctx.fillStyle = '#FFF'; ctx.font = '700 11px "Alegreya Sans", sans-serif'; ctx.fillText(String(n), bx, sy - 14);
       ctx.font = LABEL; bx += 18;
     }
-    const ag = api.holdingsAt(p.t.id); // goods or money waiting with your agent: a small gold diamond
-    if (ag) {
-      ctx.beginPath(); ctx.moveTo(sx - 16, sy - 22); ctx.lineTo(sx - 9, sy - 14); ctx.lineTo(sx - 16, sy - 6); ctx.lineTo(sx - 23, sy - 14); ctx.closePath();
-      ctx.fillStyle = ag.cash > 0 ? '#B49A65' : '#E7DDC7'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#393A32'; ctx.stroke();
-    }
     const first = p.t.id === sel || home.has(p.t.id);
     taken.push({ x: sx - r0, y: sy - r0, w: 2 * r0, h: 2 * r0 }); // names keep clear of every town's mark
     if (first || api.population(p.t.id) >= minPop) names.push({ p, sx, sy, r0, first });
@@ -447,7 +442,7 @@ function wagonsMoved() {
 }
 
 // Redraws only when something changed (D11): the map moved, a pick changed, or a wagon moved half a pixel, at most
-// MAX_FPS times a second. While wagons travel or work, it also refreshes every REFRESH_MS for the work and agent marks.
+// MAX_FPS times a second. While wagons travel or work, it also refreshes every REFRESH_MS for the work marks.
 // The base map follows the game date.
 export function update(state, now) {
   S = state; N = now;
@@ -455,8 +450,8 @@ export function update(state, now) {
   applyDate();
   const aw = api.activeWagon();
   const cur = api.selectedTown(), route = cur && aw && api.routeKind ? api.routeKind(aw.uid, cur) : '';
-  const focus = api.townInFocus();
-  if (cur !== lastSel || focus !== lastFocus || route !== lastRoute) { lastSel = cur; lastFocus = focus; lastRoute = route; dirty = true; } // redraw only: the map stays where the player left it
+  const focus = api.townInFocus(), home = S.homes[0] ? api.townStatus(S.homes[0].town) : ''; // a gift can change the home town's icon while time stands still
+  if (cur !== lastSel || focus !== lastFocus || route !== lastRoute || home !== lastHome) { lastSel = cur; lastFocus = focus; lastRoute = route; lastHome = home; dirty = true; } // redraw only: the map stays where the player left it
   if (dirty) { draw(); return; }
   const since = performance.now() - lastDraw;
   if (since < 1000 / MAX_FPS || !S.wagons.some((w) => w.trip || w.loading || (w.jobs && w.jobs.length))) return;

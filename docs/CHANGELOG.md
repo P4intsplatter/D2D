@@ -1,5 +1,17 @@
 # Changelog
 
+## Next version (Milestone 8, Hang Your Hat)
+- **A letter from your sister** comes on 1 April 1860, or in the first town you stop in after that. The Notebook has a Letters section for it.
+- **A home.** The letter opens a Home panel in Holdings. Settle in any town by opening a shop there ($3,500). It is for good. The Town panel has a "Settle here" button.
+- **A safe.** The apartment over the shop ($5,000) has one, and it works as a bank: any wagon parked at home can leave money or take it out. The total at the top of the screen counts it.
+- **A homestead** ($7,500) grows canned peaches, dried beans and cornmeal: a Farm Wagon load on the first of each month, free to collect. The barn keeps three months of it.
+- **A small saloon** ($15,000) takes the place of your shop. Poker and whiskey pay about $600 into the safe on the first of each month.
+- **A warehouse** ($35,000) stores any goods for as long as you like. Nothing spoils in it, and any wagon at home can use it.
+- **A mansion** ($60,000) goes up over three months. It is for show.
+- **Give back to your town:** a school ($60,000), a bank ($75,000), a theatre ($110,000) and an opera house ($190,000). The school keeps the town from ever going bust, each step raises its prices and fills its shelves a little more, and with the opera house it booms for good.
+- **Local agents are gone,** and so is the Warehouses panel in Holdings. A sale that cannot reach its price waits, and the goods stay on the wagon.
+- Old saves: whatever an agent still held is paid to your first wagon when the save is loaded (the money, plus what the goods cost you), with a line in the Daybook.
+
 ## 2.0-alpha.20 (24 Dec 2026: Town Locales and specialties, the Notebook, bulletin boards, Moving Up, hats, loading, Dev Tools, map fixes)
 - 20 goods have new engraved pictures by the owner (`docs/COMMODITY_ART.md`).
 - **Goods open with the wagon.** A Buckboard buys 21 small everyday goods and livestock. The Farm Wagon adds costly goods, timber and coal; the Freight Wagon adds ore and heavy pieces. Goods a wagon may not buy are not listed, and a place with nothing for it is hidden. Any wagon can still sell whatever is aboard. `src/haul.js`, `docs/MOVING_UP.md`.

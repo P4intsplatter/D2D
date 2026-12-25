@@ -87,7 +87,7 @@ export function read(state) {
 export const headlines = (state) => of(state).items.filter((x) => x.h <= of(state).read_h).reverse();
 
 /** A town's status as far as the player knows: 'boom', 'bust' or 'normal'. */
-export const knownStatus = (state, townId) => of(state).known[townId] || (status.isBoomtown(townId) ? 'boom' : 'normal');
+export const knownStatus = (state, townId) => of(state).known[townId] || (status.alwaysBooms(state, townId) ? 'boom' : 'normal');
 
 export function sanitize(p) {
   const out = fresh();

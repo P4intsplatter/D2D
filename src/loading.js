@@ -35,7 +35,7 @@ export function bought(w, good) {
   w.fresh[good] = (w.fresh[good] || 0) + 1;
 }
 
-/** Units left the wagon again (sold, or given to an agent): what was on board before goes first. */
+/** Units left the wagon again (sold): what was on board before goes first. */
 export function removed(w, good) {
   if (!w.fresh || !w.fresh[good]) return;
   w.fresh[good] = Math.min(w.fresh[good], Math.floor(Number(w.cargo?.[good]) || 0));

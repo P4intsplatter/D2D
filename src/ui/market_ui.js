@@ -161,9 +161,9 @@ async function trade(kind, gid) {
     if (!choice) return;
     hands = choice === 'hands';
   }
-  const r = api.order(w.uid, kind, gid, q, limit, { consign: !buy && api.consign(), hands });
+  const r = api.order(w.uid, kind, gid, q, limit, { hands });
   if (!r.ok) { note = { text: r.error || 'Could not do that.', good: false }; return; }
-  if (!buy && quote.ok && quote.units < q) toast('Town warehouse is full'); // what does not fit waits, or goes to an agent
+  if (!buy && quote.ok && quote.units < q) toast('Town warehouse is full'); // what does not fit waits
   const done = r.instant.units, verb = buy ? 'Bought' : 'Sold';
   note = r.timed > 0
     ? { text: `${done ? `${verb} ${done} at once. ` : ''}${r.timed} more ${buy ? 'loading' : 'unloading'}${hands ? ' with hired hands' : ''}: the clock is running until it is done.`, good: true }

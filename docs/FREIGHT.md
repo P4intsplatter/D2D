@@ -11,7 +11,7 @@
 
 Sundries weigh nothing, take no room and are not on any market. Every town pays `loading.TUNING.sundriesPrice` a bundle, except the one they were packed in.
 
-**Timed handling (`src/jobs.js`).** Since loading moved to departure, this is for selling, storing and taking goods back from an agent; a purchase that hits its price limit also waits here. Buying and selling are jobs queued on a parked wagon and worked one game hour at a time by the scheduler's `work` event. Each hour a wagon moves at most its `load_rate` (lb/h, `data/wagons.json`), and every wagon working in a town shares that town's `world.dockRate` (500 lb/h + 0.12 per resident), first come first served. A job with a price limit that is not met, a broke wagon, an empty shelf, a full wagon or a full warehouse waits and retries each hour. Leaving town cancels unfinished jobs (goods stay on the wagon). The map shows your wagons working (green), queued for dock room (orange) or stuck (grey) at each town.
+**Timed handling (`src/jobs.js`).** Since loading moved to departure, this is for selling; a purchase that hits its price limit also waits here. Buying and selling are jobs queued on a parked wagon and worked one game hour at a time by the scheduler's `work` event. Each hour a wagon moves at most its `load_rate` (lb/h, `data/wagons.json`), and every wagon working in a town shares that town's `world.dockRate` (500 lb/h + 0.12 per resident), first come first served. A job with a price limit that is not met, a broke wagon, an empty shelf, a full wagon or a full warehouse waits and retries each hour. Leaving town cancels unfinished jobs (goods stay on the wagon). The map shows your wagons working (green), queued for dock room (orange) or stuck (grey) at each town.
 
 **Cargo space.** Goods have `weight` (lb) and `volume` (cu ft); wagons have `capacity` (lb) and `volume` (cu ft). Both limits apply.
 
@@ -21,11 +21,11 @@ Sundries weigh nothing, take no room and are not on any market. Every town pays 
 
 **Tuning knobs:** `economy.TUNING` (price curve, `volume`), `world.TUNING` (scale clamp, docks, storage), wagon `load_rate`/`wages`/`feed`, `upkeep.GUARD_WAGE`. Measured with the perfect-play bot (`npm run playtest -- --hours 243`): second wagon about day 30, 80k net after one game year, levelling off near 150-170k and staying flat for 20 game years.
 
-## Update: queue, agents, Denver start (2.0-alpha.3)
+## Update: queue, Denver start (2.0-alpha.3)
 
 **Stuck jobs no longer block.** A job waiting on its price, money, stock or space is skipped; the crew works the next job that can move, and the stuck one retries every hour. Jobs can be moved up or down the queue (Town and Inventory panels).
 
-**Local agents (`src/agent.js`).** A sell order with "leave unsold goods with a local agent" on hands what it cannot sell at your price to the agent: the goods are unloaded (dock time) into the town warehouse as a lot with your price. Each hour the agent sells at that price or better, at up to a quarter of the town's dock pace, and takes 2% commission (`AGENT.commission`); there are no storage fees yet. Proceeds stay in the town until one of your wagons there collects them. You may fill 20% of a town's warehouse room (`AGENT.spaceShare`). Goods spoil there like cargo. Lots can be repriced or recalled to a parked wagon in the Holdings panel. A gold diamond on the map marks a town where your agent holds goods or money.
+**Local agents are gone** (owner, 24 Dec 2026). A sale that cannot reach its price waits, and the goods stay on the wagon. A save that still had goods or money with an agent is paid out when it is loaded: the money, plus what the goods cost (`owedByAgents` in `src/state.js`).
 
 **Start town.** New games begin in Denver (`START_TOWN` in `config.js`). By road in 1860: Pueblo 118 miles, Santa Fe 439, Fort Laramie 678. Since alpha.7 the dealer's cut (`sellMult`) is 0.50; since alpha.11 a game starts with $2,000 (was $800); see `docs/BALANCE.md`. On the old map (alpha.3) the perfect-play bot from Denver: second wagon about day 46, about 215k net at the peak (game year 2), settling to 140-190k for the rest of 20 game-years.
 

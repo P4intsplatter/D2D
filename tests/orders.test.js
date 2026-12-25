@@ -16,13 +16,12 @@ import * as sim from '../src/sim.js';
 import * as world from '../src/world.js';
 import * as jobs from '../src/jobs.js';
 import * as upkeep from '../src/upkeep.js';
-import * as agent from '../src/agent.js';
 import { HOURS_PER_DAY, hourOf } from '../src/clock.js';
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`../data/${n}.json`, import.meta.url), 'utf8'));
 const data = {};
 for (const n of ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes']) data[n] = load(n);
-for (const m of [stateMod, economy, travel, events, progression, contracts, repair, status, guards, mishaps, sim, world, jobs, upkeep, agent]) m.init(data);
+for (const m of [stateMod, economy, travel, events, progression, contracts, repair, status, guards, mishaps, sim, world, jobs, upkeep]) m.init(data);
 const T = 'denver';
 const fresh = (seed = 3) => { const s = stateMod.newGame(seed); sim.start(s); return s; };
 const hours = (s, n) => { for (let i = 0; i < n; i++) sim.advance(s, s.clock.hour + 1); };

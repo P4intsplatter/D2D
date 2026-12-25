@@ -7,7 +7,6 @@ import * as sim from './sim.js';
 import * as world from './world.js';
 import * as jobs from './jobs.js';
 import * as loading from './loading.js';
-import * as agent from './agent.js';
 import * as upkeep from './upkeep.js';
 import * as stateMod from './state.js';
 import * as economy from './economy.js';
@@ -29,6 +28,7 @@ import * as purse from './purse.js';
 import * as fleet from './fleet.js';
 import * as haul from './haul.js';
 import * as hats from './hats.js';
+import * as home from './home.js';
 import * as transfer from './transfer.js';
 import * as settingsUi from './ui/settings_ui.js';
 import * as hud from './ui/hud.js';
@@ -40,7 +40,7 @@ import * as townUi from './ui/town_ui.js';
 import * as cargoUi from './ui/cargo_ui.js';
 import * as newsUi from './ui/news_ui.js';
 import * as fleetUi from './ui/fleet_ui.js';
-import * as holdingsUi from './ui/holdings_ui.js';
+import * as homeUi from './ui/home_ui.js';
 import * as saloonUi from './ui/saloon_ui.js';
 import * as news from './news.js';
 import * as press from './press.js';
@@ -51,11 +51,10 @@ import * as install from './ui/install.js';
 import { createAudio } from './ui/audio.js';
 import * as combatUi from './ui/combat_ui.js';
 
-const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes', 'specialties', 'locales', 'hats', 'happenings', 'history', 'rumors', 'encounters'];
+const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes', 'specialties', 'locales', 'hats', 'happenings', 'history', 'rumors', 'encounters', 'home'];
 const SAVE_KEY = stateMod.STORAGE_KEY;
 const BACKUP_KEY = 'dtd_save_backup';
 const DEVICE_KEY = 'dtd_device_id';
-const CONSIGN_KEY = 'dtd_consign'; // 'off' when unsold goods should stay on the wagon instead of going to an agent
 const SAVE_EVERY_MS = 5000;
 const TICK_MS = 500;
 const MAX_FRAME_S = 0.5; // a hidden or frozen tab never fast-forwards the world when it wakes up
@@ -81,9 +80,6 @@ const ERRORS = {
   HANDS_NEED_CASH: 'This wagon does not have enough money to hire hands.',
   NOT_TRAVELLING: 'That wagon is not on the road.',
   SAME_DESTINATION: 'The wagon is already heading there.',
-  NOTHING_TO_COLLECT: 'The agent has taken in nothing to collect yet.',
-  LOT_NOT_FOUND: 'Those goods are no longer with the agent.',
-  LIMIT_REQUIRED: 'Set a price first.',
   INVALID_KIND: 'Choose buy or sell.',
   WAGON_ALREADY_IN_TRANSIT: 'This wagon is already on the trail.',
   INVALID_ORIGIN: 'This wagon is not in a town.',
@@ -103,6 +99,15 @@ const ERRORS = {
   HAT_UNKNOWN: 'There is no such hat.',
   HAT_OWNED: 'You already have that hat.',
   NO_MONEY_FOR_HAT: 'This wagon cannot pay for that hat.',
+  NOT_AT_HOME: 'The wagon has to be parked in your home town.',
+  NO_SAFE: 'You have no safe yet.',
+  NO_HARVEST: 'There is no harvest to collect yet.',
+  NO_WAREHOUSE: 'You have no warehouse yet.',
+  NOT_STORED: 'There is none of that in the warehouse.',
+  WAGON_FULL: 'This wagon has no room for that.',
+  NO_ROOM: 'This wagon has no room for the harvest.',
+  SAFE_SHORT: 'The safe does not hold that much.',
+  BAD_AMOUNT: 'Enter an amount.',
   NO_MONEY_FOR_DRINKS: 'This wagon cannot pay for a round.',
 };
 const friendly = (r) => (r && r.ok === false && r.error === 'WRONG_WAGON' ? { ...r, error: `You need a ${r.needs || 'bigger wagon'} to buy that.` } : r && r.ok === false && r.error === 'PASS_CLOSED' ? { ...r, error: `${r.pass} is snowed in. No road until ${r.reopens}.` } : r && r.ok === false && r.error === 'NO_MONEY_FOR_FERRY' ? { ...r, error: `The ferry costs $${r.fee}. This wagon cannot pay it.` } : r && r.ok === false && ERRORS[r.error] ? { ...r, error: ERRORS[r.error] } : r);
@@ -125,7 +130,6 @@ let appEl;
 let staleTab = false; // another tab saved this game: stop saving so we do not overwrite it
 let pendingImport = null;
 let device = '';
-let consignOn = true; // used only when the browser gives no storage
 const audio = createAudio();
 const modules = []; // [{ mod, el }] updated every second
 
@@ -145,6 +149,12 @@ const wagonType = (id) => data.wagons.find((w) => w.id === id) || null;
 const wagonByUid = (uid) => state.wagons.find((w) => w.uid === uid) || null;
 const lonLatOf = (id) => travel.lonLatOf(id); // [lon, lat]
 const flavorEvent = (msgId) => (data.flavor && data.flavor.events && data.flavor.events[msgId]) || '';
+
+// { cornmeal: 18, dried_beans: 14 } -> "18 cornmeal and 14 dried beans"
+function goodsList(units) {
+  const a = Object.entries(units).map(([id, n]) => `${n} ${goodById(id).name.toLowerCase()}`);
+  return a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0];
+}
 
 function skillName(id) {
   const sk = data.skills.find((x) => x.id === id);
@@ -222,7 +232,8 @@ function buildApi() {
     },
     almanac: () => travel.almanac(state.clock.hour),
     journal: (section) => news.recent(state, news.MAX, section),
-    openNotebook(townId = null) { newsUi.open(townId); hud.showTab('news'); updateUi(); },
+    letters: () => home.letters(state),
+    openNotebook(townId = null, section = 'headlines') { newsUi.open(townId, section); hud.showTab('news'); updateUi(); },
     dateOf: (h) => formatDate(h),
     setActiveWagon(uid) {
       if (wagonByUid(uid)) activeUid = uid;
@@ -245,11 +256,10 @@ function buildApi() {
     population: (townId) => world.popAt(townId, state.clock.hour),
     isActive: (id) => world.isActive(state, id),
     // Queue buying (kind 'buy') or selling (kind 'sell') for a parked wagon. `limit` is the most to pay / least to accept ($, 0 = none).
-    // opts.consign: if a sale cannot meet its price, leave what is left with a local agent instead of keeping the wagon waiting
     //   Small deals (worth $50 or less, or the first 3 items of a bigger one) happen at once; the rest becomes timed work.
     //   opts.hands: pay for hired hands on the timed part. Returns {ok, instant:{units, money}, timed, job?} or {ok:false, error}.
     order(uid, kind, goodId, qty, limit = 0, opts = {}) {
-      const r = friendly(sim.placeOrder(state, uid, { kind, good: goodId, qty, limit, consign: Boolean(opts.consign) }, { hands: Boolean(opts.hands) }));
+      const r = friendly(sim.placeOrder(state, uid, { kind, good: goodId, qty, limit }, { hands: Boolean(opts.hands) }));
       if (r.ok) {
         logLevels(r.ups);
         if (r.instant.units > 0 && kind === 'sell') audio.play('cash');
@@ -258,9 +268,6 @@ function buildApi() {
       updateUi();
       return r;
     },
-    // The Warehouses checkbox: do sales that miss their price go to a local agent? Remembered on this device, like the sound switch.
-    consign() { try { return localStorage.getItem(CONSIGN_KEY) !== 'off'; } catch (e) { return consignOn; } },
-    setConsign(on) { consignOn = Boolean(on); try { localStorage.setItem(CONSIGN_KEY, on ? 'on' : 'off'); } catch (e) { /* storage unavailable */ } },
     // What an order would involve: {ok, value, units, instant, timed, hours, handsHours, handsCost}
     quoteOrder: (uid, kind, goodId, qty) => sim.quoteOrder(state, uid, { kind, good: goodId, qty }),
     canBuy: (uid, goodId) => { const w = wagonByUid(uid); return Boolean(w) && haul.canBuy(w.type_id, goodId); }, // what each wagon may buy (haul.js)
@@ -279,25 +286,6 @@ function buildApi() {
       return r;
     },
     moveOrder(uid, jobId, delta) { const r = sim.moveOrder(state, uid, jobId, delta); updateUi(); return r; },
-    // ---- goods left with local agents (agent.js) ----
-    // [{town, lots:[{id, good, qty, limit, cost}], cash, space:{used, capacity}}] for every town where you have goods or proceeds
-    holdings: () => Object.keys(state.holdings || {}).sort().filter((id) => world.isActive(state, id)).map((id) => ({
-      town: id, lots: state.holdings[id].lots, cash: Math.floor(state.holdings[id].cash), space: agent.space(state, id),
-    })),
-    holdingsAt(id) {
-      const h = state.holdings && state.holdings[id];
-      return h ? { units: h.lots.reduce((n, l) => n + l.qty, 0), lots: h.lots.length, cash: Math.floor(h.cash) } : null;
-    },
-    // Collect a town's proceeds with a wagon of yours parked there (the active one if it is there)
-    collectProceeds(townId) {
-      const a = activeWagonOf();
-      const w = a && !a.trip && a.location === townId ? a : state.wagons.find((x) => !x.trip && x.location === townId);
-      if (!w) return friendly({ ok: false, error: 'NO_WAGON_THERE' });
-      const r = sim.collect(state, w.uid);
-      if (r.ok) { audio.play('cash'); news.add(state, state.clock.hour, 'trade', `Collected $${r.amount.toLocaleString()} from your agent in ${townById(townId).name}.`); }
-      updateUi();
-      return friendly(r);
-    },
     // ---- Saloon prizes: minigame chips or points cashed out for goods (saloon_ui.js) ----
     // Put one unit of goodId into the active wagon for free, and note it in News. {ok, wagon} or {ok:false, error}
     grantPrize(goodId, note) {
@@ -309,8 +297,6 @@ function buildApi() {
       updateUi();
       return { ok: true, wagon: wagonLabel(w) };
     },
-    setLotPrice(townId, lotId, limit) { const r = sim.setLotPrice(state, townId, lotId, limit); updateUi(); return friendly(r); },
-    recallLot(uid, lotId, qty) { const r = friendly(sim.recall(state, uid, lotId, qty)); updateUi(); return r; },
     cancelOrder(uid, jobId = null) { const r = sim.cancelOrder(state, uid, jobId); updateUi(); return r; },
     isWorking: (uid) => jobs.working(wagonByUid(uid)), // the crew is handling something now (buying and selling are switched off meanwhile)
     jobsOf: (uid) => { const w = wagonByUid(uid); return w && Array.isArray(w.jobs) ? w.jobs : []; },
@@ -420,6 +406,53 @@ function buildApi() {
       const r = purse.transfer(state, fromUid, toUid, amount);
       if (r.ok) { audio.play('cash'); updateUi(); return r; }
       return { ok: false, error: { NOT_TOGETHER: 'Both wagons have to be parked in the same town.', INSUFFICIENT_CASH: 'That wagon does not have that much.', BAD_AMOUNT: 'Enter an amount.', SAME_WAGON: 'Pick a different wagon.', WAGON_NOT_FOUND: 'No such wagon.' }[r.error] || 'Transfer failed.' };
+    },
+
+    // ---- home (home.js, home_ui.js) ----
+    // open: the letter has come. quote: can the active wagon pay for the next step? wagonsHome: uids parked in the home town.
+    home() {
+      const h = home.homeOf(state), w = activeWagonOf(), q = home.quote(state, w && w.uid);
+      return {
+        open: home.canSettle(state), home: h, standing: home.standing(h, state.clock.hour), hasSafe: home.hasSafe(h), next: home.nextStep(state), quote: q,
+        farm: home.stepWith(h, 'grows'), bar: home.stepWith(h, 'earns'), stores: Boolean(home.stepWith(h, 'stores')),
+        wagonsHome: h ? state.wagons.filter((x) => !x.trip && x.location === h.town).map((x) => x.uid) : [],
+        // what the player's gifts have done for the town (status.js): 0 to 1, and how much higher its prices are, in %
+        lift: h ? status.lift(state, h.town) : 0, booms: Boolean(h) && status.isBoomtown(h.town),
+        pricesUp: h ? Math.round((economy.TUNING.boomPrice - 1) * 100 * status.lift(state, h.town)) : 0,
+        thrives: Boolean(q.town) && (status.isHub(q.town) || status.isBoomtown(q.town)), // does not need a patron
+      };
+    },
+    buildHome(uid) {
+      const r = friendly(home.build(state, uid, state.clock.hour));
+      if (r.ok) {
+        r.text = r.step.done.replace('{town}', townById(r.town).name);
+        audio.play('cash');
+        news.add(state, state.clock.hour, 'home', r.text);
+        press.read(state); // the wagon is in town, so what the gift did is known at once
+        save();
+      }
+      updateUi();
+      return r;
+    },
+    collectHarvest(uid) {
+      const r = friendly(home.collect(state, uid));
+      if (r.ok) { r.text = `Loaded ${goodsList(r.took)}.${r.left ? ' The rest would not fit.' : ''}`; save(); }
+      updateUi();
+      return r;
+    },
+    /** Put goods in the warehouse (a positive number) or take them out (negative). */
+    moveGoods(uid, goodId, qty) {
+      const r = friendly(home.moveGoods(state, uid, goodId, qty));
+      if (r.ok) save();
+      updateUi();
+      return r;
+    },
+    /** Put money in the safe (a positive amount) or take it out (negative). */
+    useSafe(uid, amount) {
+      const r = friendly(home.useSafe(state, uid, amount));
+      if (r.ok) { audio.play('cash'); save(); }
+      updateUi();
+      return r;
     },
 
     // ---- selling an old wagon ----
@@ -632,6 +665,12 @@ function tellLate(uid, town) {
   else toast('Something\u2019s different, but it looks like you\u2019re the last to know.');
 }
 
+// A letter was handed over. Never covers a Saloon game.
+function tellLetter() {
+  if (saloonUi.isOpen()) setTimeout(tellLetter, 500);
+  else toast('A letter from home. It is in your Notebook.', 3500);
+}
+
 // What the engine tells us happened while the clock ran (see sim.js notices).
 function handleNotices(notices) {
   const log = (kind, text) => news.add(state, state.clock.hour, kind, text);
@@ -653,6 +692,18 @@ function handleNotices(notices) {
           && !document.querySelector('.splash:not([hidden]), .ledger:not([hidden]), .modal:not([hidden])')) {
         hud.showTab('town');
       }
+    } else if (n.type === 'letter') {
+      const l = home.letterDef(n.id);
+      log('letter', `A letter from ${l.from.toLowerCase()} was waiting in ${townById(n.town).name}.`);
+      const came = notices.find((x) => x.type === 'arrival'); // let the arrival's own messages finish first
+      setTimeout(tellLetter, came ? (came.changed ? 4300 : 2900) : 0);
+    } else if (n.type === 'home_stage') {
+      log('home', n.text.replace('{town}', townById(n.town).name));
+    } else if (n.type === 'home_month') {
+      const where = townById(n.town).name;
+      if (n.crop && Object.keys(n.crop).length) log('trade', `The homestead in ${where} brought in ${goodsList(n.crop)}.`);
+      if (n.full) log('trade', `The barn in ${where} is full. The rest of the harvest was lost.`);
+      if (n.money) log('trade', `The saloon in ${where} earned $${n.money.toLocaleString('en-US')}: ${n.takings.map((t) => `$${t.money.toLocaleString('en-US')} ${t.name}`).join(', ')}.`);
     } else if (n.type === 'left') {
       log('trail', `${wagonLabel(wagonByUid(n.uid))} is loaded and has left for ${townById(n.to).name}.`);
     } else if (n.type === 'held') {
@@ -670,10 +721,6 @@ function handleNotices(notices) {
     } else if (n.type === 'encounter') {
       log(n.kind === 'landmark' ? 'sight' : 'trail', n.text);
       logLevels(n.ups);
-    } else if (n.type === 'agent_done') {
-      const g = goodById(n.good), t = townById(n.town);
-      const msg = `Your agent in ${t ? t.name : n.town} sold the last ${n.units} ${g ? g.name : n.good} for $${n.money.toLocaleString()} (less 2%).`;
-      log('trade', msg);
     } else if (n.type === 'xp') {
       logLevels(n.ups);
     } else if (n.type === 'job_done') {
@@ -682,9 +729,7 @@ function handleNotices(notices) {
       const g = goodById(n.good), nm = g ? g.name : n.good;
       const money = `$${Math.round(n.money).toLocaleString()}`;
       const text = n.kind === 'sell' ? `Sold ${n.units} ${nm} for ${money}.`
-        : n.kind === 'buy' ? `Loaded ${n.units} ${nm} for ${money}.`
-        : n.kind === 'store' ? `Left ${n.units} ${nm} with an agent, to sell at $${n.limit} or better.`
-        : `Took ${n.units} ${nm} back from your agent.`;
+        : `Loaded ${n.units} ${nm} for ${money}.`;
       if (n.units > 0 && w) log('trade', `${text} (${townById(w.location) ? townById(w.location).name : ''})`);
     } else if (n.type === 'combat') {
       startFight(n.uid, n.strength);
@@ -843,6 +888,7 @@ async function boot() {
 
   haul.init(data);
   hats.init(data);
+  home.init(data);
   stateMod.init(data);
   economy.init(data);
   locales.init(data);
@@ -886,7 +932,7 @@ async function boot() {
     [cargoUi, panel('inventory')],
     [newsUi, panel('news')],
     [fleetUi, panel('fleet')],
-    [holdingsUi, panel('warehouses')],
+    [homeUi, panel('home')],
     [saloonUi, panel('saloon')],
     [settingsUi, appEl],
     [ledgerUi, appEl],

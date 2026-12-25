@@ -253,7 +253,7 @@ Pueblo is now Denver's nearest town (89 miles; Central City was 28), which slowe
 Casual: 8 seeds (alpha.6: 3). Trader: 3 seeds; results vary widely between seeds ($259k to $607k at 48 h for the chosen setting). 0.52 was rejected because late wealth runs away. The chosen setting still ends richer than alpha.6, so money sinks matter more now.
 
 ## 2.0-alpha.6 (old map)
-Bot: `node tools/playtest.js --strategy trader --hours 12 --seeds 3`. One "hour" = 30 game days at Normal speed. Start Denver, 1860. The bot does not use agents, hired hands or reroute, and economy data is scaled to 1876.
+Bot: `node tools/playtest.js --strategy trader --hours 12 --seeds 3`. One "hour" = 30 game days at Normal speed. Start Denver, 1860. The bot does not use hired hands or reroute, and economy data is scaled to 1876.
 
 ## Trader (1 seed)
 | Bot hours | Net worth | Note |

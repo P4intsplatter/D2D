@@ -134,6 +134,23 @@ for (const gid of goodIds) {
   }
 }
 
+// home: the steps of the ladder and the letters
+{
+  const h = load('home');
+  uniqueIds(h.steps, 'home.steps'); uniqueIds(h.letters, 'home.letters');
+  for (const s of h.steps) if (!s.name || !s.buy || !s.done || !s.text || !(s.price > 0)) err(`home.steps.${s.id}: needs a name, buy, done, text and a price`);
+  for (const l of h.letters) if (!l.from || !Array.isArray(l.date) || l.date.length !== 3 || !Array.isArray(l.text) || !l.text.length) err(`home.letters.${l.id}: needs from, a date [year, month, day] and text`);
+  for (const s of h.steps) {
+    if (s.replaces && !h.steps.some((x) => x.id === s.replaces)) err(`home.steps.${s.id}: replaces unknown step ${s.replaces}`);
+    for (const [gid, n] of Object.entries(s.grows || {})) if (!goodIds.has(gid) || !(Number.isInteger(n) && n > 0)) err(`home.steps.${s.id}: grows ${gid}: ${n}`);
+    if (s.grows && !(s.keeps_months > 0)) err(`home.steps.${s.id}: needs keeps_months`);
+    if (s.stages && (s.stages[0].days !== 0 || s.stages.some((x, i) => !x.label || !x.art || (i > 0 && !(x.days > s.stages[i - 1].days))))) err(`home.steps.${s.id}: stages start at day 0, go up, and need a label and art`);
+    if (s.patron !== undefined && s.patron !== true) err(`home.steps.${s.id}: patron is true or left out`);
+    for (const e of s.earns || []) if (!e.name || !(e.month > 0) || !(e.luck >= 0 && e.luck <= 1)) err(`home.steps.${s.id}: earns needs a name, month and luck (0 to 1)`);
+  }
+  if (!h.letters.some((l) => l.opens === 'home')) err('home.letters: no letter opens settling');
+}
+
 // specialties: what each town makes (economy.json is generated from it: node data/gen_economy.js)
 for (const id of Object.keys(specialties)) if (!townIds.has(id)) err(`specialties: unknown town ${id}`);
 for (const id of townIds) {

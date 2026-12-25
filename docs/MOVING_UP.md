@@ -1,6 +1,6 @@
 # Milestone 7b: Moving Up (plan)
 
-Status: **decided 23 Dec 2026. All three stages are in 2.0-alpha.20 (24 Dec 2026), not yet played through by the owner.** Results: `docs/BALANCE.md`.
+Status: **closed 24 Dec 2026. All three stages are in 2.0-alpha.20, played through by the owner.** Results: `docs/BALANCE.md`.
 
 **GOAL:** the player starts small, and each new wagon opens a new kind of business.
 
@@ -74,7 +74,7 @@ The strengths and the art are the owner's (24 Dec 2026); prices, texts and where
 1. **Bought once, worn by any wagon.** A hat is bought in the place it suits, in any town. Each wagon keeps the hat it wore last, so a player with six wagons is never asked.
 2. **Changed until the first trade.** The first sale or purchase settles the hat until that wagon leaves town. A hat bought after that can be worn from the next town.
 3. **Shown in three spots:** a rack of your hats above the town's places (once you own one), on the places it changes, and inside such a place.
-4. **Not affected:** contracts, agents' sales, the ledger and remembered prices.
+4. **Not affected:** contracts, the ledger and remembered prices.
 5. **A town never pays more than it charges.** At Bargaining 10 a town pays 75% and charges 85%, so 10% on both would let you sell cattle back at a profit on the spot. A hat therefore lifts what a town pays to at most 95% of what it charges. Only the 10 Galón Hat at Bargaining 8 and up and the 5% hats at 10 are held back, and only when selling.
 
 ### Is it a real choice?

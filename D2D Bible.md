@@ -418,6 +418,8 @@ A new railroad hub, for example, might help nearby agricultural producers while 
 
 The player will eventually settle on a hub for operations. This should be a formal decision to "Settle".
 
+**The current order (owner, 24 Dec 2026; `docs/HANG_YOUR_HAT.md`):** shop, apartment, homestead with a plot, small saloon, warehouse, mansion, then school, bank, theatre and opera house as town patron. It joins the two earlier lists below.
+
 Once settled, a player will
 * Build a Shop, where they can store materials without spoilage
 * Build a Bedroom over the shop, where they can safeguard cash (cannot be stolen off wagons during transit)
@@ -1083,26 +1085,26 @@ Live build: https://p4intsplatter.github.io/D2D/ · Repo: https://github.com/P4i
 * **Time (§5):** whole game hours since 1 Jan 1860; one clock button, "Wagons ho!" on a route or "Wait a day" (1 game day per 5 real seconds), no pause button. Saved event queue (`src/scheduler.js`), deterministic whatever the advance granularity. Arrivals always stop the clock.
 * **Freight (§6):** wagons with capacity and volume, bought with money at any level; what a wagon may buy grows with it (`src/haul.js`), wages and feed upkeep, guards (rudimentary combat and skills kept), trip events, reroute in transit, cash stays on wagons.
 * **Map and roads (§14):** the frozen Western Atlas (Milestone 4.1 Revision 1, `map/`, MapLibre in `vendor/`, see `docs/MAP.md`) follows the game date: borders by day, snow by month, roads by year. Wagons travel the shortest open road (wagon roads, fictional freight trails and cattle trails; `src/routes.js`, `data/roads.json`), and reroutes leave from where the wagon is. Distances are the map's road miles; speed is unchanged.
-* **Orders:** small deals (up to $50, or the first 3 items) are instant; larger ones are timed jobs. Hired hands (3%, minimum $5) work 4x faster. Stuck jobs do not block the queue; queued orders can be reordered. Agents take 2% commission, no storage fees, and hold goods for sale or recall.
+* **Orders:** small deals (up to $50, or the first 3 items) are instant; larger ones are timed jobs. Hired hands (3%, minimum $5) work 4x faster. Stuck jobs do not block the queue; queued orders can be reordered.
 * **Markets (§7):** finite stock per town, price by quantity (`quoteLot`), sell multiplier 0.45, everyday goods 25% cheaper where they are made, towns produce and store goods.
 * **Towns (§8):** 45 towns appear in their founding year; population grows from founding to 1876; slow booms and busts (30–60 days); hubs (San Francisco, Salt Lake City, Denver) never go bust. Start in Denver, 1860.
 * **Information (§11):** the Notebook, "Due Diligence": headlines (true, read in town), rumors (paid for, not always true), an almanac of passes and high water, and the player's own Fame and Daybook. Economic events move prices in one town at a time, and shortages post well-paid contracts from government agents and local merchants. Peaceful meetings on the road. `docs/NEWS.md`.
 * **Hats:** worn for better prices in one place of the market, one per town visit. `docs/MOVING_UP.md`.
-* **Interface (§14):** status bar, map, and six tabs (Map, Town, Holdings, Notebook, Saloon, Settings); contracts are posted on each town's bulletin board, and those taken are listed in the Notebook; Holdings contains Inventory, Fleet and Warehouses; the Saloon is an empty page awaiting minigames. Three layouts: desktop two-column, phone portrait (bottom tab bar, slide-up panel, tap map to put panel away), phone landscape (icon-only tabs). Ledger opens from a book icon beside the town name.
+* **Interface (§14):** status bar, map, and six tabs (Map, Town, Holdings, Notebook, Saloon, Settings); contracts are posted on each town's bulletin board, and those taken are listed in the Notebook; Holdings contains Fleet and Inventory; the Saloon is an empty page awaiting minigames. Three layouts: desktop two-column, phone portrait (bottom tab bar, slide-up panel, tap map to put panel away), phone landscape (icon-only tabs). Ledger opens from a book icon beside the town name.
 * **Saves:** key `dtd_save_v2`, version 2; Frontier Freight saves are refused; transfer codes prefix `DD2`.
 * **Tooling:** `npm test` (28 suites), `validate.js`, `tools/build_roads.js`, `tools/build_stream_tiles.js`, balance bot `tools/playtest.js`, `tools/verify_files.js`, Playwright smoke `tools/ui_smoke.py`.
 
 ## Not built
 * Wagon unlock by infrastructure (they need money alone since 23 Dec 2026).
 * Alternate-history events (§10; real history appears only as headlines), competitors, railroads and telegraph (§11).
-* Holdings (warehouses and buildings): tab is a placeholder. Settlement is minimal.
+* The rest of the home town (`docs/HANG_YOUR_HAT.md`): Milestone 8 is closed and its ten steps are built. The town's picture waits for art, the sister's letter for its story, and a second home is left for later.
 * Population growth stops at 1876 although the campaign runs to 1890; economy data is scaled to 1876.
 * Road attributes (Milestone 4.2): terrain and season on the road, ferries (Galveston Bay, Columbia River), capacity, rail/river/coastal shipping, player-built roads.
 * The map's 30 extra settlements (they are road junctions only until they get population and economy data).
 * Money sinks (theatre, bank, mansion, rail-station commission); cloud sync (`docs/SYNC_PLAN.md`).
 
 ## Known limits
-* Balance bot does not use agents, hired hands or reroute.
+* Balance bot does not use hired hands or reroute.
 * Real-device install and offline use have not been confirmed.
 
 ---
@@ -1115,7 +1117,7 @@ Live build: https://p4intsplatter.github.io/D2D/ · Repo: https://github.com/P4i
 4. Cash stays on wagons.
 5. Goods and wagons have volume.
 6. Upkeep is wages plus feed.
-7. Agents charge 2% commission and no storage fees.
+7. No local agents (removed 24 Dec 2026; they charged 2% commission and no storage fees).
 8. Start in Denver.
 9. Small deals instant; larger deals timed, with hired hands (3%, min $5, 4x faster).
 10. Reroute in transit is allowed; arrivals always stop the clock and there is no pause button (replaces "Pausing: Always available" in §5).
@@ -1128,6 +1130,8 @@ Live build: https://p4intsplatter.github.io/D2D/ · Repo: https://github.com/P4i
 17. The newspaper is read in town. On the road the player knows only what they last read, and the map shows that.
 18. Rumors: one free on arrival, more for a round of drinks. They are not always right.
 19. The News tab is the "Notebook", titled "Due Diligence". Tapping a town on the map opens a popup, not its market.
+20. Settling in a home town is permanent. The ladder there runs from a shop to an opera house (`docs/HANG_YOUR_HAT.md`).
+21. The safe at home is a bank for all your wagons, not a protection from outlaws. Any town can be home, hubs included. Main Street's picture is modular.
 
 ---
 

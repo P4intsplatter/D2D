@@ -97,13 +97,13 @@ h2,h3,h4{font-weight:700}
 #tabs button[aria-current]{background:var(--paper);border-color:var(--leather);box-shadow:inset 0 -3px 0 var(--gold)}
 #panel{flex:1;min-height:0;overflow:auto;background:var(--paper) var(--grain)}
 [data-panel]{padding:6px 0 24px}
-/* Inventory, Fleet and Warehouses, inside the Holdings tab: stays in view while the panel scrolls */
-#subnav{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-bottom:1px solid var(--leather)}
+/* Fleet, Inventory and Home, inside the Holdings tab: stays in view while the panel scrolls */
+#subnav{position:sticky;top:0;z-index:5;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--card);border-bottom:1px solid var(--leather)}
 #subnav button{min-height:46px;padding:2px 4px;border:0;border-left:1px solid var(--rule);background:none;display:flex;align-items:center;justify-content:center;gap:6px;font:700 15px var(--display)}
 #subnav button:first-child{border-left:0}
 #subnav button:hover{background:rgba(101,83,68,.1)}
 #subnav button[aria-current]{background:var(--paper);box-shadow:inset 0 -3px 0 var(--gold)}
-#p-map,#p-town .tn-head,#p-town .tn-body,#p-inventory,#p-news,#p-saloon,#p-warehouses{padding-left:14px;padding-right:14px}
+#p-map,#p-town .tn-head,#p-town .tn-body,#p-inventory,#p-home,#p-news,#p-saloon{padding-left:14px;padding-right:14px}
 .town-name{font:700 30px/1.1 var(--display);margin:8px 0 2px}
 .sub{font-size:15px;color:var(--leather)}
 .sub.pad{padding:0 14px}
@@ -131,10 +131,12 @@ h2,h3,h4{font-weight:700}
 .nb-tabs{display:flex;flex-wrap:wrap;gap:0 2px;margin:4px 0 8px;border-bottom:1px solid var(--leather)}
 .nb-tabs button{flex:1 0 auto;min-height:44px;padding:0 6px;border:0;background:none;font:700 16px var(--display);color:var(--leather)}
 .nb-tabs button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--gold)}
+.nb-tabs.six{display:grid;grid-template-columns:repeat(3,1fr)}
 .nb-jobs{margin-bottom:10px}
 .nb-filter{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .nb-round{display:flex;align-items:center;gap:10px;margin:8px 0}
 .nb-round .btn{flex:none}
+.letter p+p{margin-top:8px}
 .nb-res{display:block;margin-top:4px;font-size:14px;color:var(--leather)}
 .nb-res.true{color:var(--pos)}
 .nb-res.false{color:var(--neg)}
@@ -142,7 +144,7 @@ h2,h3,h4{font-weight:700}
 @media (max-width:379px),(max-height:500px){.nb-tabs button{padding:0 3px;font-size:15px}}
 .dateline{display:block;font:italic 15px var(--display);color:var(--leather);opacity:1}
 .sec{font:700 20px var(--display);padding:14px 14px 4px;border-bottom:1px solid var(--rule);margin-bottom:4px}
-#p-map .sec,#p-town .tn-body .sec,#p-inventory .sec,#p-news .sec,#p-warehouses .sec{padding-left:0;padding-right:0}
+#p-map .sec,#p-town .tn-body .sec,#p-inventory .sec,#p-home .sec,#p-news .sec{padding-left:0;padding-right:0}
 
 /* a ledger-style table */
 .tbl{width:100%;border-collapse:collapse;font-size:16px}
@@ -260,6 +262,8 @@ h2,h3,h4{font-weight:700}
 .town-pic{display:block;width:100%;height:96px;margin:4px 0;object-fit:cover;border:1px solid var(--leather);border-radius:3px}
 .town-pic.none{display:grid;place-items:center;background:var(--card) var(--grain)}
 .town-pic.none img{opacity:.45}
+.town-pic.street{position:relative;overflow:hidden}
+.town-pic.street img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 
 /* wagons, contracts, combat */
 .card{margin:8px 14px;padding:10px;border:1px solid var(--leather);border-radius:3px;background:var(--card);display:flex;flex-direction:column;gap:4px}
@@ -270,6 +274,16 @@ h2,h3,h4{font-weight:700}
 .ct-row{grid-template-columns:40px minmax(0,1fr) 88px}
 .fl-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
 .cash-line b{color:var(--pos)}
+/* the Home panel (src/ui/home_ui.js) */
+#p-home .card{margin:8px 0}
+#p-home h4{font:700 16px var(--display);margin-top:4px}
+.hm-amts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.hm-amts .btn{padding:0 4px;min-height:40px}
+.hm-safe{font:700 22px var(--display);color:var(--pos)}
+.hm-lots{display:flex;gap:6px}
+.hm-lots .tog{padding:0 12px}
+.card .hm-crop{grid-template-columns:40px minmax(0,1fr) auto}
+.hm-build{flex:none;min-width:112px;padding:0 8px}
 .clog{list-style:none;padding:0;min-height:5.4em;font-size:15px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
@@ -371,22 +385,10 @@ h2,h3,h4{font-weight:700}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
-/* queue buttons, the consign toggle, and goods with agents */
+/* queue buttons */
 .job-btns{display:flex;gap:4px;flex:none}
 .job-btns .btn{min-height:32px;min-width:34px;padding:0 8px}
-.consign{display:flex;gap:8px;align-items:flex-start;padding:2px 14px 6px;font-size:15px;color:var(--leather)}
-.consign input{margin-top:4px;width:18px;height:18px;accent-color:var(--leather);flex:none}
-.agent-card{margin:10px 14px 0;padding:8px 10px;border:1px solid var(--gold);border-radius:3px;background:rgba(180,154,101,.14)}
-.agent-card .card-h{align-items:center}
-#p-warehouses .agent-card{margin:10px 0}
-#p-warehouses .consign{padding-left:0;padding-right:0}
-.lot-actions{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}
-.lot-actions .btn{min-height:30px;min-width:32px;padding:0 8px}
 .town-name.sm{font-size:20px;margin:0}
-
-.lot-row2 td{padding-top:0;text-align:right}
-.lot-actions{align-items:center}
-.lot-actions .sub{margin-right:4px}
 
 /* small popup (hire hands, and similar choices) */
 .dlg{position:absolute;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(57,58,50,.55)}

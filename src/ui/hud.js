@@ -4,8 +4,9 @@ import { money, durH, ART } from './fmt.js';
 import { formatDate } from '../clock.js';
 
 const TABS = [['map', 'Map'], ['town', 'Town'], ['holdings', 'Holdings'], ['news', 'Notebook'], ['saloon', 'Saloon'], ['settings', 'Settings']];
-// The Holdings tab holds three panels, with their own row of buttons at the top. It always opens on the first.
-const HOLDINGS = [['fleet', 'Fleet', 'fleet'], ['inventory', 'Inventory', 'inventory'], ['warehouses', 'Warehouses', 'holdings']]; // [panel, label, icon]
+// The Holdings tab holds these panels, with their own row of buttons at the top. It always opens on the first. Home is
+// hidden until the letter from the family has come; it borrows the Town icon until it has one of its own.
+const HOLDINGS = [['fleet', 'Fleet', 'fleet'], ['inventory', 'Inventory', 'inventory'], ['home', 'Home', 'town']]; // [panel, label, icon]
 const tabOf = id => HOLDINGS.some(([p]) => p === id) ? 'holdings' : id;
 let api, el = {}, appRoot = null;
 
@@ -48,6 +49,7 @@ export function mount(root, state, a) {
   sub.innerHTML = HOLDINGS.map(([id, label, icon]) =>
     `<button data-sub="${id}"><img src="${ART.tab(icon)}" alt="" width="22" height="22" onerror="this.remove()"><span>${label}</span></button>`).join('');
   sub.onclick = e => { const b = e.target.closest('[data-sub]'); if (b) { show(root, b.dataset.sub); api.redraw(); } };
+  el.home = sub.querySelector('[data-sub="home"]');
   show(root, 'map');
 }
 
@@ -60,13 +62,15 @@ export function currentTab() {
 
 export function update(state, now) {
   const w = api.activeWagon();
+  el.home.hidden = !api.home().open;
+  if (el.home.hidden && el.home.getAttribute('aria-current')) show(appRoot, 'fleet'); // another game was loaded
   el.date.textContent = formatDate(state.clock.hour);
   const { travel, going } = api.goAction();
   el.go.textContent = travel ? 'Wagons ho!' : 'Wait a day';
   el.go.disabled = going; // already under way: the clock stops by itself
   const all = api.totalCash();
   el.cash.textContent = money(all);
-  el.tot.textContent = state.wagons.length > 1 && w ? `This wagon ${money(w.cash || 0)}` : `Level ${state.level}`;
+  el.tot.textContent = w && (state.wagons.length > 1 || all !== w.cash) ? `This wagon ${money(w.cash || 0)}` : `Level ${state.level}`;
   el.assets.textContent = `${state.wagons.length} ${state.wagons.length === 1 ? 'wagon' : 'wagons'}`;
   el.wag.textContent = w ? api.wagonName(w) : 'No wagon';
   el.where.textContent = !w ? '' : w.trip

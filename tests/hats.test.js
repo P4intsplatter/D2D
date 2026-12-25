@@ -79,7 +79,7 @@ const goodsOf = (place) => { const p = data.locales.places.find((x) => x.id === 
   assert.equal(w.hat, 'straw_hat', 'still on at the next town'); assert.ok(hats.wear(s, w.uid, '10_gallon_hat').ok);
 }
 
-// 5. a quote is what is paid; the ledger, agents and other wagons do not see the hat
+// 5. a quote is what is paid; the ledger and other wagons do not see the hat
 {
   const s = fresh(), w = s.wagons[0], g = 'range_cattle';
   s.hats = ['10_gallon_hat']; w.hat = '10_gallon_hat'; w.cargo = { [g]: 1 };

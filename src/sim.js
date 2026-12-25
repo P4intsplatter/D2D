@@ -2,8 +2,8 @@
 // at a given game hour; main.js and the bot just call advance(). No DOM, no real-time clock, no Math.random.
 //
 // Event types (state.queue):
-//   day         every midnight: market step, towns founded that day, wages and feed, spoilage, healing, contracts, price snapshot
-//   work        every hour while any wagon has buying, selling or storing to do (jobs.js) or an agent holds goods (agent.js)
+//   day         every midnight: market step, towns founded that day, wages and feed, spoilage, healing, contracts, price snapshot, letters, and on the first of a month what the home brought in
+//   work        every hour while any wagon has buying or selling to do (jobs.js)
 //   trip_event  something happens on the road (weather, outlaws, a mishap, a peaceful meeting) {uid, depart, i}
 //   loaded      the crew has loaded a wagon, and it leaves {uid, since} (loading.js)
 //   arrive      a wagon reaches its destination {uid, depart}
@@ -23,7 +23,6 @@ import * as seen from './seen.js';
 import * as status from './status.js';
 import * as world from './world.js';
 import * as jobs from './jobs.js';
-import * as agent from './agent.js';
 import * as upkeep from './upkeep.js';
 import * as loading from './loading.js';
 import * as press from './press.js';
@@ -31,6 +30,7 @@ import * as rumors from './rumors.js';
 import * as happenings from './happenings.js';
 import * as encounters from './encounters.js';
 import * as hats from './hats.js';
+import * as home from './home.js';
 
 let goodIds = [];
 
@@ -50,6 +50,8 @@ export function observe(state) {
   rumors.settle(state);
 }
 
+const deliverMail = (state, hour, ctx) => { for (const l of home.mail(state, hour)) ctx.notice({ type: 'letter', id: l.id, town: l.town }); };
+
 // ---------- handlers ----------
 sched.register('day', (state, ev, ctx) => {
   const at = ev.at, before = press.moods(state), founded = world.foundedAt(at);
@@ -59,17 +61,18 @@ sched.register('day', (state, ev, ctx) => {
   press.day(state, at, before, founded, began, posted);
   for (const id of founded) ctx.notice({ type: 'town_founded', id });
   upkeep.chargeDay(state);
-  agent.spoilDay(state);
   repair.heal(state, 1);
   contracts.refresh(state, at, ctx.rngFor('contracts', at));
   observe(state);
+  for (const p of home.progress(state, at)) ctx.notice({ type: 'home_stage', ...p });
+  for (const m of home.monthEnd(state, at, ctx.rngFor('home', at))) ctx.notice({ type: 'home_month', ...m });
+  deliverMail(state, at, ctx);
   sched.schedule(state, 'day', at + HOURS_PER_DAY);
 });
 
 sched.register('work', (state, ev, ctx) => {
   for (const n of jobs.work(state)) ctx.notice(n);
-  for (const n of agent.work(state)) ctx.notice(n);
-  if (jobs.hasJobs(state) || agent.hasLots(state)) sched.schedule(state, 'work', ev.at + 1);
+  if (jobs.hasJobs(state)) sched.schedule(state, 'work', ev.at + 1);
 });
 
 sched.register('trip_event', (state, ev, ctx) => {
@@ -122,6 +125,7 @@ sched.register('arrive', (state, ev, ctx) => {
   if (gone > 0) ctx.notice({ type: 'desertion', uid, town: trip.to, count: gone });
   observe(state);
   rumors.hear(state, w.location, ev.at, ctx.rngFor('rumor', uid, ev.at)); // the talk of the town: one comes free
+  deliverMail(state, ev.at, ctx);
   if (ctx.stopOnArrival) ctx.stop(); // the player asked to be stopped here, to get their bearings
 });
 
@@ -241,8 +245,8 @@ export function reroute(state, uid, toId, kind = 'shortest') {
 
 /** Call once after loading or starting a game: fills the bulletin boards the first time, and starts what has to be running. */
 export function start(state) {
-  // after loading a save: goods may be waiting with an agent, so the hourly work clock has to be running
-  if ((jobs.hasJobs(state) || agent.hasLots(state)) && !sched.pending(state, 'work').length) sched.schedule(state, 'work', state.clock.hour + 1);
+  // after loading a save with work in progress, the hourly work clock has to be running
+  if (jobs.hasJobs(state) && !sched.pending(state, 'work').length) sched.schedule(state, 'work', state.clock.hour + 1);
   if (!contracts.posted(state)) contracts.refresh(state, state.clock.hour, rngFor(state.seed, 'contracts', state.clock.hour));
   press.firstEdition(state);
   observe(state);
@@ -284,22 +288,3 @@ export function moveOrder(state, uid, jobId, delta) {
 }
 
 const wake = (state) => { if (!sched.pending(state, 'work').length) sched.schedule(state, 'work', state.clock.hour + 1); };
-
-/** Take goods back from the agent onto a parked wagon (timed, like any loading). */
-export function recall(state, uid, lotId, qty) {
-  const r = jobs.addJob(state, uid, { kind: 'recall', lot: lotId, qty });
-  if (r.ok) wake(state);
-  return r;
-}
-
-/** Collect what the agent has taken in at the wagon's town. Returns { ok, amount }. */
-export function collect(state, uid) {
-  const w = wagonOf(state, uid);
-  if (!w || w.trip || !w.location) return { ok: false, amount: 0, error: 'WAGON_IN_TRANSIT' };
-  const amount = agent.collect(state, w.location, w);
-  return { ok: amount > 0, amount, error: amount > 0 ? undefined : 'NOTHING_TO_COLLECT' };
-}
-
-export function setLotPrice(state, townId, lotId, limit) {
-  return agent.setLimit(state, townId, lotId, limit);
-}

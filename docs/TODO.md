@@ -7,12 +7,10 @@ See `docs/MAP.md` and the To Do list in `Dust to Dollars HANDOFF.md`.
 
 ## Next candidates
 - More Saloon minigames (Packing the Wagon is the first; see `minigames/README.md`). Packing could use the full goods list.
-- Owned warehouses: Holdings > Warehouses only lists goods left with agents today.
 - Stage 3 of the style guide: engraved icons and illustrations, decorative frames, hand-annotated ledgers.
-- Holdings: warehouses and buildings (the panel is a placeholder).
 - Railroads and telegraph; historical events; competitors.
 - World growth and history after 1876 (campaign runs to 1890).
-- Money sinks: theatre, bank investment, mansion, rail-station art commission.
+- Money sinks: rail-station art commission. (Home, theatre, bank and mansion are Milestone 8: `docs/HANG_YOUR_HAT.md`.)
 - Hold the buy price; ledger ideas; sell a wagon with cargo.
 - Cloud sync (`docs/SYNC_PLAN.md`); choose a license.
 - Real-device checks: install, offline, phone sizes.

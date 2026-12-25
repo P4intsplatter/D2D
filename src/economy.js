@@ -3,7 +3,7 @@ import * as hats from "./hats.js";
 import { MARKET_VOLUME } from "./config.js";
 import { HOURS_PER_DAY } from "./clock.js";
 import { skillBonus } from "./progression.js";
-import { townStatus, isBoomtown, isHub } from "./status.js";
+import { townStatus, isBoomtown, alwaysBooms, neverBusts, lift } from "./status.js";
 import { cashOf, earn } from "./purse.js";
 import * as world from "./world.js";
 
@@ -70,12 +70,15 @@ export const TUNING = {
   bustLuxuryOnset: 1.5,        // ... and a bust brings at least this many times the normal shelf at once. The glut makes them cheap.
 };
 
-/** Price level and shelf size for a town's current status: { price, stock(prodUnits) }. */
-function moodEffects(status, prod, luxury = false) {
+/**
+ * Price level and shelf size for a town's current status: { price, stock(prodUnits) }. `raised` (0 to 1, status.lift) is how
+ * far the player's gifts have brought an ordinary town toward a boom.
+ */
+function moodEffects(status, prod, luxury = false, raised = 0) {
   if (status === "bust" && luxury) return { price: TUNING.bustPrice, stock: 1 }; // not scarce: the glut is what makes them cheap
-  if (status === "boom") return { price: TUNING.boomPrice, stock: prod > 0 ? TUNING.boomStock : 1 };
   if (status === "bust") return { price: TUNING.bustPrice, stock: TUNING.bustStock };
-  return { price: 1, stock: 1 };
+  const share = status === "boom" ? 1 : raised;
+  return { price: 1 + (TUNING.boomPrice - 1) * share, stock: prod > 0 ? 1 + (TUNING.boomStock - 1) * share : 1 };
 }
 
 function getStockAndDemand(state, townId, goodId) {
@@ -91,7 +94,7 @@ function getStockAndDemand(state, townId, goodId) {
   const normalBaseline = Math.max(TUNING.depthFloor, (prod + cons) * 4);
   // the mood scales the shelves, so the price ratio below stays neutral and the mood sets the price level
   const lux = goodsById.get(goodId)?.category === "luxury";
-  const baselineStock = normalBaseline * moodEffects(townStatus(state, townId, state?.clock?.hour), prod, lux).stock;
+  const baselineStock = normalBaseline * moodEffects(townStatus(state, townId, state?.clock?.hour), prod, lux, lift(state, townId)).stock;
   const demandPressure = cons > prod + near ? 1 + Math.min(TUNING.demandCap, (cons - prod - near) / Math.max(1, normalBaseline)) : 1;
   return { stock, prod, cons, near, normalBaseline, baselineStock, demandPressure };
 }
@@ -112,7 +115,7 @@ function getBargainingDiscountOrBonus(state) {
   return skillBonus(state, "bargaining");
 }
 
-/** `hat` is the id of the hat the dealer sees (hats.js), or null: agents, the ledger and other towns' prices have none. */
+/** `hat` is the id of the hat the dealer sees (hats.js), or null: the ledger and other towns' prices have none. */
 export function getPrice(state, townId, goodId, side = "buy", hat = null) {
   return priceAt(state, townId, goodId, side, undefined, hat);
 }
@@ -145,7 +148,7 @@ export function priceAt(state, townId, goodId, side, stockOverride, hat = null) 
   const sideMult = sideShare(state, side, hats.edge(hat, goodId));
 
   const statusNow = townStatus(state, townId, state?.clock?.hour);
-  const moodMult = moodEffects(statusNow, 0).price;
+  const moodMult = moodEffects(statusNow, 0, false, lift(state, townId)).price;
   // A capped good in a bust town stays at the cheap glut price however few are on the shelf, so the cap limits how
   // many you can take, not how cheap they are.
   const bustCapped = statusNow === "bust" && Number(TUNING.bustStockCap?.[goodId]) >= 0;
@@ -157,11 +160,11 @@ export function priceAt(state, townId, goodId, side, stockOverride, hat = null) 
  * What a good usually costs (or pays) in a town: its price with the shelf where it settles by itself and no shock.
  * `status` is the town's condition to assume, by default its ordinary one. For judging rumors, and for the balance bot.
  */
-export function usualPrice(state, townId, goodId, side = "buy", status = isBoomtown(townId) ? "boom" : "normal") {
+export function usualPrice(state, townId, goodId, side = "buy", status = alwaysBooms(state, townId) ? "boom" : "normal") {
   const good = goodsById.get(goodId);
   if (!good) return 0;
   const { prod, cons, near, normalBaseline, demandPressure } = getStockAndDemand(state, townId, goodId);
-  const lux = good.category === "luxury", mood = moodEffects(status, prod, lux);
+  const lux = good.category === "luxury", mood = moodEffects(status, prod, lux, lift(state, townId));
   const baseline = normalBaseline * mood.stock;
   let qEq = baseline + (prod * mood.stock - (cons - near) * (status === "bust" ? TUNING.bustStock : 1)) / TUNING.driftK;
   if (status === "bust" && lux) qEq = normalBaseline * TUNING.bustLuxury;
@@ -218,12 +221,13 @@ function applyBustCaps(townState) {
   }
 }
 
-function maybeStartMood(townId, townState, now, rng, days) {
+function maybeStartMood(state, townId, townState, now, rng, days) {
   if (!rng) return;
   const cur = townState.mood;
   if (cur && Number(cur.until_h) > now) return;
   const tagged = isBoomtown(townId);
-  const hub = isHub(townId); // historic hubs never go bust: for them a mood can only be a boom
+  const hub = neverBusts(state, townId); // historic hubs and a town with a patron: for them a mood can only be a boom
+  if (hub && alwaysBooms(state, townId)) return; // nothing left to begin
   const p = (1 - Math.pow(1 - TUNING.moodPerDay, days)) * (tagged && !hub ? 0.5 : 1);
   if (rng() >= p) return;
   const kind = hub ? "boom" : tagged ? "bust" : (rng() < 0.5 ? "boom" : "bust");
@@ -310,8 +314,8 @@ export function dayStep(state, rng) {
       townState.stock = {};
     }
     pruneExpiredShocks(townState, now);
-    maybeStartMood(townId, townState, now, rng, DAYS);
-    const status = townStatus(state, townId, now);
+    maybeStartMood(state, townId, townState, now, rng, DAYS);
+    const status = townStatus(state, townId, now), raised = lift(state, townId);
 
     for (const [goodId, rates] of Object.entries(econ || {})) {
       const good = goodsById.get(goodId);
@@ -325,7 +329,7 @@ export function dayStep(state, rng) {
       // toward a baseline. Exact solution of dq/dt = (prod-cons) + K*(base-q),
       // so any elapsed time (including offline) stays stable.
       const lux = good?.category === "luxury";
-      const shelf = moodEffects(status, prod, lux).stock; // a bust empties the shelves, a boom fills producers'
+      const shelf = moodEffects(status, prod, lux, raised).stock; // a bust empties the shelves, a boom fills producers'
       const depth = Math.max(TUNING.depthFloor, (prod + cons) * 4);
       const baseline = depth * shelf;
       let cap = Math.max(baseline * 2, prod * 20 * shelf);
@@ -515,7 +519,7 @@ export function grantUnit(wagon, goodId) {
 
 /**
  * The town buys one unit onto its shelf at the current sell price, if that is at least `minPrice` and its
- * warehouse has room. Shared by sales from a wagon and sales by an agent. { ok, price } or { ok:false, reason }.
+ * warehouse has room. { ok, price } or { ok:false, reason }.
  */
 export function acceptUnit(state, townId, goodId, minPrice = 0, hat = null) {
   const good = goodsById.get(goodId);

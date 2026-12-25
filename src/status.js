@@ -3,12 +3,26 @@
 //   boom = busy and flush (a strike, a railroad): everything pays more, producers' shelves are full
 //   bust = broke and quiet: prices are low on almost everything, the shelves are nearly bare
 // Towns tagged "boomtown" are booming all the time, except while a bust mood is on them.
+// The player's home town has a lift of 0 to 1: the share of the patron steps (data/home.json, "patron") the player has given
+// it. With any lift it cannot go bust, its ordinary times are that share of the way to a boom, and at 1 it booms for good.
 // Market shocks (state.towns[id].shock) are single-good price events and do not change a town's status.
-let TOWNS = [];
+let TOWNS = [], PATRON = [];
 
 export function init(data) {
   TOWNS = Array.isArray(data.towns) ? data.towns : Object.values(data.towns || {});
+  PATRON = ((data.home && data.home.steps) || []).filter((s) => s.patron).map((s) => s.id);
 }
+
+/** How far the player's gifts have raised a town, 0 to 1. */
+export function lift(state, townId) {
+  const home = ((state && state.homes) || []).find((h) => h.town === townId);
+  return home && PATRON.length ? PATRON.filter((id) => home.built.includes(id)).length / PATRON.length : 0;
+}
+
+/** Is a boom this town's ordinary state? */
+export const alwaysBooms = (state, townId) => isBoomtown(townId) || lift(state, townId) >= 1;
+/** Hubs never go bust, nor does a town with a patron. */
+export const neverBusts = (state, townId) => isHub(townId) || lift(state, townId) > 0;
 
 export function isBoomtown(townId) {
   const t = TOWNS.find((x) => x.id === townId);
@@ -24,8 +38,8 @@ export function isHub(townId) {
 export function townStatus(state, townId, now) {
   const at = Number.isFinite(Number(now)) ? Number(now) : Number(state && state.clock && state.clock.hour) || 0;
   const mood = state && state.towns && state.towns[townId] && state.towns[townId].mood;
-  if (mood && Number(mood.until_h) > at && (mood.kind === 'boom' || (mood.kind === 'bust' && !isHub(townId)))) return mood.kind;
-  return isBoomtown(townId) ? 'boom' : 'normal';
+  if (mood && Number(mood.until_h) > at && (mood.kind === 'boom' || (mood.kind === 'bust' && !neverBusts(state, townId)))) return mood.kind;
+  return alwaysBooms(state, townId) ? 'boom' : 'normal';
 }
 
 /** What a town is going through and for how long: { kind: 'boom'|'bust', daysLeft } or null when things are normal. */

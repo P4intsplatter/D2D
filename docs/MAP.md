@@ -70,7 +70,7 @@ What changed, all in `src/ui/map_view.js` unless named:
 - **Stream names in two parts.** The same tool splits `stream-name-anchors.geojson` into `labels-major.geojson` (loaded at start, 850 KB) and `labels-minor.geojson` (creek names, 1.9 MB), loaded the first time the map zooms past 9.1 (the creek labels show from 9.4).
 - **Hidden terrain off.** Snow is switched off when there is none (July, August), so its tiles are neither loaded nor drawn. Summer stays on all year: the map leaves winter tiles blank where no snow falls, for summer to show through. Alpha.12 to alpha.19 switched summer off in January, which left bare parchment squares.
 - **At most 2× resolution** for the map and the overlay (`MAX_DPR`). On 2.6–3.5× phones this draws up to 55% fewer pixels; lines and labels are a little softer there.
-- **Overlay redraws only on change:** a map move, a pick, or a wagon moving half a pixel, at most 30 times a second; every 0.5 s while wagons travel or work, so the work and agent marks stay current (before, those marks were only refreshed when a wagon was on the road).
+- **Overlay redraws only on change:** a map move, a pick, or a wagon moving half a pixel, at most 30 times a second; every 0.5 s while wagons travel or work, so the work marks stay current (before, those marks were only refreshed when a wagon was on the road).
 
 `validate.js` checks that `tiles/streams/` was built from the current streams; `node tools/build_stream_tiles.js --check` compares every tile (about 15 s). `.gitattributes` marks `*.pbf` as binary so git never changes them. `tests/stream_tiles.test.js` reads tiles back with its own decoder.
 

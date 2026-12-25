@@ -6,7 +6,7 @@
 import * as marketUi from './market_ui.js';
 import { ask, toast } from './dialog.js';
 import { packWagon } from './saloon_ui.js';
-import { money, num, lbs, durH, agoH, pretty, settlement, ART } from './fmt.js';
+import { money, num, lbs, durH, agoH, pretty, settlement, streetLayers, ART } from './fmt.js';
 
 let root, api, S, N = 0, head, body, mkt, last = '', note = '', shown = '', wasHere = false;
 
@@ -25,7 +25,7 @@ export function mount(rootEl, state, a) {
     } else if (b.dataset.ho !== undefined) api.go();
     else if (b.dataset.open) { api.setActiveWagon(b.dataset.open); note = ''; }
     else if (b.dataset.ledger !== undefined) api.openLedger(id);
-    else if (b.dataset.collect !== undefined) { const r = api.collectProceeds(id); note = r.ok ? '' : (r.error || ''); }
+    else if (b.dataset.home !== undefined) { api.showTab('home'); api.redraw(); return; }
     update(S, N);
   };
   // route options: picking one only changes which road the Send button (and the map) uses
@@ -97,24 +97,21 @@ function routeList(q, w, rerouting, now) {
   return `<div class="routes"><p class="rt-head"><b>${rerouting ? `Reroute ${api.wagonName(w)} from where it is` : `Routes for ${api.wagonName(w)}`}</b></p>${items}${same}</div>`;
 }
 
-function agentLine(id, w) {
-  const a = api.holdingsAt(id);
-  if (!a) return '';
-  const here = w && !w.trip && w.location === id;
-  return `<div class="agent-card"><div class="card-h"><span>Your agent here holds <b>${num(a.units)}</b> ${a.units === 1 ? 'unit' : 'units'}${a.cash > 0 ? ` and <b>${money(a.cash)}</b> in proceeds` : ''}.</span>
-    ${a.cash > 0 ? `<button class="btn" data-collect ${here ? '' : 'disabled'}>Collect</button>` : ''}</div></div>`;
-}
-
-// How the town is doing, as far as you know. The engine has three states, so the tick has three places.
+// How the town is doing, as far as you know. The engine has three states, so the tick has three places, and between ordinary
+// times and a boom it stands as far along as your gifts have brought your home town (0 to 1, status.js lift).
 const WEALTH = { bust: [8, 'hard times'], normal: [50, 'ordinary times'], boom: [92, 'booming'] };
-function prosperity(st) {
-  const [at, word] = WEALTH[st] || WEALTH.normal;
+export function prosperity(id) {
+  const st = api.townStatus(id), hm = api.home(), raised = st === 'normal' && hm.home && hm.home.town === id ? hm.lift : 0;
+  const at = WEALTH[st][0] + (WEALTH.boom[0] - WEALTH.normal[0]) * raised, word = raised ? 'better than ordinary times' : WEALTH[st][1];
   return `<div class="prosper" role="img" aria-label="Prosperity: ${word}"><div class="ps-line"><i style="left:${at}%"></i></div><span>Destitute Sharecroppers</span><span>Gilded Gentry</span></div>`;
 }
 
-// The town's picture, or a placeholder until it has one (fmt.js TOWN_PICTURES).
-function picture(id) {
-  const src = ART.townPicture(id);
+// The header space at the top of the Town panel and of the Home panel: Main Street with your buildings on it if this is
+// home (fmt.js streetLayers), else the town's own picture, else the empty street, else a placeholder.
+export function picture(id) {
+  const h = api.home(), mine = Boolean(h.home && h.home.town === id), src = ART.townPicture(id);
+  const layers = src && !mine ? [] : streetLayers(mine ? h.standing.map(x => x.art) : []);
+  if (layers.length) return `<div class="town-pic street" aria-hidden="true">${layers.map(u => `<img src="${u}" alt="">`).join('')}</div>`;
   return src ? `<img class="town-pic" src="${src}" alt="">` : `<div class="town-pic none" aria-hidden="true"><img src="${ART.town.normal}" alt="" width="40" height="40"></div>`;
 }
 
@@ -132,7 +129,7 @@ export function update(state, now) {
   if (!id) {
     h = '<h2 class="town-name">No town selected</h2><p class="empty">Pick a town on the map to see it here.</p>';
   } else {
-    const t = api.town(id), pop = api.population(id), st = api.townStatus(id);
+    const t = api.town(id), pop = api.population(id);
     const e = api.seenAt(id);
     const others = state.wagons.filter(x => x !== w && !x.trip && x.location === id);
     let info = '', can = false, routes = '';
@@ -147,16 +144,17 @@ export function update(state, now) {
       else if (q.options && q.options.length) { routes = routeList(q, w, Boolean(w.trip), N); can = true; }
       else { info = `${num(q.distanceMiles)} miles by road, about ${durH(q.etaH - Math.floor(N))} to arrive.`; can = true; }
     }
+    const hm = api.home(), mine = hm.home && hm.home.town === id;
+    const homeBtn = mine ? '<button class="btn alt" data-home>Your home</button>' : here && hm.open && !hm.home ? '<button class="btn alt" data-home>Settle here</button>' : '';
     h = `<div class="th"><h2 class="town-name">${t.name}</h2><button class="ledger-btn" data-ledger title="Open the Mercantile Ledger" aria-label="Open the Mercantile Ledger"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M5 11 L24 15 L43 11 V39 L24 43 L5 39 Z" fill="#8A3B2A" stroke="#393A32" stroke-width="2" stroke-linejoin="round"/><path d="M8 13 L24 17 L40 13 V36 L24 40 L8 36 Z" fill="#E7DDC7" stroke="#393A32" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 17 V40" stroke="#393A32" stroke-width="1.5"/><path d="M11 20 L21 22.5 M11 25 L21 27.5 M11 30 L21 32.5 M27 22.5 L37 20 M27 27.5 L37 25 M27 32.5 L37 30" stroke="#A59D8C" stroke-width="1.4" stroke-linecap="round"/><path d="M33 4 V15 L36 12.5 L39 15 V5 Z" fill="#B49A65" stroke="#393A32" stroke-width="1.2" stroke-linejoin="round"/></svg></button></div>
       ${picture(id)}
       <p class="sub">${(t.tags || []).includes('native') ? 'Native settlement' : settlement(pop)} | ${pretty(t.region)}, ${pretty(t.terrain)} terrain</p>
       <dl class="facts"><div><dt>Population</dt><dd>${num(pop)}</dd></div><div><dt>Founded</dt><dd>${t.founded_note || t.founded}</dd></div></dl>
-      ${prosperity(st)}
+      ${prosperity(id)}
       <p>${api.blurb(id)}</p>
       ${routes || `<p class="trip-info"><b>${info}</b></p>`}
-      ${agentLine(id, w)}
-      ${others.length || !here ? `<div class="row-btns">${others.map(x => `<button class="btn alt" data-open="${x.uid}">Open ${api.wagonName(x)}</button>`).join('')}
-        ${here ? '' : w && (w.trip || w.loading || {}).to === id ? `<button class="btn" data-ho ${api.goAction().going ? 'disabled' : ''}>Wagons ho!</button>` : `<button class="btn" data-go ${can ? '' : 'disabled'}>${w && w.trip ? 'Reroute' : 'Send'} ${w ? api.wagonName(w) : 'wagon'} here</button>`}</div>` : ''}
+      ${others.length || !here || homeBtn ? `<div class="row-btns">${others.map(x => `<button class="btn alt" data-open="${x.uid}">Open ${api.wagonName(x)}</button>`).join('')}
+        ${here ? '' : w && (w.trip || w.loading || {}).to === id ? `<button class="btn" data-ho ${api.goAction().going ? 'disabled' : ''}>Wagons ho!</button>` : `<button class="btn" data-go ${can ? '' : 'disabled'}>${w && w.trip ? 'Reroute' : 'Send'} ${w ? api.wagonName(w) : 'wagon'} here</button>`}${homeBtn}</div>` : ''}
       ${note ? `<p class="note neg" role="status">${note}</p>` : ''}`;
     if (!here) {
       if (!e) b = '<h3 class="sec">Local market</h3><p class="empty">No prices known yet. Send a wagon to find out.</p>';

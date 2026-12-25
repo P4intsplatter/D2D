@@ -1,23 +1,21 @@
-// jobs.js: pure. Timed buying, selling and storing. A wagon in a town works through its job list one hour of
+// jobs.js: pure. Timed buying and selling. A wagon in a town works through its job list one hour of
 // game time at a time. Each hour the crew can move up to the wagon's load rate in pounds, but every wagon working
 // in a town shares that town's dock capacity (world.dockRate), first come first served, so wagons queue at small
 // towns. Every unit changes the shelf and the next unit's price.
 //
 // A job that cannot go on (the price passed its limit, no cash, nothing in stock, the wagon or a warehouse is full)
 // waits and tries again each hour, but it does NOT hold up the jobs behind it: the crew works the next job that can
-// move. A sell job started with `consign` that stalls on price hands what is left to a local agent instead
-// (a 'store' job: the goods are unloaded into the town warehouse and sold later at your price, see agent.js).
+// move.
 //
-// job = { id, kind: 'buy'|'sell'|'store'|'recall', good, qty (units left), total, limit, done, money, carry, status,
-//         consign (sell only), lot (recall only), hands (true if hired hands are speeding this order up) }
-//   limit: dollars. buy: the most you pay. sell/store: the least you take. 0 = none (store always has one).
+// job = { id, kind: 'buy'|'sell', good, qty (units left), total, limit, done, money, carry, status,
+//         hands (true if hired hands are speeding this order up) }
+//   limit: dollars. buy: the most you pay. sell: the least you take. 0 = none.
 // status: 'working' | 'queued' (no crew time or dock room left this hour) | 'limit' | 'cash' | 'stock' | 'wagon_full'
-//         | 'storage' (the town warehouse is full) | 'agent_full' (your agent's share of it is full) | 'gone'
+//         | 'storage' (the town warehouse is full)
 //         | 'wrong_wagon' (an order from an older save, for goods this wagon may no longer buy: haul.js)
 import * as economy from './economy.js';
 import * as world from './world.js';
 import * as awards from './awards.js';
-import * as agent from './agent.js';
 import * as loading from './loading.js';
 import * as haul from './haul.js';
 
@@ -31,7 +29,6 @@ let goodsById = new Map();
 let wagonsById = new Map();
 
 export function init(data) {
-  agent.init(data);
   loading.init(data);
   goodsById = new Map((Array.isArray(data.goods) ? data.goods : []).map((g) => [g.id, g]));
   wagonsById = new Map((Array.isArray(data.wagons) ? data.wagons : []).map((w) => [w.id, w]));
@@ -39,39 +36,28 @@ export function init(data) {
 
 const wagonOf = (state, uid) => (state.wagons || []).find((w) => w && w.uid === uid) || null;
 const loadRate = (w) => Math.max(1, Number(wagonsById.get(w.type_id)?.load_rate) || 800);
-const queuedUnits = (w, kinds, good) => (w.jobs || []).filter((j) => kinds.includes(j.kind) && j.good === good).reduce((n, j) => n + j.qty, 0);
+export const queuedToSell = (w, good) => (w.jobs || []).filter((j) => j.kind === 'sell' && j.good === good).reduce((n, j) => n + j.qty, 0);
 
 /**
- * Queue a job. job = { kind, good, qty, limit?, consign?, lot? }. Returns { ok, job } or { ok:false, error }.
- * 'recall' takes `lot` (an agent lot id in this town) instead of `good`.
+ * Queue a job. job = { kind, good, qty, limit? }. Returns { ok, job } or { ok:false, error }.
  */
-export function addJob(state, uid, { kind, good, qty, limit, consign, lot }) {
+export function addJob(state, uid, { kind, good, qty, limit }) {
   const w = wagonOf(state, uid);
   if (!w) return { ok: false, error: 'WAGON_NOT_FOUND' };
   if (w.trip || !w.location) return { ok: false, error: 'WAGON_IN_TRANSIT' };
   if (w.loading) return { ok: false, error: 'WAGON_LOADING' };
   if (!world.isActive(state, w.location) || !state.towns?.[w.location]) return { ok: false, error: 'TOWN_NOT_FOUND' };
-  if (!['buy', 'sell', 'store', 'recall'].includes(kind)) return { ok: false, error: 'INVALID_KIND' };
+  if (kind !== 'buy' && kind !== 'sell') return { ok: false, error: 'INVALID_KIND' };
   const n = Math.floor(Number(qty));
   if (!(n >= 1)) return { ok: false, error: 'INVALID_QTY' };
   const lim = Number(limit);
-  let goodId = good;
-  if (kind === 'recall') {
-    const l = agent.holdingsIn(state, w.location)?.lots.find((x) => x.id === lot);
-    if (!l) return { ok: false, error: 'LOT_NOT_FOUND' };
-    goodId = l.good;
-    if (n > l.qty) return { ok: false, error: 'INVALID_QTY' };
-  }
-  if (!goodsById.has(goodId)) return { ok: false, error: 'UNKNOWN_GOOD' };
-  if (kind === 'buy' && !haul.canBuy(w.type_id, goodId)) return { ok: false, error: 'WRONG_WAGON', needs: (haul.wagonFor(goodId) || {}).name };
-  if (kind === 'store' && !(lim >= 1)) return { ok: false, error: 'LIMIT_REQUIRED' };
-  if ((kind === 'sell' || kind === 'store') && n > (Number(w.cargo?.[goodId]) || 0) - queuedUnits(w, ['sell', 'store'], goodId)) return { ok: false, error: 'INSUFFICIENT_CARGO' };
+  if (!goodsById.has(good)) return { ok: false, error: 'UNKNOWN_GOOD' };
+  if (kind === 'buy' && !haul.canBuy(w.type_id, good)) return { ok: false, error: 'WRONG_WAGON', needs: (haul.wagonFor(good) || {}).name };
+  if (kind === 'sell' && n > (Number(w.cargo?.[good]) || 0) - queuedToSell(w, good)) return { ok: false, error: 'INSUFFICIENT_CARGO' };
   const job = {
     id: Number.isFinite(Number(state.nextJobId)) ? Math.floor(state.nextJobId) : 1,
-    kind, good: goodId, qty: n, total: n, done: 0, money: 0, carry: 0, status: 'queued',
+    kind, good, qty: n, total: n, done: 0, money: 0, carry: 0, status: 'queued',
     limit: Number.isFinite(lim) && lim > 0 ? Math.round(lim) : 0, // 0 = no limit
-    ...(kind === 'sell' && consign ? { consign: true } : {}),
-    ...(kind === 'recall' ? { lot } : {}),
   };
   state.nextJobId = job.id + 1;
   if (!Array.isArray(w.jobs)) w.jobs = [];
@@ -169,8 +155,6 @@ function step(state, w, townId, job) {
   switch (job.kind) {
     case 'sell': return gone(economy.sellUnit(state, w, townId, job.good, job.limit > 0 ? job.limit : 0));
     case 'buy': { const r = economy.buyUnit(state, w, townId, job.good, job.limit > 0 ? job.limit : Infinity); if (r.ok) loading.bought(w, job.good); return r; }
-    case 'store': return gone(agent.deposit(state, w, townId, job.good, job.limit));
-    case 'recall': return agent.withdraw(state, w, townId, job.lot);
     default: return { ok: false, reason: 'invalid' };
   }
 }
@@ -215,14 +199,8 @@ export function work(state) {
         crew -= used; dock -= used;
         job.carry = blocked || job.qty <= 0 ? 0 : Math.min(avail, wt);
         job.status = blocked || 'working';
-        // a sale that cannot meet its price: leave what is left with an agent, if the order said so
-        if ((blocked === 'limit' || blocked === 'storage') && job.kind === 'sell' && job.consign && job.limit > 0 && job.qty > 0) {
-          const store = { id: state.nextJobId++, kind: 'store', good: job.good, qty: job.qty, total: job.qty, done: 0, money: 0, carry: 0, status: 'queued', limit: job.limit };
-          w.jobs.splice(w.jobs.indexOf(job) + 1, 0, store);
-          job.total = job.done; job.qty = 0; // the sale part is over
-        }
         if (job.qty <= 0) {
-          if (job.done > 0 || job.kind !== 'sell') notices.push({ type: 'job_done', uid: w.uid, kind: job.kind, good: job.good, units: job.done, money: job.money, limit: job.limit });
+          notices.push({ type: 'job_done', uid: w.uid, kind: job.kind, good: job.good, units: job.done, money: job.money, limit: job.limit });
           w.jobs.splice(w.jobs.indexOf(job), 1);
         }
       }

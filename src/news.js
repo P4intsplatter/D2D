@@ -1,8 +1,8 @@
 // news.js: pure. The player's own record: a saved list of what has happened to them. state.news = [{h: game hour, k: kind,
 // t: text}], oldest first. It fills two sections of the notebook, each with its own cap, so daily business never pushes
-// out the big moments: Fame (levels, wagons bought and sold, sights seen) and the Daybook (everything else).
+// out the big moments: Fame (levels, wagons bought and sold, sights seen, the home) and the Daybook (everything else).
 export const MAX = 100; // entries kept per section
-const FAME = new Set(['level', 'fleet', 'sight']);
+const FAME = new Set(['level', 'fleet', 'sight', 'home']);
 export const sectionOf = (kind) => (FAME.has(kind) ? 'fame' : 'daybook');
 
 export function add(state, hour, kind, text) {

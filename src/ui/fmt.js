@@ -34,6 +34,13 @@ export const ART = {
 // Towns with a picture of their own in art/towns/<id>.webp (about 800 x 300, under 60 KB). The rest show a placeholder.
 // A picture is loaded only when its town is opened.
 const TOWN_PICTURES = [];
+// Main Street (docs/HANG_YOUR_HAT.md): one scene for every town, art/street/street.webp, and the player's buildings laid
+// over it, each its own art/street/<name>.webp of the same size with a clear background. List a name here (and in sw.js
+// PRECACHE) once its picture is there; a building without one is left out. Names: the step ids in data/home.json, or the
+// "art" of its stage. Until 'street' is listed, the header shows the placeholder.
+const STREET_ART = [];
+/** The pictures to lay over each other, bottom first ([] if there is no scene yet). */
+export const streetLayers = (buildings, have = STREET_ART) => (have.includes('street') ? ['street', ...buildings.filter(b => have.includes(b))].map(n => `art/street/${n}.webp`) : []);
 
 export const num = n => Math.round(n).toLocaleString('en-US');
 export const money = n => '$' + num(n);
@@ -50,7 +57,6 @@ export const JOB_STATUS = {
   wagon_full: 'Wagon is full',
   wrong_wagon: 'This takes a bigger wagon: cancel the order',
   storage: 'The town warehouse is full',
-  agent_full: 'Your agent has no more room here',
   gone: 'Those goods are gone',
 };
 export const pretty = s => String(s).replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());

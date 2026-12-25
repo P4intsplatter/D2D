@@ -9,9 +9,13 @@ export const TUNING = { requireTogether: true };
 
 export const cashOf = (w) => Math.max(0, Math.round(Number(w && w.cash) || 0));
 
-/** All the money you have, across every wagon. */
+/** Money in a home's safe (home.js). */
+export const safeOf = (home) => Math.max(0, Math.round(Number(home && home.safe) || 0));
+
+/** All the money you have, across every wagon and in the safe at home. */
 export function totalCash(state) {
   let t = 0;
+  for (const h of (state && state.homes) || []) t += safeOf(h);
   for (const w of (state && state.wagons) || []) t += cashOf(w);
   return t;
 }

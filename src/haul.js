@@ -1,7 +1,7 @@
 // haul.js: pure. What each wagon may buy (docs/MOVING_UP.md). Every good and every wagon type has a "haul" step (data/goods.json,
 // data/wagons.json): 1 small everyday goods and livestock, 2 costly goods, timber and coal, 3 ore and heavy pieces. A wagon buys
 // goods up to its own step. The rule is the wagon's, not the player's, and only about buying: whatever is already aboard (a prize,
-// goods from an older save, goods fetched back from an agent) can always be carried and sold.
+// goods from an older save) can always be carried and sold.
 let GOODS = new Map(), TYPES = new Map(), BY_COST = [];
 
 export function init(data) {

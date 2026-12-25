@@ -1,0 +1,121 @@
+{
+  "steps": [
+    {
+      "id": "shop",
+      "name": "Shop",
+      "price": 3500,
+      "buy": "Open a shop",
+      "done": "Opened a shop in {town} and settled there for good.",
+      "text": "Your name over a door on the main street. It makes this town your home, for good."
+    },
+    {
+      "id": "apartment",
+      "name": "Apartment over the shop",
+      "label": "Rooms upstairs, with a safe",
+      "price": 5000,
+      "buy": "Build it",
+      "done": "Built an apartment over the shop in {town}, with a safe.",
+      "text": "Rooms of your own, with an iron safe. Any of your wagons can leave money there and take it out again.",
+      "safe": true
+    },
+    {
+      "id": "homestead",
+      "name": "Homestead",
+      "label": "Homestead on the edge of town",
+      "price": 7500,
+      "buy": "Buy the land",
+      "done": "Bought a homestead on the edge of {town}.",
+      "text": "A house and a plot on the edge of town. It grows about a Farm Wagon load of food every month, free for any of your wagons to collect.",
+      "grows": { "canned_peaches": 8, "dried_beans": 14, "cornmeal": 18 },
+      "keeps_months": 3
+    },
+    {
+      "id": "saloon",
+      "name": "Small saloon",
+      "label": "Small saloon, where the shop was",
+      "replaces": "shop",
+      "price": 15000,
+      "buy": "Refit the shop",
+      "done": "Turned the shop in {town} into a small saloon.",
+      "text": "Your shop becomes a saloon. Poker and whiskey bring in about $600 a month, paid into your safe.",
+      "earns": [
+        { "name": "at poker", "month": 300, "luck": 0.5 },
+        { "name": "in whiskey", "month": 300, "luck": 0.15 }
+      ]
+    },
+    {
+      "id": "warehouse",
+      "name": "Warehouse",
+      "price": 35000,
+      "buy": "Build it",
+      "done": "Built a warehouse in {town}.",
+      "text": "Room for any goods, for as long as you like. Nothing spoils in it, and any of your wagons can leave goods or pick them up.",
+      "stores": true
+    },
+    {
+      "id": "mansion",
+      "name": "Mansion",
+      "price": 60000,
+      "buy": "Break ground",
+      "done": "Broke ground on a mansion in {town}.",
+      "text": "The grandest house in town, three months in the building. It is for show: it earns nothing.",
+      "stages": [
+        { "days": 0, "label": "Mansion, foundations laid", "art": "mansion_1" },
+        { "days": 30, "label": "Mansion, walls and roof up", "art": "mansion_2", "news": "The walls and roof of your mansion in {town} are up." },
+        { "days": 90, "label": "Mansion", "art": "mansion_3", "news": "Your mansion in {town} is finished." }
+      ]
+    },
+    {
+      "id": "school",
+      "name": "School",
+      "price": 60000,
+      "buy": "Give the school",
+      "done": "Gave {town} a school.",
+      "text": "A schoolhouse, and wages for a teacher. Families stay, so the town never goes bust again, and it begins to prosper.",
+      "patron": true
+    },
+    {
+      "id": "bank",
+      "name": "Bank",
+      "price": 75000,
+      "buy": "Found the bank",
+      "done": "Founded a bank in {town}.",
+      "text": "Loans for anyone with a sound idea and a clean collar. The town prospers further.",
+      "patron": true
+    },
+    {
+      "id": "theatre",
+      "name": "Theatre",
+      "price": 110000,
+      "buy": "Build the theatre",
+      "done": "Built a theatre in {town}.",
+      "text": "Shakespeare on Fridays, a dancing bear on Saturdays. The town prospers further.",
+      "patron": true
+    },
+    {
+      "id": "opera_house",
+      "name": "Opera house",
+      "price": 190000,
+      "buy": "Build the opera house",
+      "done": "Built an opera house in {town}.",
+      "text": "Red velvet, gaslight, and a soprano from back east. The town booms for good.",
+      "patron": true
+    }
+  ],
+  "letters": [
+    {
+      "id": "sister_settle",
+      "from": "Your sister",
+      "date": [1860, 4, 1],
+      "opens": "home",
+      "text": [
+        "My dear,",
+        "You will have heard by now, or you soon will. I shall not set it down on paper.",
+        "Mother has stopped receiving callers, and Father speaks to me only through the dog. They are agreed on one thing, which is you. It is time you settled down, they say, and became a legitimate person of business: a shop, a proper address, a door with your name over it.",
+        "The town is for you to choose. But the moment there is a respectable roof I can be sent to, safely out of this one, you are to let them know immediately. Father underlined the word twice, so I do the same.",
+        "Please hurry.",
+        "Your loving sister"
+      ]
+    }
+  ]
+}

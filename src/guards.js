@@ -1,7 +1,7 @@
 // guards.js: pure engine module (no DOM, Date.now(), Math.random()).
 // Guards are a one-time hire, limited by the wagon's guard_slots. Each guard adds crew HP and a
 // support shot in combat (see combat.js). They may desert when the wagon reaches a boom town.
-import { townStatus } from './status.js';
+import { townStatus, lift } from './status.js';
 
 export const GUARD_COST = 100;
 export const DESERT_CHANCE = 0.25; // per guard, each time the wagon arrives in a boom town
@@ -51,7 +51,7 @@ export function hire(state, uid) {
 export function rollDesertion(state, uid, townId, rng, now) {
   const w = (state.wagons || []).find((x) => x.uid === uid);
   if (!w || guardsOf(w) === 0) return 0;
-  if (townStatus(state, townId, now) !== 'boom') return 0;
+  if (townStatus(state, townId, now) !== 'boom' || lift(state, townId) >= 1) return 0; // an opera house is no gold rush
   let gone = 0;
   for (let i = 0; i < guardsOf(w); i++) if (rng() < DESERT_CHANCE) gone++;
   if (gone > 0) {
