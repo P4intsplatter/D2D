@@ -41,3 +41,45 @@ Inspect these at actual market/inventory display size during visual review; the 
 ## Post-integration fix — pine timber
 
 The original source had an opaque white exterior and touched the frame on multiple sides, so the conservative border check retained its background. Reprocessed from the archived master with a one-pixel white border to allow the existing connected-exterior cleanup, retained enclosed whites, and refit to the same 80×80 padded RGBA format. Original batch digest above is retained for provenance; deployed replacement SHA-256: `7964459d1045252fafc9027c77fed907e0af686a22365b1b63e08dc456e8f54a`. No other artwork changed.
+
+
+## Second owner-approved batch — 2026-12-25
+
+The second Engraving Studio package (`engraving-batch-2026-12-25.zip`) contains 21 newly approved commodities, including all four livestock entries. The 42 master and derivative SHA-256 hashes, identity, review approval, and manifest/request consistency were verified. All exported derivatives decode as 80×80 grayscale RGBA PNGs with actual transparent exterior and opaque ink/light tones. Eleven use the G1.3 selective wand. Only the 21 byte-for-byte PNG derivatives (132,053 bytes total) are published; preserve the original ZIP privately. No earlier approved PNG or SVG fallback was changed.
+
+The production artwork allowlist now includes 41 of 42 current goods. **Lead Galena (`lead_galena`) was not present in this batch**; it retains the existing SVG resolver and offline precache entry until an approved engraving arrives. The app-shell cache is bumped to dtd-v29; the separate map cache remains unchanged.
+
+| Asset ID | SHA-256 |
+| --- | --- |
+| assay_scales | `4fe1a87d2e8c63473f967708161a98c245a56a4b56e470bebcf88332dee59330` |
+| barbed_wire | `72c765354efa5116eba9e1c5e507563aa2ade27ed51b67f8bdab18cc154a7447` |
+| beaver_pelts | `fa709e84a18dd70ef4909b8d3bec057c33b646f8598aca4eabb0c95d7f0c6bfc` |
+| blacksmith_anvils | `7e4f3836d952e53306d675b471f0c3c479d31ae8ced3079056cea17ba1a96fcd` |
+| brass_ammunition | `974d5158bef152c740f14561e3d0e8e33050233829c6b50d351b54177bbfac6d` |
+| breeding_horses | `4e783cc876aeea99cd0b2ea7f39d9673fb64fb3721957b18f529a690257481cc` |
+| cap_ball_revolvers | `6c0ae83101fc281a68c54f1fe341fed60ad3d539a30a2b045004eb7075b4ed58` |
+| charcoal_sacks | `66ac43916f97d7a1d7032945164ef87250f4286511d366f47168d98991db702d` |
+| draft_oxen | `1bbdeb35d5d557cde43f2d9b6ae55191dcf2030a3cab02b18f729223e80b39fc` |
+| dried_salmon | `f2910292dd4174a620eb600e4432bfef057a8f2370e931904f7e780a296653ad` |
+| havana_cigars | `a49485aa982d31c509db6034b37e1d510ea86f6da1a53f317e7bc2e48ba473eb` |
+| kerosene_drums | `4f373a29b7db4217318c3b0a9406b0ee51d753d9e57f1b1a2c0a8fa804f0c02c` |
+| laudanum_vials | `3764216b29828fe06abb3ec722083b4a83738f8d6db7349edce0c5a5aefb121e` |
+| lever_rifles | `0bff30e7aa8fd35dac1076600cd9373e58bf344572af7428a6a33fa0f2532a48` |
+| parlor_organs | `7d89becbae5cec55269a7ada8175ad4de619834e1b9273aa7d11dc6e54c90ced` |
+| pocket_watches | `bcb909558143f7a4e6ff267afe592442f192c6426d4319ec7c2d30143c1c68d1` |
+| quinine_tincture | `69d48dd4df75066eb7de1b36162f789bae7180a80dab7d638b6098e3b251fb26` |
+| range_cattle | `dfba5a4fb61796f4478632475dbe3a7dc0ecd4fe7aee5a0f368482a7dfc7c0a5` |
+| silk_ribbons | `d9acb5510e309fe8ff794acac7ce6b4ef3ab738706a9b2e7d822d5c2cb22e504` |
+| surgeon_kits | `adcd6765a8df07f7b6044ca6f989047bb95699d84699b77b970a7e858d36707b` |
+| trail_mules | `3c47bec0dff09b1a4fde06e87da2ef1a7dbd730e1df0a9a5feaeca64c5a4c50b` |
+
+
+### Processing warnings
+
+- **dried_salmon**: Visible pixels touch the source edge. Review possible clipping or leftover backdrop. The derivative has transparent exterior, and its appearance was inspected on light and dark backgrounds; retain the approved bytes and verify at actual market size.
+
+The remaining 20 entries report no processing warnings.
+
+## Final commodity: Lead Galena
+
+The supplemental owner-approved package (`engraving-batch-2026-12-25 (1).zip`) completes the current 42-commodity catalog. The source and derivative hashes, request identity, approval, and 80×80 grayscale RGBA export were verified. The exact 8,351-byte PNG is published with SHA-256 `eb4800befe93222802d62d79c3e8a4deed16f265bc266b15d414165ecd717eb3`; no processing warning was reported. The original master and archive remain private. All 42 current commodities now resolve to approved PNGs, with all SVG fallbacks retained. The app cache advances to dtd-v30; the map cache is unchanged.

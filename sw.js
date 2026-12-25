@@ -1,6 +1,6 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v29";
+const VERSION = "dtd-v31";
 // The map's files (map/, tiles/) live in their own cache, which a game update keeps: they are frozen, so a tile
 // downloaded once never needs downloading again. Bump MAP_CACHE only when a new map freeze replaces map/ or
 // tiles/streams/ or tiles/routes/ is rebuilt (docs/MAP.md); every other release bumps VERSION alone.
@@ -116,25 +116,47 @@ const PRECACHE = [
   "audio/cash.ogg",
   "audio/gunshot.ogg",
   "audio/travel.ogg",
-  // Approved engraving batch; legacy SVGs are kept for rollback.
+  // Approved engraving batches; legacy SVGs are kept for rollback.
+  "art/goods_assay_scales.png",
+  "art/goods_barbed_wire.png",
+  "art/goods_beaver_pelts.png",
   "art/goods_bituminous_coal.png",
+  "art/goods_blacksmith_anvils.png",
+  "art/goods_brass_ammunition.png",
+  "art/goods_breeding_horses.png",
   "art/goods_canned_peaches.png",
   "art/goods_canvas_bolt.png",
+  "art/goods_cap_ball_revolvers.png",
   "art/goods_cedar_shingles.png",
+  "art/goods_charcoal_sacks.png",
   "art/goods_coffee_beans.png",
   "art/goods_copper_ingots.png",
   "art/goods_cornmeal.png",
   "art/goods_denim_bolts.png",
+  "art/goods_draft_oxen.png",
   "art/goods_dried_beans.png",
+  "art/goods_dried_salmon.png",
   "art/goods_gateway_whiskey.png",
   "art/goods_gold_dust.png",
   "art/goods_hard_tack.png",
+  "art/goods_havana_cigars.png",
   "art/goods_iron_ore.png",
+  "art/goods_kerosene_drums.png",
+  "art/goods_laudanum_vials.png",
+  "art/goods_lead_galena.png",
+  "art/goods_lever_rifles.png",
+  "art/goods_parlor_organs.png",
   "art/goods_picks_shovels.png",
   "art/goods_pine_timber.png",
+  "art/goods_pocket_watches.png",
+  "art/goods_quinine_tincture.png",
+  "art/goods_range_cattle.png",
   "art/goods_redwood_planks.png",
   "art/goods_salt_pork.png",
+  "art/goods_silk_ribbons.png",
   "art/goods_silver_bullion.png",
+  "art/goods_surgeon_kits.png",
+  "art/goods_trail_mules.png",
   "art/goods_wagon_spokes.png",
   "art/goods_wool_blankets.png",
   "art/goods_assay_scales.svg",
