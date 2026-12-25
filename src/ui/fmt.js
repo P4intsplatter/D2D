@@ -26,6 +26,7 @@ export const APPROVED_GOOD_ART = Object.freeze([
   'iron_ore',
   'kerosene_drums',
   'laudanum_vials',
+  'lead_galena',
   'lever_rifles',
   'parlor_organs',
   'picks_shovels',
