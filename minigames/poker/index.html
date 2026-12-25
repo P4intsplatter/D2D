@@ -32,92 +32,77 @@
   }
   /* The whole table is drawn at a fixed design size and scaled to fit the window. */
   #stage { position: absolute; left: 0; top: 0; width: 960px; height: 640px; transform-origin: 0 0; }
-  body.portrait #stage { width: 560px; height: 900px; }
+  body.tall #stage { width: 560px; height: 900px; }
 
   /* ---------- top bar ---------- */
   #top { position: absolute; left: 0; top: 0; right: 0; height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 14px; }
-  .title { margin: 0; font-weight: normal; line-height: 1; white-space: nowrap; }
-  .title small { display: block; font-size: 11px; letter-spacing: .32em; text-transform: uppercase; color: var(--paper-dim); margin-bottom: 2px; }
-  .title span { font-size: 24px; color: var(--gold); font-variant: small-caps; letter-spacing: .03em; }
-  #info { flex: 1; text-align: center; font-size: 16px; color: var(--paper-dim); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #info { flex: 1; font-size: 16px; color: var(--paper-dim); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #top button { flex: none; font-size: 15px; padding: 4px 12px; }
-  body.portrait .title small { display: none; }
-  body.portrait #info { font-size: 14px; }
+  body.tall #info { font-size: 14px; }
 
   /* ---------- the table ---------- */
-  #felt { position: absolute; left: 40px; top: 56px; width: 880px; height: 400px; border-radius: 200px; }
-  body.portrait #felt { left: 20px; top: 56px; width: 520px; height: 540px; border-radius: 220px; }
-  #felt.town {
-    background: radial-gradient(ellipse at 50% 45%, #5f8f63 0%, #47724b 55%, #34563a 100%);
-    border: 14px solid #5b3b24;
-    box-shadow: inset 0 0 0 2px rgba(207,169,56,.45), inset 0 0 50px rgba(0,0,0,.45), 0 0 0 2px #2a1a0f, 0 18px 40px rgba(0,0,0,.6);
-  }
-  #felt.trail {
-    border-radius: 22px;
-    background:
-      repeating-linear-gradient(90deg, transparent 0 46px, rgba(207,169,56,.20) 46px 50px, transparent 50px 56px, rgba(20,18,16,.22) 56px 60px),
-      radial-gradient(ellipse at 50% 45%, #8c6446 0%, #74523a 60%, #5a3f2c 100%);
-    border: 10px solid #3f2c1f;
-    box-shadow: inset 0 0 0 2px rgba(207,169,56,.35), inset 0 0 50px rgba(0,0,0,.45), 0 18px 40px rgba(0,0,0,.6);
-  }
+  #felt { position: absolute; left: -80px; top: 0; width: calc(100% + 160px); height: 100%; }   /* a canvas: see drawTable() */
 
   /* ---------- seats ---------- */
-  .seat { position: absolute; width: 200px; transition: opacity .3s; }
-  .seat.s1 { left: 14px; top: 150px; }
-  .seat.s2 { left: 380px; top: 50px; }
-  .seat.s3 { left: 746px; top: 150px; }
-  .seat.s0 { left: 190px; top: 430px; width: 580px; display: flex; gap: 14px; align-items: flex-start; }
-  body.portrait .seat.s1 { left: 8px; top: 230px; }
-  body.portrait .seat.s2 { left: 180px; top: 50px; }
-  body.portrait .seat.s3 { left: 352px; top: 230px; }
-  body.portrait .seat.s0 { left: 20px; top: 604px; width: 520px; flex-direction: column; gap: 6px; align-items: center; }
+  /* Each seat is a column: picture, name plate, cards. The three opponents hang from the bottom, so their
+     cards stay put on the table and the profile grows upwards when a name takes two lines. */
+  .seat { position: absolute; width: 176px; transition: opacity .3s; }
+  .seat.s1 { left: 96px; bottom: 318px; }
+  .seat.s2 { left: 392px; bottom: 398px; }
+  .seat.s3 { left: 688px; bottom: 318px; }
+  .seat.s0 { left: 190px; top: 446px; width: 580px; display: flex; gap: 14px; align-items: flex-start; }
+  body.tall .seat.s1 { left: 16px; bottom: 526px; }
+  body.tall .seat.s2 { left: 192px; bottom: 628px; }
+  body.tall .seat.s3 { left: 368px; bottom: 526px; }
+  body.tall .seat.s0 { left: 20px; top: 604px; width: 520px; flex-direction: column; gap: 6px; align-items: center; }
 
-  .who { position: relative; display: flex; align-items: center; gap: 8px; }
+  .who { position: relative; display: flex; flex-direction: column; align-items: center; }
+  .pic { position: relative; flex: none; z-index: 1; margin-bottom: -7px; }
   .portrait {
-    width: 52px; height: 52px; border-radius: 50%; flex: none; overflow: hidden; display: block;
+    width: 54px; height: 54px; border-radius: 50%; overflow: hidden; display: block;
     background: radial-gradient(circle at 50% 35%, #4a5457, #1d2224);
     border: 2px solid rgba(207,169,56,.55);
     transition: box-shadow .25s;
   }
+  body.tall .portrait { width: 64px; height: 64px; }
+  canvas.portrait { background: #e9dec2; }
   .plate {
-    background: rgba(20,18,16,.78); border: 1px solid rgba(207,169,56,.4); border-radius: 4px;
-    padding: 2px 9px 3px; width: 136px; line-height: 1.15;
+    background: rgba(20,18,16,.82); border: 1px solid rgba(207,169,56,.4); border-radius: 4px;
+    padding: 7px 8px 3px; width: 160px; line-height: 1.15; text-align: center;
   }
-  .nm { font-size: 17px; color: var(--paper); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ti { font-size: 13px; color: var(--paper-dim); font-style: italic; min-height: 15px; }
+  .nm { font-size: 17px; line-height: 1.05; color: var(--paper); text-wrap: balance; }
+  .ti { font-size: 13px; color: var(--paper-dim); font-style: italic; min-height: 15px; text-wrap: balance; }
   .ti.st { color: var(--gold); }
-  .stk { font-size: 16px; color: var(--paper); display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+  .stk { font-size: 16px; color: var(--paper); display: flex; align-items: center; justify-content: center; gap: 4px; font-variant-numeric: tabular-nums; }
   .seat.turn .portrait { box-shadow: 0 0 0 3px var(--gold), 0 0 14px rgba(207,169,56,.8); }
   .seat.folded { opacity: .45; }
   .seat.win .plate { border-color: var(--gold); box-shadow: 0 0 12px rgba(207,169,56,.7); }
   .dbtn {
-    position: absolute; left: 38px; top: 36px; width: 20px; height: 20px; border-radius: 50%;
+    position: absolute; right: -5px; bottom: 5px; width: 20px; height: 20px; border-radius: 50%;
     background: var(--paper); color: var(--ink); font-size: 13px; font-weight: 700; text-align: center; line-height: 20px;
     box-shadow: 0 1px 3px rgba(0,0,0,.6);
   }
-  .hand { display: flex; margin-top: 6px; height: 62px; padding-left: 2px; }
-  .hand .card { width: 44px; height: 62px; flex: none; }
-  .hand .card + .card { margin-left: -12px; }
+  /* cards on the table lie back with it, a little less steeply so they stay easy to read */
+  .hand { display: flex; justify-content: center; margin-top: 5px; height: 70px; }
+  .seat:not(.s0) .hand, #board { transform: perspective(420px) rotateX(24deg); transform-origin: 50% 100%; }
+  .hand .card { width: 50px; height: 70px; flex: none; }
+  .hand .card + .card { margin-left: -24px; }
 
   .bet {
     position: absolute; display: flex; align-items: center; gap: 4px; white-space: nowrap;
     background: rgba(20,18,16,.6); border-radius: 12px; padding: 1px 8px 1px 3px; font-size: 16px; font-variant-numeric: tabular-nums;
   }
-  .s1 .bet { left: 206px; top: 96px; }
-  .s3 .bet { right: 206px; top: 96px; }
-  .s2 .bet { left: 206px; top: 76px; }
-  .s0 .bet { left: 0; top: -32px; }
-  body.portrait .s1 .bet { left: 60px; top: 126px; }
-  body.portrait .s3 .bet { left: 60px; right: auto; top: 126px; }
-  body.portrait .s2 .bet { left: 206px; top: 20px; }
-  body.portrait .s0 .bet { left: auto; right: 0; top: -30px; }
+  .s1 .bet, .s2 .bet, .s3 .bet { left: 50%; top: calc(100% + 3px); transform: translateX(-50%); }
+  body:not(.tall) .s2 .bet { left: calc(50% + 84px); top: auto; bottom: 14px; transform: none; }
+  .s0 .bet { left: 0; top: -34px; }
+  body.tall .s0 .bet { left: 370px; top: 14px; }
 
   /* the player's own seat */
-  .s0 .who { flex-direction: column; align-items: flex-start; gap: 6px; width: 150px; flex: none; }
-  body.portrait .s0 .who { flex-direction: row; width: auto; }
-  .s0 .portrait { width: 46px; height: 46px; }
-  .s0 .dbtn { left: 32px; top: 30px; }
-  body.portrait .s0 .dbtn { left: 30px; top: 28px; }
+  .s0 .who { width: 160px; flex: none; }
+  body.tall .s0 .who { flex-direction: row; width: auto; gap: 8px; }
+  .s0 .portrait, body.tall .s0 .portrait { width: 48px; height: 48px; }
+  body.tall .s0 .pic { margin: 0; }
+  body.tall .s0 .plate { padding-top: 2px; width: 140px; }
   .mine { display: flex; flex-direction: column; align-items: center; }
   .s0 .hand { height: 100px; gap: 8px; margin-top: 0; }
   .s0 .hand .card { width: 72px; height: 100px; margin-left: 0; transition: transform .15s; }
@@ -128,11 +113,11 @@
   .s0 .card.sel .face { stroke: var(--gold); stroke-width: 2.5; }
 
   /* ---------- middle of the table ---------- */
-  #center { position: absolute; left: 230px; top: 206px; width: 500px; text-align: center; }
-  body.portrait #center { left: 30px; top: 396px; }
+  #center { position: absolute; left: 230px; top: 248px; width: 500px; text-align: center; }
+  body.tall #center { left: 30px; top: 402px; }
   #pot { font-size: 20px; display: flex; justify-content: center; align-items: center; gap: 6px; height: 26px; font-variant-numeric: tabular-nums; }
   #pot .chip { width: 20px; height: 20px; }
-  #board { display: flex; justify-content: center; gap: 6px; height: 76px; margin: 6px 0; }
+  #board { display: flex; justify-content: center; gap: 6px; height: 76px; margin: 2px 0 4px; }
   #board .card { width: 54px; height: 76px; }
   #board .slot { width: 54px; height: 76px; border: 1px dashed rgba(234,223,196,.28); border-radius: 4px; }
   #msg { font-size: 17px; line-height: 1.3; min-height: 44px; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
@@ -140,7 +125,12 @@
 
   /* ---------- action bar ---------- */
   #actions { position: absolute; left: 60px; top: 582px; width: 840px; height: 52px; display: flex; gap: 10px; justify-content: center; align-items: center; }
-  body.portrait #actions { left: 20px; top: 790px; width: 520px; height: 104px; flex-wrap: wrap; align-content: center; }
+  body.tall #actions { left: 20px; top: 802px; width: 520px; height: 96px; row-gap: 6px; flex-wrap: wrap; align-content: center; }
+  /* the bottom corners: your chance of winning, and the hand rankings */
+  #odds { position: absolute; left: 18px; top: 546px; font-size: 17px; font-style: italic; color: var(--gold); white-space: nowrap; }
+  #ranksBtn { position: absolute; right: 14px; top: 540px; font-size: 15px; padding: 4px 12px; }
+  body.tall #odds { top: 773px; }
+  body.tall #ranksBtn { top: 767px; }
   .waiting { font-size: 18px; font-style: italic; color: var(--paper-dim); }
   .raisebox { display: flex; align-items: center; gap: 6px; }
   .raisebox input[type=range] { width: 160px; accent-color: var(--gold); }
@@ -203,29 +193,27 @@
 </style>
 </head>
 <body>
-<!-- shared drawing pieces: suits, the card-back pattern -->
+<!-- shared drawing pieces: suits, the card back (filled in by script) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <symbol id="su0" viewBox="0 0 100 100"><path d="M50 4C36 24 8 38 8 60c0 14 11 22 22 22 9 0 15-5 17-10-1 10-5 18-13 23h32c-8-5-12-13-13-23 2 5 8 10 17 10 11 0 22-8 22-22C92 38 64 24 50 4z"/></symbol>
     <symbol id="su1" viewBox="0 0 100 100"><path d="M50 92C20 68 5 52 5 31 5 16 17 6 30 6c10 0 17 6 20 15 3-9 10-15 20-15 13 0 25 10 25 25 0 21-15 37-45 61z"/></symbol>
     <symbol id="su2" viewBox="0 0 100 100"><path d="M50 3l38 47-38 47-38-47z"/></symbol>
     <symbol id="su3" viewBox="0 0 100 100"><circle cx="50" cy="28" r="20"/><circle cx="27" cy="58" r="20"/><circle cx="73" cy="58" r="20"/><circle cx="50" cy="52" r="12"/><path d="M45 55h10c0 20 4 32 13 40H32c9-8 13-20 13-40z"/></symbol>
-    <pattern id="lattice" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-      <rect width="7" height="7" fill="#52879e"/><path d="M0 0H7M0 0V7" stroke="#cfa938" stroke-width="1" opacity=".75"/>
-    </pattern>
+    <symbol id="cardback" viewBox="0 0 60 84"></symbol>
   </defs>
 </svg>
 
 <div id="stage">
   <div id="top">
-    <h1 class="title"><small>Dust to Dollars</small><span>Poker</span></h1>
     <div id="info"></div>
-    <button id="ranksBtn" class="alt">Hand Rankings</button>
     <button id="leaveBtn" class="alt">Leave the Table</button>
   </div>
-  <div id="felt" class="town"></div>
+  <canvas id="felt" aria-hidden="true"></canvas>
   <div id="seats"></div>
   <div id="center"><div id="pot"></div><div id="board"></div><div id="msg"></div></div>
+  <div id="odds"></div>
+  <button id="ranksBtn" class="alt">Hand Rankings</button>
   <div id="actions"></div>
   <div id="overlay" class="hidden"></div>
 </div>
@@ -234,7 +222,7 @@
 'use strict';
 /* Poker: a Dust to Dollars Saloon minigame.
    Five-Card Stud, Five-Card Draw and Texas Hold'em against three computer players.
-   All art is drawn here in SVG; the player's chips are kept in localStorage. */
+   The players' portraits are in art/; everything else is drawn here. The player's chips are kept in localStorage. */
 
 /* ====================================================================
    Tables, games and the people at them
@@ -244,20 +232,20 @@ const SAVE_KEY = 'd2d.poker.v1';
 
 // Travellers on the trail, townsfolk in town. tight: folds more; aggr: bets and raises more; bluff: bets with nothing.
 const TRAIL = [
-  { name: 'Silas Crane',  short: 'Silas', title: 'Drifter',      hat: 'brim',   hatC: '#5b4a3a', coat: '#6b5a44', skin: '#c89c78', tight: .3,  aggr: .4,  bluff: .4 },
-  { name: 'Ezra Polk',    short: 'Ezra',  title: 'Prospector',   hat: 'slouch', hatC: '#7a6a50', coat: '#4f5e66', skin: '#d2a582', tight: .12, aggr: .2,  bluff: .1 },
-  { name: 'Mateo Ruiz',   short: 'Mateo', title: 'Vaquero',      hat: 'wide',   hatC: '#b39a6a', coat: '#6e3f2c', skin: '#a5774f', tight: .5,  aggr: .6,  bluff: .3 },
-  { name: 'Hollis Webb',  short: 'Hollis', title: 'Surveyor',    hat: 'bowler', hatC: '#2b3133', coat: '#3e6576', skin: '#d8b08c', tight: .75, aggr: .3,  bluff: .05 },
-  { name: 'Nell Brody',   short: 'Nell',  title: 'Mule Skinner', hat: 'brim',   hatC: '#4a3c2c', coat: '#7a5a3c', skin: '#c99872', tight: .45, aggr: .7,  bluff: .35 },
+  { name: '"Big Tom" Haverly', short: 'Big Tom', title: 'Cattleman',         art: 'tom',    tight: .25, aggr: .75, bluff: .3 },
+  { name: 'Ezra Polk',         short: 'Ezra',    title: 'Prospector',        art: 'ezra',   tight: .12, aggr: .2,  bluff: .1 },
+  { name: 'Mateo Ruiz',        short: 'Mateo',   title: 'Vaquero',           art: 'mateo',  tight: .5,  aggr: .6,  bluff: .3 },
+  { name: 'Hollis Webb',       short: 'Hollis',  title: 'Surveyor',          art: 'hollis', tight: .75, aggr: .3,  bluff: .05 },
+  { name: 'Emmett Boone',      short: 'Emmett',  title: 'Deserter',          art: 'emmett', tight: .45, aggr: .7,  bluff: .35 },
 ];
 const TOWN = [
-  { name: '"Big Tom" Haverly', short: 'Big Tom', title: 'Cattleman',      hat: 'brim',   hatC: '#d4c49a', coat: '#4b3a2a', skin: '#c4906a', tight: .25, aggr: .75, bluff: .3 },
-  { name: 'Eliza Pratt',       short: 'Eliza',   title: 'Schoolmarm',     hat: 'bonnet', hatC: '#5a8a5e', coat: '#3e5c41', skin: '#e0bc98', tight: .8,  aggr: .45, bluff: .05 },
-  { name: 'Jack Moreau',       short: 'Jack',    title: 'Riverboat Gambler', hat: 'flat', hatC: '#141210', coat: '#2b3133', skin: '#cfa07e', tight: .5, aggr: .65, bluff: .55 },
-  { name: 'Owen Pike',         short: 'Owen',    title: 'Telegraph Clerk', hat: 'bowler', hatC: '#5b4a3a', coat: '#52879e', skin: '#d8b591', tight: .85, aggr: .2,  bluff: .05 },
-  { name: 'Ruth Calder',       short: 'Ruth',    title: 'Boarding-House Keeper', hat: 'bonnet', hatC: '#ad7550', coat: '#6b4a3a', skin: '#b98a64', tight: .55, aggr: .5, bluff: .2 },
+  { name: 'Silas Crane',       short: 'Silas',   title: 'Con Man',           art: 'silas',  tight: .3,  aggr: .4,  bluff: .4 },
+  { name: 'Kate Warne',        short: 'Kate',    title: 'Roaming Pinkerton', art: 'kate',   tight: .8,  aggr: .45, bluff: .05 },
+  { name: 'Sam Brannan',       short: 'Sam',     title: 'Professional',      art: 'sam',    tight: .5,  aggr: .65, bluff: .55 },
+  { name: 'Jane Cannary',      short: 'Jane',    title: 'Local Drunk',       art: 'jane',   tight: -.4, aggr: .5,  bluff: 1.5 },   // off the usual 0 to 1 on purpose: calls with nearly anything, bluffs most
+  { name: 'Jack McCall',       short: 'Jack',    title: 'Drifter',           art: 'jack',   tight: .55, aggr: .5,  bluff: .2 },
 ];
-const YOU = { name: 'You', short: 'You', title: 'Traveller', hat: 'brim', hatC: '#3b4447', coat: '#ad7550', skin: '#cfa07e' };
+const YOU = { name: 'You', short: 'You', title: 'Traveller' };
 
 // The table follows the wagon: the Saloon opens this page with ?where=trail or ?where=town, and
 // &place= the town it is in or heading to. Opened on its own, the page plays on the trail.
@@ -380,15 +368,53 @@ const PIPS = {
 const pip = (s, x, y, size, col) =>
   `<use href="#su${s}" x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}" fill="${col}"${y > 42 ? ` transform="rotate(180 ${x} ${y})"` : ''}/>`;
 
+// The card back: brick red on cream, engine-turned like an engraved banknote, the same either way up.
+function cardBackArt() {
+  const red = '#8e2a23', cream = '#f4ead3', f = n => n.toFixed(2);
+  // a closed curve whose radius swings between a - b and a + b, n times round
+  const rose = (cx, cy, a, b, n, ph = 0) => {
+    let d = '';
+    for (let i = 0; i < 180; i++) {
+      const t = i / 180 * Math.PI * 2, r = a + b * Math.cos(n * t + ph);
+      d += `${i ? 'L' : 'M'}${f(cx + r * Math.cos(t))} ${f(cy + r * Math.sin(t))}`;
+    }
+    return d + 'Z';
+  };
+  const petals = (cx, cy, n, r0, r1, w, turn = 0) => Array.from({ length: n }, (_, i) =>
+    `<path d="M${cx} ${f(cy - r0)}Q${f(cx + w)} ${f(cy - (r0 + r1) / 2)} ${cx} ${f(cy - r1)}Q${f(cx - w)} ${f(cy - (r0 + r1) / 2)} ${cx} ${f(cy - r0)}Z" transform="rotate(${turn + i * 360 / n} ${cx} ${cy})"/>`).join('');
+  const line = (d, w) => `<path d="${d}" fill="none" stroke="${cream}" stroke-width="${w}"/>`;
+  const box = (i, w, extra = '') => `<rect x="${i}" y="${i}" width="${60 - 2 * i}" height="${84 - 2 * i}" fill="none" stroke="${cream}" stroke-width="${w}"${extra}/>`;
+
+  // one quarter: a corner fan and two scrolls, then mirrored into the other three
+  const quarter = `<g fill="none" stroke="${cream}" stroke-linecap="round">
+      <path d="M10 18.5A8.5 8.5 0 0 0 18.5 10M10 15.6A5.6 5.6 0 0 0 15.6 10" stroke-width=".7"/>
+      <path d="M10 10L15.6 15.6M10 10L13 17.4M10 10L17.4 13" stroke-width=".6"/>
+      <path d="M12.4 40C11.6 32 14 25.500 20 23.500C24.500 22 26.500 26.500 23.500 28.500C21 30 18.800 27.500 20.700 26" stroke-width=".95"/>
+      <path d="M13.400 31.500C11.200 28.500 11.300 24.500 13.700 22.500C16 20.700 18 23 16.300 24.600" stroke-width=".8"/>
+      <path d="M20 23.500C20.500 19 21.500 15.500 24.500 13.200" stroke-width=".8"/></g>
+    <g fill="${cream}"><circle cx="20" cy="18.300" r=".9"/><circle cx="12.600" cy="20.300" r=".8"/><circle cx="16.700" cy="28.700" r=".8"/></g>`;
+  const mirrored = ['', 'translate(60 0) scale(-1 1)', 'translate(0 84) scale(1 -1)', 'translate(60 84) scale(-1 -1)']
+    .map(t => `<g transform="${t}">${quarter}</g>`).join('');
+  const small = y => `<circle cx="30" cy="${y}" r="6.200" fill="${red}" stroke="${cream}" stroke-width=".7"/>
+    <g fill="${cream}">${petals(30, y, 8, 1.6, 5.2, 1.5)}<circle cx="30" cy="${y}" r=".9"/></g>`;
+
+  return `<rect x="3.500" y="3.500" width="53" height="77" rx="1.500" fill="${red}"/>
+    ${box(5, .7)}${box(7, 1.15, ' stroke-dasharray="0 1.917" stroke-linecap="round"')}${box(9, .5)}
+    ${mirrored}${small(17.5)}${small(66.5)}
+    <circle cx="30" cy="42" r="16" fill="${red}" stroke="${cream}" stroke-width=".9"/>
+    ${line(rose(30, 42, 12.6, 2.3, 16), .4)}${line(rose(30, 42, 12.6, 2.3, 16, Math.PI), .4)}
+    <circle cx="30" cy="42" r="9.600" fill="${cream}"/>
+    <g fill="${red}">${petals(30, 42, 12, 3.6, 9, 1.7)}<circle cx="30" cy="42" r="3"/></g>
+    <g fill="${cream}">${petals(30, 42, 6, .3, 2.5, .8)}</g>`;
+}
+
 // c < 0 draws the back. cls: extra classes. k: data index for the player's own cards.
 function cardSVG(c, cls = '', k = null) {
   const data = k == null ? '' : ` data-k="${k}"`;
   if (c < 0) {
     return `<svg class="card ${cls}" viewBox="0 0 60 84"${data}>
       <rect class="face" x=".5" y=".5" width="59" height="83" rx="3" fill="#efe6cf" stroke="#8f8266"/>
-      <rect x="4" y="4" width="52" height="76" rx="2" fill="url(#lattice)" stroke="#cfa938" stroke-width="1"/>
-      <path d="M30 29l11 13-11 13-11-13z" fill="#2b3133" stroke="#cfa938" stroke-width="1.2"/>
-      <circle cx="30" cy="42" r="3" fill="#cfa938"/></svg>`;
+      <use href="#cardback" width="60" height="84"/></svg>`;
   }
   const r = rankOf(c), s = suitOf(c), col = SUIT_COL[s];
   const lab = RANK_LABEL[r] || String(r);
@@ -409,21 +435,158 @@ function chipSVG(col = '#ad7550') {
   return `<svg class="chip" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.5" fill="${col}" stroke="#eadfc4" stroke-width="2" stroke-dasharray="2.6 2.2"/><circle cx="10" cy="10" r="4.4" fill="none" stroke="#eadfc4" stroke-width=".8"/></svg>`;
 }
 
-const HATS = {
-  brim:   c => `<ellipse cx="30" cy="21" rx="20" ry="4" fill="${c}"/><path d="M20 21c0-11 4-13 10-11 6-2 10 0 10 11z" fill="${c}"/><path d="M20 19h20" stroke="rgba(0,0,0,.35)" stroke-width="2"/>`,
-  slouch: c => `<path d="M8 25c6-6 38-6 44 0-8-2-36-2-44 0z" fill="${c}"/><path d="M19 22c0-10 5-13 11-13s11 3 11 13z" fill="${c}"/>`,
-  wide:   c => `<ellipse cx="30" cy="22" rx="25" ry="4.5" fill="${c}"/><path d="M22 22l2-12h12l2 12z" fill="${c}"/><path d="M22.5 19h15" stroke="rgba(0,0,0,.35)" stroke-width="2"/>`,
-  bowler: c => `<ellipse cx="30" cy="21" rx="15" ry="3" fill="${c}"/><path d="M20 21a10 10 0 0 1 20 0z" fill="${c}"/>`,
-  flat:   c => `<ellipse cx="30" cy="21" rx="18" ry="3.5" fill="${c}"/><path d="M21 21v-9h18v9z" fill="${c}"/><path d="M21 18h18" stroke="#6e5a2e" stroke-width="2"/>`,
-  bonnet: c => `<path d="M16 34c-3-17 5-23 14-23s17 6 14 23c-3-8-8-13-14-13s-11 5-14 13z" fill="${c}"/><path d="M18 33l-3 8M42 33l3 8" stroke="${c}" stroke-width="1.6"/>`,
-};
-function portraitSVG(ch) {
+// The computer players are engravings in art/, black ink on clear, so .portrait's background is the paper.
+// Each has its own canvas, which renderSeats() puts back in its seat every time the table is drawn: a fresh
+// <img> can show blank for a moment while the browser unpacks it. layout() has them drawn at their exact
+// size on the screen, which keeps the fine lines smooth.
+const FACES = {};
+let faceSize = 0;
+for (const { art } of [...TRAIL, ...TOWN]) {
+  const c = FACES[art] = document.createElement('canvas');
+  c.className = 'portrait'; c.img = new Image();
+  c.img.onload = () => drawFace(c);
+  c.img.src = `art/${art}.webp`;
+}
+function drawFace(c) {
+  if (!faceSize || !c.img.naturalWidth) return;
+  c.width = c.height = faceSize;
+  const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(c.img, 0, 0, faceSize, faceSize);
+}
+function portrait(ch) {
+  if (ch.art) return `<i data-face="${ch.art}"></i>`;
   return `<svg class="portrait" viewBox="0 0 60 60">
-    <path d="M5 62c2-15 12-21 25-21s23 6 25 21z" fill="${ch.coat}"/>
+    <path d="M5 62c2-15 12-21 25-21s23 6 25 21z" fill="#ad7550"/>
     <path d="M25 41l5 8 5-8z" fill="#eadfc4" opacity=".85"/>
-    <rect x="26" y="33" width="8" height="9" fill="${ch.skin}"/>
-    <ellipse cx="30" cy="28" rx="9.5" ry="11" fill="${ch.skin}"/>
-    ${HATS[ch.hat](ch.hatC)}</svg>`;
+    <rect x="26" y="33" width="8" height="9" fill="#cfa07e"/>
+    <ellipse cx="30" cy="28" rx="9.5" ry="11" fill="#cfa07e"/>
+    <g fill="#3b4447"><ellipse cx="30" cy="21" rx="20" ry="4"/><path d="M20 21c0-11 4-13 10-11 6-2 10 0 10 11z"/></g>
+    <path d="M20 19h20" stroke="rgba(0,0,0,.35)" stroke-width="2"/></svg>`;
+}
+
+/* ====================================================================
+   The table, drawn once on a canvas in perspective: a felt table with a wood-grain rim in town,
+   a striped blanket on the trail.
+   ==================================================================== */
+// top, bottom: the far and near edges on the stage; half: half the width at the middle; depth: half the
+// table's real depth; tilt: how much nearer things grow; sq: 2 is an oval, more is squarer.
+const TABLE_SHAPE = {
+  wide: { W: 960, H: 640, cx: 480, top: 168, bottom: 426, half: 424, depth: 235, tilt: .17, rim: 24, thick: 17 },
+  tall: { W: 560, H: 900, cx: 280, top: 186, bottom: 578, half: 264, depth: 262, tilt: .15, rim: 21, thick: 18 },
+};
+const BLANKET = { wide: { half: 380 }, tall: { half: 250, tilt: .08 } };   // square corners need more room than an oval's
+let tableDrawn = '';
+function drawTable() {
+  const tall = document.body.classList.contains('tall'), want = `${G.table} ${tall}`;
+  if (want === tableDrawn) return;
+  tableDrawn = want;
+  const T = { ...TABLE_SHAPE[tall ? 'tall' : 'wide'], ...(G.table === 'trail' && BLANKET[tall ? 'tall' : 'wide']) }, cv = $('felt'), res = 2.5;
+  cv.width = (T.W + 160) * res; cv.height = T.H * res;               // 80 to spare each side, for the shadow
+  const g = cv.getContext('2d');
+  g.scale(res, res); g.translate(80, 0);
+  let seed = 7;                                                     // the same grain every time
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+
+  // table plane (x, y; y grows towards the player) to the stage
+  const rise = (T.bottom - T.top) * (1 - T.tilt * T.tilt) / 2, y0 = T.bottom - rise / (1 - T.tilt);
+  const at = (x, y) => { const k = 1 / (1 - T.tilt * y / T.depth); return [T.cx + x * k, y0 + y / T.depth * rise * k, k]; };
+  const trail = G.table === 'trail', sq = trail ? 14 : 2.5, N = 360;
+  // the outline, d in from the edge, at angle a
+  const edge = (a, d) => {
+    const c = Math.cos(a), s = Math.sin(a), p = 2 / sq;
+    return at(Math.sign(c) * Math.abs(c) ** p * (T.half - d), Math.sign(s) * Math.abs(s) ** p * (T.depth - d));
+  };
+  const trace = (d, from = 0, to = Math.PI * 2, drop = 0, back = false) => {
+    const n = Math.max(2, Math.ceil(N * (to - from) / (Math.PI * 2)));
+    for (let i = 0; i <= n; i++) {
+      const a = from + (to - from) * (back ? n - i : i) / n, [x, y, k] = edge(a, typeof d === 'function' ? d(a) : d);
+      if (i || back) g.lineTo(x, y + drop * k); else g.moveTo(x, y + drop * k);
+    }
+  };
+  const ring = (d, drop = 0) => { g.beginPath(); trace(d, 0, Math.PI * 2, drop); g.closePath(); };
+
+  // the shadow under it
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 34 * res; g.shadowOffsetY = 14 * res;
+  g.fillStyle = '#140d08'; ring(0, trail ? 2 : T.thick); g.fill();
+  g.restore();
+
+  if (trail) {
+    const mid = (T.top + T.bottom) / 2, wash = g.createRadialGradient(T.cx, mid, 20, T.cx, mid, T.half);
+    wash.addColorStop(0, '#8c6446'); wash.addColorStop(.6, '#74523a'); wash.addColorStop(1, '#5a3f2c');
+    g.fillStyle = '#3f2c1f'; ring(0); g.fill();
+    g.save(); ring(10); g.clip();
+    g.fillStyle = wash; g.fillRect(0, 0, T.W, T.H);
+    for (let x = -T.half; x < T.half; x += 60) {
+      for (const [a, b, col] of [[46, 50, 'rgba(207,169,56,.20)'], [56, 60, 'rgba(20,18,16,.22)']]) {
+        g.beginPath();
+        for (const [px, py] of [[x + a, -T.depth], [x + b, -T.depth], [x + b, T.depth], [x + a, T.depth]]) { const [sx, sy] = at(px, py); g.lineTo(sx, sy); }
+        g.fillStyle = col; g.fill();
+      }
+    }
+    for (let i = 0; i < 9; i++) { ring(10 + i * 2); g.strokeStyle = 'rgba(0,0,0,.05)'; g.lineWidth = i * 4; g.stroke(); }
+    g.restore();
+    ring(11); g.strokeStyle = 'rgba(207,169,56,.35)'; g.lineWidth = 2; g.stroke();
+    return;
+  }
+
+  // the side of the table, seen along the near edge
+  g.fillStyle = '#2f1c10'; ring(0, T.thick); g.fill();
+  for (let i = 0; i < 16; i++) {
+    g.beginPath(); trace(0, .02, Math.PI - .02, T.thick * (i + rnd() * .8) / 16);
+    g.strokeStyle = rnd() < .5 ? `rgba(120,76,44,${.12 + rnd() * .22})` : `rgba(12,6,3,${.15 + rnd() * .25})`;
+    g.lineWidth = .5 + rnd() * .9; g.stroke();
+  }
+
+  // the rim: curved boards end to end, the grain running along each
+  const BOARDS = 8, step = Math.PI * 2 / BOARDS, TONES = ['#6f4629', '#64401f', '#754b2d', '#5f3b22', '#6b4327', '#734a2b', '#613d23', '#6d4526'];
+  for (let b = 0; b < BOARDS; b++) {
+    const from = b * step + step / 2, to = from + step;
+    const outline = () => { g.beginPath(); trace(-.5, from, to); trace(T.rim + .5, from, to, 0, true); g.closePath(); };
+    g.save(); outline(); g.clip();
+    g.fillStyle = TONES[b]; g.fill();
+    // each line of grain wanders, and they all bow together round one or two spots, as a board's figure does
+    const knots = Array.from({ length: 2 }, () => [from + step * (.15 + rnd() * .7), T.rim * (.2 + rnd() * .6), .05 + rnd() * .06, 2.5 + rnd() * 3]);
+    const p1 = rnd() * 6.3, p2 = rnd() * 6.3, lines = Math.round(T.rim * 1.9);
+    for (let i = -3; i < lines + 3; i++) {
+      const d0 = T.rim * (i + rnd() * .7) / lines;
+      g.beginPath();
+      trace(a => {
+        let d = d0 + 1.3 * Math.sin(a * 5 + p1) + .6 * Math.sin(a * 13 + p2);
+        for (const [ka, kd, w, push] of knots) d += (d0 < kd ? -1 : 1) * push * Math.exp(-(((a - ka) / w) ** 2)) * Math.exp(-Math.abs(d0 - kd) / 6);
+        return d;
+      }, from, to);
+      const dark = rnd() < .68;
+      g.strokeStyle = dark ? `rgba(30,15,7,${.14 + rnd() * .34})` : `rgba(190,132,82,${.10 + rnd() * .22})`;
+      g.lineWidth = .35 + rnd() * (dark ? .9 : .7); g.stroke();
+    }
+    for (let i = 0; i < 90; i++) {                                  // short pores
+      const a = from + rnd() * step, d = rnd() * T.rim;
+      g.beginPath(); trace(d, a, a + .006 + rnd() * .02);
+      g.strokeStyle = `rgba(22,11,5,${.2 + rnd() * .3})`; g.lineWidth = .5; g.stroke();
+    }
+    g.restore();
+    const [x1, y1] = edge(from, 0), [x2, y2] = edge(from, T.rim);   // the joint between boards
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.strokeStyle = 'rgba(18,9,4,.7)'; g.lineWidth = 1; g.stroke();
+  }
+  // rounded edges: light along the crown, shade falling away either side
+  for (const [d, w, col] of [[1, 3, 'rgba(20,10,5,.35)'], [T.rim * .42, 7, 'rgba(255,214,160,.07)'], [T.rim * .42, 3, 'rgba(255,214,160,.09)'], [T.rim - 1.5, 4, 'rgba(20,10,5,.4)']]) {
+    ring(d); g.strokeStyle = col; g.lineWidth = w; g.stroke();
+  }
+  ring(0); g.strokeStyle = '#2a1a0f'; g.lineWidth = 1.2; g.stroke();
+
+  // the felt
+  const mid = T.top + (T.bottom - T.top) * .5, felt = g.createRadialGradient(0, 0, 10, 0, 0, T.half);
+  felt.addColorStop(0, '#5f8f63'); felt.addColorStop(.55, '#47724b'); felt.addColorStop(1, '#34563a');
+  g.save(); ring(T.rim); g.clip();
+  g.translate(T.cx, mid); g.scale(1, (T.bottom - T.top) / 2 / T.half);
+  g.fillStyle = felt; g.fillRect(-T.half, -T.half * 1.2, T.half * 2, T.half * 2.4);
+  g.restore();
+  g.save(); ring(T.rim); g.clip();                                  // the rim's shadow on the felt
+  for (let i = 1; i < 12; i++) { ring(T.rim); g.strokeStyle = 'rgba(0,0,0,.055)'; g.lineWidth = i * 5; g.stroke(); }
+  g.restore();
+  ring(T.rim); g.strokeStyle = 'rgba(207,169,56,.6)'; g.lineWidth = 1.8; g.stroke();
 }
 
 /* ====================================================================
@@ -476,7 +639,7 @@ function sitDown() {
   G.dealer = Math.floor(Math.random() * 4);
   G.seated = true; G.leaving = false; G.fast = false; G.startStack = SAVE.stack;
   G.msg = ''; G.board = []; G.pot = 0;
-  $('felt').className = G.table;
+  drawTable();
   $('info').textContent = `${VARIANTS[G.variant].name} · ${t.name(PLACE)} · ${stakesText(t, G.variant)}`;
   hideCard();
   playHand();
@@ -823,6 +986,59 @@ function estimate(i, keep) {
   return wins / T;
 }
 
+// The player's chance of winning, from the cards in plain sight only: their own, the board, and any dealt or
+// turned face up. Unseen cards are played out at random; in Draw everyone is taken to throw away sensibly.
+const oddsView = () => {
+  const me = ME(), v = G.variant;
+  if (!G.inHand || !me || me.folded || G.leaving || live().length < 2) return null;
+  if (me.cards.length < (v === 'draw' ? 5 : 2)) return null;
+  const seen = s => s.show && !s.folded ? s.cards.slice() : s.cards.filter((c, k) => s.up[k]);
+  const opps = live().filter(s => !s.human).map(seen);
+  const dead = G.seats.filter(s => s.folded).flatMap(seen);
+  const full = v === 'holdem' ? 2 : 5;
+  const over = opps.every(h => h.length === full) && (v === 'holdem' ? G.board.length === 5 : me.cards.length === 5);
+  if (over) return null;                                            // the hands are down: nothing left to guess
+  return { v, mine: me.cards.slice(), board: G.board.slice(), opps, dead, drawn: me.drew >= 0 };
+};
+function playOut(o, rest) {
+  let p = 0;
+  const take = () => { const j = p + Math.floor(Math.random() * (rest.length - p)); [rest[p], rest[j]] = [rest[j], rest[p]]; return rest[p++]; };
+  const fill = (h, n) => { while (h.length < n) h.push(take()); return h; };
+  const swap = h => { const out = aiDiscard(h, { bluff: 0 }); return fill(h.filter((c, j) => !out.includes(j)), 5); };
+  const board = o.v === 'holdem' ? fill(o.board.slice(), 5) : [];
+  const score = h => o.v === 'holdem' ? best(h.concat(board)).score : evalHand(h).score;
+  const my = score(o.v === 'draw' && !o.drawn ? swap(o.mine) : fill(o.mine.slice(), o.v === 'holdem' ? 2 : 5));
+  let ties = 0;
+  for (const seen of o.opps) {
+    let h = fill(seen.slice(), o.v === 'holdem' ? 2 : 5);
+    if (o.v === 'draw' && !seen.length) h = swap(h);
+    const sc = score(h);
+    if (sc > my) return 0;
+    if (sc === my) ties++;
+  }
+  return 1 / (ties + 1);
+}
+const ODDS_RUNS = 2000;
+let oddsKey = '', oddsJob = 0;
+function updateOdds() {
+  const o = oddsView(), key = o ? JSON.stringify(o) : '';
+  if (key === oddsKey) return;
+  oddsKey = key;
+  const job = ++oddsJob;                                            // drops any count still running
+  if (!o) { $('odds').textContent = ''; return; }
+  const used = new Set([...o.mine, ...o.board, ...o.dead, ...o.opps.flat()]);
+  const rest = Array.from({ length: 52 }, (_, c) => c).filter(c => !used.has(c));
+  let n = 0, wins = 0;
+  const slice = () => {                                             // a few milliseconds at a time, so taps stay quick
+    if (job !== oddsJob) return;
+    for (const end = performance.now() + 8; n < ODDS_RUNS && performance.now() < end; n++) wins += playOut(o, rest);
+    if (n < ODDS_RUNS) { setTimeout(slice, 0); return; }
+    const pct = Math.round(wins / n * 100);
+    $('odds').textContent = pct < 1 ? 'Under 1% to win' : pct > 99 ? 'Over 99% to win' : `About ${pct}% to win`;
+  };
+  setTimeout(slice, 150);                                           // wait for a round of dealing to settle
+}
+
 async function aiAct(i, o) {
   await sleep(450 + Math.random() * 550);
   const s = G.seats[i], c = s.char;
@@ -907,10 +1123,10 @@ function seatHTML(s, i) {
     return cardHTML(faceUp ? c : -1, key, '', null);
   }).join('');
   if (s.human) {
-    return `<div class="${cls.join(' ')}"><div class="who">${portraitSVG(s.char)}${dbtn}${plate}</div>
+    return `<div class="${cls.join(' ')}"><div class="who"><div class="pic">${portrait(s.char)}${dbtn}</div>${plate}</div>
       <div class="mine"><div class="hand">${cards}</div><div class="hn">${myHandLabel()}</div></div>${bet}</div>`;
   }
-  return `<div class="${cls.join(' ')}"><div class="who">${portraitSVG(s.char)}${dbtn}${plate}</div>
+  return `<div class="${cls.join(' ')}"><div class="who"><div class="pic">${portrait(s.char)}${dbtn}</div>${plate}</div>
     <div class="hand">${cards}</div>${bet}</div>`;
 }
 
@@ -921,7 +1137,10 @@ function myHandLabel() {
   return handName(best(cs).five);
 }
 
-function renderSeats() { $('seats').innerHTML = G.seated ? G.seats.map(seatHTML).join('') : ''; }
+function renderSeats() {
+  $('seats').innerHTML = G.seated ? G.seats.map(seatHTML).join('') : '';
+  $('seats').querySelectorAll('[data-face]').forEach(el => el.replaceWith(FACES[el.dataset.face]));
+}
 
 function renderCenter() {
   const pt = G.seated ? potTotal() : 0;
@@ -974,7 +1193,7 @@ function renderActions() {
 
 function render() {
   $('leaveBtn').style.visibility = G.seated ? '' : 'hidden';
-  renderSeats(); renderCenter(); renderActions();
+  renderSeats(); renderCenter(); renderActions(); updateOdds();
 }
 
 /* ====================================================================
@@ -993,7 +1212,7 @@ function hideCard() { overlay.classList.add('hidden'); overlay.innerHTML = ''; o
 function showMenu(note = '') {
   G.mode = 'none';
   $('info').textContent = '';
-  $('felt').className = G.table;
+  drawTable();
   render();
   const broke = SAVE.stack < MIN_BUY;
   const vBtns = Object.entries(VARIANTS).map(([id, v]) =>
@@ -1126,13 +1345,18 @@ document.addEventListener('keydown', e => {
    ==================================================================== */
 const stage = $('stage');
 function layout() {
-  const portrait = innerWidth / innerHeight < .85;
-  document.body.classList.toggle('portrait', portrait);
-  const W = portrait ? 560 : 960, H = portrait ? 900 : 640;
+  const tall = innerWidth / innerHeight < .85;
+  document.body.classList.toggle('tall', tall);
+  const W = tall ? 560 : 960, H = tall ? 900 : 640;
   const k = Math.min(innerWidth / W, innerHeight / H);
-  stage.style.transform = `translate(${(innerWidth - W * k) / 2}px, ${(innerHeight - H * k) / 2}px) scale(${k})`;
+  // upright, sit a little high: some phone browsers report more height than they show, which hid the buttons' bottom edge
+  stage.style.transform = `translate(${(innerWidth - W * k) / 2}px, ${(innerHeight - H * k) / (tall ? 4 : 2)}px) scale(${k})`;
+  drawTable();
+  const face = Math.round((tall ? 60 : 50) * k * (devicePixelRatio || 1));   // .portrait inside its border
+  if (face !== faceSize) { faceSize = face; Object.values(FACES).forEach(drawFace); }
 }
 window.addEventListener('resize', layout);
+$('cardback').innerHTML = cardBackArt();
 window.addEventListener('load', () => { layout(); showMenu(); });
 </script>
 
