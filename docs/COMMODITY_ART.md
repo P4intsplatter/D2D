@@ -79,3 +79,7 @@ The production artwork allowlist now includes 41 of 42 current goods. **Lead Gal
 - **dried_salmon**: Visible pixels touch the source edge. Review possible clipping or leftover backdrop. The derivative has transparent exterior, and its appearance was inspected on light and dark backgrounds; retain the approved bytes and verify at actual market size.
 
 The remaining 20 entries report no processing warnings.
+
+## Final commodity: Lead Galena
+
+The supplemental owner-approved package (`engraving-batch-2026-12-25 (1).zip`) completes the current 42-commodity catalog. The source and derivative hashes, request identity, approval, and 80×80 grayscale RGBA export were verified. The exact 8,351-byte PNG is published with SHA-256 `eb4800befe93222802d62d79c3e8a4deed16f265bc266b15d414165ecd717eb3`; no processing warning was reported. The original master and archive remain private. All 42 current commodities now resolve to approved PNGs, with all SVG fallbacks retained. The app cache advances to dtd-v30; the map cache is unchanged.
