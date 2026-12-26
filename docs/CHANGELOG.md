@@ -2,6 +2,9 @@
 
 ## Next version (Milestone 8, Hang Your Hat)
 - **The first seventeen town pictures:** Boise, Carson City, Cheyenne, Deadwood, Denver, Dodge City, Fort Benton, Fort Laramie, Galveston, Helena, Laramie, Prescott, Sacramento, Salt Lake City, San Antonio, Santa Fe and Tucson each have an engraving at the top of the Town panel. It loads when the town is opened, and stays available offline after that. The other towns keep the placeholder for now.
+- **Current Freight,** a new place beside the Bulletin Board in every town, takes the wagon's details off the Town panel: load and space, the docks and the town warehouse, sundries to sell, and what is aboard. It also has the wagon's condition and a **Repair wagon** button, the same as in Fleet. Notices about loading and handling still show in every place while they last.
+- "On my wagon" and "Made here" are in Current Freight, and show one list or the other, never both at once. It opens on what is aboard.
+- The empty bands above the status bar and below the tabs in the installed app are gone, on every screen. The game was leaving room for the phone's own bars, which the phone already does.
 - **A letter from your sister** comes on 1 April 1860, or in the first town you stop in after that. The Notebook has a Letters section for it.
 - **A home.** The letter opens a Home panel in Holdings. Settle in any town by opening a shop there ($3,500). It is for good. The Town panel has a "Settle here" button.
 - **A safe.** The apartment over the shop ($5,000) has one, and it works as a bank: any wagon parked at home can leave money or take it out. The total at the top of the screen counts it.

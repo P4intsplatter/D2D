@@ -1,10 +1,11 @@
 // The market inside the Town panel (shown when the active wagon is parked in the town). It opens on the town's five places
-// (data/locales.json) and its bulletin board of contracts; picking one shows its goods, or the notices. The two filters list matching goods from every place at once.
+// (data/locales.json), its bulletin board of contracts and Current Freight; picking one shows its goods, or the notices. Current Freight
+// is about the wagon: its load, the docks, repairs, and one of two lists of goods from every place at once (what is aboard, or what is made here).
 // Quantities: each good has a small − n + stepper. Buying is instant (the goods are loaded when the wagon leaves:
 // town_ui.js); a big sale needs dock time and asks whether to hire hands. While timed work is running, buying and selling are switched off so the queue stays short.
 // api needs: activeWagon, getPrice, quoteLot, quoteOrder, order, jobsOf, cancelOrder, moveOrder, produces, places, storage, dockRate,
 //            loadRate, capacityFor, volumeFor, cargoWeight, cargoVolume, workAt, wagonName, townName, openLedger, contracts,
-//            acceptContract, canBuy, wagonFor, hats, hatEdge, hatsForSale, wearHat, buyHat, data.goods
+//            acceptContract, canBuy, wagonFor, hats, hatEdge, hatsForSale, wearHat, buyHat, repairQuote, repair, data.goods
 // Goods the wagon may not buy (haul.js) are not listed, unless some are aboard: those can be sold.
 import { money, lbs, num, units, durH, ART } from './fmt.js';
 import { jobsHtml, jobsClick } from './jobs_view.js';
@@ -13,9 +14,10 @@ import * as contractsUi from './contracts_ui.js';
 
 const LIMIT_MARGIN = 0.3; // default price limit: stop if the price moves 30% against you
 
-let root, api, S, N = 0, onlyWagon = false, onlyHere = false;
+let root, api, S, N = 0, view = 'wagon'; // Current Freight's list: 'wagon' (what is aboard) or 'here' (what the town makes), never both
 let note = { text: '', good: true }, last = '', parts = {}, townKey = null;
 const BOARD = 'board'; // the bulletin board: a place with work instead of goods
+const FREIGHT = 'freight'; // Current Freight: the wagon itself
 let place = null; // id of the place being visited, or null at the list of places
 const qtys = new Map(); // good id -> how many the stepper is set to
 
@@ -23,17 +25,19 @@ const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0);
 
 export function mount(rootEl, state, a) {
   root = rootEl; api = a; S = state;
-  root.innerHTML = `<div class="mk-top"></div>
+  root.innerHTML = `<div class="mk-top"></div><div class="mk-place"></div>
     <div class="filters" role="group" aria-label="What to show">
-      <button class="tog" data-filter="wagon">On my wagon</button><button class="tog" data-filter="here">Made here</button></div>
-    <div class="mk-place"></div><p class="note" role="status"></p><div class="mk-jobs"></div><div class="mk-list"></div>`;
-  const [top, filters, head, nt, jobsEl, list] = root.children;
-  parts = { top, filters, head, nt, jobsEl, list };
+      <button class="tog" data-view="wagon">On my wagon</button><button class="tog" data-view="here">Made here</button></div>
+    <p class="note" role="status"></p><div class="mk-jobs"></div><div class="mk-list"></div>`;
+  const [top, head, filters, nt, jobsEl, list] = root.children;
+  parts = { top, head, filters, nt, jobsEl, list };
   root.onclick = async e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.place !== undefined) { visit(b.dataset.place || null); return; }
-    if (b.dataset.filter) { if (b.dataset.filter === 'wagon') onlyWagon = !onlyWagon; else onlyHere = !onlyHere; }
-    else if (b.dataset.cancel || b.dataset.move) {
+    if (b.dataset.view) view = b.dataset.view;
+    else if (b.dataset.repair !== undefined) {
+      const r = api.repair(api.activeWagon().uid); note = r.ok ? { text: `Repaired for ${money(r.cost)}.`, good: true } : { text: r.error || 'Repair failed.', good: false };
+    } else if (b.dataset.cancel || b.dataset.move) {
       jobsClick(api, api.activeWagon().uid, b);
       if (b.dataset.cancel) note = { text: 'Cancelled. Goods and money already moved stay where they are.', good: true };
     } else if (b.dataset.stopload !== undefined) {
@@ -69,8 +73,9 @@ export function update(state, now) { S = state; N = now; render(); }
 function visit(id) {
   const was = place;
   place = id; note = { text: '', good: true };
+  if (id === FREIGHT) view = 'wagon'; // it always opens on what is aboard
   render();
-  const el = id ? parts.head : parts.filters, panel = root.closest('#panel');
+  const el = id ? parts.head : parts.list, panel = root.closest('#panel');
   if (panel) panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top;
   const f = id ? parts.head.querySelector('button') : parts.list.querySelector(`[data-place="${was}"]`);
   if (f) f.focus({ preventScroll: true });
@@ -100,7 +105,7 @@ const hatShop = (w, list) => list.map(h => `<div class="row hat-row"><img src="$
     <div class="nm"><b>${h.name}</b><small>${h.about}</small><small>${hatDoes(h)}</small></div>
     <button class="px" data-act="buy" data-buyhat="${h.id}" ${(w.cash || 0) < h.price ? 'disabled' : ''}><span>Buy</span><b>${money(h.price)}</b></button></div>`).join('');
 
-// The five places and the board. Big ones (the town is known for something there) come first and get the full width.
+// The five places, then the board and Current Freight side by side. Big ones (the town is known for something there) come first and get the full width.
 function placeCards(w, places, stock) {
   const posted = api.contracts(N, w.location).available.length;
   const use = places.filter(p => p.goods.some(g => open(w, g) || (w.cargo[g] || 0) > 0)); // a place with nothing for this wagon is not shown
@@ -109,8 +114,26 @@ function placeCards(w, places, stock) {
     const n = p.goods.filter(g => open(w, g) && units(stock[g]) > 0).length, own = p.goods.filter(g => (w.cargo[g] || 0) > 0), made = p.made.filter(g => open(w, g)), hat = api.hatsForSale(p.id).length, edge = worn ? api.hatEdge(worn.id, p.id) : 0;
     return `<button class="place${p.big ? ' big' : ''}" data-place="${p.id}" ${n || own.length || hat ? '' : 'disabled'}><img src="${ART.good(p.sign)}" alt="" width="40" height="40">
       <span><b>${p.name}</b><small>${n ? `${n} ${n === 1 ? 'good' : 'goods'} for sale` : hat ? 'Only hats for sale' : 'Nothing for sale'}</small>${edge ? `<small>Your hat: ${edgeText(edge)}</small>` : ''}${p.big && made.length ? `<small>Made here: ${made.map(goodName).join(', ')}</small>` : ''}${own.length ? `<small class="own">On your wagon: ${own.length === 1 ? goodName(own[0]) : `${own.length} goods`}</small>` : ''}</span></button>`;
-  }).join('')}<button class="place" data-place="${BOARD}" ${posted ? '' : 'disabled'}><img src="${ART.board}" alt="" width="40" height="40">
-      <span><b>Bulletin Board</b><small>${posted ? `${posted} ${posted === 1 ? 'contract' : 'contracts'} posted` : 'Nothing posted'}</small></span></button></div>`;
+  }).join('')}<button class="place board" data-place="${BOARD}" ${posted ? '' : 'disabled'}><img src="${ART.board}" alt="" width="40" height="40">
+      <span><b>Bulletin Board</b><small>${posted ? `${posted} ${posted === 1 ? 'contract' : 'contracts'} posted` : 'Nothing posted'}</small></span></button>
+    <button class="place" data-place="${FREIGHT}"><img src="${ART.wagonType(w.type_id)}" alt="" width="40" height="40">
+      <span><b>Current Freight</b><small>${num(api.cargoWeight(w.uid))} of ${lbs(api.capacityFor(w.uid))}</small></span></button></div>`;
+}
+
+// Current Freight: how full the wagon is, what the docks and the warehouse can take, sundries to sell, and repairs.
+function freight(w) {
+  const cap = api.capacityFor(w.uid), load = api.cargoWeight(w.uid);
+  const vcap = api.volumeFor(w.uid), vload = api.cargoVolume(w.uid);
+  const room = api.storage(w.location), act = api.workAt(w.location), crowd = act.working + act.waiting + act.blocked;
+  const lq = api.loadQuote(w.uid), sd = api.sundries(w.uid), rq = api.repairQuote(w.uid);
+  return `<p><b>${api.wagonName(w)} is here.</b></p>
+    <div class="cap" role="img" aria-label="Load ${lbs(load)} of ${lbs(cap)}"><i style="width:${Math.min(100, load / cap * 100)}%"></i></div>
+    <small>Weight ${lbs(load)} of ${lbs(cap)}${Number.isFinite(vcap) ? ` | Space ${num(vload)} of ${num(vcap)} cu ft` : ''}</small>
+    <small>Docks handle ${num(api.dockRate(w.location))} lb/h (your crew ${num(api.loadRate(w.uid))} lb/h)${crowd > 1 ? ` | ${crowd} of your wagons are working here` : ''}</small>
+    <small>Town warehouse ${pct(room.used, room.capacity)}% full</small>${!w.loading && lq.needed ? `
+    <small>To load when you leave: ${lbs(lq.lbs)}, about ${durH(lq.hours)} for your crew</small>` : ''}
+    <div class="card-h fr-fix"><small>Condition ${num(rq.hp)}/${num(rq.max)}</small><button class="px" data-repair ${!rq.full && (w.cash || 0) >= rq.cost ? '' : 'disabled'}><span>Repair wagon</span><b>${money(rq.cost)}</b></button></div>${!sd.bundles ? '' : `
+    <div class="busy-note card-h"><span><b>Sundries:</b> ${sd.bundles} ${sd.bundles === 1 ? 'bundle' : 'bundles'}${sd.sellable < sd.bundles ? `, ${sd.sellable ? 'some' : 'all'} packed here (sell in another town)` : ''}</span>${sd.sellable ? `<button class="btn" data-sundries>Sell ${sd.sellable} for ${money(sd.value)}</button>` : ''}</div>`}`;
 }
 
 const queuedFree = (w, gid) => (w.cargo[gid] || 0) - (w.jobs || []).filter(j => (j.kind === 'sell' || j.kind === 'store') && j.good === gid).reduce((n, j) => n + j.qty, 0);
@@ -178,8 +201,7 @@ function hatHere(w, at) {
 
 function render() {
   if (!root) return;
-  parts.filters.querySelector('[data-filter=wagon]').setAttribute('aria-pressed', String(onlyWagon));
-  parts.filters.querySelector('[data-filter=here]').setAttribute('aria-pressed', String(onlyHere));
+  for (const b of parts.filters.children) b.setAttribute('aria-pressed', String(b.dataset.view === view));
   const w = api.activeWagon();
   let top = '', head = '', list = '', jobs = '';
   if (w && w.location !== townKey) { townKey = w.location; qtys.clear(); place = null; }
@@ -187,29 +209,22 @@ function render() {
   else if (w.trip) {
     top = `<h2>On the trail</h2><p>${api.wagonName(w)} reaches ${api.townName(w.trip.to)} in ${durH(w.trip.eta_h - N)}. Trading opens when it arrives.</p>`;
   } else {
-    const cap = api.capacityFor(w.uid), load = api.cargoWeight(w.uid);
-    const vcap = api.volumeFor(w.uid), vload = api.cargoVolume(w.uid);
-    const room = api.storage(w.location), act = api.workAt(w.location);
-    const crowd = act.working + act.waiting + act.blocked;
     const jl = api.jobsOf(w.uid);
     const busy = api.isWorking(w.uid) || Boolean(w.loading);
-    const lq = api.loadQuote(w.uid), sd = api.sundries(w.uid);
-    const wait = w.loading ? `<div class="busy-note card-h"><span><b>Loading for ${api.townName(w.loading.to)}</b>, ${durH(w.loading.until - N)} to go. Buying and selling are switched off.</span><button class="btn alt" data-stopload>Stop loading</button></div>`
-      : lq.needed ? `<small>To load when you leave: ${lbs(lq.lbs)}, about ${durH(lq.hours)} for your crew</small>` : '';
-    const extra = !sd.bundles ? '' : `<div class="busy-note card-h"><span><b>Sundries:</b> ${sd.bundles} ${sd.bundles === 1 ? 'bundle' : 'bundles'}${sd.sellable < sd.bundles ? `, ${sd.sellable ? 'some' : 'all'} packed here (sell in another town)` : ''}</span>${sd.sellable ? `<button class="btn" data-sundries>Sell ${sd.sellable} for ${money(sd.value)}</button>` : ''}</div>`;
-    top = `<div class="cap" role="img" aria-label="Load ${lbs(load)} of ${lbs(cap)}"><i style="width:${Math.min(100, load / cap * 100)}%"></i></div>
-      <small>Weight ${lbs(load)} of ${lbs(cap)}${Number.isFinite(vcap) ? ` | Space ${num(vload)} of ${num(vcap)} cu ft` : ''}</small>
-      <small>Docks handle ${num(api.dockRate(w.location))} lb/h (your crew ${num(api.loadRate(w.uid))} lb/h)${crowd > 1 ? ` | ${crowd} of your wagons are working here` : ''}</small>
-      <small>Town warehouse ${pct(room.used, room.capacity)}% full</small>${wait}${extra}${w.loading ? '' : busy ? '<p class="busy-note"><b>Handling in progress.</b> Buying and selling are switched off until it finishes (or you cancel it).</p>' : (jl.length ? '<p class="busy-note">An earlier order is waiting for its price. You can place another, or cancel it below.</p>' : '')}`;
+    // only while something is going on, and then in every place: it is why Buy and Sell are switched off
+    top = w.loading ? `<div class="busy-note card-h"><span><b>Loading for ${api.townName(w.loading.to)}</b>, ${durH(w.loading.until - N)} to go. Buying and selling are switched off.</span><button class="btn alt" data-stopload>Stop loading</button></div>`
+      : busy ? '<p class="busy-note"><b>Handling in progress.</b> Buying and selling are switched off until it finishes (or you cancel it).</p>'
+      : jl.length ? '<p class="busy-note">An earlier order is waiting for its price. You can place another, or cancel it below.</p>' : '';
     jobs = jobsHtml(api, jl);
     const stock = S.towns[w.location].stock;
-    const places = api.places(w.location), at = places.find(p => p.id === place), onBoard = place === BOARD, filtered = !at && !onBoard && (onlyWagon || onlyHere);
+    const places = api.places(w.location), at = places.find(p => p.id === place), onBoard = place === BOARD, onFreight = place === FREIGHT;
+    if (onFreight) head = `<div class="card-h"><h3>Current Freight</h3><button class="btn alt" data-place="">Return to Town Center</button></div>${freight(w)}`;
     if (onBoard) head = `<div class="card-h"><h3>Bulletin Board</h3><button class="btn alt" data-place="">Return to Town Center</button></div><p class="sub">Freight wanted out of ${api.townName(w.location)}. You supply the goods.</p>`;
     if (at) head = `<div class="card-h"><h3>${at.name}</h3><button class="btn alt" data-place="">Return to Town Center</button></div><p class="sub">${at.about}</p>${hatHere(w, at)}`;
-    const shown = api.data.goods.filter(g => (at ? at.goods.includes(g.id) : filtered) && ((units(stock[g.id]) > 0 && open(w, g.id)) || (w.cargo[g.id] || 0) > 0)
-      && (!filtered || (onlyWagon && (w.cargo[g.id] || 0) > 0) || (onlyHere && api.produces(w.location, g.id))));
+    const shown = api.data.goods.filter(g => ((units(stock[g.id]) > 0 && open(w, g.id)) || (w.cargo[g.id] || 0) > 0)
+      && (at ? at.goods.includes(g.id) : onFreight && (view === 'wagon' ? (w.cargo[g.id] || 0) > 0 : api.produces(w.location, g.id))));
     const sold = at ? api.hatsForSale(at.id) : [], helps = sold.filter(h => h.pct), looks = sold.filter(h => !h.pct);
-    list = onBoard ? contractsUi.board(api, w.location, N) : !at && !filtered ? placeCards(w, places, stock) : hatShop(w, helps) + (shown.map(g => {
+    list = onBoard ? contractsUi.board(api, w.location, N) : !at && !onFreight ? placeCards(w, places, stock) : hatShop(w, helps) + (shown.map(g => {
       const own = w.cargo[g.id] || 0;
       const free = queuedFree(w, g.id);
       const avail = units(stock[g.id]), may = open(w, g.id);
@@ -223,10 +238,10 @@ function render() {
           <span class="qty" role="group" aria-label="How many ${g.name}"><button data-q="${g.id},-1" aria-label="One fewer">\u2212</button><b>${q}</b><button data-q="${g.id},1" aria-label="One more">+</button><button class="mx" data-q="${g.id},max">Max</button></span></div>
         <button class="px" data-act="buy" data-good="${g.id}" ${avail && may && !busy ? '' : 'disabled'}><span>Buy ${buyQ}</span><b>${money(api.getPrice(w.location, g.id, 'buy', w.uid))}</b></button>
         <button class="px" data-act="sell" data-good="${g.id}" ${free > 0 && !busy ? '' : 'disabled'}><span>Sell ${sellN}${sellNote ? ' ' + sellNote : ''}</span><b>${money(api.getPrice(w.location, g.id, 'sell', w.uid))}</b></button></div>`;
-    }).join('') || `<p class="empty">${at ? 'Nothing is for sale here right now, and you carry nothing to sell here.' : 'Nothing matches. Switch a filter off to see more.'}</p>`) + hatShop(w, looks);
+    }).join('') || `<p class="empty">${at ? 'Nothing is for sale here right now, and you carry nothing to sell here.' : view === 'wagon' ? 'Nothing is aboard.' : 'Nothing made here is for sale right now.'}</p>`) + hatShop(w, looks);
   }
-  parts.filters.hidden = Boolean(head);
-  const key = top + head + list + jobs + note.text + note.good + onlyWagon + onlyHere;
+  parts.filters.hidden = place !== FREIGHT;
+  const key = top + head + list + jobs + note.text + note.good + view;
   if (key === last) return;
   last = key;
   parts.top.innerHTML = top; parts.head.innerHTML = head; parts.list.innerHTML = list; parts.jobsEl.innerHTML = jobs;

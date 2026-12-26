@@ -46,6 +46,7 @@ export const APPROVED_GOOD_ART = Object.freeze([
 const APPROVED_GOOD_ART_SET = new Set(APPROVED_GOOD_ART);
 export const ART = {
   wagon: 'art/marker_wagon.svg',
+  wagonType: id => `art/wagon_${id}.svg`,
   town: { normal: 'art/town_normal.svg', boom: 'art/town_boom.svg', bust: 'art/town_bust.svg' },
   good: id => `art/goods_${id}.${APPROVED_GOOD_ART_SET.has(id) ? 'png' : 'svg'}`,
   tab: id => `art/nav_${id}.svg`,

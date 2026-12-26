@@ -44,8 +44,10 @@ h2,h3,h4{font-weight:700}
 .pos{color:var(--pos)}.neg{color:var(--neg)}
 *{scrollbar-width:thin;scrollbar-color:var(--grey) transparent}
 
-/* ---- screen: status bar on top, map on the left, navigation and information on the right ---- */
-#app{position:relative;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background:var(--leather)}
+/* ---- screen: status bar on top, map on the left, navigation and information on the right ----
+   No env(safe-area-inset-*) anywhere: index.html does not ask for viewport-fit=cover, so the browser already keeps the page
+   clear of the phone's own bars. Some Android phones report those insets all the same, and padding by them left empty bands. */
+#app{position:relative;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--leather)}
 
 #hud{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:6px 14px;background:var(--leather);color:var(--paper);border-bottom:2px solid var(--gold)}
 .sb-left{justify-self:start;min-width:0;max-width:100%}
@@ -169,7 +171,7 @@ h2,h3,h4{font-weight:700}
   #app[data-tab="map"] #panel{display:none}
   #app:not([data-tab="map"]) #map-area .map-home{display:none} /* the panel is up (town, trading, ...): the map is small */
   #app:not([data-tab="map"]) .mp-strip{display:none}
-  #tabs{grid-row:3;grid-template-columns:repeat(6,1fr);gap:0;padding:0 0 env(safe-area-inset-bottom);border-top:2px solid var(--gold);border-bottom:0}
+  #tabs{grid-row:3;grid-template-columns:repeat(6,1fr);gap:0;padding:0;border-top:2px solid var(--gold);border-bottom:0}
   #tabs button{min-height:54px;font-size:12px;border-radius:0;padding:2px 0}
   #tabs button img{width:22px;height:22px}
   .town-name{font-size:26px}
@@ -206,7 +208,11 @@ h2,h3,h4{font-weight:700}
 /* market */
 .mk-top{padding:8px 14px 4px}
 .mk-top .btn{margin-top:6px}
-.mk-top small{display:block}
+.mk-top:empty{display:none} /* it only holds notices about loading and handling */
+.mk-place small{display:block}
+.fr-fix{margin-top:8px} /* Current Freight: the wagon's condition and Repair */
+.fr-fix .px{min-width:124px;padding:0 12px}
+.mk-place .busy-note{margin:8px 0 0}
 .mk-list{padding-bottom:12px}
 /* the market's places: a big one takes the full width, small ones share a line */
 .places{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:4px 14px}
@@ -220,6 +226,7 @@ h2,h3,h4{font-weight:700}
 .place small{display:block;line-height:1.2}
 .place small b{display:inline;font:inherit;font-weight:700}
 .place .own{color:var(--neg);font-style:italic}
+.place.board{grid-column:1} /* so that Current Freight is always beside it */
 .place.big{grid-column:1/-1;border-left:4px solid var(--gold);padding:12px}
 .place.big img{width:52px;height:52px}
 .place.big b{font-size:23px}
@@ -293,7 +300,7 @@ h2,h3,h4{font-weight:700}
 .modal h3{font:700 26px var(--display);color:var(--gold)}
 .modal .cap{height:14px;background:rgba(231,221,199,.2);border-color:var(--grey)}
 .modal .cap.foe i{background:var(--neg)}.modal .cap.me i{background:var(--sage)}
-.modal.settings{position:fixed;z-index:80;justify-content:flex-start;overflow:auto;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.modal.settings{position:fixed;z-index:80;justify-content:flex-start;overflow:auto}
 .modal.settings h4{font:700 20px var(--display);color:var(--gold);margin-top:8px}
 .modal textarea{width:100%;padding:8px;border:1px solid var(--gold);border-radius:3px;background:rgba(0,0,0,.25);color:var(--paper);font:13px ui-monospace,Menlo,monospace;resize:vertical}
 .modal .pref{display:flex;align-items:center;gap:10px;min-height:44px}
@@ -314,8 +321,7 @@ h2,h3,h4{font-weight:700}
 .lg-book{width:100%;max-width:760px;height:100%;display:flex;flex-direction:column;color:var(--ledger-ink);
   font-family:Caveat,'Bradley Hand','Segoe Script','Comic Sans MS',cursive;font-size:17px;line-height:1.1;
   background-color:var(--ledger-paper);background-image:var(--ledger-art);background-size:cover;background-position:center;
-  border-left:4px double var(--leather);border-right:4px double var(--leather);
-  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  border-left:4px double var(--leather);border-right:4px double var(--leather)}
 .lg-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 2px 12px;border-bottom:3px double var(--ledger-red)}
 .lg-head h2{font:700 21px var(--display);color:var(--leather)}
 .lg-close{width:48px;height:48px;border:0;background:none;font:30px/1 system-ui,sans-serif;color:var(--leather)}
@@ -368,7 +374,7 @@ h2,h3,h4{font-weight:700}
 .modal.settings{position:fixed;z-index:80}
 .splash{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;overflow:auto;
   background-color:var(--leather);background-image:var(--splash-art),radial-gradient(ellipse at 50% 30%,#7A5232 0%,#3E2615 75%);
-  background-size:cover;background-position:center;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);color:var(--parch)}
+  background-size:cover;background-position:center;padding:0 16px;color:var(--parch)}
 .splash[hidden]{display:none}
 .sp-card{width:100%;max-width:380px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:24px 0}
 .sp-art{max-width:70%;height:auto;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
@@ -407,8 +413,6 @@ h2,h3,h4{font-weight:700}
 #p-saloon .card .btn{min-height:36px;flex:none}
 .mg{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;background:#141210}
 .mg-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;background:var(--leather);color:var(--paper)}
-/* Only the installed app sits under the status bar. Some Android browsers report that inset below their own address bar too, which left an empty strip. */
-@media (display-mode:standalone),(display-mode:fullscreen){.mg-bar{padding-top:calc(6px + env(safe-area-inset-top))}}
 .mg-title{font:700 20px var(--display);color:var(--paper);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mg-title.news{color:var(--gold);font-size:17px;white-space:normal;line-height:1.1}
 .mg .btn.alt{min-height:36px;flex:none;color:var(--paper);border-color:var(--paper)}

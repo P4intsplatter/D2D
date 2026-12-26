@@ -77,7 +77,7 @@ function render() {
       ? `<div class="card-h"><small>Guards may desert in boom towns.</small>
           <button class="px" data-hire="${w.uid}" ${gq.canHire ? '' : 'disabled'}><span>Hire guard</span><b>${money(gq.cost)}</b></button></div>`
       : '';
-    // repair, move money, sell: always the same three in one line, greyed out when they cannot be used
+    // repair, move money, sell: always the same three in one line, greyed out when they cannot be used (Repair is also in Current Freight: market_ui.js)
     // (Sell wagon can still be tapped then: it says why)
     const sq = api.sellQuote(w.uid), q = api.repairQuote(w.uid);
     const canFix = q && !q.full && q.inTown && (w.cash || 0) >= q.cost;

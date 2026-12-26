@@ -137,8 +137,7 @@ export function update(state, now) {
     else if (w.trip && w.trip.to === id) info = `Heading here, arrives in ${durH(w.trip.eta_h - N)}.`; // one line, like the one it replaces, so the button below stays in place
     else if (w.loading && w.loading.to === id) info = `${api.wagonName(w)} is being loaded, leaves in ${durH(w.loading.until - N)}.`;
     else if (w.loading && w.location !== id) info = `${api.wagonName(w)} is being loaded for ${api.townName(w.loading.to)}.`;
-    else if (w.location === id && !w.trip) info = `${api.wagonName(w)} is here.`;
-    else {
+    else if (!here) { // a wagon parked here has its own page, Current Freight (market_ui.js)
       const q = api.quoteTrip(w.uid, id);
       if (!q.road) info = noRoad(q);
       else if (q.options && q.options.length) { routes = routeList(q, w, Boolean(w.trip), N); can = true; }
@@ -152,7 +151,7 @@ export function update(state, now) {
       <dl class="facts"><div><dt>Population</dt><dd>${num(pop)}</dd></div><div><dt>Founded</dt><dd>${t.founded_note || t.founded}</dd></div></dl>
       ${prosperity(id)}
       <p>${api.blurb(id)}</p>
-      ${routes || `<p class="trip-info"><b>${info}</b></p>`}
+      ${routes || (info ? `<p class="trip-info"><b>${info}</b></p>` : '')}
       ${others.length || !here || homeBtn ? `<div class="row-btns">${others.map(x => `<button class="btn alt" data-open="${x.uid}">Open ${api.wagonName(x)}</button>`).join('')}
         ${here ? '' : w && (w.trip || w.loading || {}).to === id ? `<button class="btn" data-ho ${api.goAction().going ? 'disabled' : ''}>Wagons ho!</button>` : `<button class="btn" data-go ${can ? '' : 'disabled'}>${w && w.trip ? 'Reroute' : 'Send'} ${w ? api.wagonName(w) : 'wagon'} here</button>`}${homeBtn}</div>` : ''}
       ${note ? `<p class="note neg" role="status">${note}</p>` : ''}`;
