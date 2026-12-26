@@ -83,6 +83,7 @@
 ## Unreleased
 - New Saloon minigame, **Whack-a-Weevil**: rats raid the storeroom flour; tap them as they peek from behind the sacks or scurry across the floor. Endless and speeding up; ten escapes end the round. Best score is kept. (`minigames/weevil/`)
 - Weevils (six in ten pests, 5 points, half a rat's size) and scorpions (three in ten). Don't whack a scorpion: it lashes back and takes 25 points off the score and the bounty. One left alone costs nothing.
+- Whack-a-Weevil uses the sepia storeroom engraving, with nine peek spots, four scurry paths, sprites a quarter larger, and a top-shelf pest that stays up until hit (rats and weevils) or leaves after three seconds (scorpions), without holding up the sacks below.
 - Every pest whacked adds to a bounty, kept between rounds. Cash it out with the storekeeper: 400 points for a case of Canned Peaches or 500 for a sack of Roasted Coffee, loaded on the active wagon like Poker's prizes.
 - New Saloon minigame, **Atłʼóóh**: twenty weaving puzzles on an upright Navajo loom, in four sets (Bands, Blankets, Diamonds, Eyedazzlers). Lift thread groups, choose a yarn and weave row by row in as few moves as possible, for up to three stars. Rugs open in order; half-woven rugs are kept. (`minigames/weaving/`)
 - Weaving all five rugs of a set earns a bale of Wool Blankets, once per set, loaded on the active wagon.

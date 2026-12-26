@@ -15,7 +15,7 @@ body {
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
 #stage { position: absolute; left: 0; top: 0; width: 864px; height: 1152px; transform-origin: 0 0; overflow: hidden; cursor: pointer; }
-#bg, .occ { position: absolute; inset: 0; background: url(art/storeroom.webp) 0 0 / 864px 1152px no-repeat; pointer-events: none; }
+#bg, .occ { position: absolute; inset: 0; background: url(art/storeroom_sepia.jpg) 0 0 / 864px 1152px no-repeat; pointer-events: none; }
 #bg { z-index: 0; }
 
 /* A pest: positioned by its feet; the picture inside can be mirrored. */
@@ -136,7 +136,7 @@ const PESTS = {
   },
 };
 // Every sprite is drawn at this fraction of its art size, to match the picture's scale.
-const SPRITE_SIZE = 0.625;
+const SPRITE_SIZE = 0.78125;
 // Chance that a new pest picks the top shelf, when it is free.
 const TOP_CHANCE = 0.15;
 // Pick a pest by its share.
@@ -146,34 +146,49 @@ function pickKind() {
   return 'rat';
 }
 
-/* Hiding spots, in storeroom picture pixels (864 x 1152).
-   poly: the outline of the sack (or stack) that a pest hides behind; it is drawn again
-   over the pest. x, top: where a pest peeks out (top = the sack's upper edge there).
-   bottom: the sack's foot on the floor, used for what-is-in-front-of-what.
+/* Hiding spots, traced on the storeroom picture (960 x 1051 pixels, the numbers here).
+   The picture is stretched to fill the stage (864 x 1152), so each number is converted
+   once, just below, to stage pixels and nothing is cropped.
+   poly: the outline of the sack (or stack) a pest hides behind; it is drawn again over the pest.
+   x, top: where a pest peeks out (top is snapped to the sack's upper edge there).
+   bottom: the sack's foot on the floor, used for what is in front of what.
    scale: pest size there (smaller further back). */
+const PIC = { w: 960, h: 1051 };
+const picX = (x) => x * W / PIC.w;
+const picY = (y) => y * H / PIC.h;
 const SPOTS = [
-  { id: 'backLeft',   x: 190, top: 556, bottom: 850,  scale: 0.38,
-    poly: [[55,575],[90,556],[200,550],[262,560],[322,585],[326,650],[322,850],[55,850]] },
-  { id: 'backMiddle', x: 520, top: 618, bottom: 762,  scale: 0.38,
-    poly: [[378,640],[420,620],[500,616],[560,616],[630,626],[642,650],[640,762],[378,762]] },
-  { id: 'openLeft',   x: 85,  top: 700, bottom: 905,  scale: 0.46,
-    poly: [[0,735],[10,715],[40,700],[80,695],[125,700],[155,712],[166,740],[168,800],[165,880],[150,905],[0,905]] },
-  { id: 'fineWheat',  x: 340, top: 658, bottom: 852,  scale: 0.44,
-    poly: [[268,690],[285,668],[320,655],[360,657],[395,668],[410,690],[412,760],[415,840],[400,852],[270,852],[262,840],[265,760]] },
-  { id: 'rightStack', x: 640, top: 700, bottom: 890,  scale: 0.46,
-    poly: [[440,720],[470,700],[560,700],[600,695],[700,693],[780,700],[795,730],[790,800],[800,880],[440,890]] },
-  { id: 'center',     x: 480, top: 824, bottom: 1022, scale: 0.50,
-    poly: [[400,830],[430,820],[480,826],[530,822],[565,830],[560,900],[570,1000],[555,1022],[400,1022],[392,1000],[398,900]] },
-  { id: 'tippedLeft', x: 195, top: 903, bottom: 1062, scale: 0.54,
-    poly: [[0,925],[40,895],[150,885],[240,920],[275,965],[265,985],[140,985],[110,1040],[0,1050]] },
-  { id: 'tippedRight', x: 780, top: 902, bottom: 1075, scale: 0.54,
-    poly: [[640,975],[700,925],[800,900],[864,895],[864,1020],[700,1020],[645,1010]] },
-  // Top shelf beside the spilling sack: this pest stays up until it is hit.
-  { id: 'flourSpill', x: 400, top: 212, bottom: 296, scale: 0.36, stay: true,
-    poly: [[336,236],[352,216],[400,206],[448,212],[470,236],[466,262],[440,288],[380,294],[340,284],[330,260]] },
+  { id: 'flourSpill', x: 405, top: 215, bottom: 270, scale: 0.36, stay: true,
+    poly: [[405,240],[410,205],[440,190],[490,185],[525,195],[540,225],[530,255],[500,265],[470,270],[440,258]] },
+  { id: 'backLeft',   x: 128, top: 588, bottom: 840, scale: 0.38,
+    poly: [[40,612],[100,595],[150,582],[215,585],[280,600],[335,625],[330,700],[300,750],[260,760],[50,745]] },
+  { id: 'fineWheat',  x: 368, top: 685, bottom: 900, scale: 0.44,
+    poly: [[320,718],[345,700],[380,692],[410,700],[430,716],[450,760],[450,820],[440,900],[300,900],[288,840],[292,760]] },
+  { id: 'openLeft',   x: 47,  top: 750, bottom: 935, scale: 0.46,
+    poly: [[10,790],[30,765],[70,752],[110,755],[150,772],[170,800],[178,880],[170,930],[60,935],[10,920],[0,880]] },
+  { id: 'rightStack', x: 727, top: 737, bottom: 910, scale: 0.46,
+    poly: [[440,720],[520,688],[590,678],[650,690],[700,700],[740,716],[800,738],[860,770],[860,880],[690,920],[460,905],[440,830]] },
+  { id: 'crate',      x: 907, top: 698, bottom: 935, scale: 0.46,
+    poly: [[800,735],[830,715],[900,705],[960,700],[960,930],[860,935],[800,930]] },
+  { id: 'center',     x: 467, top: 843, bottom: 1018, scale: 0.50,
+    poly: [[420,852],[450,842],[500,840],[540,846],[585,852],[590,900],[585,1000],[578,1018],[430,1018],[420,990],[425,900]] },
+  { id: 'tippedLeft', x: 144, top: 912, bottom: 1040, scale: 0.54,
+    poly: [[0,935],[60,918],[140,908],[200,915],[240,935],[250,960],[215,985],[150,990],[120,1020],[0,1040]] },
+  // Rifles on the wall: no sack hides this one, so a rat or scorpion stands in front of the guns.
+  { id: 'rifles',     x: 578, top: 670, bottom: 690, scale: 0.36, poly: null, noWeevil: true },
 ];
-// Rifles on the wall: no sack hides this one, so a pest stands in front of the guns.
-SPOTS.push({ id: 'rifles', x: 495, top: 590, bottom: 610, scale: 0.36, poly: null, noWeevil: true });
+// Outlines that hide runners but are not pop-up spots: the white sacks on the shelf, the
+// barrel at the left edge, and the tipped sack at bottom right.
+const COVERS = [
+  { id: 'shelfSacks', bottom: 552, poly: [[335,470],[360,442],[420,440],[480,445],[522,458],[525,520],[520,552],[340,552],[335,520]] },
+  { id: 'barrelLeft', bottom: 545, poly: [[38,440],[70,428],[100,440],[100,545],[70,552],[38,540]] },
+  { id: 'tippedRight', bottom: 1040, poly: [[690,930],[760,905],[860,900],[960,905],[960,1010],[900,1040],[780,1040],[700,1000]] },
+];
+for (const s of [...SPOTS, ...COVERS]) {
+  if (s.x != null) s.x = picX(s.x);
+  if (s.top != null) s.top = picY(s.top);
+  if (s.bottom != null) s.bottom = picY(s.bottom);
+  if (s.poly) s.poly = s.poly.map(([x, y]) => [picX(x), picY(y)]);
+}
 // Each peek point sits on the hard outline edge of its sack, right above the sack's top edge at that x.
 function edgeTop(poly, x) {
   let best = Infinity;
@@ -190,16 +205,15 @@ for (const s of SPOTS) if (s.poly) { const e = edgeTop(s.poly, s.x); if (e < Inf
 // A peeking pest is cut off this far below its sack's top, so it never shows under the sack.
 const PEEK_CLIP = 34;
 
-/* Dens for scurrying: places on the floor where a running pest is out of sight, behind
-   something wide or past the edge of the room. A scurry runs from one den to another.
-   behind: the spot whose sack hides the den (none: off the edge of the picture). */
-const DENS = [
-  { id: 'offLeft',     x: -140, y: 1110 },
-  { id: 'offRight',    x: 1004, y: 1125 },
-  { id: 'tippedLeft',  x: 230,  y: 1040,  behind: 'tippedLeft' },
-  { id: 'tippedRight', x: 660,  y: 1072, behind: 'tippedRight' },
-  { id: 'rightStack',  x: 630,  y: 878,  behind: 'rightStack' },
-];
+/* Scurry paths, traced from the arrows on the picture (picture pixels, converted as above).
+   A runner walks a path in either direction. It starts and ends out of sight, behind a sack
+   or off the edge; in between, it is hidden by any outline that stands in front of its feet. */
+const PATHS = [
+  { id: 'shelf', from: [510, 530],  to: [100, 528] },   // across the top shelf, out from the white sacks
+  { id: 'right', from: [943, 955],  to: [690, 905] },   // from behind the bottom-right sack to the right pile
+  { id: 'floor', from: [830, 1050], to: [180, 915] },   // across the floor, behind the centre sack
+  { id: 'left',  from: [0, 1046],   to: [415, 888] },   // from the bottom-left edge to the centre sack
+].map((p) => ({ id: p.id, from: { x: picX(p.from[0]), y: picY(p.from[1]) }, to: { x: picX(p.to[0]), y: picY(p.to[1]) } }));
 // Running pests are drawn smaller further back: scale by how far down the floor they are.
 const runScale = (y) => 0.32 + Math.max(0, Math.min(1, (y - 870) / 260)) * 0.14;
 
@@ -215,7 +229,7 @@ function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)
 const SAVE = readSave();
 
 /* ---------- the sacks drawn over the pests ---------- */
-for (const s of SPOTS) {
+for (const s of [...SPOTS, ...COVERS]) {
   if (!s.poly) continue;
   const d = document.createElement('div');
   d.className = 'occ';
@@ -287,21 +301,19 @@ function spawn() {
   const kind = pickKind();
   const pc = pace(S.t);
   if (Math.random() < pc.runChance) {
-    // Scurry: out of one den, across the floor, into another.
-    const busyDens = new Set(S.pests.filter((p) => p.runner).flatMap((p) => [p.from.id, p.to.id]));
-    const dens = DENS.filter((d) => !busyDens.has(d.id));
-    if (dens.length >= 2) {
-      const from = pick(dens);
-      // Not straight along the same edge: an off-screen den goes to one on the far side.
-      const to = pick(dens.filter((d) => d !== from && Math.abs(d.x - from.x) > 250));
-      if (to) {
-        const p = { kind, runner: true, mode: 'run', pose: 'run', from, to, el: makePestEl(),
-          k: 0, flip: to.x < from.x, speed: pc.run * (0.9 + Math.random() * 0.2) };
-        p.len = Math.hypot(to.x - from.x, to.y - from.y);
-        stepRun(p, 0);
-        S.pests.push(p);
-        return;
-      }
+    // Scurry: one of the paths, one runner on each at a time, in either direction.
+    const busyPaths = new Set(S.pests.filter((p) => p.runner).map((p) => p.path.id));
+    const open = PATHS.filter((pa) => !busyPaths.has(pa.id));
+    if (open.length) {
+      const path = pick(open);
+      const back = Math.random() < 0.5;
+      const from = back ? path.to : path.from, to = back ? path.from : path.to;
+      const p = { kind, runner: true, path, mode: 'run', pose: 'run', from, to, el: makePestEl(),
+        k: 0, flip: to.x < from.x, speed: pc.run * (0.9 + Math.random() * 0.2) };
+      p.len = Math.hypot(to.x - from.x, to.y - from.y);
+      stepRun(p, 0);
+      S.pests.push(p);
+      return;
     }
   }
   const busy = new Set(S.pests.filter((p) => !p.runner).map((p) => p.spot.id));
@@ -605,11 +617,11 @@ if (DEBUG) {
   let g = '';
   for (let x = 0; x <= W; x += 50) g += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="${x % 100 ? '#0ff4' : '#0ff9'}"/>` + (x % 100 ? '' : `<text x="${x + 2}" y="12" fill="#0ff" font-size="12">${x}</text>`);
   for (let y = 0; y <= H; y += 50) g += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="${y % 100 ? '#0ff4' : '#0ff9'}"/>` + (y % 100 ? '' : `<text x="2" y="${y - 2}" fill="#0ff" font-size="12">${y}</text>`);
-  for (const s of SPOTS) {
+  for (const s of [...SPOTS, ...COVERS]) {
     if (s.poly) g += `<polygon points="${s.poly.map((p) => p.join(',')).join(' ')}" fill="#f0f2" stroke="#f0f" stroke-width="2"/>`;
-    g += `<circle cx="${s.x}" cy="${s.top}" r="5" fill="#ff0"/><text x="${s.x + 8}" y="${s.top - 6}" fill="#ff0" font-size="16">${s.id}</text>`;
+    if (s.top != null) g += `<circle cx="${s.x}" cy="${s.top}" r="5" fill="#ff0"/><text x="${s.x + 8}" y="${s.top - 6}" fill="#ff0" font-size="16">${s.id}</text>`;
   }
-  for (const d of DENS) g += `<circle cx="${d.x}" cy="${d.y}" r="7" fill="#0f0"/><text x="${d.x + 9}" y="${d.y + 5}" fill="#0f0" font-size="16">den ${d.id}</text>`;
+  for (const pa of PATHS) g += `<line x1="${pa.from.x}" y1="${pa.from.y}" x2="${pa.to.x}" y2="${pa.to.y}" stroke="#0f0" stroke-width="3"/><circle cx="${pa.to.x}" cy="${pa.to.y}" r="6" fill="#0f0"/><text x="${pa.from.x + 8}" y="${pa.from.y - 8}" fill="#0f0" font-size="16">path ${pa.id}</text>`;
   svg.innerHTML = g;
   stage.appendChild(svg);
 }
