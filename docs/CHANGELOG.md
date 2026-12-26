@@ -1,7 +1,7 @@
 # Changelog
 
 ## Next version (Milestone 8, Hang Your Hat)
-- **The first seventeen town pictures:** Boise, Carson City, Cheyenne, Deadwood, Denver, Dodge City, Fort Benton, Fort Laramie, Galveston, Helena, Laramie, Prescott, Sacramento, Salt Lake City, San Antonio, Santa Fe and Tucson each have an engraving at the top of the Town panel. It loads when the town is opened, and stays available offline after that. The other towns keep the placeholder for now.
+- **The first twenty-two town pictures:** Boise, Carson City, Cheyenne, Deadwood, Denver, Dodge City, El Paso, Fargo, Fort Benton, Fort Laramie, Galveston, Helena, Laramie, Olympia, Prescott, Redding, Sacramento, Salt Lake City, San Antonio, Santa Fe, Tucson and Virginia City (Montana) each have an engraving at the top of the Town panel. It loads when the town is opened, and stays available offline after that. The other towns keep the placeholder for now.
 - **One big place in each town.** San Francisco, Galveston and Omaha are known for goods in two places and showed two big buttons. On a tie the big one is now the first of General Store, Mine Camp, Livestock Lot, Pawnbroker, Stockpiles.
 - The Bulletin Board is now **Contracts**, with a Help Wanted sign by the owner, and the paper says to "see Contracts in" a town. Current Freight has a loaded wagon, also by the owner.
 - The Saloon tab is now **Idle Pursuits**, so it is not mistaken for the saloon you can buy.
