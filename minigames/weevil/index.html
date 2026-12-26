@@ -117,7 +117,7 @@ const PESTS = {
     },
   },
   rat: {
-    share: 0.1, points: 10, size: 1, show: 0.43,
+    share: 0.1, points: 10, size: 0.75, show: 0.43,
     poses: {
       sit:   { src: 'art/rat_sit.png',   w: 283, h: 331, fx: 0.42, fy: 0.88 },
       run:   { src: 'art/rat_run.png',   w: 468, h: 260, fx: 0.55, fy: 0.93 },
@@ -126,7 +126,7 @@ const PESTS = {
     },
   },
   scorpion: {
-    share: 0.3, points: 25, harmful: true, size: 0.9, show: 0.85,
+    share: 0.3, points: 25, harmful: true, size: 0.675, show: 0.85,
     poses: {
       sit:   { src: 'art/scorpion_sit.png',   w: 343, h: 323, fx: 0.50, fy: 0.95 },
       run:   { src: 'art/scorpion_run.png',   w: 425, h: 307, fx: 0.45, fy: 0.95 },
@@ -165,14 +165,14 @@ const SPOTS = [
     poly: [[320,718],[345,700],[380,692],[410,700],[430,716],[450,760],[450,820],[440,900],[300,900],[288,840],[292,760]] },
   { id: 'openLeft',   x: 47,  top: 750, bottom: 935, scale: 0.46,
     poly: [[10,790],[30,765],[70,752],[110,755],[150,772],[170,800],[178,880],[170,930],[60,935],[10,920],[0,880]] },
-  { id: 'rightStack', x: 727, top: 737, bottom: 910, scale: 0.46,
-    poly: [[440,720],[520,688],[590,678],[650,690],[700,700],[740,716],[800,738],[860,770],[860,880],[690,920],[460,905],[440,830]] },
-  { id: 'crate',      x: 907, top: 698, bottom: 935, scale: 0.46,
-    poly: [[800,735],[830,715],[900,705],[960,700],[960,930],[860,935],[800,930]] },
+  { id: 'rightStack', x: 727, top: 758, bottom: 931, scale: 0.46,
+    poly: [[440,741],[520,709],[590,699],[650,711],[700,721],[740,737],[800,759],[860,791],[860,901],[690,941],[460,926],[440,851]] },
+  { id: 'crate',      x: 907, top: 719, bottom: 956, scale: 0.46,
+    poly: [[800,756],[830,736],[900,726],[960,721],[960,951],[860,956],[800,951]] },
   { id: 'center',     x: 467, top: 843, bottom: 1018, scale: 0.50,
     poly: [[420,852],[450,842],[500,840],[540,846],[585,852],[590,900],[585,1000],[578,1018],[430,1018],[420,990],[425,900]] },
-  { id: 'tippedLeft', x: 144, top: 912, bottom: 1040, scale: 0.54,
-    poly: [[0,935],[60,918],[140,908],[200,915],[240,935],[250,960],[215,985],[150,990],[120,1020],[0,1040]] },
+  { id: 'tippedLeft', x: 144, top: 881, bottom: 1040, scale: 0.54,
+    poly: [[0,904],[60,887],[140,877],[200,884],[240,904],[250,960],[215,985],[150,990],[120,1020],[0,1040]] },
   // Rifles on the wall: no sack hides this one, so a rat or scorpion stands in front of the guns.
   { id: 'rifles',     x: 578, top: 670, bottom: 690, scale: 0.36, poly: null, noWeevil: true },
 ];
@@ -209,7 +209,7 @@ const PEEK_CLIP = 34;
    A runner walks a path in either direction. It starts and ends out of sight, behind a sack
    or off the edge; in between, it is hidden by any outline that stands in front of its feet. */
 const PATHS = [
-  { id: 'shelf', from: [510, 530],  to: [100, 528] },   // across the top shelf, out from the white sacks
+  { id: 'shelf', from: [510, 551],  to: [100, 549] },   // across the top shelf, out from the white sacks
   { id: 'right', from: [943, 955],  to: [690, 905] },   // from behind the bottom-right sack to the right pile
   { id: 'floor', from: [830, 1050], to: [180, 915] },   // across the floor, behind the centre sack
   { id: 'left',  from: [0, 1046],   to: [415, 888] },   // from the bottom-left edge to the centre sack
