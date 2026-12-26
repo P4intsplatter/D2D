@@ -41,7 +41,7 @@
   body.tall #info { font-size: 14px; }
 
   /* ---------- the table ---------- */
-  #felt { position: absolute; left: -80px; top: 0; width: calc(100% + 160px); height: 100%; }   /* a canvas: see drawTable() */
+  #felt { position: absolute; left: -80px; top: 0; width: calc(100% + 160px); height: 100%; pointer-events: none; }   /* a canvas over the top bar too: see drawTable() */
 
   /* ---------- seats ---------- */
   /* Each seat is a column: picture, name plate, cards. The three opponents hang from the bottom, so their
@@ -106,13 +106,12 @@
   .s0 .portrait, body.tall .s0 .portrait { width: 52px; height: 52px; }
   .s0 .pic { margin: 0; }
   .s0 .plate { padding-top: 2px; width: 140px; }
-  .mine { display: flex; flex-direction: column; align-items: center; margin-top: 12px; }
-  .s0 .hand { height: 118px; gap: 8px; margin-top: 0; }
-  .s0 .hand .card { width: 84px; height: 118px; margin-left: 0; transition: transform .15s; }
-  body.tall .mine { margin-top: 16px; }
+  .mine { display: flex; flex-direction: column; align-items: center; margin-top: 20px; }
+  .s0 .hand { height: 126px; gap: 8px; margin-top: 0; }
+  .s0 .hand .card { width: 90px; height: 126px; margin-left: 0; transition: transform .15s; }
+  body.tall .mine { margin-top: 65px; }
   body.tall .s0 .hand { height: 140px; }
   body.tall .s0 .hand .card { width: 100px; height: 140px; }
-  .hn { margin-top: 4px; font-size: 17px; font-style: italic; color: var(--gold); min-height: 22px; text-align: center; }
   .s0 .card.hole { filter: brightness(.82) drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
   body.drawing .s0 .card { cursor: pointer; }
   .s0 .card.sel { transform: translateY(-14px); }
@@ -131,16 +130,15 @@
 
   /* ---------- action bar ---------- */
   #actions { position: absolute; left: 14px; top: 581px; width: 932px; height: 54px; display: flex; gap: 12px; justify-content: center; align-items: center; }
-  body.tall #actions { left: 10px; top: 760px; width: 540px; height: 134px; gap: 10px; flex-wrap: wrap; align-content: center; }
+  body.tall #actions { left: 10px; top: 780px; width: 540px; height: 118px; gap: 10px; flex-wrap: wrap; align-content: center; }
   #actions > button { height: 50px; font-size: 23px; padding: 0 24px; white-space: nowrap; }
   #actions > button.go { font-size: 25px; padding: 0 30px; }
   body.tall #actions > button { height: 60px; font-size: 26px; }
   body.tall #actions > button.go { font-size: 28px; }
-  /* the bottom corners: your chance of winning, and the hand rankings */
-  #odds { position: absolute; left: 18px; top: 560px; font-size: 17px; font-style: italic; color: var(--gold); white-space: nowrap; }
-  #ranksBtn { position: absolute; right: 14px; top: 548px; font-size: 15px; padding: 4px 12px; }
-  body.tall #odds { top: 728px; }
-  body.tall #ranksBtn { top: 728px; }
+  /* what you hold, and your chance of winning with it */
+  #read { position: absolute; right: 16px; top: 446px; text-align: right; font-size: 18px; line-height: 24px; font-style: italic; color: var(--gold); white-space: nowrap; pointer-events: none; }
+  body.tall #read { top: 566px; font-size: 19px; line-height: 23px; }
+  #read.folded { opacity: .45; }
   .waiting { font-size: 20px; font-style: italic; color: var(--paper-dim); }
   .raisebox { display: flex; align-items: center; gap: 6px; }
   .raisebox input[type=range] { width: 160px; accent-color: var(--gold); }
@@ -222,13 +220,12 @@
 <div id="stage">
   <div id="top">
     <div id="info"></div>
-    <button id="leaveBtn" class="alt">Leave the Table</button>
+    <button id="ranksBtn" class="alt">Hand Rankings</button>
   </div>
   <canvas id="felt" aria-hidden="true"></canvas>
   <div id="seats"></div>
   <div id="center"><div id="pot"></div><div id="board"></div><div id="msg"></div></div>
-  <div id="odds"></div>
-  <button id="ranksBtn" class="alt">Hand Rankings</button>
+  <div id="read"><div id="handName"></div><div id="odds"></div></div>
   <div id="actions"></div>
   <div id="overlay" class="hidden"></div>
 </div>
@@ -487,12 +484,12 @@ function portrait(ch, seat) {
    a striped blanket on the trail.
    ==================================================================== */
 // top, bottom: the far and near edges on the stage; half: half the width at the middle; depth: half the
-// table's real depth; tilt: how much nearer things grow; sq: 2 is an oval, more is squarer.
+// table's real depth; tilt: how much nearer things grow.
 const TABLE_SHAPE = {
   wide: { W: 960, H: 640, cx: 480, top: 144, bottom: 402, half: 424, depth: 235, tilt: .17, rim: 24, thick: 17 },
   tall: { W: 560, H: 900, cx: 280, top: 150, bottom: 542, half: 264, depth: 262, tilt: .15, rim: 21, thick: 18 },
 };
-const BLANKET = { wide: { half: 380 }, tall: { half: 250, tilt: .08 } };   // square corners need more room than an oval's
+const BLANKET = { wide: { half: 380 }, tall: { half: 244, tilt: .08 } };   // square corners need more room than an oval's
 let tableDrawn = '';
 function drawTable() {
   const tall = document.body.classList.contains('tall'), want = `${G.table} ${tall}`;
@@ -508,7 +505,8 @@ function drawTable() {
   // table plane (x, y; y grows towards the player) to the stage
   const rise = (T.bottom - T.top) * (1 - T.tilt * T.tilt) / 2, y0 = T.bottom - rise / (1 - T.tilt);
   const at = (x, y) => { const k = 1 / (1 - T.tilt * y / T.depth); return [T.cx + x * k, y0 + y / T.depth * rise * k, k]; };
-  const trail = G.table === 'trail', sq = trail ? 14 : 2.5, N = 360;
+  if (G.table === 'trail') { drawBlanket(g, T, res, rnd, at, rise, y0); return; }
+  const sq = 2.5, N = 360;                                          // sq: 2 is an oval, more is squarer
   // the outline, d in from the edge, at angle a
   const edge = (a, d) => {
     const c = Math.cos(a), s = Math.sin(a), p = 2 / sq;
@@ -526,27 +524,8 @@ function drawTable() {
   // the shadow under it
   g.save();
   g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 34 * res; g.shadowOffsetY = 14 * res;
-  g.fillStyle = '#140d08'; ring(0, trail ? 2 : T.thick); g.fill();
+  g.fillStyle = '#140d08'; ring(0, T.thick); g.fill();
   g.restore();
-
-  if (trail) {
-    const mid = (T.top + T.bottom) / 2, wash = g.createRadialGradient(T.cx, mid, 20, T.cx, mid, T.half);
-    wash.addColorStop(0, '#8c6446'); wash.addColorStop(.6, '#74523a'); wash.addColorStop(1, '#5a3f2c');
-    g.fillStyle = '#3f2c1f'; ring(0); g.fill();
-    g.save(); ring(10); g.clip();
-    g.fillStyle = wash; g.fillRect(0, 0, T.W, T.H);
-    for (let x = -T.half; x < T.half; x += 60) {
-      for (const [a, b, col] of [[46, 50, 'rgba(207,169,56,.20)'], [56, 60, 'rgba(20,18,16,.22)']]) {
-        g.beginPath();
-        for (const [px, py] of [[x + a, -T.depth], [x + b, -T.depth], [x + b, T.depth], [x + a, T.depth]]) { const [sx, sy] = at(px, py); g.lineTo(sx, sy); }
-        g.fillStyle = col; g.fill();
-      }
-    }
-    for (let i = 0; i < 9; i++) { ring(10 + i * 2); g.strokeStyle = 'rgba(0,0,0,.05)'; g.lineWidth = i * 4; g.stroke(); }
-    g.restore();
-    ring(11); g.strokeStyle = 'rgba(207,169,56,.35)'; g.lineWidth = 2; g.stroke();
-    return;
-  }
 
   // the side of the table, seen along the near edge
   g.fillStyle = '#2f1c10'; ring(0, T.thick); g.fill();
@@ -606,6 +585,123 @@ function drawTable() {
   ring(T.rim); g.strokeStyle = 'rgba(207,169,56,.6)'; g.lineWidth = 1.8; g.stroke();
 }
 
+// A worn wool blanket: woven texture, frayed edges and a few wrinkles, all made from the same cloth() so that the
+// stripes and threads bend where it is rucked up.
+function drawBlanket(g, T, res, rnd, at, rise, y0) {
+  const W = T.half, D = T.depth, mix = (a, b, t) => a + (b - a) * t;
+  // each wrinkle runs from one point to another (shares of W and D): how high, how wide, how much it bows
+  const FOLDS = [[-1.12, .24, -.16, .72, 14, 8, 22], [-.80, .50, -.50, 1.04, 8, 6, -9], [1.12, .34, .52, .80, 9, 8, -14]].map(([x1, y1, x2, y2, h, w, bow]) => {
+    const dx = (x2 - x1) * W, dy = (y2 - y1) * D, len = Math.hypot(dx, dy);
+    return { x: x1 * W, y: y1 * D, ux: dx / len, uy: dy / len, len, h, w, bow };
+  });
+  const height = (x, y) => {
+    let h = 1.5 * Math.sin(x * .019 + 1) * Math.sin(y * .015 + 2) + .8 * Math.sin(x * .041 - y * .03);   // it never lies quite flat
+    let push = 0, side = 0;
+    for (const f of FOLDS) {
+      const t = ((x - f.x) * f.ux + (y - f.y) * f.uy) / f.len;
+      if (t <= 0 || t >= 1) continue;
+      const n = -(x - f.x) * f.uy + (y - f.y) * f.ux - f.bow * Math.sin(Math.PI * t);
+      const e = f.h * Math.min(1, t * 8) * (1 - t) ** .7 * Math.exp(-((n / f.w) ** 2));
+      h += e; push -= f.uy * e; side += f.ux * e;
+    }
+    return [h, push, side];
+  };
+  const cloth = (x, y) => { const [h, px, py] = height(x, y), [sx, sy, k] = at(x + px * .6, y + py * .6); return [sx, sy - h * k * .8, k]; };
+  const line = pts => pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+
+  // the outline, a point every couple of units, with the way out from the edge at each
+  const r = 14, rim = [];
+  for (const [cx, cy, a0, ex, ey] of [[W - r, -D + r, -90, 0, 2 * (D - r)], [W - r, D - r, 0, -2 * (W - r), 0], [-W + r, D - r, 90, 0, -2 * (D - r)], [-W + r, -D + r, 180, 2 * (W - r), 0]]) {
+    for (let i = 0; i < 12; i++) { const a = (a0 + i * 7.5) * Math.PI / 180, nx = Math.cos(a), ny = Math.sin(a); rim.push([cx + nx * r, cy + ny * r, nx, ny]); }
+    const a = (a0 + 90) * Math.PI / 180, nx = Math.cos(a), ny = Math.sin(a), n = Math.round(Math.hypot(ex, ey) / 2);
+    for (let i = 0; i < n; i++) rim.push([cx + nx * r + ex * i / n, cy + ny * r + ey * i / n, nx, ny]);
+  }
+  // the edge wanders, and is worn away in a few places
+  const worn = Array.from({ length: 7 }, () => [rnd() * rim.length, 4 + rnd() * 9, 2 + rnd() * 4]);
+  const wear = rim.map((p, i) => {
+    let d = 1.2 + 1.1 * Math.sin(i * .045) + .8 * Math.sin(i * .13 + 2) + rnd() * .9;
+    for (const [at, w, deep] of worn) d += deep * Math.exp(-(((i - at) / w) ** 2));
+    return d;
+  });
+  const out = (i, d) => { const [x, y, nx, ny] = rim[i]; return cloth(x + nx * d, y + ny * d); };
+  const ring = (d, ragged = 0) => { g.beginPath(); line(rim.map((p, i) => out(i, -d - ragged * wear[i]))); g.closePath(); };
+
+  // the shadow under it
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 34 * res; g.shadowOffsetY = 14 * res;
+  g.fillStyle = '#140d08'; g.translate(0, 2); ring(0, 1); g.fill();
+  g.restore();
+
+  // loose threads: a fringe at the two ends the stripes run along, and frayed bits everywhere
+  const YARN = ['#8c6446', '#74523a', '#5a3f2c', '#a07a52', '#4a3424'];
+  const thread = (i, len, lean, w) => {
+    const [x, y, nx, ny] = rim[i], d = -wear[i] - 2, tx = -ny, ty = nx;
+    const [a, b, c] = [[0, 0], [.55, lean * .3], [1, lean]].map(([f, l]) => cloth(x + nx * (d + (len + 2) * f) + tx * l * len, y + ny * (d + (len + 2) * f) + ty * l * len));
+    g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(b[0], b[1], c[0], c[1]);
+    g.strokeStyle = YARN[Math.floor(rnd() * YARN.length)]; g.globalAlpha = .55 + rnd() * .45; g.lineWidth = w; g.stroke();
+  };
+  g.lineCap = 'round';
+  let tuft = 0;
+  rim.forEach(([, , nx], i) => {
+    if (Math.abs(nx) > .8) {                                        // the fringe, in twisted tufts, some of them lost
+      if (i % 4 === 0) tuft = rnd() < .13 ? 0 : 6 + rnd() * 5;
+      if (tuft) for (let j = 0; j < 2; j++) thread(i, tuft * (.75 + rnd() * .35), (1.5 - i % 4) * .16 + (rnd() - .5) * .3, .5 + rnd() * .5);
+    } else if (rnd() < .62) thread(i, 1.5 + rnd() ** 2 * 6, (rnd() - .5) * 1.4, .4 + rnd() * .5);
+    if (rnd() < .012) thread(i, 9 + rnd() * 6, (rnd() - .5) * 1.8, .6);
+  });
+  g.globalAlpha = 1; g.lineCap = 'butt';
+
+  // the cloth: a dark border, then the stripes
+  g.save(); ring(0, 1); g.clip();
+  g.fillStyle = '#3f2c1f'; g.fillRect(0, 0, T.W, T.H);
+  g.save(); ring(10); g.clip();
+  const mid = (T.top + T.bottom) / 2, wash = g.createRadialGradient(T.cx, mid, 20, T.cx, mid, W);
+  wash.addColorStop(0, '#8c6446'); wash.addColorStop(.6, '#74523a'); wash.addColorStop(1, '#5a3f2c');
+  g.fillStyle = wash; g.fillRect(0, 0, T.W, T.H);
+  const down = x => Array.from({ length: 121 }, (_, i) => cloth(x + Math.sin(i * .9 + x) * .35, mix(-D, D, i / 120)));
+  for (let x = -W; x < W; x += 60) {
+    for (const [a, b, col] of [[46, 50, 'rgba(207,169,56,.24)'], [56, 60, 'rgba(20,18,16,.26)']]) {
+      g.beginPath(); line(down(x + a).concat(down(x + b).reverse())); g.fillStyle = col; g.fill();
+    }
+  }
+  g.restore();
+  ring(11); g.strokeStyle = 'rgba(207,169,56,.35)'; g.lineWidth = 2; g.stroke();
+
+  // the weave: threads both ways, broken where they pass under each other
+  const weave = (pts, light, dark) => {
+    const lit = rnd() < .45;
+    g.beginPath(); line(pts);
+    g.setLineDash([1.2 + rnd() * 1.6, .9 + rnd() * 1.3]); g.lineDashOffset = rnd() * 4;
+    g.strokeStyle = lit ? `rgba(236,200,150,${rnd() * light})` : `rgba(18,10,5,${.05 + rnd() * dark})`;
+    g.lineWidth = .6 + rnd() * .7; g.stroke();
+  };
+  for (let y = -D; y < D; y += 2.1) weave(Array.from({ length: 81 }, (_, i) => cloth(mix(-W, W, i / 80), y)), .18, .25);
+  for (let x = -W; x < W; x += 2.5) weave(Array.from({ length: 81 }, (_, i) => cloth(x, mix(-D, D, i / 80))), .13, .20);
+  g.setLineDash([]);
+  for (let i = 0; i < 1500; i++) {                                  // slubs: thicker bits of yarn
+    const x = (rnd() * 2 - 1) * W, y = (rnd() * 2 - 1) * D, l = 2 + rnd() * 6, across = rnd() < .6;
+    g.beginPath(); line([cloth(x, y), cloth(x + (across ? l : 0), y + (across ? 0 : l))]);
+    g.strokeStyle = rnd() < .5 ? `rgba(232,196,146,${.08 + rnd() * .16})` : `rgba(18,10,5,${.10 + rnd() * .2})`; g.lineWidth = .7 + rnd() * .9; g.stroke();
+  }
+  for (let i = 1; i < 9; i++) { ring(0); g.strokeStyle = 'rgba(0,0,0,.05)'; g.lineWidth = i * 7; g.stroke(); }
+
+  // light from the upper left, worked out point by point from how the cloth slopes
+  const sh = document.createElement('canvas'); sh.width = T.W; sh.height = T.H;
+  const sg = sh.getContext('2d'), top = Math.max(0, T.top - 12), px = sg.createImageData(T.W, Math.min(T.H, T.bottom + 12) - top);
+  for (let j = 0, p = 0; j < px.height; j++) {
+    const q = (j + top - y0) / rise, u = q / (1 + T.tilt * q), k = 1 / (1 - T.tilt * u);   // at(), backwards
+    for (let i = 0; i < T.W; i++, p += 4) {
+      const x = (i - T.cx) / k, y = u * D + height(x, u * D)[0] * .8 * D / rise, h = height(x, y)[0];
+      const s = (height(x + 1, y)[0] - h) * .55 + (height(x, y + 1)[0] - h) * .85;
+      if (s > 0) { px.data[p] = 255; px.data[p + 1] = 222; px.data[p + 2] = 176; }
+      px.data[p + 3] = Math.min(s > 0 ? 95 : 185, Math.abs(s) * (s > 0 ? 95 : 260));
+    }
+  }
+  sg.putImageData(px, 0, top);
+  g.imageSmoothingQuality = 'high'; g.drawImage(sh, 0, 0);
+  g.restore();
+}
+
 /* ====================================================================
    Saved chips
    ==================================================================== */
@@ -621,9 +717,9 @@ const SAVE = loadSave();
    ==================================================================== */
 const G = {
   variant: SAVE.variant, table: WHERE, seats: [], dealer: 0, deck: [], board: [], pot: 0,
-  msg: '', turn: -1, inHand: false, seated: false, leaving: false, fast: false,
+  msg: '', turn: -1, inHand: false, seated: false,
   mode: 'none', opts: null, raiseTo: 0, sel: new Set(), waitText: '', dealt: new Set(),
-  humanResolve: null, discardResolve: null, drawDone: false, startStack: 0,
+  humanResolve: null, discardResolve: null, drawDone: false,
 };
 const ME = () => G.seats[0];
 const live = () => G.seats.filter(s => !s.folded);
@@ -634,7 +730,6 @@ const who = s => s.human ? 'You' : s.char.short;
 const verb = (s, you, them) => s.human ? you : them;
 
 function sleep(ms) {
-  if (G.fast) return new Promise(r => setTimeout(r, 0));
   if (ME() && ME().folded) ms *= .55;           // hurry along once you're out of the hand
   return new Promise(r => setTimeout(r, ms));
 }
@@ -672,7 +767,7 @@ function sitDown() {
   SAVE.variant = G.variant; writeSave();
   G.seats = [makeSeat(YOU, SAVE.stack, true), ...seating(t.roster).map(ch => makeSeat(ch, randomStack(t)))];
   G.dealer = Math.floor(Math.random() * 4);
-  G.seated = true; G.leaving = false; G.fast = false; G.startStack = SAVE.stack;
+  G.seated = true;
   G.msg = ''; G.board = []; G.pot = 0;
   drawTable();
   $('info').textContent = `${VARIANTS[G.variant].name} · ${t.name(PLACE)} · ${stakesText(t, G.variant)}`;
@@ -930,7 +1025,6 @@ function endHand() {
   const me = ME();
   if (me.won > SAVE.biggest) SAVE.biggest = me.won;
   SAVE.stack = me.stack; SAVE.hands++; writeSave();
-  if (G.leaving) { render(); leaveNow(); return; }
   if (me.stack <= 0) { G.mode = 'none'; render(); showBust(); return; }
   G.mode = 'idle'; render();
 }
@@ -939,7 +1033,6 @@ function endHand() {
    The player's turn
    ==================================================================== */
 function askHuman(o) {
-  if (G.leaving) return Promise.resolve({ t: 'fold' });
   return new Promise(res => {
     G.opts = o; G.raiseTo = o.minTo; G.mode = 'act';
     G.humanResolve = a => { G.humanResolve = null; G.mode = 'wait'; G.waitText = ''; res(a); };
@@ -947,7 +1040,6 @@ function askHuman(o) {
   });
 }
 function askDiscard() {
-  if (G.leaving) return Promise.resolve([]);
   return new Promise(res => {
     G.sel = new Set(); G.mode = 'draw';
     G.discardResolve = idx => { G.discardResolve = null; G.mode = 'wait'; G.waitText = ''; G.sel = new Set(); res(idx); };
@@ -1025,7 +1117,7 @@ function estimate(i, keep) {
 // turned face up. Unseen cards are played out at random; in Draw everyone is taken to throw away sensibly.
 const oddsView = () => {
   const me = ME(), v = G.variant;
-  if (!G.inHand || !me || me.folded || G.leaving || live().length < 2) return null;
+  if (!G.inHand || !me || me.folded || live().length < 2) return null;
   if (me.cards.length < (v === 'draw' ? 5 : 2)) return null;
   const seen = s => s.show && !s.folded ? s.cards.slice() : s.cards.filter((c, k) => s.up[k]);
   const opps = live().filter(s => !s.human).map(seen);
@@ -1159,7 +1251,7 @@ function seatHTML(s, i) {
   }).join('');
   if (s.human) {
     return `<div class="${cls.join(' ')}"><div class="who"><div class="pic">${portrait(s.char, i)}${dbtn}</div>${plate}</div>
-      <div class="mine"><div class="hand">${cards}</div><div class="hn">${myHandLabel()}</div></div>${bet}</div>`;
+      <div class="mine"><div class="hand">${cards}</div></div>${bet}</div>`;
   }
   return `<div class="${cls.join(' ')}"><div class="who"><div class="pic">${portrait(s.char, i)}${dbtn}</div>${plate}</div>
     <div class="hand">${cards}</div>${bet}</div>`;
@@ -1190,6 +1282,8 @@ function renderCenter() {
     $('board').innerHTML = h;
   } else $('board').innerHTML = '';
   $('msg').innerHTML = G.msg;
+  $('handName').textContent = G.seated ? myHandLabel() : '';
+  $('read').classList.toggle('folded', G.seated && ME().folded);
 }
 
 function renderActions() {
@@ -1231,7 +1325,6 @@ function renderActions() {
 }
 
 function render() {
-  $('leaveBtn').style.visibility = G.seated ? '' : 'hidden';
   renderSeats(); renderCenter(); renderActions(); updateOdds();
 }
 
@@ -1322,31 +1415,6 @@ function showBust() {
     [['Back to the Door', 'go', () => { G.seated = false; showMenu(); }]]);
 }
 
-function requestLeave() {
-  if (!G.seated || G.leaving) return;
-  const me = ME();
-  if (G.inHand && !me.folded) {
-    showCard(`<h3>Leave the Table?</h3><div class="rule"></div><p>You'll fold this hand and lose what you've put in the pot.</p>`,
-      [['Stay', 'alt', hideCard], ['Leave', 'go', () => { hideCard(); startLeave(); }]]);
-  } else if (G.inHand) startLeave();
-  else leaveNow();
-}
-function startLeave() {
-  G.leaving = true; G.fast = true;
-  const me = ME();
-  if (!me.folded) { me.folded = true; me.status = 'Leaves the table'; }
-  if (G.humanResolve) G.humanResolve({ t: 'fold' });
-  if (G.discardResolve) G.discardResolve([]);
-  render();
-}
-function leaveNow() {
-  const end = ME().stack, diff = end - G.startStack;
-  SAVE.stack = end; writeSave();
-  G.seated = false; G.leaving = false; G.fast = false; G.inHand = false; G.msg = '';
-  const how = diff > 0 ? `${diff} chips to the good` : diff < 0 ? `${-diff} chips lighter` : 'even';
-  showMenu(`You push back from the table ${how}.`);
-}
-
 /* ====================================================================
    Input
    ==================================================================== */
@@ -1361,7 +1429,6 @@ $('seats').addEventListener('click', e => {
   const c = e.target.closest('.s0 .card[data-k]');
   if (c) toggleDiscard(+c.dataset.k);
 });
-$('leaveBtn').addEventListener('click', e => { e.currentTarget.blur(); requestLeave(); });
 $('ranksBtn').addEventListener('click', e => { e.currentTarget.blur(); showRankings(); });
 
 document.addEventListener('keydown', e => {

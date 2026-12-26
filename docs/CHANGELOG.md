@@ -12,8 +12,9 @@
 - **Local agents are gone,** and so is the Warehouses panel in Holdings. A sale that cannot reach its price waits, and the goods stay on the wagon.
 - Old saves: whatever an agent still held is paid to your first wagon when the save is loaded (the money, plus what the goods cost you), with a line in the Daybook.
 - The weaving game has a woodcut loom, frames and four yarn pictures by the owner. Each color always uses the same picture. The Mirror button is gone: every row is woven by hand and counts toward the stars.
-- **The poker table** is drawn in perspective, with a wood-grain rim in town and a striped blanket on the trail. The other players sit around it with engraved portraits by the owner above their cards, always looking toward the table, and the card backs are an ornate red and white. Your own seat is at the near rim, with a bigger hand and bigger buttons.
-- Poker shows your chance of winning, such as "About 63% to win", worked out only from the cards you can see.
+- **The poker table** is drawn in perspective, with a wood-grain rim in town and a worn, striped wool blanket with frayed edges on the trail. The other players sit around it with engraved portraits by the owner above their cards, always looking toward the table, and the card backs are an ornate red and white. Your own seat is at the near rim, with a bigger hand and bigger buttons.
+- Poker shows your chance of winning, such as "About 63% to win", worked out only from the cards you can see. It is under the name of your hand, just above your cards.
+- Poker has no Leave the Table button: Back to the Saloon does the same. Hand Rankings is in its place at the top.
 - New faces at the poker table: Kate Warne, Sam Brannan, Jane Cannary and Jack McCall in town, Emmett Boone on the trail. Silas Crane now plays in town and "Big Tom" Haverly on the trail. Jane calls too much and bluffs often.
 
 ## 2.0-alpha.20 (24 Dec 2026: Town Locales and specialties, the Notebook, bulletin boards, Moving Up, hats, loading, Dev Tools, map fixes)
