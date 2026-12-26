@@ -119,10 +119,11 @@ const PESTS = {
   rat: {
     share: 0.1, points: 10, size: 0.75, show: 0.43,
     poses: {
-      sit:   { src: 'art/rat_sit.png',   w: 283, h: 331, fx: 0.42, fy: 0.88 },
-      run:   { src: 'art/rat_run.png',   w: 468, h: 260, fx: 0.55, fy: 0.93 },
-      dizzy: { src: 'art/rat_dizzy.png', w: 386, h: 317, fx: 0.45, fy: 0.95 },
-      out:   { src: 'art/rat_out.png',   w: 446, h: 246, fx: 0.52, fy: 0.88 },
+      sit:   { src: 'art/rat_sit.png',   w: 283, h: 331, fx: 0.50, fy: 0.90 },
+      // Walking alternates between the two frames as it travels (see stepRun).
+      run:   { src: 'art/rat_run.png', frames: ['art/rat_run.png', 'art/rat_run2.png'], w: 480, h: 260, fx: 0.50, fy: 0.96 },
+      dizzy: { src: 'art/rat_dizzy.png', w: 339, h: 317, fx: 0.50, fy: 0.95 },
+      out:   { src: 'art/rat_out.png',   w: 457, h: 246, fx: 0.50, fy: 0.90 },
     },
   },
   scorpion: {
@@ -240,7 +241,7 @@ for (const s of [...SPOTS, ...COVERS]) {
 }
 
 // Preload every pose so a hit never flashes blank.
-for (const p of Object.values(PESTS)) for (const pose of Object.values(p.poses)) { const i = new Image(); i.src = pose.src; }
+for (const p of Object.values(PESTS)) for (const pose of Object.values(p.poses)) for (const f of [pose.src, ...(pose.frames || [])]) { const i = new Image(); i.src = f; }
 
 /* ---------- game state ---------- */
 let S = null;          // the round in play, or null on the title card
@@ -277,7 +278,8 @@ function place(p) {
   const w = pose.w * p.scale * SPRITE_SIZE, h = pose.h * p.scale * SPRITE_SIZE;
   const fx = p.flip ? 1 - pose.fx : pose.fx;
   const img = p.el.firstChild;
-  if (img.getAttribute('src') !== pose.src) img.src = pose.src;
+  const src = pose.frames ? pose.frames[(p.frame || 0) % pose.frames.length] : pose.src;
+  if (img.getAttribute('src') !== src) img.src = src;
   p.el.style.width = w + 'px';
   p.el.style.height = h + 'px';
   p.el.style.transform = `translate(${p.x - fx * w}px, ${p.y - pose.fy * h}px)`;
@@ -342,6 +344,8 @@ function stepRun(p, dt) {
   p.y = p.from.y + (p.to.y - p.from.y) * p.k;
   p.scale = runScale(p.y) * PESTS[p.kind].size;
   p.z = p.y;
+  // Walking: the legs change over every 26 px travelled.
+  p.frame = Math.floor((p.k * p.len) / 26);
   place(p);
 }
 
