@@ -171,8 +171,8 @@ const SPOTS = [
     poly: [[800,756],[830,736],[900,726],[960,721],[960,951],[860,956],[800,951]] },
   { id: 'center',     x: 467, top: 843, bottom: 1018, scale: 0.50,
     poly: [[420,852],[450,842],[500,840],[540,846],[585,852],[590,900],[585,1000],[578,1018],[430,1018],[420,990],[425,900]] },
-  { id: 'tippedLeft', x: 144, top: 881, bottom: 1040, scale: 0.54,
-    poly: [[0,904],[60,887],[140,877],[200,884],[240,904],[250,960],[215,985],[150,990],[120,1020],[0,1040]] },
+  { id: 'tippedLeft', x: 144, top: 912, bottom: 1040, scale: 0.54, noRat: true,
+    poly: [[0,935],[60,918],[140,908],[200,915],[240,935],[250,960],[215,985],[150,990],[120,1020],[0,1040]] },
   // Rifles on the wall: no sack hides this one, so a rat or scorpion stands in front of the guns.
   { id: 'rifles',     x: 578, top: 670, bottom: 690, scale: 0.36, poly: null, noWeevil: true },
 ];
@@ -321,7 +321,8 @@ function spawn() {
   if (!free.length) return;
   // The top shelf comes up only now and then (TOP_CHANCE). A weevil never comes up by the rifles (noWeevil).
   const top = free.find((s) => s.stay);
-  const bottom = free.filter((s) => !s.stay && !(s.noWeevil && kind === 'weevil'));
+  // A spot can rule a pest out: no weevil by the rifles, no rat at the left tipped sack.
+  const bottom = free.filter((s) => !s.stay && !(s.noWeevil && kind === 'weevil') && !(s.noRat && kind === 'rat'));
   let spot = null;
   if (top && Math.random() < TOP_CHANCE) spot = top;
   else if (bottom.length) spot = pick(bottom);
