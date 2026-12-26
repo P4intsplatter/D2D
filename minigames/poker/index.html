@@ -66,6 +66,7 @@
   }
   body.tall .portrait { width: 64px; height: 64px; }
   canvas.portrait { background: #e9dec2; }
+  canvas.portrait.flip { transform: scaleX(-1); }
   .plate {
     background: rgba(20,18,16,.82); border: 1px solid rgba(207,169,56,.4); border-radius: 4px;
     padding: 7px 8px 3px; width: 160px; line-height: 1.15; text-align: center;
@@ -245,20 +246,21 @@ const START_STACK = 100;       // a fresh stake, and what the barkeep lends when
 const SAVE_KEY = 'd2d.poker.v1';
 
 // Travellers on the trail, townsfolk in town. tight: folds more; aggr: bets and raises more; bluff: bets with nothing.
-// faces: which way the portrait looks, so that seating() can turn it to the table.
+// side: the side of the table where the portrait looks at the cards; on the other side it is drawn mirrored.
+// front: it looks nearly straight ahead, so it suits the far end.
 const TRAIL = [
-  { name: '"Big Tom" Haverly', short: 'Big Tom', title: 'Cattleman',         art: 'tom',    faces: 'right', tight: .25, aggr: .75, bluff: .3 },
-  { name: 'Ezra Polk',         short: 'Ezra',    title: 'Prospector',        art: 'ezra',   faces: 'front', tight: .12, aggr: .2,  bluff: .1 },
-  { name: 'Mateo Ruiz',        short: 'Mateo',   title: 'Vaquero',           art: 'mateo',  faces: 'front', tight: .5,  aggr: .6,  bluff: .3 },
-  { name: 'Hollis Webb',       short: 'Hollis',  title: 'Surveyor',          art: 'hollis', faces: 'right', tight: .75, aggr: .3,  bluff: .05 },
-  { name: 'Emmett Boone',      short: 'Emmett',  title: 'Deserter',          art: 'emmett', faces: 'left',  tight: .45, aggr: .7,  bluff: .35 },
+  { name: '"Big Tom" Haverly', short: 'Big Tom', title: 'Cattleman',         art: 'tom',    side: 'left',               tight: .25, aggr: .75, bluff: .3 },
+  { name: 'Ezra Polk',         short: 'Ezra',    title: 'Prospector',        art: 'ezra',   side: 'right', front: true, tight: .12, aggr: .2,  bluff: .1 },
+  { name: 'Mateo Ruiz',        short: 'Mateo',   title: 'Vaquero',           art: 'mateo',  side: 'right', front: true, tight: .5,  aggr: .6,  bluff: .3 },
+  { name: 'Hollis Webb',       short: 'Hollis',  title: 'Surveyor',          art: 'hollis', side: 'left',               tight: .75, aggr: .3,  bluff: .05 },
+  { name: 'Emmett Boone',      short: 'Emmett',  title: 'Deserter',          art: 'emmett', side: 'right',              tight: .45, aggr: .7,  bluff: .35 },
 ];
 const TOWN = [
-  { name: 'Silas Crane',       short: 'Silas',   title: 'Con Man',           art: 'silas',  faces: 'right', tight: .3,  aggr: .4,  bluff: .4 },
-  { name: 'Kate Warne',        short: 'Kate',    title: 'Roaming Pinkerton', art: 'kate',   faces: 'right', tight: .8,  aggr: .45, bluff: .05 },
-  { name: 'Sam Brannan',       short: 'Sam',     title: 'Professional',      art: 'sam',    faces: 'front', tight: .5,  aggr: .65, bluff: .55 },
-  { name: 'Jane Cannary',      short: 'Jane',    title: 'Local Drunk',       art: 'jane',   faces: 'left',  tight: -.4, aggr: .5,  bluff: 1.5 },   // off the usual 0 to 1 on purpose: calls with nearly anything, bluffs most
-  { name: 'Jack McCall',       short: 'Jack',    title: 'Drifter',           art: 'jack',   faces: 'front', tight: .55, aggr: .5,  bluff: .2 },
+  { name: 'Silas Crane',       short: 'Silas',   title: 'Con Man',           art: 'silas',  side: 'left',               tight: .3,  aggr: .4,  bluff: .4 },
+  { name: 'Kate Warne',        short: 'Kate',    title: 'Roaming Pinkerton', art: 'kate',   side: 'left',               tight: .8,  aggr: .45, bluff: .05 },
+  { name: 'Sam Brannan',       short: 'Sam',     title: 'Professional',      art: 'sam',    side: 'left',  front: true, tight: .5,  aggr: .65, bluff: .55 },
+  { name: 'Jane Cannary',      short: 'Jane',    title: 'Local Drunk',       art: 'jane',   side: 'right',              tight: -.4, aggr: .5,  bluff: 1.5 },   // off the usual 0 to 1 on purpose: calls with nearly anything, bluffs most
+  { name: 'Jack McCall',       short: 'Jack',    title: 'Drifter',           art: 'jack',   side: 'right', front: true, tight: .55, aggr: .5,  bluff: .2 },
 ];
 const YOU = { name: 'You', short: 'You', title: 'Traveller' };
 
@@ -469,8 +471,8 @@ function drawFace(c) {
   g.imageSmoothingQuality = 'high';
   g.drawImage(c.img, 0, 0, faceSize, faceSize);
 }
-function portrait(ch) {
-  if (ch.art) return `<i data-face="${ch.art}"></i>`;
+function portrait(ch, seat) {
+  if (ch.art) return `<i data-face="${ch.art}" data-flip="${seat === 1 && ch.side === 'right' || seat === 3 && ch.side === 'left'}"></i>`;
   return `<svg class="portrait" viewBox="0 0 60 60">
     <path d="M5 62c2-15 12-21 25-21s23 6 25 21z" fill="#ad7550"/>
     <path d="M25 41l5 8 5-8z" fill="#eadfc4" opacity=".85"/>
@@ -645,12 +647,10 @@ function randomStack(t) {
   return Math.round((t.opp[0] + Math.random() * (t.opp[1] - t.opp[0])) / 5) * 5;
 }
 
-// Who sits at the left, the far end and the right: players who look right go on the left, players who look left
-// on the right, and the far end is for those who look straight ahead (they may take a side as well). stay: who
-// is there now, null for an empty chair; they keep their chairs unless nobody new would suit the empty one.
-// gone: who has just gone broke, and buys back in only if no one else would suit.
+// Who sits at the left, the far end and the right. Anyone can take either side, but the far end is for those who
+// look straight ahead. stay: who is there now, null for an empty chair; they keep their chairs unless nobody new
+// would suit the empty one. gone: who has just gone broke, and buys back in only if no one else would do.
 function seating(roster, stay = [null, null, null], gone = []) {
-  const suits = [f => f !== 'left', f => f === 'front', f => f !== 'right'];
   let best = null, least = Infinity;
   for (const a of roster) for (const b of roster) for (const c of roster) {
     const row = [a, b, c];
@@ -658,7 +658,7 @@ function seating(roster, stay = [null, null, null], gone = []) {
     let cost = Math.random();
     row.forEach((ch, i) => {
       if (gone.includes(ch)) cost += 10;
-      if (!suits[i](ch.faces)) cost += 100;
+      if (i === 1 && !ch.front) cost += 100;
       if (stay.includes(ch) && stay[i] !== ch) cost += 1;
     });
     if (cost < least) { least = cost; best = row; }
@@ -1158,10 +1158,10 @@ function seatHTML(s, i) {
     return cardHTML(faceUp ? c : -1, key, '', null);
   }).join('');
   if (s.human) {
-    return `<div class="${cls.join(' ')}"><div class="who"><div class="pic">${portrait(s.char)}${dbtn}</div>${plate}</div>
+    return `<div class="${cls.join(' ')}"><div class="who"><div class="pic">${portrait(s.char, i)}${dbtn}</div>${plate}</div>
       <div class="mine"><div class="hand">${cards}</div><div class="hn">${myHandLabel()}</div></div>${bet}</div>`;
   }
-  return `<div class="${cls.join(' ')}"><div class="who"><div class="pic">${portrait(s.char)}${dbtn}</div>${plate}</div>
+  return `<div class="${cls.join(' ')}"><div class="who"><div class="pic">${portrait(s.char, i)}${dbtn}</div>${plate}</div>
     <div class="hand">${cards}</div>${bet}</div>`;
 }
 
@@ -1174,7 +1174,11 @@ function myHandLabel() {
 
 function renderSeats() {
   $('seats').innerHTML = G.seated ? G.seats.map(seatHTML).join('') : '';
-  $('seats').querySelectorAll('[data-face]').forEach(el => el.replaceWith(FACES[el.dataset.face]));
+  $('seats').querySelectorAll('[data-face]').forEach(el => {
+    const c = FACES[el.dataset.face];
+    c.classList.toggle('flip', el.dataset.flip === 'true');
+    el.replaceWith(c);
+  });
 }
 
 function renderCenter() {
