@@ -55,7 +55,7 @@ export const ART = {
 };
 // Towns with a picture of their own in art/towns/<id>.webp (about 800 x 300, under 60 KB). The rest show a placeholder.
 // A picture is loaded only when its town is opened.
-const TOWN_PICTURES = [];
+const TOWN_PICTURES = ['cheyenne', 'deadwood', 'dodge_city', 'fort_laramie', 'galveston', 'prescott', 'santa_fe'];
 // Main Street (docs/HANG_YOUR_HAT.md): one scene for every town, art/street/street.webp, and the player's buildings laid
 // over it, each its own art/street/<name>.webp of the same size with a clear background. List a name here (and in sw.js
 // PRECACHE) once its picture is there; a building without one is left out. Names: the step ids in data/home.json, or the
