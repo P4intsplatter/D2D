@@ -517,7 +517,7 @@ let asking = null;
 function claim(s) {
   if (asking || !owed(s)) return;
   asking = { s, id: Math.random().toString(36).slice(2) };
-  asking.timer = setTimeout(() => { asking = null; showOrders('No answer from the Saloon. The prize is still yours to take.'); }, 4000);
+  asking.timer = setTimeout(() => { asking = null; showOrders('No answer from the main game. The prize is still yours to take.'); }, 4000);
   window.parent.postMessage({ type: 'd2d-cashout', id: asking.id, prize: PRIZES[s] }, location.origin);
   showOrders('Loading…');
 }

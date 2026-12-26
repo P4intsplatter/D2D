@@ -1,4 +1,6 @@
-# Handoff: making a Saloon minigame
+# Handoff: making a minigame
+
+"The Saloon" below is the Idle Pursuits tab (renamed 26 Dec 2026; still `saloon` in the code).
 
 Lessons from building the first two, Packing the Wagon (`minigames/packing/`, commit f5440b5) and Poker (`minigames/poker/`, commits ed98f2f and 52ef091e). Read `minigames/README.md` first: it has the folder layout and the three steps for adding a game.
 

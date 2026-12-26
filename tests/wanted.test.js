@@ -40,8 +40,8 @@ for (const t of data.happenings.types) assert.equal(Boolean(t.wanted), t.mult > 
     for (const x of s.press.items.filter((y) => y.h === now && y.k === 'event')) {
       const at = s.contracts.available.filter((c) => c.ev === x.ev).map((c) => nameOf(c.fromId));
       assert.ok(at.length <= T.wantedTowns);
-      if (at.length) { told++; assert.ok(at.every((n) => x.t.split('see the board in ')[1].includes(n)), x.t); assert.match(x.t, /government agent is paying well for aid|Local merchants need a restock/); }
-      else assert.ok(!x.t.includes('see the board'), 'no promise without a notice');
+      if (at.length) { told++; assert.ok(at.every((n) => x.t.split('see Contracts in ')[1].includes(n)), x.t); assert.match(x.t, /government agent is paying well for aid|Local merchants need a restock/); }
+      else assert.ok(!x.t.includes('see Contracts'), 'no promise without a notice');
     }
     const perTown = {}; for (const c of s.contracts.available) if (!c.ev) perTown[c.fromId] = (perTown[c.fromId] || 0) + 1;
     assert.ok(Object.values(perTown).every((n) => n <= T.perTown), 'ordinary work keeps to its own places');

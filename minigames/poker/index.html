@@ -1375,7 +1375,7 @@ function cashOut(id) {
   const p = PRIZES[id];
   if (!IN_GAME || cashing || !p || SAVE.stack < p.chips) return;
   cashing = { id, ask: Math.random().toString(36).slice(2) };
-  cashing.timer = setTimeout(() => { cashing = null; showMenu('No answer from the Saloon. Your chips are as they were.'); }, 4000);
+  cashing.timer = setTimeout(() => { cashing = null; showMenu('No answer from the main game. Your chips are as they were.'); }, 4000);
   window.parent.postMessage({ type: 'd2d-cashout', id: cashing.ask, prize: id }, location.origin);
   showMenu('Trading…');
 }

@@ -44,8 +44,8 @@ const MOOD = {
 const printMood = (state, at, id, m) => print(state, at, m.kind, MOOD[m.kind](NAMES.get(id) || id, Math.max(1, Math.round(m.daysLeft / 7))), { town: id });
 
 const WANTED = {
-  agent: (where) => ` A government agent is paying well for aid: see the board in ${where}.`,
-  merchant: (where) => ` Local merchants need a restock at once and will pay for it: see the board in ${where}.`,
+  agent: (where) => ` A government agent is paying well for aid: see Contracts in ${where}.`,
+  merchant: (where) => ` Local merchants need a restock at once and will pay for it: see Contracts in ${where}.`,
 };
 
 /**

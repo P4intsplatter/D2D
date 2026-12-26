@@ -1,6 +1,6 @@
-# Saloon minigames
+# Minigames
 
-Games to play in the Saloon tab while wagons travel. Each one is a separate page that also runs on its own.
+Games to play in the Idle Pursuits tab while wagons travel. The tab was called the Saloon until 26 Dec 2026, and still is in the code and in the notes below. Each one is a separate page that also runs on its own.
 
 ## Layout
 
@@ -12,7 +12,7 @@ minigames/
 ```
 
 - A game does not import anything from `src/`. It shares only the repo's fonts (`../../fonts/`).
-- The Saloon opens `minigames/<id>/index.html` in a full-screen frame over the game, with a "Back to the Saloon" bar. The main game keeps running underneath.
+- The Saloon opens `minigames/<id>/index.html` in a full-screen frame over the game, with a "Back to Idle Pursuits" bar. The main game keeps running underneath.
 - Open a game straight in the browser to work on it. Serve the repo (`npm run serve`) for a true check: some canvas effects are limited when a page is opened from disk.
 
 ## Adding a game

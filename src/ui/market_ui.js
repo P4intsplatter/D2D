@@ -1,5 +1,5 @@
 // The market inside the Town panel (shown when the active wagon is parked in the town). It opens on the town's five places
-// (data/locales.json), its bulletin board of contracts and Current Freight; picking one shows its goods, or the notices. Current Freight
+// (data/locales.json), its Contracts (the bulletin board) and Current Freight; picking one shows its goods, or the notices. Current Freight
 // is about the wagon: its load, the docks, repairs, and one of two lists of goods from every place at once (what is aboard, or what is made here).
 // Quantities: each good has a small − n + stepper. Buying is instant (the goods are loaded when the wagon leaves:
 // town_ui.js); a big sale needs dock time and asks whether to hire hands. While timed work is running, buying and selling are switched off so the queue stays short.
@@ -16,7 +16,7 @@ const LIMIT_MARGIN = 0.3; // default price limit: stop if the price moves 30% ag
 
 let root, api, S, N = 0, view = 'wagon'; // Current Freight's list: 'wagon' (what is aboard) or 'here' (what the town makes), never both
 let note = { text: '', good: true }, last = '', parts = {}, townKey = null;
-const BOARD = 'board'; // the bulletin board: a place with work instead of goods
+const BOARD = 'board'; // Contracts, the town's bulletin board: a place with work instead of goods
 const FREIGHT = 'freight'; // Current Freight: the wagon itself
 let place = null; // id of the place being visited, or null at the list of places
 const qtys = new Map(); // good id -> how many the stepper is set to
@@ -105,7 +105,7 @@ const hatShop = (w, list) => list.map(h => `<div class="row hat-row"><img src="$
     <div class="nm"><b>${h.name}</b><small>${h.about}</small><small>${hatDoes(h)}</small></div>
     <button class="px" data-act="buy" data-buyhat="${h.id}" ${(w.cash || 0) < h.price ? 'disabled' : ''}><span>Buy</span><b>${money(h.price)}</b></button></div>`).join('');
 
-// The five places, then the board and Current Freight side by side. Big ones (the town is known for something there) come first and get the full width.
+// The five places, then the board and Current Freight side by side. The big one (what the town is known for: locales.js) comes first and gets the full width.
 function placeCards(w, places, stock) {
   const posted = api.contracts(N, w.location).available.length;
   const use = places.filter(p => p.goods.some(g => open(w, g) || (w.cargo[g] || 0) > 0)); // a place with nothing for this wagon is not shown
@@ -115,8 +115,8 @@ function placeCards(w, places, stock) {
     return `<button class="place${p.big ? ' big' : ''}" data-place="${p.id}" ${n || own.length || hat ? '' : 'disabled'}><img src="${ART.good(p.sign)}" alt="" width="40" height="40">
       <span><b>${p.name}</b><small>${n ? `${n} ${n === 1 ? 'good' : 'goods'} for sale` : hat ? 'Only hats for sale' : 'Nothing for sale'}</small>${edge ? `<small>Your hat: ${edgeText(edge)}</small>` : ''}${p.big && made.length ? `<small>Made here: ${made.map(goodName).join(', ')}</small>` : ''}${own.length ? `<small class="own">On your wagon: ${own.length === 1 ? goodName(own[0]) : `${own.length} goods`}</small>` : ''}</span></button>`;
   }).join('')}<button class="place board" data-place="${BOARD}" ${posted ? '' : 'disabled'}><img src="${ART.board}" alt="" width="40" height="40">
-      <span><b>Bulletin Board</b><small>${posted ? `${posted} ${posted === 1 ? 'contract' : 'contracts'} posted` : 'Nothing posted'}</small></span></button>
-    <button class="place" data-place="${FREIGHT}"><img src="${ART.wagonType(w.type_id)}" alt="" width="40" height="40">
+      <span><b>Contracts</b><small>${posted ? `${posted} ${posted === 1 ? 'contract' : 'contracts'} posted` : 'Nothing posted'}</small></span></button>
+    <button class="place" data-place="${FREIGHT}"><img src="${ART.freight}" alt="" width="40" height="40">
       <span><b>Current Freight</b><small>${num(api.cargoWeight(w.uid))} of ${lbs(api.capacityFor(w.uid))}</small></span></button></div>`;
 }
 
@@ -219,7 +219,7 @@ function render() {
     const stock = S.towns[w.location].stock;
     const places = api.places(w.location), at = places.find(p => p.id === place), onBoard = place === BOARD, onFreight = place === FREIGHT;
     if (onFreight) head = `<div class="card-h"><h3>Current Freight</h3><button class="btn alt" data-place="">Return to Town Center</button></div>${freight(w)}`;
-    if (onBoard) head = `<div class="card-h"><h3>Bulletin Board</h3><button class="btn alt" data-place="">Return to Town Center</button></div><p class="sub">Freight wanted out of ${api.townName(w.location)}. You supply the goods.</p>`;
+    if (onBoard) head = `<div class="card-h"><h3>Contracts</h3><button class="btn alt" data-place="">Return to Town Center</button></div><p class="sub">Freight wanted out of ${api.townName(w.location)}. You supply the goods.</p>`;
     if (at) head = `<div class="card-h"><h3>${at.name}</h3><button class="btn alt" data-place="">Return to Town Center</button></div><p class="sub">${at.about}</p>${hatHere(w, at)}`;
     const shown = api.data.goods.filter(g => ((units(stock[g.id]) > 0 && open(w, g.id)) || (w.cargo[g.id] || 0) > 0)
       && (at ? at.goods.includes(g.id) : onFreight && (view === 'wagon' ? (w.cargo[g.id] || 0) > 0 : api.produces(w.location, g.id))));

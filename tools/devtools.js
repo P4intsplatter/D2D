@@ -70,7 +70,7 @@ function selectorOf(el, one) {
 
 function labelOf(el) {
   const words = (el.getAttribute('aria-label') || el.innerText || el.getAttribute('alt') || '').replace(/\s+/g, ' ').trim();
-  const kind = { BUTTON: 'Button', IMG: 'Picture', INPUT: 'Input', H1: 'Heading', H2: 'Heading', H3: 'Heading', H4: 'Heading', P: 'Text', SMALL: 'Small text', IFRAME: 'Saloon game' }[el.tagName] || 'Box';
+  const kind = { BUTTON: 'Button', IMG: 'Picture', INPUT: 'Input', H1: 'Heading', H2: 'Heading', H3: 'Heading', H4: 'Heading', P: 'Text', SMALL: 'Small text', IFRAME: 'Minigame' }[el.tagName] || 'Box';
   return `${kind}${words ? ` "${words.length > 40 ? words.slice(0, 39) + '\u2026' : words}"` : el.tagName === 'IMG' ? ` ${el.getAttribute('src')}` : ''}`;
 }
 
@@ -153,7 +153,7 @@ export function mount({ api, mapAt }) {
 
   const where = () => {
     const app = document.getElementById('app'), sub = app.querySelector('#subnav:not([hidden]) [aria-current] span');
-    const over = document.querySelector('.splash:not([hidden])') ? 'title screen' : document.querySelector('.modal.settings') ? 'Settings' : document.querySelector('.mg') ? 'Saloon game' : '';
+    const over = document.querySelector('.splash:not([hidden])') ? 'title screen' : document.querySelector('.modal.settings') ? 'Settings' : document.querySelector('.mg') ? 'Minigame' : '';
     return over || `${app.dataset.tab} tab${sub ? `, ${sub.textContent}` : ''}`;
   };
   const screen = () => `${innerWidth} x ${innerHeight}`;

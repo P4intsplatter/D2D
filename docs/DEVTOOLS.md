@@ -19,5 +19,5 @@ A panel inside the game for showing what should change. It is not part of the ga
 **Good to know**
 - Changes are a preview in this browser only. They last until **Clear all**, and never touch the game's files or the save. Claude makes them real from the report.
 - The map is a drawing, so it has no sliders. Picking it records the place, zoom and what is drawn there, for a note.
-- "Pause" does not stop a Saloon game, and things inside a Saloon game cannot be picked one by one: leave a note on the game instead.
+- "Pause" does not stop a minigame, and things inside a minigame cannot be picked one by one: leave a note on the game instead.
 - `tests/devtools.test.js` checks the report and that players never load the tools.

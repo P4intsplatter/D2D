@@ -2,7 +2,10 @@
 
 ## Next version (Milestone 8, Hang Your Hat)
 - **The first seventeen town pictures:** Boise, Carson City, Cheyenne, Deadwood, Denver, Dodge City, Fort Benton, Fort Laramie, Galveston, Helena, Laramie, Prescott, Sacramento, Salt Lake City, San Antonio, Santa Fe and Tucson each have an engraving at the top of the Town panel. It loads when the town is opened, and stays available offline after that. The other towns keep the placeholder for now.
-- **Current Freight,** a new place beside the Bulletin Board in every town, takes the wagon's details off the Town panel: load and space, the docks and the town warehouse, sundries to sell, and what is aboard. It also has the wagon's condition and a **Repair wagon** button, the same as in Fleet. Notices about loading and handling still show in every place while they last.
+- **One big place in each town.** San Francisco, Galveston and Omaha are known for goods in two places and showed two big buttons. On a tie the big one is now the first of General Store, Mine Camp, Livestock Lot, Pawnbroker, Stockpiles.
+- The Bulletin Board is now **Contracts**, with a Help Wanted sign by the owner, and the paper says to "see Contracts in" a town. Current Freight has a loaded wagon, also by the owner.
+- The Saloon tab is now **Idle Pursuits**, so it is not mistaken for the saloon you can buy.
+- **Current Freight,** a new place beside Contracts in every town, takes the wagon's details off the Town panel: load and space, the docks and the town warehouse, sundries to sell, and what is aboard. It also has the wagon's condition and a **Repair wagon** button, the same as in Fleet. Notices about loading and handling still show in every place while they last.
 - "On my wagon" and "Made here" are in Current Freight, and show one list or the other, never both at once. It opens on what is aboard.
 - The empty bands above the status bar and below the tabs in the installed app are gone, on every screen. The game was leaving room for the phone's own bars, which the phone already does.
 - **A letter from your sister** comes on 1 April 1860, or in the first town you stop in after that. The Notebook has a Letters section for it.
@@ -18,7 +21,7 @@
 - The weaving game has a woodcut loom, frames and four yarn pictures by the owner. Each color always uses the same picture. The Mirror button is gone: every row is woven by hand and counts toward the stars.
 - **The poker table** is drawn in perspective, with a wood-grain rim in town and a worn, striped wool blanket with frayed edges on the trail. The other players sit around it with engraved portraits by the owner above their cards, always looking toward the table, and the card backs are an ornate red and white. Your own seat is at the near rim, with a bigger hand and bigger buttons.
 - Poker shows your chance of winning, such as "About 63% to win", worked out only from the cards you can see. It is under the name of your hand, just above your cards.
-- Poker has no Leave the Table button: Back to the Saloon does the same. Hand Rankings is in its place at the top.
+- Poker has no Leave the Table button: Back to Idle Pursuits does the same. Hand Rankings is in its place at the top.
 - New faces at the poker table: Kate Warne, Sam Brannan, Jane Cannary and Jack McCall in town, Emmett Boone on the trail. Silas Crane now plays in town and "Big Tom" Haverly on the trail. Jane calls too much and bluffs often.
 
 ## 2.0-alpha.20 (24 Dec 2026: Town Locales and specialties, the Notebook, bulletin boards, Moving Up, hats, loading, Dev Tools, map fixes)

@@ -1,9 +1,9 @@
-// Saloon panel: minigames to play while wagons travel.
+// Idle Pursuits panel (still `saloon` in the code; not the saloon you can buy, home.js): minigames to play while wagons travel.
 // Each game is its own page, minigames/<id>/index.html (see minigames/README.md). Playing one opens it
 // full screen over the game in a frame; the game keeps running underneath.
 import { roundButton } from './news_ui.js';
 
-const PACKING = { id: 'packing', title: 'Packing the Wagon' }; // not on the Saloon's list: it comes up when a wagon leaves town (packWagon)
+const PACKING = { id: 'packing', title: 'Packing the Wagon' }; // not on the list: it comes up when a wagon leaves town (packWagon)
 const GAMES = [
   {
     id: 'poker',
@@ -68,7 +68,7 @@ function onMessage(e) {
 export function mount(root, _state, gameApi) {
   api = gameApi;
   window.addEventListener('message', onMessage);
-  root.innerHTML = `<h2 class="town-name">Saloon</h2>
+  root.innerHTML = `<h2 class="town-name">Idle Pursuits</h2>
     <p class="saloon-intro">A quiet table while the wagons roll.</p>
     <div class="card sl-talk"></div>
     ${GAMES.map((g) => `<div class="card">
@@ -99,7 +99,7 @@ export function update() {
   if (html !== lastTalk) { lastTalk = html; talk.innerHTML = html; }
 }
 
-/** Is a Saloon game on screen? */
+/** Is a minigame on screen? */
 export const isOpen = () => Boolean(overlay);
 
 /** Say something in the bar above an open game, in place of its title: nothing covers the game or takes a tap. */
@@ -121,7 +121,7 @@ export function packWagon(bundles) {
   });
 }
 
-function open(game, back = 'Back to the Saloon') {
+function open(game, back = 'Back to Idle Pursuits') {
   if (!game) return;
   close();
   openGame = game.id;

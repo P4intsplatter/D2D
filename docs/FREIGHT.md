@@ -33,7 +33,7 @@ Sundries weigh nothing, take no room and are not on any market. Every town pays 
 
 **Small sales are instant** (`jobs.HANDLING`; purchases always are, see Loading above). A sale worth $50 or less happens at once. A bigger one handles its first 3 items at once and puts the rest on the clock. For that rest the game asks whether to **hire hands** (3% of the order's value, minimum $5, crew about 4 times faster; offered only when it saves time) or use the wagon's own crew. Starting timed work un-pauses the clock; it pauses again when the work is finished. While the crew is working, Buy and Sell are switched off; an order stuck on its price does not lock anything.
 
-**Quantities.** Each good has a small - n + stepper and a Max button (as many as you could buy, or all you carry). **Current Freight**, beside the Bulletin Board, holds the parked wagon's details (load, docks, warehouse, sundries, condition and repairs) and lists goods from every place at once: either "On my wagon" or "Made here", one at a time.
+**Quantities.** Each good has a small - n + stepper and a Max button (as many as you could buy, or all you carry). **Current Freight**, beside Contracts, holds the parked wagon's details (load, docks, warehouse, sundries, condition and repairs) and lists goods from every place at once: either "On my wagon" or "Made here", one at a time.
 
 **Rerouting.** A wagon on the road can be sent to any founded town from where it stands (`sim.reroute`). Events already suffered stay; the rest are re-rolled for the new leg. Experience counts every leg (`travel.tripMiles`).
 

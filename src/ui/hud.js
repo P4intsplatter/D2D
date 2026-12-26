@@ -3,7 +3,7 @@
 import { money, durH, ART } from './fmt.js';
 import { formatDate } from '../clock.js';
 
-const TABS = [['map', 'Map'], ['town', 'Town'], ['holdings', 'Holdings'], ['news', 'Notebook'], ['saloon', 'Saloon'], ['settings', 'Settings']];
+const TABS = [['map', 'Map'], ['town', 'Town'], ['holdings', 'Holdings'], ['news', 'Notebook'], ['saloon', 'Idle Pursuits'], ['settings', 'Settings']];
 // The Holdings tab holds these panels, with their own row of buttons at the top. It always opens on the first. Home is
 // hidden until the letter from the family has come; it borrows the Town icon until it has one of its own.
 const HOLDINGS = [['fleet', 'Fleet', 'fleet'], ['inventory', 'Inventory', 'inventory'], ['home', 'Home', 'town']]; // [panel, label, icon]

@@ -1,5 +1,6 @@
 {
-  "note": "The places a town's market is split into (Milestone 6; names by the owner, 22 Dec 2026). Every goods category in data/goods.json belongs to exactly one place. sign = the good whose picture stands for the place. Read by src/locales.js.",
+  "note": "The places a town's market is split into (Milestone 6; names by the owner, 22 Dec 2026). Every goods category in data/goods.json belongs to exactly one place. sign = the good whose picture stands for the place. big_order = which place is the big one when a town is known for as many goods in one as in another (owner, 26 Dec 2026). Read by src/locales.js.",
+  "big_order": ["general_store", "mine_camp", "livestock_lot", "pawnbroker", "stockpiles"],
   "places": [
     { "id": "livestock_lot", "name": "Livestock Lot", "sign": "range_cattle", "categories": ["livestock"], "about": "Pens, dust and loud bargaining over anything on four legs." },
     { "id": "general_store", "name": "General Store", "sign": "coffee_beans", "categories": ["food", "textile", "medicine"], "about": "Food, cloth and medicine, stacked to the rafters." },

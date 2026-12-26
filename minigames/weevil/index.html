@@ -539,7 +539,7 @@ function cashOut(id) {
   const p = PRIZES[id];
   if (!IN_GAME || cashing || !p || SAVE.bounty < p.cost) return;
   cashing = { id, ask: Math.random().toString(36).slice(2) };
-  cashing.timer = setTimeout(() => { cashing = null; titleCard('No answer from the Saloon. Your bounty is as it was.'); }, 4000);
+  cashing.timer = setTimeout(() => { cashing = null; titleCard('No answer from the main game. Your bounty is as it was.'); }, 4000);
   window.parent.postMessage({ type: 'd2d-cashout', id: cashing.ask, prize: id }, location.origin);
   titleCard('Trading…');
 }

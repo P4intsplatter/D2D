@@ -6,7 +6,7 @@ Items that are agreed but not scheduled. Move an item into the plan when it is p
 See `docs/MAP.md` and the To Do list in `Dust to Dollars HANDOFF.md`.
 
 ## Next candidates
-- More Saloon minigames (Packing the Wagon is the first; see `minigames/README.md`). Packing could use the full goods list.
+- More minigames for Idle Pursuits (Packing the Wagon is the first; see `minigames/README.md`). Packing could use the full goods list.
 - Stage 3 of the style guide: engraved icons and illustrations, decorative frames, hand-annotated ledgers.
 - Railroads and telegraph; historical events; competitors.
 - World growth and history after 1876 (campaign runs to 1890).

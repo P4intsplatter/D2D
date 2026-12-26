@@ -171,8 +171,9 @@ h2,h3,h4{font-weight:700}
   #app[data-tab="map"] #panel{display:none}
   #app:not([data-tab="map"]) #map-area .map-home{display:none} /* the panel is up (town, trading, ...): the map is small */
   #app:not([data-tab="map"]) .mp-strip{display:none}
-  #tabs{grid-row:3;grid-template-columns:repeat(6,1fr);gap:0;padding:0;border-top:2px solid var(--gold);border-bottom:0}
-  #tabs button{min-height:54px;font-size:12px;border-radius:0;padding:2px 0}
+  /* auto columns: a long name (Idle Pursuits) takes a little room from the short ones, and stays on one line */
+  #tabs{grid-row:3;grid-template-columns:repeat(6,auto);gap:0;padding:0;border-top:2px solid var(--gold);border-bottom:0}
+  #tabs button{min-height:54px;font-size:12px;border-radius:0;padding:2px 0;white-space:nowrap}
   #tabs button img{width:22px;height:22px}
   .town-name{font-size:26px}
 }
