@@ -54,9 +54,9 @@ export const ART = {
   hat: id => `art/hats/${id}.png`,
   townPicture: id => (TOWN_PICTURES.includes(id) ? `art/towns/${id}.webp` : null),
 };
-// Towns with a picture of their own in art/towns/<id>.webp (about 800 x 300, under 60 KB). The rest show a placeholder.
+// Towns with a picture of their own in art/towns/<id>.webp (about 800 x 300, under 60 KB). A town not listed shows a placeholder.
 // A picture is loaded only when its town is opened.
-const TOWN_PICTURES = ['albuquerque', 'boise', 'carson_city', 'cheyenne', 'deadwood', 'denver', 'dodge_city', 'el_paso', 'fargo', 'fort_benton', 'fort_laramie', 'fort_worth', 'galveston', 'helena', 'kettle_falls', 'laramie', 'olympia', 'prescott', 'redding', 'sacramento', 'salt_lake_city', 'san_antonio', 'san_francisco', 'santa_fe', 'silver_city', 'tucson', 'virginia_city_mt'];
+const TOWN_PICTURES = ['albuquerque', 'baker_city', 'bismarck', 'boise', 'carson_city', 'cheyenne', 'deadwood', 'denver', 'dodge_city', 'el_paso', 'elko', 'eureka', 'evanston', 'fargo', 'fort_benton', 'fort_kearny', 'fort_laramie', 'fort_worth', 'galveston', 'helena', 'kettle_falls', 'laramie', 'los_angeles', 'north_platte', 'olympia', 'omaha', 'portland', 'prescott', 'pueblo', 'redding', 'sacramento', 'salt_lake_city', 'san_antonio', 'san_francisco', 'santa_fe', 'seattle', 'silver_city', 'silver_city_nm', 'the_dalles', 'tucson', 'virginia_city_mt', 'walla_walla', 'wichita', 'yankton', 'yuma'];
 // Main Street (docs/HANG_YOUR_HAT.md): one scene for every town, art/street/street.webp, and the player's buildings laid
 // over it, each its own art/street/<name>.webp of the same size with a clear background. List a name here (and in sw.js
 // PRECACHE) once its picture is there; a building without one is left out. Names: the step ids in data/home.json, or the

@@ -59,7 +59,7 @@ Checked against the code at 2.0-alpha.20, 24 Dec 2026. Detail lives in `docs/`; 
 
 **Limits that shape what comes next**
 - **Towns cannot be changed by the player.** Population is worked out from the date and `data/towns.json`, and stays flat after 1876. Market size, docks and storage all follow from it.
-- **The balance bot does not use a home** (the owner chose to skip that run, 25 Dec 2026), so the effect of a lasting boom at home is not tested in long games. The town's picture is a placeholder until the owner's art is in.
+- **The balance bot does not use a home** (the owner chose to skip that run, 25 Dec 2026), so the effect of a lasting boom at home is not tested in long games. Home shows the town's own photograph until the owner's Main Street art is in.
 - **Small random price shocks still have no cause.** Booms, busts and economic events are in the paper; a random shock is only ever heard of as a rumor that a town pays well.
 - **Prosperity has three positions** (bust, normal, boom) until Milestone 9 gives towns a real number.
 - **Town work is almost instant.** Loading is now 6 to 11 game hours for a full wagon, but at the present test speed that is about 2 real seconds. A Buckboard reaches the nearest town in about 7, and a typical 1860 town pair takes 53 (104 for a freight wagon).

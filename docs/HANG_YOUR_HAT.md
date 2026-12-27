@@ -79,7 +79,7 @@ The code is ready and shows the placeholder until the first picture is in.
 - **The scene:** `art/street/street.webp`, one street for every town, with nothing of the player's on it.
 - **The buildings:** one file each, the **same size as the scene**, clear everywhere but the building, drawn where it stands on the street. They are laid over the scene in the order they were built. The names: `shop`, `apartment`, `homestead`, `saloon`, `warehouse`, `mansion_1` (foundations), `mansion_2` (walls and roof), `mansion_3` (finished), `school`, `bank`, `theatre`, `opera_house`.
 - **The shop** goes when the saloon comes, so the saloon stands on the same spot. The apartment stays, so its picture is only the upper floor and has to fit on top of both.
-- **Shape:** 800 x 300 (8 to 3), like the town pictures. A phone held upright shows all of it. A desktop shows a strip 96 high, so keep what matters away from the top and bottom edges.
+- **Shape:** 800 x 300 (8 to 3), like the town pictures. Every screen shows all of it.
 - **To switch one on:** add its name to `STREET_ART` in `src/ui/fmt.js` and its file to `PRECACHE` in `sw.js`. They can come one at a time; a building without a picture is left out.
 - Your home town shows the street with your buildings. Any other town shows its own picture if it has one (`TOWN_PICTURES`), or else the empty street.
 
