@@ -1,4 +1,4 @@
-// Settings modal: Save Game, Load Game, Reset Game, back up and move a game between devices, undo, main menu.
+// Player tab (`settings` in the code), a screen over the game: Save Game, Load Game, Reset Game, back up and move a game between devices, undo, main menu.
 // api needs: exportCode() -> Promise<string>, exportFile() -> {filename, text},
 //   previewImport(text) -> Promise<{ok:false,error} | {ok:true, compact, relation, current, incoming}>,
 //   applyImport() -> {ok, error?}, hasBackup() -> bool, undoImport() -> {ok, error?}, newGame() -> {ok},
@@ -62,7 +62,7 @@ function render() {
       <div class="card"><b>Imported</b><span>${describe(p.incoming)}</span></div>
       <p class="${p.relation === 'newer' || p.relation === 'same' ? '' : 'neg'}">${WARN[p.relation]}</p>
       ${p.compact ? '<small>Market prices reset to normal and recover by themselves.</small>' : ''}
-      <small>Your current game is backed up first, so you can undo this in Settings.</small>
+      <small>Your current game is backed up first, so you can undo this under Player.</small>
       ${note}
       <div class="acts"><button class="btn alt" data-do="cancel_import">Cancel</button>
         <button class="btn" data-do="apply_import">Replace my game</button></div>`;
@@ -71,7 +71,7 @@ function render() {
 
   if (view.step === 'confirm_new') {
     box.innerHTML = `<h3>Reset the game?</h3>
-      <p>This starts over from level 1. Your current game is backed up first, so you can undo this in Settings.</p>${note}
+      <p>This starts over from level 1. Your current game is backed up first, so you can undo this under Player.</p>${note}
       <div class="acts"><button class="btn alt" data-do="cancel_new">Keep playing</button>
         <button class="btn" data-do="apply_new">Reset game</button></div>`;
     return;
@@ -95,7 +95,7 @@ function render() {
   }
 
   const saved = api.lastSavedAt();
-  box.innerHTML = `<h3>Settings</h3>${note}
+  box.innerHTML = `<h3>Player</h3>${note}
     <h4>Game</h4>
     <div class="row-btns"><button class="btn" data-do="save_now">Save Game</button>
       <button class="btn alt" data-do="load_menu">Load Game</button>
@@ -155,7 +155,7 @@ async function onClick(e) {
     let copied = false;
     try { await navigator.clipboard.writeText(view.code); copied = true; } catch (err) { /* clipboard blocked */ }
     view.note = copied
-      ? { text: 'Save code copied. Paste it into Settings on your other device.', good: true }
+      ? { text: 'Save code copied. On your other device, paste it under Player, Load Game.', good: true }
       : { text: 'Select the code below and copy it.', good: true };
     render();
     const ta = box && box.querySelector('[data-code]');

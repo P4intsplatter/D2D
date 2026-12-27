@@ -2,7 +2,7 @@
 // Run from the repo root:  node validate.js     Exit code 1 if any ERROR; warnings do not fail.
 import fs from 'node:fs';
 import { TERRAINS } from './src/config.js';
-import { ART, APPROVED_GOOD_ART } from './src/ui/fmt.js';
+import { ART } from './src/ui/fmt.js';
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`./data/${n}.json`, import.meta.url), 'utf8'));
 const exists = (p) => fs.existsSync(new URL(`./${p}`, import.meta.url));
@@ -52,7 +52,6 @@ for (const t of towns) {
 
 // goods
 const goodIds = uniqueIds(goods, 'goods');
-for (const id of APPROVED_GOOD_ART) if (!goodIds.has(id)) err(`approved commodity artwork: unknown ID ${id}`);
 for (const g of goods) {
   const w = `goods.${g.id}`;
   if (typeof g.name !== 'string' || !g.name) err(`${w}: missing name`);
@@ -63,12 +62,10 @@ for (const g of goods) {
   if (![1, 2, 3].includes(g.haul)) err(`${w}: haul must be 1, 2 or 3 (src/haul.js)`);
   if (g.precious !== undefined && g.precious !== true) err(`${w}: precious must be true or left out`);
   const goodArt = ART.good(g.id);
-  if (!exists(goodArt)) {
-    if (goodArt.endsWith('.png')) err(`${w}: approved artwork ${goodArt} is missing`);
-    else warn(`${w}: ${goodArt} is missing`);
-  } else if (goodArt.endsWith('.png')) {
-    const png = fs.readFileSync(new URL(`./${goodArt}`, import.meta.url));
-    if (png.length < 33 || !png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) || png.toString('ascii', 12, 16) !== 'IHDR' || png.readUInt32BE(16) !== 80 || png.readUInt32BE(20) !== 80 || png[25] !== 6) err(`${w}: approved artwork must be an 80x80 RGBA PNG`);
+  if (!exists(goodArt)) err(`${w}: ${goodArt} is missing`);
+  else {
+    const b = fs.readFileSync(new URL(`./${goodArt}`, import.meta.url));
+    if (b.toString('ascii', 0, 4) + b.toString('ascii', 8, 12) !== 'RIFFWEBP' || b.length > 40 * 1024) err(`${w}: ${goodArt} must be a WebP under 40 KB`);
   }
 }
 
@@ -82,7 +79,6 @@ for (const v of wagons) {
   if (typeof v.trades !== 'string' || !v.trades) err(`${w}: missing trades`);
   for (const terrain of TERRAINS) if (!num((v.terrain_mult || {})[terrain]) || v.terrain_mult[terrain] <= 0) err(`${w}: terrain_mult.${terrain} must be > 0`);
   for (const terrain of Object.keys(v.terrain_mult || {})) if (!TERRAINS.includes(terrain)) err(`${w}: terrain_mult has unknown terrain ${terrain}`);
-  if (!exists(`art/wagon_${v.id}.svg`)) warn(`${w}: art/wagon_${v.id}.svg is missing`);
 }
 if (wagons.length && !wagons.some((v) => v.haul === 3)) err('wagons: no wagon can trade every good (haul 3)');
 
@@ -120,14 +116,13 @@ for (const gid of goodIds) {
   for (const c of new Set(goods.map((g) => g.category))) if (!seen.has(c)) err(`locales: no place sells ${c}`);
 }
 
-// hats: sold in a place that exists, with a picture; a strength needs a place where it helps
+// hats: with a picture; a strength needs a place where it helps
 {
   const placeIds = new Set(load('locales').places.map((p) => p.id)), seen = new Set();
   for (const h of load('hats').hats) {
     const w = `hats.${h.id}`;
     if (!h.id || seen.has(h.id)) err(`${w}: missing or repeated id`); seen.add(h.id);
     if (!h.name || !h.about || !(h.price > 0)) err(`${w}: needs a name, an about line and a price`);
-    if (!placeIds.has(h.sold)) err(`${w}: unknown place ${h.sold}`);
     for (const k of ['better', 'worse']) if (h[k] && !placeIds.has(h[k])) err(`${w}: unknown place ${h[k]}`);
     if (h.pct ? !(h.pct > 0 && h.pct <= 10 && h.better) : h.better || h.worse) err(`${w}: pct (up to 10) and better go together`);
     if (!fs.existsSync(new URL(`./art/hats/${h.id}.png`, import.meta.url))) err(`${w}: art/hats/${h.id}.png is missing`);
@@ -240,9 +235,9 @@ for (const s of skills) {
 }
 
 // art that every build needs
-const needed = ['art/icon_192.png', 'art/icon_512.png', 'art/ui_panel.png', 'art/marker_wagon.svg',
-  'art/town_normal.svg', 'art/town_boom.svg', 'art/town_bust.svg',
-  ...['map', 'town', 'inventory', 'news', 'fleet', 'holdings', 'saloon', 'settings'].map((t) => `art/nav_${t}.svg`), 'art/help_wanted.png', 'art/current_freight.png',
+const needed = ['art/icon_192.png', 'art/icon_512.png', 'art/ui_panel.png',
+  ...['camp', 'bust', 'normal', 'boom', 'city', 'hub'].map((t) => ART.town(t)),
+  ...['map', 'town', 'holdings', 'news', 'saloon', 'settings'].map((t) => ART.tab(t)), ...['fleet', 'inventory', 'home'].map((t) => ART.sub(t)), 'art/help_wanted.webp', 'art/current_freight.webp', 'art/title.webp', ART.wagon,
   'fonts/EBGaramond-Regular.woff2', 'fonts/EBGaramond-Bold.woff2', 'fonts/EBGaramond-Italic.woff2'];
 for (const p of needed) if (!exists(p)) err(`missing ${p}`);
 for (const f of ['ambient', 'travel', 'gunshot', 'cash']) {

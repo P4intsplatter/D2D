@@ -4,8 +4,11 @@
 // MapLibre handles panning and zooming; the overlay only draws and lets taps through.
 import { ART, upright } from './fmt.js';
 import { withoutScraps } from './borders.js';
+import { toast } from './dialog.js';
+import { FRAME, viewOf, turn, frameOf, sideways } from './wagon_sprite.js';
 
 const INK = '#2E2A22', PAPER = '#F0E4C6', LABEL = '700 15px "EB Garamond", Garamond, Georgia, serif';
+const CAMP_INK = '#6B5F4A', CAMP_LABEL = LABEL.replace('700 15px', '400 14px'); // places that are not towns yet
 const STYLE_URL = 'map/styles/west-1860.json';
 const OPEN_ZOOM = 6, MIN_ZOOM = 4, MAX_ZOOM = 10;
 const WINTER = [1, .94, .72, .42, .14, .02, 0, 0, .08, .30, .68, .94]; // seasonal snow by month (from the atlas)
@@ -20,14 +23,20 @@ const RASTER_FADE_MS = 150;
 // Squares kept in memory per layer, as screens' worth of zoom levels (MapLibre's default is 5): zooming out and back in
 // reuses them instead of fetching again. The map spans zooms 4 to 10.
 const TILE_CACHE_ZOOMS = 7;
-const MOVE_PX = 0.5, MAX_FPS = 30, REFRESH_MS = 500; // overlay: redraw when a wagon moves half a pixel, at most 30 times a second
+// Town icons: width in px from zoom 6 on, down to 62% of it at zoom 4, where the whole West is in view. A town's place on
+// the map is a little below the middle of its icon, where its streets would be.
+const ICON_W = { camp: 32, bust: 40, normal: 42, boom: 50, city: 64, hub: 74 }, ICON_AT = 0.6;
+const MOVE_PX = 0.5, MAX_FPS = 30, REFRESH_MS = 500; // overlay: redraw when a wagon moves half a pixel or takes a step, at most 30 times a second
+const LOOK_PX = 14; // a wagon faces the way its trail runs from this far behind it to this far ahead, on screen
+const STILL = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 let api, S, N = 0, wrap, cv, ctx, map = null, ready = false, failed = '';
-let cw = 0, ch = 0, dpr = 1, dirty = true, lastSel = null, lastFocus = null, lastRoute = '', lastHome = '', opened = false;
+let cw = 0, ch = 0, dpr = 1, dirty = true, lastSel = null, lastFocus = null, lastRoute = '', lastHome = '', lastDay = -1, opened = false;
 let lastDraw = 0, drawnWagons = [], creeks = null; // creeks: { zoom, url } until the creek names are loaded
+const walks = new Map(); // wagons on the road: uid -> { shown: its view (wagon_sprite.js), lon, lat, moved: when it last moved, ms, phase: ms, so that they do not step in time }
 let afterDraw = null; // map_panel.js keeps its popup beside the town
 let reveal = null, homeBtn = null; // reveal: { id, until } a town just tapped, kept in view if the panel then covers it
-let pts = [], byId = new Map(), political = null, shownYear = 0, shownMonth = 0, shownSnapshot = null;
+let pts = [], byId = new Map(), political = null, shownRoutes = '', shownMonth = 0, shownSnapshot = null;
 let preview = { key: '', road: null, others: [], shut: [] };
 let bounds = [[-125, 25], [-93.5, 49]];
 const imgs = {};
@@ -38,6 +47,22 @@ function img(src) {
   return imgs[src].ok ? imgs[src] : null;
 }
 
+// An icon at one size, scaled down once and smoothly: the pictures are three times their size on the map.
+const stamps = new Map();
+// `frame` = { i, flip }: one frame of the wagons' picture, or its mirror image.
+function stamp(m, w, h, frame = null) {
+  const key = `${m.src}|${w}|${dpr}${frame ? `|${frame.i}${frame.flip}` : ''}`;
+  if (!stamps.has(key)) {
+    if (stamps.size > 200) stamps.clear(); // zooming goes through many sizes
+    const c = document.createElement('canvas'); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+    if (!frame) g.drawImage(m, 0, 0, c.width, c.height);
+    else { if (frame.flip) { g.translate(c.width, 0); g.scale(-1, 1); } g.drawImage(m, frame.i * FRAME.w * 3, 0, FRAME.w * 3, m.height, 0, 0, c.width, c.height); }
+    stamps.set(key, c);
+  }
+  return stamps.get(key);
+}
+
 // ---- projection: MapLibre when it is running, else a plain fit of the map's bounds (no WebGL) ----
 function project(lonlat) {
   if (map && ready) { const p = map.project(lonlat); return { x: p.x, y: p.y }; }
@@ -45,6 +70,30 @@ function project(lonlat) {
   return { x: (cw - (e - w) * k) / 2 + (lonlat[0] - w) * k, y: (ch - (n - s) * k) / 2 + (n - lonlat[1]) * k };
 }
 const zoom = () => (map && ready ? map.getZoom() : MIN_ZOOM);
+const scale = () => Math.max(0.62, Math.min(1, 0.62 + (zoom() - 4) * 0.19)); // of the towns' icons and the wagons: full size from zoom 6 on
+/** A town's icon on screen: { kind, m: the picture or null, x, y, w, h }, x and y its top left corner. */
+function iconBox(p) {
+  const q = project(p.ll), kind = api.townIcon(p.t.id), m = img(ART.town(kind));
+  const w = Math.round(ICON_W[kind] * scale()), h = m ? Math.round((w * m.height) / m.width) : w;
+  return { kind, m, x: q.x - w / 2, y: q.y - h * ICON_AT, w, h };
+}
+// A wagon's picture: w and h of a frame, and how far down it the wheels stand.
+const wagonSize = () => { const w = Math.round(FRAME.w * scale()), k = w / FRAME.w; return { w, h: FRAME.h * k, ground: FRAME.ground * k }; };
+/** Where a parked wagon stands, beside its town: { x: its middle, y: the ground under it }. */
+const besideTown = (p) => { const b = iconBox(p); return { x: b.x + b.w + wagonSize().w / 2 + 1, y: b.y + b.h - 2 }; };
+const wagonBox = ({ x, y }) => { const s = wagonSize(); return { x: x - s.w / 2, y: y - s.ground, w: s.w, h: s.h }; };
+
+/** A wagon on the road, now: { x, y, i, flip, view }: the point of the trail under it, and the frame to show. */
+function onRoad(wg) {
+  const t = performance.now(), pr = api.progress(wg.uid, N), q = project([pr.lon, pr.lat]);
+  let k = walks.get(wg.uid);
+  if (!k) walks.set(wg.uid, k = { shown: null, lon: pr.lon, lat: pr.lat, moved: -Infinity, phase: walks.size * 190 });
+  if (pr.lon !== k.lon || pr.lat !== k.lat) { k.lon = pr.lon; k.lat = pr.lat; k.moved = t; }
+  const km = (LOOK_PX * 11.1) / Math.max(0.01, q.y - project([pr.lon, pr.lat + 0.1]).y); // LOOK_PX on the ground; a tenth of a degree north is 11.1 km
+  const a = project(api.alongTrip(wg.uid, -km, N)), b = project(api.alongTrip(wg.uid, km, N));
+  k.shown = turn(k.shown, viewOf(b.x - a.x, b.y - a.y), t);
+  return { x: q.x, y: q.y, view: k.shown.view, ...frameOf(k.shown.view, t - k.moved < 200 && !STILL.matches, t + k.phase) }; // time stands still, or it waits at a pass or a ford: so does the wagon
+}
 
 function resize() {
   const r = wrap.getBoundingClientRect();
@@ -101,23 +150,26 @@ function boundaryOn(data, day) {
 
 const routeFilter = (mode, year) => ['all', ['==', ['get', 'mode'], mode], ['!=', ['get', 'basis'], 'schematic-rail-reference'], ['!=', ['get', 'basis'], 'gameplay-corridor'], ['<=', ['get', 'fromYear'], year], ['>', ['get', 'toYear'], year]];
 const basisFilter = (basis, year) => ['all', ['==', ['get', 'basis'], basis], ['<=', ['get', 'fromYear'], year], ['>', ['get', 'toYear'], year]];
-// The fictional trails, with the game's own opening years (data/road_overrides.json) taking the place of the map's.
-function gameplayFilter(year) {
+// The fictional trails, with the game's own opening years (data/road_overrides.json) taking the place of the map's, and
+// without the ones that lead only to a camp.
+function gameplayFilter(year, camps) {
   const early = (api.data.roadOverrides || []).filter((o) => o.fromYear <= year).map((o) => o.sourceId + ':' + o.sourceKey);
+  const key = ['concat', ['get', 'sourceId'], ':', ['to-string', ['get', 'sourceKey']]];
   const opened = early.length
-    ? ['any', ['<=', ['get', 'fromYear'], year], ['in', ['concat', ['get', 'sourceId'], ':', ['to-string', ['get', 'sourceKey']]], ['literal', early]]]
+    ? ['any', ['<=', ['get', 'fromYear'], year], ['in', key, ['literal', early]]]
     : ['<=', ['get', 'fromYear'], year];
-  return ['all', ['==', ['get', 'basis'], 'gameplay-corridor'], opened, ['>', ['get', 'toYear'], year]];
+  return ['all', ['==', ['get', 'basis'], 'gameplay-corridor'], opened, ['>', ['get', 'toYear'], year], ['!', ['in', key, ['literal', api.trailsOnlyTo(year, camps)]]]];
 }
 
 function applyDate(force = false) {
   if (!map || !ready) return;
   const d = api.mapDate(), day = dayNum(d);
-  if (force || d.year !== shownYear) {
+  const camps = pts.map((p) => p.t.id).filter((id) => !api.isActive(id)), routes = d.year + camps.join();
+  if (force || routes !== shownRoutes) {
     for (const m of ROUTE_MODES) map.setFilter('route-' + m, routeFilter(m, d.year));
     map.setFilter('route-rail-reference', basisFilter('schematic-rail-reference', d.year));
-    map.setFilter('route-gameplay', gameplayFilter(d.year));
-    shownYear = d.year;
+    map.setFilter('route-gameplay', gameplayFilter(d.year, camps));
+    shownRoutes = routes;
   }
   if (force || d.month !== shownMonth) {
     // snow is switched off when there is none (July, August), so its tiles are neither loaded nor drawn. Summer always
@@ -251,9 +303,14 @@ export function mount(root, state, a) {
 }
 
 function tap(x, y) {
-  let best = null, bd = 24; // 24 px radius = 48 px tap target
-  for (const p of pts) { if (!api.isActive(p.t.id)) continue; const q = project(p.ll), d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; best = p; } }
+  let best = null, bd = Infinity, camp = null, cd = Infinity;
+  for (const p of pts) {
+    const b = iconBox(p), d = Math.hypot(b.x + b.w / 2 - x, b.y + b.h / 2 - y);
+    if (d >= Math.max(24, b.w / 2)) continue; // 24 px radius = 48 px tap target
+    if (api.isActive(p.t.id)) { if (d < bd) { bd = d; best = p; } } else if (d < cd) { cd = d; camp = p.t; }
+  }
   if (best) { reveal = { id: best.t.id, until: performance.now() + 1000 }; api.pickTown(best.t.id); ensureVisible(best.t.id); dirty = true; } // a popup beside the town (map_panel.js)
+  else if (camp) { api.pickTown(null); dirty = true; toast(`${camp.name} is not a town yet.`); }
   else if (api.pickTown(null)) dirty = true; // a tap on open map puts the popup away
   else if (upright()) { // phone held upright: a tap on open map puts away the town's card, or the panel
     api.selectTown(null, false); api.showTab('map'); dirty = true;
@@ -262,8 +319,8 @@ function tap(x, y) {
 
 /** Calls `fn` after every redraw. */
 export function onDraw(fn) { afterDraw = fn; }
-/** Where a town is on the map area, in CSS pixels: { x, y }, or null. */
-export function screenPoint(id) { const p = byId.get(id); return p && cw ? project(p.ll) : null; }
+/** Where a town is on the map area, in CSS pixels: { x, y, top, bottom }, the last two of its icon, or null. */
+export function screenPoint(id) { const p = byId.get(id); if (!p || !cw) return null; const b = iconBox(p); return { ...project(p.ll), top: b.y, bottom: b.y + b.h }; }
 
 // The road the active wagon would take to the picked town, by the route picked in the Town panel, and the other route
 // options (drawn faintly): recomputed when the wagon, the destination, the route or the hour changes.
@@ -284,12 +341,14 @@ function strokeRoad(road) {
   ctx.stroke();
 }
 
-// Shut roads: red bars across the whole closed stretch, one at the summit and more every BAR_GAP pixels, so a closed road
-// shows as closed at any zoom and from either end. `also` = passes that will be shut when the wagon gets there;
-// `crossed` = passes the picked road goes over (they will have reopened by then), left unmarked.
-const BAR = 9, BAR_GAP = 56;
+// Snowed-in roads: a red bar across each way in, and small red x's along the trail between them, so a closed road shows as
+// closed at any zoom. `also` = passes that will be shut when the wagon gets there; `crossed` = passes the picked road goes
+// over (they will have reopened by then), left unmarked. A pass can shut several pieces of road that join (m.ways: travel.js).
+const BAR = 9, BAR_IN = 26, CROSS = 3.6, CROSS_GAP = 17; // half the bar's length, how far in it stands, half an x, and px from x to x
 function drawClosed(also, crossed) {
-  const bars = [];
+  const bars = [], xs = [], roads = [];
+  const seen = (c) => c.x > -20 && c.y > -20 && c.x < cw + 20 && c.y < ch + 20;
+  const near = (list, c, d) => list.some((o) => Math.hypot(o.x - c.x, o.y - c.y) < d);
   for (const m of api.passMarks(N, also)) {
     if (crossed.includes(m.pass)) continue;
     const line = [], along = [0];
@@ -302,26 +361,34 @@ function drawClosed(also, crossed) {
       const f = along[i] > along[i - 1] ? (d - along[i - 1]) / (along[i] - along[i - 1]) : 0;
       return { x: line[i - 1].x + (line[i].x - line[i - 1].x) * f, y: line[i - 1].y + (line[i].y - line[i - 1].y) * f };
     };
-    const spots = [top];
-    // clear of the ends, where a bar would seem to shut the open road it joins
-    for (let s = top - BAR_GAP; s > BAR; s -= BAR_GAP) spots.push(s);
-    for (let s = top + BAR_GAP; s < total - BAR; s += BAR_GAP) spots.push(s);
-    for (const s of spots) {
+    const inset = Math.min(BAR_IN, total / 5), [first, last] = m.ways; // clear of the town or the open road it joins
+    roads.push({ at, from: first ? inset + CROSS_GAP : CROSS_GAP / 2, to: total - (last ? inset + CROSS_GAP : CROSS_GAP / 2) });
+    for (const s of first && last && total < 3 * BAR ? [top] : [...(first ? [inset] : []), ...(last ? [total - inset] : [])]) {
       const c = at(s);
-      if (c.x < -20 || c.y < -20 || c.x > cw + 20 || c.y > ch + 20) continue;
-      if (bars.some((o) => Math.hypot(o.x - c.x, o.y - c.y) < 14)) continue; // parallel tracks share a bar
+      if (!seen(c) || near(bars, c, 14)) continue; // parallel tracks share a bar
       const p = at(s - 6), q = at(s + 6), len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
       bars.push({ x: c.x, y: c.y, dx: (-(q.y - p.y) / len) * BAR, dy: ((q.x - p.x) / len) * BAR });
     }
   }
+  for (const { at, from, to } of roads) {
+    if (to < from) continue;
+    const n = Math.round((to - from) / CROSS_GAP);
+    for (let i = 0; i <= n; i++) {
+      const c = at(n ? from + ((to - from) * i) / n : (from + to) / 2);
+      if (seen(c) && !near(bars, c, 16) && !near(xs, c, 11)) xs.push(c);
+    }
+  }
   ctx.lineCap = 'round';
-  for (const [col, width] of [[PAPER, 8], ['#B0201A', 4.5]]) { // a pale edge first, so the red stands out on snow and forest
-    ctx.strokeStyle = col; ctx.lineWidth = width; ctx.beginPath();
+  for (const [col, bar, cross] of [[PAPER, 8, 5.5], ['#B0201A', 4.5, 2.4]]) { // a pale edge first, so the red stands out on snow and forest
+    ctx.strokeStyle = col; ctx.lineWidth = cross; ctx.beginPath();
+    for (const { x, y } of xs) { ctx.moveTo(x - CROSS, y - CROSS); ctx.lineTo(x + CROSS, y + CROSS); ctx.moveTo(x + CROSS, y - CROSS); ctx.lineTo(x - CROSS, y + CROSS); }
+    ctx.stroke();
+    ctx.lineWidth = bar; ctx.beginPath();
     for (const o of bars) { ctx.moveTo(o.x - o.dx, o.y - o.dy); ctx.lineTo(o.x + o.dx, o.y + o.dy); }
     ctx.stroke();
   }
   ctx.lineCap = 'butt';
-  return bars;
+  return { bars, xs };
 }
 
 function draw() {
@@ -347,68 +414,70 @@ function draw() {
     ctx.setLineDash([]);
   }
 
-  const bars = drawClosed(closing, crossed);
+  const { bars, xs } = drawClosed(closing, crossed);
   const minPop = zoom() < 5.5 ? 1500 : 0, names = [];
   const taken = bars.map((o) => ({ x: o.x - 11, y: o.y - 11, w: 22, h: 22 })); // names keep clear of the bars, too
   const home = new Set(S.wagons.filter((w) => !w.trip).map((w) => w.location));
   ctx.font = LABEL; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  for (const p of pts) {
-    if (!api.isActive(p.t.id)) continue; // not founded yet
-    const { x: sx, y: sy } = project(p.ll);
-    if (sx < -40 || sy < -40 || sx > cw + 40 || sy > ch + 40) continue;
-    const st = api.townStatus(p.t.id), m = img(ART.town[st]), r0 = 13; // r0 = the space names keep clear around the icon
-    if (m) ctx.drawImage(m, sx - 16, sy - 16, 32, 32);
-    else {
-      ctx.beginPath(); ctx.arc(sx, sy, 7, 0, 6.2832);
-      ctx.fillStyle = st === 'boom' ? '#E8B04A' : st === 'bust' ? '#6F7580' : '#E7DDC7'; ctx.fill();
+  // camps go under the towns, and a town in front (farther south) over the one behind it
+  const icons = pts.map((p) => ({ p, b: iconBox(p), camp: !api.isActive(p.t.id) })).sort((a, b) => b.camp - a.camp || a.b.y + a.b.h - b.b.y - b.b.h);
+  for (const { p, b, camp } of icons) {
+    if (b.x + b.w < -40 || b.y + b.h < -40 || b.x > cw + 40 || b.y > ch + 40) continue;
+    const mx = b.x + b.w / 2, my = b.y + b.h / 2;
+    if (b.m) ctx.drawImage(stamp(b.m, b.w, b.h), Math.round(b.x * dpr) / dpr, Math.round(b.y * dpr) / dpr, b.w, b.h);
+    else { // the picture has not come yet
+      ctx.beginPath(); ctx.arc(mx, my, 7, 0, 6.2832);
+      ctx.fillStyle = b.kind === 'boom' ? '#E8B04A' : b.kind === 'bust' ? '#6F7580' : '#E7DDC7'; ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = '#393A32'; ctx.stroke();
     }
-    if (p.t.id === sel) { ctx.beginPath(); ctx.arc(sx, sy, 14, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = '#9B4A38'; ctx.stroke(); }
-    // your wagons working at this town: green = loading or unloading, orange = waiting for dock room, grey = stuck
-    const wk = api.workAt(p.t.id);
-    let bx = sx + 16;
-    for (const [n, col] of [[wk.working, '#4C7A34'], [wk.waiting, '#D9822B'], [wk.blocked, '#6F7580']]) {
-      if (!n) continue;
-      ctx.beginPath(); ctx.arc(bx, sy - 14, 8, 0, 6.2832); ctx.fillStyle = col; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = '#393A32'; ctx.stroke();
-      ctx.fillStyle = '#FFF'; ctx.font = '700 11px "Alegreya Sans", sans-serif'; ctx.fillText(String(n), bx, sy - 14);
-      ctx.font = LABEL; bx += 18;
-    }
+    if (p.t.id === sel) { ctx.beginPath(); ctx.ellipse(mx, my, b.w / 2 + 5, b.h / 2 + 5, 0, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = '#9B4A38'; ctx.stroke(); }
     const first = p.t.id === sel || home.has(p.t.id);
-    taken.push({ x: sx - r0, y: sy - r0, w: 2 * r0, h: 2 * r0 }); // names keep clear of every town's mark
-    if (first || api.population(p.t.id) >= minPop) names.push({ p, sx, sy, r0, first });
+    taken.push(b); // names keep clear of every town's icon, and of the wagons beside it
+    if (home.has(p.t.id)) taken.push(wagonBox(besideTown(p)));
+    const people = camp ? 0 : api.population(p.t.id);
+    if (first || people >= minPop) names.push({ p, b, first, camp, people });
   }
 
   // Names go on after all the marks: the picked town and your wagons' towns first, then the biggest. Each tries above,
-  // below, right and left of its mark, and is left out if none is free (zooming in makes room).
-  for (const n of names.sort((a, b) => b.first - a.first)) {
-    const name = n.p.t.name, w = ctx.measureText(name).width + 6, dy = n.r0 + 11, dx = n.r0 + 4 + w / 2;
-    const spots = [[0, -dy], [0, dy], [dx, 0], [-dx, 0]].map(([ox, oy]) => ({ x: n.sx + ox - w / 2, y: n.sy + oy - 9, w, h: 18 }));
-    const r = spots.find((s) => !taken.some((o) => s.x < o.x + o.w && o.x < s.x + s.w && s.y < o.y + o.h && o.y < s.y + s.h)) || (n.first ? spots[0] : null);
+  // below, right and left of its mark, clear of the x's on shut roads if it can, and is left out if none is free (zooming in makes room).
+  const crosses = xs.map((o) => ({ x: o.x - 5, y: o.y - 5, w: 10, h: 10 })), hits = (s) => (o) => s.x < o.x + o.w && o.x < s.x + s.w && s.y < o.y + o.h && o.y < s.y + s.h;
+  for (const n of names.sort((a, b) => b.first - a.first || a.camp - b.camp || b.people - a.people)) {
+    ctx.font = n.camp ? CAMP_LABEL : LABEL;
+    const name = n.p.t.name, w = ctx.measureText(name).width + 6, { b } = n, mx = b.x + b.w / 2 - w / 2, my = b.y + b.h / 2 - 9;
+    const spots = [[mx, b.y - 18], [mx, b.y + b.h], [b.x + b.w + 3, my], [b.x - 3 - w, my]].map(([x, y]) => ({ x, y, w, h: 18 }));
+    const free = spots.filter((s) => !taken.some(hits(s))), r = free.find((s) => !crosses.some(hits(s))) || free[0] || (n.first ? spots[0] : null);
     if (!r) continue;
     taken.push(r);
     ctx.lineWidth = 5; ctx.strokeStyle = PAPER; ctx.strokeText(name, r.x + w / 2, r.y + 9);
-    ctx.fillStyle = INK; ctx.fillText(name, r.x + w / 2, r.y + 9);
+    ctx.fillStyle = n.camp ? CAMP_INK : INK; ctx.fillText(name, r.x + w / 2, r.y + 9);
   }
 
+  const m = img(ART.wagon), size = wagonSize();
   for (const wg of S.wagons) {
-    let x, y, ang = 0;
-    if (wg.trip) {
-      const pr = api.progress(wg.uid, N), q = project([pr.lon, pr.lat]), ahead = api.heading(wg.uid, N);
-      x = q.x; y = q.y; drawnWagons.push(x, y);
-      if (ahead) { const a = project(ahead); if (Math.hypot(a.x - x, a.y - y) > 0.5) ang = Math.atan2(a.y - y, a.x - x); } // the wagon art faces right (+x): point the oxen along the road
-    } else { const p = byId.get(wg.location); if (!p) continue; const q = project(p.ll); x = q.x + 24; y = q.y + 12; } // beside the town's mark, not on it
-    ctx.save(); ctx.translate(x, y);
-    if (aw && wg.uid === aw.uid) { ctx.beginPath(); ctx.arc(0, 0, 16, 0, 6.2832); ctx.lineWidth = 3; ctx.strokeStyle = '#E8B04A'; ctx.stroke(); }
-    ctx.rotate(ang);
-    const m = img(ART.wagon);
-    if (m) ctx.drawImage(m, -16, -16, 32, 32);
-    else {
-      ctx.rotate(Math.PI / 2); // the fallback arrow is drawn pointing up, so turn it to face right like the art
-      ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(8, 9); ctx.lineTo(0, 5); ctx.lineTo(-8, 9); ctx.closePath();
-      ctx.fillStyle = '#9B4A38'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#E7DDC7'; ctx.stroke();
+    let at = { view: 'e', i: 0, flip: false }; // parked: from the side, standing
+    if (wg.trip) { at = onRoad(wg); drawnWagons.push(at.x, at.y, at.i); at.y += 3 * scale(); } // the wheels just over the line of the trail
+    else { walks.delete(wg.uid); const p = byId.get(wg.location); if (!p) continue; Object.assign(at, besideTown(p)); }
+    const b = wagonBox(at);
+    if (aw && wg.uid === aw.uid) { // the wagon you are looking after: a gold ring on the ground around it
+      ctx.beginPath(); ctx.ellipse(at.x, at.y - 2, size.w * (sideways(at.view) ? 0.54 : 0.36), size.w * 0.15, 0, 0, 6.2832);
+      ctx.lineWidth = 3; ctx.strokeStyle = '#E8B04A'; ctx.stroke();
     }
-    ctx.restore();
+    if (m) ctx.drawImage(stamp(m, size.w, size.h, at), Math.round(b.x * dpr) / dpr, Math.round(b.y * dpr) / dpr, b.w, b.h);
+    else { ctx.beginPath(); ctx.arc(at.x, at.y - 8, 7, 0, 6.2832); ctx.fillStyle = '#9B4A38'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = PAPER; ctx.stroke(); } // the picture has not come yet
+  }
+  // your wagons working in a town, just above them: green = loading or unloading, orange = waiting for dock room, grey = stuck
+  ctx.font = '700 11px "Alegreya Sans", sans-serif';
+  for (const id of home) {
+    const p = byId.get(id); if (!p) continue;
+    const wk = api.workAt(id), b = wagonBox(besideTown(p));
+    let bx = b.x + 12;
+    for (const [n, col] of [[wk.working, '#4C7A34'], [wk.waiting, '#D9822B'], [wk.blocked, '#6F7580']]) {
+      if (!n) continue;
+      ctx.beginPath(); ctx.arc(bx, b.y - 5, 8, 0, 6.2832); ctx.fillStyle = col; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#393A32'; ctx.stroke();
+      ctx.fillStyle = '#FFF'; ctx.fillText(String(n), bx, b.y - 5);
+      bx += 18;
+    }
   }
   if (afterDraw) afterDraw();
 }
@@ -417,11 +486,10 @@ function draw() {
 export function describeAt(clientX, clientY) {
   const r = cv.getBoundingClientRect(), x = clientX - r.left, y = clientY - r.top;
   const near = (q, d) => Math.hypot(q.x - x, q.y - y) < d;
-  const town = pts.find((p) => api.isActive(p.t.id) && near(project(p.ll), 18));
+  const town = pts.find((p) => { const b = iconBox(p); return x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h; });
   const wagon = S.wagons.find((w) => {
-    if (w.trip) { const p = api.progress(w.uid, N); return near(project([p.lon, p.lat]), 16); }
-    const p = byId.get(w.location); if (!p) return false;
-    const q = project(p.ll); return near({ x: q.x + 24, y: q.y + 12 }, 16); // drawn beside its town, as in draw()
+    const p = w.trip ? onRoad(w) : byId.get(w.location) && besideTown(byId.get(w.location));
+    return p && near({ x: p.x, y: p.y - 14 }, 20);
   });
   const out = { town: town ? town.t.name : '', wagon: wagon ? api.wagonName(wagon) : '', lon: null, lat: null, zoom: null, layers: [] };
   if (map && ready) {
@@ -432,19 +500,19 @@ export function describeAt(clientX, clientY) {
   return out;
 }
 
-// Has a wagon on the road moved at least MOVE_PX on screen since the last draw?
+// Has a wagon on the road moved at least MOVE_PX on screen, or taken a step, since the last draw?
 function wagonsMoved() {
-  let i = 0;
+  let i = 0, moved = false;
   for (const wg of S.wagons) {
     if (!wg.trip) continue;
-    const pr = api.progress(wg.uid, N), q = project([pr.lon, pr.lat]);
-    if (i + 1 >= drawnWagons.length || Math.abs(q.x - drawnWagons[i]) >= MOVE_PX || Math.abs(q.y - drawnWagons[i + 1]) >= MOVE_PX) return true;
-    i += 2;
+    const q = onRoad(wg);
+    if (i + 2 >= drawnWagons.length || Math.abs(q.x - drawnWagons[i]) >= MOVE_PX || Math.abs(q.y - drawnWagons[i + 1]) >= MOVE_PX || q.i !== drawnWagons[i + 2]) moved = true;
+    i += 3;
   }
-  return i !== drawnWagons.length;
+  return moved || i !== drawnWagons.length;
 }
 
-// Redraws only when something changed (D11): the map moved, a pick changed, or a wagon moved half a pixel, at most
+// Redraws only when something changed (D11): the map moved, a pick changed, or a wagon moved half a pixel or took a step, at most
 // MAX_FPS times a second. While wagons travel or work, it also refreshes every REFRESH_MS for the work marks.
 // The base map follows the game date.
 export function update(state, now) {
@@ -453,8 +521,9 @@ export function update(state, now) {
   applyDate();
   const aw = api.activeWagon();
   const cur = api.selectedTown(), route = cur && aw && api.routeKind ? api.routeKind(aw.uid, cur) : '';
-  const focus = api.townInFocus(), home = S.homes[0] ? api.townStatus(S.homes[0].town) : ''; // a gift can change the home town's icon while time stands still
-  if (cur !== lastSel || focus !== lastFocus || route !== lastRoute || home !== lastHome) { lastSel = cur; lastFocus = focus; lastRoute = route; lastHome = home; dirty = true; } // redraw only: the map stays where the player left it
+  const focus = api.townInFocus(), home = S.homes[0] ? api.townIcon(S.homes[0].town) : ''; // a gift can change the home town's icon while time stands still
+  const day = Math.floor(N / 24); // towns are founded, boom and bust overnight
+  if (cur !== lastSel || focus !== lastFocus || route !== lastRoute || home !== lastHome || day !== lastDay) { lastDay = day; lastSel = cur; lastFocus = focus; lastRoute = route; lastHome = home; dirty = true; } // redraw only: the map stays where the player left it
   if (dirty) { draw(); return; }
   const since = performance.now() - lastDraw;
   if (since < 1000 / MAX_FPS || !S.wagons.some((w) => w.trip || w.loading || (w.jobs && w.jobs.length))) return;

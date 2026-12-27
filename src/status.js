@@ -6,6 +6,8 @@
 // The player's home town has a lift of 0 to 1: the share of the patron steps (data/home.json, "patron") the player has given
 // it. With any lift it cannot go bust, its ordinary times are that share of the way to a boom, and at 1 it booms for good.
 // Market shocks (state.towns[id].shock) are single-good price events and do not change a town's status.
+import * as world from './world.js';
+
 let TOWNS = [], PATRON = [];
 
 export function init(data) {
@@ -40,6 +42,19 @@ export function townStatus(state, townId, now) {
   const mood = state && state.towns && state.towns[townId] && state.towns[townId].mood;
   if (mood && Number(mood.until_h) > at && (mood.kind === 'boom' || (mood.kind === 'bust' && !neverBusts(state, townId)))) return mood.kind;
   return alwaysBooms(state, townId) ? 'boom' : 'normal';
+}
+
+/**
+ * The town's icon on the map (art/town_<name>.webp). `known`: how it is doing as far as the player knows (press.knownStatus).
+ *   camp   no town yet, or a native settlement (open for trade like any town: the campfire only shows that it is not built up)
+ *   bust, normal, boom
+ *   city   booming for good: a historic hub, or your home town once you have given it everything
+ * A sixth, `hub`, waits for Milestone 9: a city of the Gilded Age.
+ */
+export function iconOf(state, townId, known) {
+  const t = TOWNS.find((x) => x.id === townId);
+  if (!world.isActive(state, townId) || (t && (t.tags || []).includes('native'))) return 'camp';
+  return isHub(townId) || lift(state, townId) >= 1 ? 'city' : known;
 }
 
 /** What a town is going through and for how long: { kind: 'boom'|'bust', daysLeft } or null when things are normal. */

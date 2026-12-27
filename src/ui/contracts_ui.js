@@ -1,5 +1,5 @@
 // Freight contracts, drawn in two places: the notices on a town's bulletin board (market_ui.js) and the contracts you have
-// taken, at the top of the Notebook (news_ui.js). Those panels handle the buttons: data-accept and data-deliver.
+// taken, at the top of the Journal (news_ui.js). Those panels handle the buttons: data-accept and data-deliver.
 // api needs: contracts(now, townId) -> {available:[V], active:[V]}, data.goods
 // V = {id, title, goodId, qty, fromName, toName, reward, deadlineH|null, deadlineDays, untilH|null, minLevel, locked, needs (name of the wagon it takes, or null), canDeliver}
 import { money, num, durH, pretty, ART } from './fmt.js';

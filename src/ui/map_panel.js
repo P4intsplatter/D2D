@@ -1,19 +1,20 @@
-// What sits on top of the map after a tap on a town: a small popup (Route Here, Last Market, Due Diligence), and the
-// slim strip of routes along the bottom that Route Here opens, so the map stays in view while you choose.
-// The town your active wagon is in offers Open Market instead of Route Here and Last Market.
+// What sits on top of the map after a tap on a town: a small popup (Route Here, Prices), and the slim strip of routes
+// along the bottom that Route Here opens, so the map stays in view while you choose. Send starts the journey at once. If
+// the wagon cannot leave, the strip says what it is waiting for, and leads to Idle Pursuits if time will mend it. If snow
+// would trap the wagon where it is going, the strip says so before it is sent.
+// Prices opens the Town panel at its prices, or at what you have heard. The town your active wagon is in offers Open Market.
 // On a phone held upright the picked town also has a card along the bottom: its picture, name, people and a line about it.
 // The strip takes the card's place while it is open. Whichever is up, its height is in --dock on the map area, so the
 // buttons at the bottom of the map and the messages (dialog.js toast) sit above it.
-// The clock button (Wagons ho! / Wait a day) is here too, at the bottom right.
-// api needs: activeWagon, town, townName, population, blurb, quoteTrip, routeKind, setRouteKind, seenAt, selectedTown, selectTown,
-//            openMarket, openNotebook, wagonName, goAction, go
+// api needs: activeWagon, town, townName, population, blurb, quoteTrip, routeKind, setRouteKind, heldUp, waitFor, selectedTown,
+//            selectTown, openMarket, wagonName
 import { onDraw, screenPoint } from './map_view.js';
-import { sendTo, noRoad, picture, facts } from './town_ui.js';
+import { sendTo, waitOut, noRoad, snowNote, picture, facts } from './town_ui.js';
 import { toast } from './dialog.js';
-import { num, durH, money, upright } from './fmt.js';
+import { num, durH, money, upright, fitName } from './fmt.js';
 
 const NAME = { shortest: 'Shortest', fastest: 'Fastest', easiest: 'Easiest', safest: 'Safest', other: 'Another way' };
-let area, api, pop, strip, card, go, N = 0, popTown = null, stripTown = null, lastPop = '', lastStrip = '', lastCard = '', busy = false;
+let area, api, pop, strip, card, N = 0, popTown = null, stripTown = null, lastPop = '', lastStrip = '', lastCard = '', busy = false;
 
 export function mount(rootEl, state, a) {
   area = rootEl; api = a;
@@ -23,22 +24,19 @@ export function mount(rootEl, state, a) {
   strip.className = 'mp-strip'; strip.hidden = true; strip.setAttribute('role', 'group');
   card = document.createElement('div');
   card.className = 'town-card'; card.hidden = true; card.setAttribute('role', 'region');
-  go = document.createElement('button');
-  go.className = 'map-go'; go.type = 'button'; go.title = 'Space bar';
-  go.addEventListener('click', () => api.go());
-  area.append(go, card, pop, strip);
+  area.append(card, pop, strip);
   pop.addEventListener('click', (e) => {
     const b = e.target.closest('[data-do]'); if (!b || b.disabled) return;
     const id = popTown, act = b.dataset.do;
     closePopup();
-    if (act === 'route') { stripTown = id; api.selectTown(id, false); render(); const f = strip.querySelector('button'); if (f) f.focus(); }
+    if (act === 'route') { stripTown = id; api.waitFor(api.activeWagon().uid, id); api.selectTown(id, false); render(); const f = strip.querySelector('button'); if (f) f.focus(); }
     else if (act === 'market') api.openMarket(id);
-    else if (act === 'notebook') api.openNotebook(id);
   });
   strip.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.kind) { const w = api.activeWagon(); if (w) api.setRouteKind(w.uid, stripTown, b.dataset.kind); render(); return; }
     if (b.dataset.close !== undefined) { closeStrip(); api.selectTown(upright() ? api.selectedTown() : null, false); return; } // on a phone the town's card comes back
+    if (b.dataset.wait !== undefined) { const id = stripTown; closeStrip(); waitOut(id); return; }
     if (b.dataset.send === undefined || busy) return;
     busy = true;
     const r = await sendTo(stripTown);
@@ -65,9 +63,6 @@ function closeStrip() { stripTown = null; if (strip) strip.hidden = true; }
 export function update(state, now) {
   N = now;
   if (!pop) return;
-  const { travel, going } = api.goAction();
-  go.textContent = travel ? 'Wagons ho!' : 'Wait a day';
-  go.disabled = going; // already under way: the clock stops by itself
   render();
 }
 
@@ -77,12 +72,10 @@ function render() {
   renderCard();
   area.style.setProperty('--dock', `${dock()}px`);
   if (popTown) {
-    const here = Boolean(w && !w.trip && w.location === popTown), seen = api.seenAt(popTown);
+    const here = Boolean(w && !w.trip && w.location === popTown);
     const coming = w && (w.trip || w.loading || {}).to === popTown;
-    const first = here ? '<button class="btn" data-do="market">Open Market</button>'
-      : `<button class="btn" data-do="route" ${w && !coming ? '' : 'disabled'}>${coming ? 'On the way' : 'Route Here'}</button>
-         <button class="btn alt" data-do="market" ${seen ? '' : 'disabled'}>${seen ? 'Last Market' : 'No prices seen yet'}</button>`;
-    const html = `<h3>${api.townName(popTown)}</h3>${first}<button class="btn alt" data-do="notebook">Due Diligence</button>`;
+    const html = `<h3>${api.townName(popTown)}</h3>${here ? '<button class="btn" data-do="market">Open Market</button>'
+      : `<button class="btn" data-do="route" ${w && !coming ? '' : 'disabled'}>${coming ? 'On the way' : 'Route Here'}</button><button class="btn alt" data-do="market">Prices</button>`}`;
     if (html !== lastPop) { lastPop = html; pop.innerHTML = html; }
     pop.setAttribute('aria-label', api.townName(popTown));
     pop.hidden = false;
@@ -95,9 +88,8 @@ function renderCard() {
   card.hidden = !id;
   if (!id) return;
   const html = `${picture(id)}<div class="tc-text"><div class="tc-head"><h2 class="town-name sign">${api.townName(id)}</h2>${facts(id)}</div><p>${api.blurb(id)}</p></div>`;
-  if (html === lastCard) return;
-  lastCard = html; card.innerHTML = html;
-  card.setAttribute('aria-label', api.townName(id));
+  if (html !== lastCard) { lastCard = html; card.innerHTML = html; card.setAttribute('aria-label', api.townName(id)); }
+  fitName(card.querySelector('.sign'));
 }
 
 function renderStrip(w) {
@@ -110,9 +102,10 @@ function renderStrip(w) {
       <b>${[o.kind, ...o.same].map((k) => NAME[k]).join(', ')}</b>
       <span>${num(o.distanceMiles)} mi, ${durH(o.etaH - Math.floor(N))}</span>
       <span>wear ${Math.round(o.wear * 100)}%${o.danger ? `, danger ${o.danger.word}` : ''}${o.ferryFee > 0 ? `, ferry ${money(o.ferryFee)}` : ''}</span></button>`).join('');
-  const html = `<div class="mp-head"><b>${w.trip ? 'Reroute' : 'Send'} ${api.wagonName(w)} to ${api.townName(stripTown)}</b>
-      <button class="btn" data-send ${rows.length ? '' : 'disabled'}>${w.trip ? 'Reroute' : 'Send'}</button><button class="mp-x" data-close aria-label="Close routes">\u00d7</button></div>
-    ${rows.length ? `<div class="mp-routes">${opts}</div>` : `<p>${noRoad(q)}</p>`}`;
+  const held = api.heldUp(w.uid, stripTown) || (rows.length ? null : { text: noRoad(q), wait: false }), verb = w.trip ? 'Reroute' : 'Send';
+  const html = `<div class="mp-head"><b>${held ? `${api.wagonName(w)} cannot leave for ${api.townName(stripTown)}` : `${verb} ${api.wagonName(w)} to ${api.townName(stripTown)}`}</b>
+      ${held && held.wait ? '<button class="btn" data-wait>Idle Pursuits</button>' : `<button class="btn" data-send ${held ? 'disabled' : ''}>${verb}</button>`}<button class="mp-x" data-close aria-label="Close routes">\u00d7</button></div>
+    ${held ? `<p>${held.text}</p>` : `${snowNote(stripTown, picked.etaH)}<div class="mp-routes">${opts}</div>`}`;
   if (html !== lastStrip || strip.hidden) {
     const row = strip.querySelector('.mp-routes'), left = row ? row.scrollLeft : 0;
     lastStrip = html; strip.innerHTML = html;
@@ -131,7 +124,7 @@ function place() {
   const p = screenPoint(popTown); if (!p) return;
   const w = pop.offsetWidth, h = pop.offsetHeight, W = area.clientWidth, H = area.clientHeight - dock();
   if (p.x < 0 || p.y < 0 || p.x > W || p.y > area.clientHeight) { closePopup(); return; } // panned out of view
-  const y = p.y - h - 22 >= 6 ? p.y - h - 22 : p.y + 22;
+  const y = p.top - h - 6 >= 6 ? p.top - h - 6 : p.bottom + 6;
   pop.style.left = `${Math.round(Math.max(6, Math.min(W - w - 6, p.x - w / 2)))}px`;
   pop.style.top = `${Math.round(Math.max(6, Math.min(H - h - 6, y)))}px`;
 }

@@ -1,4 +1,4 @@
-// audio.js: sound effects, an ambient loop, a wagon-rolling loop, and mute (switched in Settings).
+// audio.js: sound effects, an ambient loop, a wagon-rolling loop, and mute (switched under Player).
 // Browsers only allow sound after a tap, so nothing loads or plays until the first pointer/key event.
 // Everything fails quietly: missing files, unsupported formats or no AudioContext just mean no sound.
 export const FILES = {

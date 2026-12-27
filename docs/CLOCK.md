@@ -3,7 +3,7 @@
 One simulation clock drives everything. Nothing in `src/` except `main.js` reads real time.
 
 - **Unit:** whole game hours since 00:00 on 1 January 1860 (`state.clock.hour`). `src/clock.js` turns an hour into a calendar date (leap years included).
-- **Speeds:** 0 Paused, 1 Normal (1 game day = 120 real seconds), 2 Fast (1 game day = 5 real seconds). Set in `CLOCK` in `src/config.js`. Speed only changes how fast real time is converted to game hours; it never changes results.
+- **Speeds:** 0 Paused, 1 (1 game day = 120 real seconds): a game of Idle Pursuits is open and no wagon is on the road, 2 (1 game day = 5 real seconds): everything else. Set in `CLOCK` in `src/config.js`. Speed only changes how fast real time is converted to game hours; it never changes results.
 - **Queue:** `state.queue` holds pending events `{id, at, type, data}`, saved with the game. `src/scheduler.js` runs everything due up to a target hour, in order (ties in the order scheduled).
 - **Handlers** live in `src/sim.js`: `day` (every midnight: market step, spoilage, free healing, contract refresh, price snapshot), `trip_event` (things on the road), `arrive`.
 - **Notices:** `sim.advance()` returns what the UI must react to (`arrival`, `event`, `mishap`, `combat`, `desertion`). A `combat` notice stops the clock at that hour until the fight is settled.
@@ -12,4 +12,14 @@ One simulation clock drives everything. Nothing in `src/` except `main.js` reads
 - **Adding something that happens at a date:** `scheduler.register('my_type', handler)` in `sim.js`, then `schedule(state, 'my_type', hour, data)`. Handlers must be pure functions of `state`, the event and `ctx.rngFor(...)`.
 - **Saves:** key `dtd_save_v2`, version 2. Frontier Freight saves are not read.
 
-**Stopping the clock.** A fight always halts it. A wagon's arrival always halts it (`sim.advance(state, hour, {stopOnArrival: true})`). There is no pause button: the one clock button (`api.go()`, also the space bar; at the bottom right of the map, and on the Town page on phones) reads "Wagons ho!" when a wagon has a route and runs until one arrives, or "Wait a day" when none has, and runs 24 hours. Loading a wagon, by any of the three ways, also starts the clock by itself (`setOff()` in `main.js`, the same thing the button does); a wagon with nothing to load waits for the button. Timed handling starts the clock and stops it when the work is done. `settleClock()` in `main.js` stops a clock that has no reason to run.
+**Stopping the clock.** A fight always halts it. A wagon's arrival always halts it (`sim.advance(state, hour, {stopOnArrival: true})`). Timed handling starts the clock and stops it when the work is done. `settleClock()` in `main.js` stops a clock that has no reason to run.
+
+**Starting the clock.** There is no clock button and no pause button (owner, 27 Dec 2026). Time runs:
+- from the moment a wagon is sent or rerouted until one arrives (`setOff()` in `main.js`), loading included;
+- when the player presses "Just while away some hours..." at Idle Pursuits (`api.whileAway()`): until a wagon arrives, or 24 hours if none is on the road;
+- while a game of Idle Pursuits is open (`api.playing()`): at speed 1 in town, at speed 2 with a wagon on the road. After an arrival it stays stopped until the player does something. Packing a wagon holds the clock;
+- when a save opens with every wagon on the road.
+
+**Waiting for a trip.** `holdUp()` in `main.js` says why a parked wagon cannot leave: a pass is snowed in, the wagon is too damaged (one night in town is always enough), it is being loaded for somewhere else, or there is no road yet. The first two are remembered (`waiting`), shown at Idle Pursuits, and checked every midnight: once the trip can start, the clock stops and the player is told.
+
+**Snowed-in towns.** In January and February these have no way out at all until 1 March (checked for eight years between 1860 and 1885): Eureka, Virginia City MT, Fort Benton, Boise and Evanston, some of them only until a neighbour is founded. Time can always be passed there, so it is a long wait (up to 59 presses, about 5 minutes) and not a dead end. The player is warned before sending a wagon there: `travel.snowedIn(town, arrival hour)` gives the last day it can leave and the day it can leave again, when snow shuts the town in within `SNOW_NOTICE` (14) days of arriving. The warning (`snowNote` in `src/ui/town_ui.js`) is on the route strip and in the Town page's routes. The wait itself was left as it is (owner, 27 Dec 2026).

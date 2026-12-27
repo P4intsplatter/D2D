@@ -7,7 +7,7 @@ export const START_TOWN = 'denver'; // where a new game begins (Pueblo is the ne
 // The player-facing speeds only decide how many real seconds one game day takes; they never change results.
 export const CLOCK = {
   startYear: 1860,
-  secondsPerDay: { 1: 120, 2: 5 }, // speed 2 = Play, the only running speed in the game; speed 1 = the old Normal, the unit the balance bot counts in; speed 0 is Paused
+  secondsPerDay: { 1: 120, 2: 5 }, // speed 2 = a wagon is on the road, or a day is whiled away; speed 1 = playing at Idle Pursuits in town, and the unit the balance bot counts in; speed 0 is Paused
 };
 export const TERRAINS = ["plains", "desert", "mountain", "forest", "river"];
 

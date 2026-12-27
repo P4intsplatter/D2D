@@ -1,6 +1,6 @@
-// Title screen: shown when the game opens (and from Settings > Main menu). Continue, New Game, Load Game.
+// Title screen: shown when the game opens (and from Player > Main menu). Continue, New Game, Load Game.
 // api needs: hasSave() -> bool, summary() -> {level, cash, wagons, savedAt_ms}, newGame() -> {ok},
-//   openLoad() (opens the load screen in Settings above this one). Art hook: --splash-art in style.css.
+//   openLoad() (opens the load screen of the Player tab above this one). Art hook: --splash-art in style.css.
 import { money } from './fmt.js';
 import { GAME_VERSION } from '../config.js';
 
@@ -30,7 +30,7 @@ function render() {
   const saved = s && s.savedAt_ms ? new Date(s.savedAt_ms).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
   const inner = step === 'confirm_new'
     ? `<h2 class="sp-sub">Start a new game?</h2>
-       <p>Your current game is backed up first. You can bring it back from Settings, with "Undo last import or new game".</p>
+       <p>Your current game is backed up first. You can bring it back under Player, with "Undo last import or new game".</p>
        <div class="sp-menu"><button class="btn" data-do="apply_new">Start new game</button>
          <button class="btn alt" data-do="back">Go back</button></div>`
     : `<div class="sp-menu">
@@ -40,7 +40,7 @@ function render() {
         <button class="btn alt" data-do="load">Load Game</button>
       </div>`;
   el.innerHTML = `<div class="sp-card">
-    <img class="sp-art" src="art/wagon_buckboard.svg" alt="" width="160" height="100" onerror="this.style.display='none'">
+    <div class="sp-art"><img src="art/title.webp" alt="" width="1200" height="450" onerror="this.parentElement.hidden=true"></div>
     <h1>Dust to Dollars</h1>
     <p class="sp-tag">Buy low, haul far, sell high. The American frontier, 1860.</p>
     ${inner}

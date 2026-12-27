@@ -35,13 +35,14 @@ let RULES = null;
 let DANGER = null; // road_dangers.json, with areasById
 const memo = new Map(); // `${year}|${kind}|${wagonType}|${from}|${to}` -> road (or null); roads never change within a year
 const openMemo = new Map(); // the same for the shortest road with every pass open
+const snowMemo = new Map(); // `town|arrival hour` -> snowedIn's answer: it is asked for at every redraw
 const otherFrom = new WeakMap(); // trip -> { key, road }: another way for a wagon on the road, the last one asked for
 
 export function init(data) {
   world.init(data);
   townsById = new Map();
   wagonsById = new Map();
-  memo.clear(); openMemo.clear();
+  memo.clear(); openMemo.clear(); snowMemo.clear();
   RULES = null;
   if (!data || typeof data !== "object") return;
   if (Array.isArray(data.towns)) for (const town of data.towns) if (town && town.id) townsById.set(town.id, { ...town });
@@ -257,15 +258,16 @@ function payFerry(state, uid, road) {
 }
 
 /**
- * Every shut road at game hour `hour`, for the map: [{ name, pass, pts: [lon, lat, ...], at }], one for each road edge
+ * Every shut road at game hour `hour`, for the map: [{ name, pass, pts: [lon, lat, ...], at, ways }], one for each road edge
  * a closed pass shuts (the whole edge is shut, not just its summit); `at` is the index in pts of the point nearest the
- * summit. `also` lists passes to include although they are open at `hour` (see shutOnWay).
+ * summit, and `ways` says whether each end of pts is a way in from an open road or a town (routes.js waysIn). `also` lists passes to include although they are open at `hour` (see shutOnWay).
  */
 export function passMarksAt(hour, also = []) {
   if (!PASSES) return [];
-  const out = [];
+  const out = [], closed = (idx) => passClosedAt(idx, hour) || also.includes(idx);
+  const shut = new Set(PASSES.passes.flatMap((p, idx) => (closed(idx) ? p.edges.map((e) => e.i) : [])));
   PASSES.passes.forEach((p, idx) => {
-    if (!passClosedAt(idx, hour) && !also.includes(idx)) return;
+    if (!closed(idx)) return;
     for (const e of p.edges) {
       const pts = routes.edgePoints(e.i);
       if (!pts || pts.length < 4) continue;
@@ -274,7 +276,7 @@ export function passMarksAt(hour, also = []) {
         const d = Math.hypot(pts[k] - p.summit[0], pts[k + 1] - p.summit[1]);
         if (d < bd) { bd = d; at = k / 2; }
       }
-      out.push({ name: p.name, pass: idx, pts, at });
+      out.push({ name: p.name, pass: idx, pts, at, ways: routes.waysIn(e.i, yearAt(hour), shut) });
     }
   });
   return out;
@@ -291,6 +293,32 @@ export function shutOnWay(state, uid, toId, now = state?.clock?.hour) {
   if (wagon.trip) { const old = roadOf(wagon.trip); road = routes.fromRoad(yearAt(t), old, fractionAt(wagon.trip, t) * old.km, toId); }
   else if (wagon.location) road = routes.find(yearAt(t), wagon.location, toId);
   return [...new Set(((road && road.passes) || []).filter(([kmAt, idx]) => passClosedAt(idx, t + (kmAt / KM) / NOMINAL_MPH)).map(([, idx]) => idx))];
+}
+
+export const SNOW_NOTICE = 14; // days after arriving: snow that shuts a town in later than this is no reason to stay away
+/**
+ * Will snow trap a wagon that reaches a town at game hour `arriveH`, so that no other town can be reached at all?
+ * null if not (or not for SNOW_NOTICE days), else { leaveBy, until }, both midnights: the last day it can still leave
+ * (null: it is shut in when it arrives) and the first day it can leave again.
+ */
+export function snowedIn(townId, arriveH) {
+  if (!PASSES || !routes.loaded()) return null;
+  const key = `${townId}|${arriveH}`;
+  if (!snowMemo.has(key)) { if (snowMemo.size > 500) snowMemo.clear(); snowMemo.set(key, findSnow(townId, arriveH)); }
+  return snowMemo.get(key);
+}
+function findSnow(townId, arriveH) {
+  const goal = (h) => (id) => townsById.has(id) && world.foundedHour(id) <= h;
+  const out = (h) => routes.leadsOut(yearAt(h), townId, goal(h), closedTest(null, null, h)); // the shortest road's own test, as in canStart
+  const first = Math.floor((Number(arriveH) || 0) / 24);
+  let day = first;
+  while (day <= first + SNOW_NOTICE && out(day * 24 + 23)) day++; // to its last hour, so that "leave by" that day is safe
+  if (day > first + SNOW_NOTICE) return null;
+  const leaveBy = day > first ? day - 1 : out(arriveH) ? first : null;
+  if (!routes.leadsOut(yearAt(day * 24), townId, goal(day * 24))) return null; // no road with every pass open: not the snow
+  let until = day + 1;
+  while (until < day + 366 && !out(until * 24)) until++;
+  return { leaveBy: leaveBy === null ? null : leaveBy * 24, until: until * 24 };
 }
 
 /** Why no road can be found: { error: "PASS_CLOSED", pass, reopens } when a closed pass is the only way, else null. */
@@ -502,10 +530,10 @@ const fractionAt = (trip, now) => {
   return Math.max(0, Math.min(1, (t - d - waited(trip, d, t)) / span));
 };
 
-/** Where a travelling wagon is at game hour `now`: { lon, lat }. */
-export function tripPoint(trip, now) {
+/** Where a travelling wagon is at game hour `now`, or the point `kmOn` km farther along its road (behind it if negative): { lon, lat }. */
+export function tripPoint(trip, now, kmOn = 0) {
   const road = roadOf(trip);
-  const p = routes.pointAt(road, fractionAt(trip, now) * road.km) || [road.pts[0], road.pts[1]];
+  const p = routes.pointAt(road, fractionAt(trip, now) * road.km + kmOn) || [road.pts[0], road.pts[1]];
   return { lon: p[0], lat: p[1] };
 }
 

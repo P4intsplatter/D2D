@@ -2,7 +2,7 @@
 // The simulation itself lives in sim.js; this file only turns elapsed real time into whole game hours,
 // passes player actions to the engine, and turns the engine's notices into news, fights and sounds.
 // UI modules receive `now` = the game hour as a number (fractional while time is running, for smooth animation).
-import { rngFor, createDriver, formatDate, dateOf } from './clock.js';
+import { rngFor, createDriver, formatDate, dateOf, hoursPerRealSecond } from './clock.js';
 import * as sim from './sim.js';
 import * as world from './world.js';
 import * as jobs from './jobs.js';
@@ -19,6 +19,7 @@ import * as contracts from './contracts.js';
 import * as awards from './awards.js';
 import * as repair from './repair.js';
 import * as status from './status.js';
+import * as routes from './routes.js';
 import * as guards from './guards.js';
 import * as seen from './seen.js';
 import * as ledgerUi from './ui/ledger_ui.js';
@@ -35,7 +36,7 @@ import * as hud from './ui/hud.js';
 import * as mapView from './ui/map_view.js';
 import * as mapPanel from './ui/map_panel.js';
 import { toast, TOAST_MS } from './ui/dialog.js';
-import { upright } from './ui/fmt.js';
+import { upright, durH } from './ui/fmt.js';
 import * as overviewUi from './ui/overview_ui.js';
 import * as townUi from './ui/town_ui.js';
 import * as cargoUi from './ui/cargo_ui.js';
@@ -113,7 +114,7 @@ const ERRORS = {
 };
 const friendly = (r) => (r && r.ok === false && r.error === 'WRONG_WAGON' ? { ...r, error: `You need a ${r.needs || 'bigger wagon'} to buy that.` } : r && r.ok === false && r.error === 'PASS_CLOSED' ? { ...r, error: `${r.pass} is snowed in. No road until ${r.reopens}.` } : r && r.ok === false && r.error === 'NO_MONEY_FOR_FERRY' ? { ...r, error: `The ferry costs $${r.fee}. This wagon cannot pay it.` } : r && r.ok === false && ERRORS[r.error] ? { ...r, error: ERRORS[r.error] } : r);
 
-let data, state, hadSave = false;
+let data, state, api, hadSave = false;
 let activeUid = null;
 let selectedTown = null; // the town shown in the Town panel (picked on the map)
 let routeChoice = null; // { key: 'uid|town', kind }: the route the player picked in the Town panel; anything else goes the shortest way
@@ -123,9 +124,12 @@ let combatUid = null;
 let combatRng = null;
 let lastSave = 0;
 let lastFrame = 0;
-const RUN_SPEED = 2; // the one running speed the player has (the old Normal speed, 1, is only the unit the balance bot counts in)
+const RUN_SPEED = 2; // while a wagon is on the road, goods are handled, or the player whiles away a day
+const IDLE_SPEED = 1; // while the player is at a game of Idle Pursuits and nothing is on the road
 let autoResumed = false; // the clock was un-paused to let timed handling run, and goes back to paused when it is done
-let waitUntil = null; // game hour at which a "Wait a day" ends
+let waitUntil = null; // game hour at which a day whiled away ends; Infinity: when the player leaves the game they are playing
+let playing = false; // a game of Idle Pursuits is on screen
+let waiting = null; // { uid, to }: a trip that could not start, and the player was told what to wait for
 const driver = createDriver();
 let appEl;
 let staleTab = false; // another tab saved this game: stop saving so we do not overwrite it
@@ -137,6 +141,12 @@ const modules = []; // [{ mod, el }] updated every second
 const list = (x, key) => (Array.isArray(x) ? x : x && Array.isArray(x[key]) ? x[key] : x ? Object.values(x) : []);
 const now = () => Date.now(); // real time: only for save stamps and the frame timer, never for the simulation
 const hourNow = () => (state.clock.hour + driver.fraction()); // game hour for display and animation
+// The hour the map draws: the clock moves only every TICK_MS, so the map adds the real time since then, and wagons glide instead of hopping.
+function mapHour() {
+  if (!state.clock.speed || clockBlocked()) return hourNow();
+  const since = Math.min(MAX_FRAME_S, Math.max(0, (performance.now() - lastFrame) / 1000));
+  return Math.min(hourNow() + since * hoursPerRealSecond(state.clock.speed), waitUntil === null ? Infinity : waitUntil);
+}
 const townById = (id) => data.towns.find((t) => t.id === id) || null;
 const goodById = (id) => data.goods.find((g) => g.id === id) || null;
 function wagonLabel(w) {
@@ -162,25 +172,39 @@ function skillName(id) {
   return sk ? sk.name : id;
 }
 
-// Level-ups go in the notebook, under Fame. `ups` comes from awards.js.
+// Level-ups go in the Journal, under Fame. `ups` comes from awards.js.
 function logLevels(ups) {
   news.add(state, state.clock.hour, 'level', awards.describe(ups || [], skillName));
 }
 
 // ---------- api for UI modules ----------
 function buildApi() {
-  const api = {
+  return {
     data: { towns: data.towns, goods: data.goods, wagons: data.wagons, roadOverrides: (data.roads && data.roads.overrides) || [] },
     lonLatOf,
     town: townById,
     townName: (id) => (townById(id) ? townById(id).name : id),
     blurb: (id) => (data.flavor && data.flavor.towns && data.flavor.towns[id] ? data.flavor.towns[id].desc : ''),
     townStatus: (id) => press.knownStatus(state, id), // as far as the player knows: from the last paper they read
+    townIcon: (id) => status.iconOf(state, id, press.knownStatus(state, id)), // the icon on the map
+    trailsOnlyTo: (year, ids) => routes.trailsOnlyTo(year, ids), // trails the map leaves out while nobody lives at their end
 
     // ---- game clock ----
-    // The one clock button. With a wagon on the road it sets off (until one arrives); with none it waits a day.
-    goAction,
-    go: () => { if (setOff()) updateUi(); },
+    // Time passes by itself: from the moment a wagon is sent until one arrives, and while the player waits at Idle Pursuits.
+    // idle: is a wagon on the road, is time passing, and what the player is waiting for ('' if nothing)
+    idle() {
+      const w = waiting && wagonByUid(waiting.uid), held = w && holdUp(w, waiting.to);
+      return { ...passing(), why: held ? held.text : '' };
+    },
+    whileAway: () => { if (setOff()) updateUi(); }, // until a wagon arrives; with none on the road, a day
+    playing(on) { // a game of Idle Pursuits was opened or closed
+      playing = on;
+      if (on) { if (state.clock.speed === 0) passTime(); }
+      else if (waitUntil === Infinity) { waitUntil = null; state.clock.speed = RUN_SPEED; settleClock(); }
+    },
+    // Why a parked wagon cannot leave for a town: { text, wait } or null. wait: time will mend it.
+    heldUp: (uid, toId) => holdUp(wagonByUid(uid), toId),
+    waitFor(uid, toId) { const h = holdUp(wagonByUid(uid), toId); if (h && h.wait) waiting = { uid, to: toId }; },
     soundOn: () => !audio.isMuted(),
     setSound: (on) => audio.setMuted(!on),
 
@@ -211,13 +235,14 @@ function buildApi() {
     openMarket(id) { api.selectTown(id); townUi.showMarket(); },
     selectedTown: () => (selectedTown && world.isActive(state, selectedTown) ? selectedTown : null),
     passMarks: (hour, also) => travel.passMarksAt(hour, also), // closed roads on the map (2.0-alpha.18)
+    snowedIn: (toId, arriveH) => travel.snowedIn(toId, arriveH), // will snow trap a wagon that gets there then? { leaveBy, until } or null
     shutOnWay: (uid, toId) => travel.shutOnWay(state, uid, toId, state.clock.hour), // passes that will be shut on arrival
     townInFocus() {
       if (selectedTown && world.isActive(state, selectedTown)) return selectedTown;
       const w = activeWagonOf();
       return w ? (w.trip ? w.trip.to : w.location) : null;
     },
-    // ---- the notebook, Due Diligence (news_ui.js) ----
+    // ---- the Journal, Due Diligence (news_ui.js) ----
     headlines: () => press.headlines(state),
     readAt: () => state.press.read_h,
     rumors: () => rumors.list(state),
@@ -234,7 +259,7 @@ function buildApi() {
     almanac: () => travel.almanac(state.clock.hour),
     journal: (section) => news.recent(state, news.MAX, section),
     letters: () => home.letters(state),
-    openNotebook(townId = null, section = 'headlines') { newsUi.open(townId, section); hud.showTab('news'); updateUi(); },
+    openJournal(section) { newsUi.open(section); hud.showTab('news'); updateUi(); },
     dateOf: (h) => formatDate(h),
     setActiveWagon(uid) {
       if (wagonByUid(uid)) activeUid = uid;
@@ -278,7 +303,7 @@ function buildApi() {
     // ---- hats (hats.js): { owned: [hat], worn: hat or null, settled } for a wagon; a hat = its entry in data/hats.json ----
     hats(uid) { const w = wagonByUid(uid); return { owned: hats.owned(state), worn: w ? hats.def(w.hat) : null, settled: Boolean(w && w.hatSet) }; },
     hatEdge: (hatId, placeId) => hats.edgeAt(hatId, placeId),
-    hatsForSale: (placeId) => hats.forSale(state, placeId),
+    hatsForSale: () => hats.forSale(state),
     wearHat(uid, hatId) { const r = friendly(hats.wear(state, uid, hatId)); updateUi(); return r; },
     buyHat(uid, hatId) {
       const r = friendly(hats.buy(state, uid, hatId));
@@ -326,7 +351,7 @@ function buildApi() {
     // Send a wagon that is already on the road somewhere else, from where it is now.
     reroute(uid, toId, kind = routeKindFor(uid, toId)) {
       const r = sim.reroute(state, uid, toId, kind);
-      if (r.ok) routeChoice = null;
+      if (r.ok) { routeChoice = null; setOff(); }
       if (r.ok) news.add(state, state.clock.hour, 'trail', `${wagonLabel(wagonByUid(uid))} turned toward ${townById(toId).name}.`);
       updateUi();
       return friendly(r);
@@ -369,11 +394,11 @@ function buildApi() {
       const p = travel.tripPoint(w.trip, h);
       return { fraction: f, lon: p.lon, lat: p.lat, arrived: h >= w.trip.eta_h };
     },
-    // Points just ahead of a travelling wagon, used to turn its marker along the road: [lon, lat] or null.
-    heading(uid, h = hourNow()) {
+    // The point on a travelling wagon's road `kmOn` km ahead of it (behind it if negative), to see which way the road runs: [lon, lat] or null.
+    alongTrip(uid, kmOn, h = hourNow()) {
       const w = wagonByUid(uid);
       if (!w || !w.trip) return null;
-      const p = travel.tripPoint(w.trip, Math.min(w.trip.eta_h, h + 0.5));
+      const p = travel.tripPoint(w.trip, h, kmOn);
       return [p.lon, p.lat];
     },
     // The game date, for the map's borders, snow and roads: {year, month 1-12, day}.
@@ -633,15 +658,37 @@ function buildApi() {
       return { ...res, status: cs.status, xp, xpSkill: skillName('marksmanship'), levelUps: awards.describe(ups, skillName) };
     },
   };
-  return api;
 }
+
+// What keeps a parked wagon from leaving for a town: { text, wait } or null (see api.heldUp). Money for a ferry is not
+// here: it depends on the road picked, and is told when the wagon is sent.
+function holdUp(w, toId) {
+  if (!w || w.trip || w.location === toId) return null;
+  if (w.loading) return w.loading.to === toId ? null : { text: `It is being loaded for ${townById(w.loading.to).name} and leaves in ${durH(w.loading.until - hourNow())}. Stop the loading to send it elsewhere.`, wait: false };
+  const r = travel.canStart(state, w.uid, toId, state.clock.hour);
+  if (r.error === 'WAGON_TOO_DAMAGED') return { text: `The wagon is too damaged to travel. A day in town mends it enough, or repair it now for $${repair.quote(state, w.uid).cost} under Freight.`, wait: true };
+  return r.error === 'PASS_CLOSED' || r.error === 'NO_ROAD' ? { text: friendly(r).error, wait: r.error === 'PASS_CLOSED' } : null;
+}
+
+// Snow melts and wagons mend at midnight. Once the trip the player was waiting for can start, stop the clock and say so.
+function checkWait() {
+  const w = wagonByUid(waiting.uid);
+  if (w && !w.trip && !w.loading && holdUp(w, waiting.to)) return;
+  const to = townById(waiting.to).name;
+  waiting = null;
+  if (w && !w.trip && !w.loading) { stopClock(); say(`Your ${wagonLabel(w)} can leave for ${to} now.`); }
+}
+
+/** A message that also reaches a player who is at a game of Idle Pursuits. */
+function say(text) { if (saloonUi.isOpen()) saloonUi.notify(text); else toast(text); }
 
 function leave(uid, toId, how, kind) {
   const r = friendly(sim.depart(state, uid, toId, kind, how));
   if (r.ok) {
     routeChoice = null;
     const w = wagonByUid(uid), to = townById(toId).name;
-    if (how !== 'wait' || w.loading) setOff(); // there was something to load: time runs at once, with no "Wagons ho!" to press
+    if (waiting && waiting.uid === uid) waiting = null;
+    setOff(); // the journey starts at once: time runs until a wagon arrives
     if (r.fee) news.add(state, state.clock.hour, 'trade', `Hired hands loaded your ${wagonLabel(w)} for $${r.fee.toLocaleString()}.`);
     if (how === 'packed') news.add(state, state.clock.hour, 'trade', `You packed your ${wagonLabel(w)} well: ${r.bundles} ${r.bundles === 1 ? 'bundle' : 'bundles'} of sundries aboard for ${to}.`);
   }
@@ -669,7 +716,7 @@ function tellLate(uid, town) {
 // A letter was handed over. Never covers a Saloon game.
 function tellLetter() {
   if (saloonUi.isOpen()) setTimeout(tellLetter, 500);
-  else toast('A letter from home. It is in your Notebook.');
+  else toast('A letter from home. It is in your Journal.');
 }
 
 const NEXT_TOAST_MS = TOAST_MS + 400; // one message after another: the first has faded by then
@@ -712,6 +759,8 @@ function handleNotices(notices) {
     } else if (n.type === 'held') {
       log('trail', `${wagonLabel(wagonByUid(n.uid))} is loaded but could not leave for ${townById(n.to).name}. ${friendly(n.result).error || ''}`);
       stopClock();
+      say(`Could not leave for ${townById(n.to).name}. ${friendly(n.result).error || ''}`);
+      api.waitFor(n.uid, n.to);
     } else if (n.type === 'event') {
       const msg = flavorEvent(n.messageId) || n.log || n.name;
       log('trail', n.delayH > 0 ? `${msg} Delayed ${n.delayH} hours.` : msg);
@@ -736,6 +785,7 @@ function handleNotices(notices) {
       if (n.units > 0 && w) log('trade', `${text} (${townById(w.location) ? townById(w.location).name : ''})`);
     } else if (n.type === 'combat') {
       startFight(n.uid, n.strength);
+      if (saloonUi.isOpen()) saloonUi.notify('Outlaws! Time has stopped. Leave the game to face them.'); // the fight is behind the game
     }
   }
 }
@@ -799,14 +849,15 @@ const onRoad = () => state.wagons.some((w) => w.trip || w.loading); // a wagon b
 const anyWorking = () => state.wagons.some((w) => jobs.working(w));
 function stopClock() { state.clock.speed = 0; autoResumed = false; waitUntil = null; }
 
-function goAction() {
+// Is a wagon on the road, and is time passing for it (or, with none, for a wait)?
+function passing() {
   const travel = onRoad();
   return { travel, going: state.clock.speed > 0 && !autoResumed && travel === (waitUntil === null) };
 }
 
 // Start the clock: until a wagon arrives, or for a day if none is on the road. False if it is already doing that.
 function setOff() {
-  const { travel, going } = goAction();
+  const { travel, going } = passing();
   if (going) return false;
   waitUntil = travel ? null : state.clock.hour + 24;
   autoResumed = false;
@@ -814,19 +865,28 @@ function setOff() {
   return true;
 }
 
+// A game of Idle Pursuits passes the time too: slowly in town, at the usual speed with a wagon on the road.
+function passTime() {
+  if (onRoad()) { setOff(); return; }
+  waitUntil = Infinity; autoResumed = false;
+  state.clock.speed = IDLE_SPEED;
+}
+
 // There is no pause button, so the clock stops by itself as soon as it has no reason to run:
 // the wait is over, the handling is done (or only stuck jobs are left), or no wagon is on the road.
 function settleClock() {
   if (state.clock.speed === 0 || (waitUntil !== null && state.clock.hour < waitUntil)) return;
   if (waitUntil !== null || !onRoad()) { waitUntil = null; autoResumed = true; }
-  if (autoResumed && !anyWorking()) stopClock();
+  if (autoResumed && !anyWorking()) { stopClock(); if (playing) passTime(); }
 }
 
-// New games, and games saved at the old Normal speed, open paused so the days do not fly by before the player is ready.
+// A game opens with the clock stopped if it was saved that way, or in the middle of a game of Idle Pursuits. With every
+// wagon on the road there is nothing to do in any town, so time runs.
 function holdAtStart() {
-  autoResumed = false; waitUntil = null;
-  if (state.clock.speed === 1) state.clock.speed = 0;
+  autoResumed = false; waitUntil = null; waiting = null;
+  if (state.clock.speed === IDLE_SPEED) state.clock.speed = 0;
   settleClock();
+  if (state.wagons.length && state.wagons.every((w) => w.trip || w.loading)) setOff();
 }
 
 function replaceState(next) {
@@ -846,7 +906,7 @@ function replaceState(next) {
 
 function updateUi() {
   const h = hourNow();
-  for (const m of modules) m.mod.update(state, h);
+  for (const m of modules) m.mod.update(state, m.mod === mapView ? mapHour() : h);
 }
 
 function tick() {
@@ -857,10 +917,12 @@ function tick() {
     if (!clockBlocked()) {
       const hours = driver.step(dt, state.clock.speed);
       if (hours > 0) {
+        const day = Math.floor(state.clock.hour / 24);
         const r = sim.advance(state, Math.min(state.clock.hour + hours, waitUntil === null ? Infinity : waitUntil), { stopOnArrival: true });
         if (r.stopped) driver.reset(); // a fight or an arrival halted the clock: no leftover time carries over
         handleNotices(r.notices);
         settleClock();
+        if (waiting && Math.floor(state.clock.hour / 24) !== day) checkWait();
       }
     }
     audio.setTraveling(state.wagons.some((w) => w.trip) && !combatState);
@@ -923,7 +985,7 @@ async function boot() {
 
   appEl = document.getElementById('app');
 
-  const api = buildApi();
+  api = buildApi();
   const panel = (id) => appEl.querySelector(`[data-panel="${id}"]`);
 
   const plan = [
@@ -957,7 +1019,7 @@ async function boot() {
   (function frame() {
     // map redraws only when dirty or a wagon is moving
     try {
-      mapView.update(state, hourNow());
+      mapView.update(state, mapHour());
     } catch (e) {
       console.error(e);
     }
@@ -972,13 +1034,6 @@ async function boot() {
   } catch (e) { /* not supported */ }
 
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { lastFrame = performance.now(); tick(); } });
-  document.addEventListener('keydown', (e) => { // space presses the clock button, but never while typing or on a focused button
-    if (e.code !== 'Space' || e.repeat) return;
-    const tag = (e.target && e.target.tagName) || '';
-    if (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(tag)) return;
-    e.preventDefault();
-    if (!clockBlocked() && !document.querySelector('.modal:not([hidden]), .ledger:not([hidden]), .mg')) api.go();
-  });
   window.addEventListener('pagehide', save);
 
   install.mount(document.getElementById('map-area')); // floats over the map, top corner

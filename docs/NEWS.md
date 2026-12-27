@@ -1,6 +1,6 @@
-# News, rumors and the notebook (Milestone 7)
+# News, rumors and the Journal (Milestone 7)
 
-The tab is **Notebook**, the page is **Due Diligence** (`src/ui/news_ui.js`). Everything here follows the seed: the same choices give the same news.
+The tab is **Journal** (the Notebook until 27 Dec 2026), the page is **Due Diligence** (`src/ui/news_ui.js`). Everything here follows the seed: the same choices give the same news. What has been read or heard about a town also shows on its Town page until the player has seen its prices (`heardOf`).
 
 | Section | What it holds | Engine |
 |---|---|---|
@@ -15,7 +15,7 @@ Fame and the Daybook keep 100 entries each, so daily business never pushes out a
 ## Rules
 - **The paper is read in town** (owner, 22 Dec 2026). It is current while any wagon is in a town. On the road the player has only what they last read, and the map icons and Town panel show the fortunes they last read about, not the live ones. The ledger shows how a town was when a wagon was last there.
 - **The last to know** (owner, 22 Dec 2026). When a wagon arrives and the town is booming, struggling or normal against what the map showed, a one-second message says so, after the arrival message. During a minigame it waits until the game is closed. About 7% of arrivals on random trips.
-- **Rumors are paid for** (owner, 22 Dec 2026). One is free on arrival. A round of drinks buys another: $10, then $15, then $20, three per town per week, from the wagon's cash. The button is in the Notebook and in Idle Pursuits.
+- **Rumors are paid for** (owner, 22 Dec 2026). One is free on arrival. A round of drinks buys another: $10, then $15, then $20, three per town per week, from the wagon's cash. The button is in the Journal and in Idle Pursuits.
 - **How often a rumor is true:** 65%, whatever it is about (owner, 22 Dec 2026). Gossip is of no use. A camp's word is 95%.
 - **Economic events** (`src/happenings.js`, `data/happenings.json`): 12 kinds, one planned about every six days, 5 to 15 days ahead, lasting 15 to 30 days. Goods cost 1.5 to 1.6 times the usual in a shortage and 0.65 in a glut. A rumor can run before the headline.
 - **Work from the news** (owner, 23 Dec 2026). A shortage posts one notice in each of the three nearest towns, within 700 miles, that make the goods and have some to spare. The headline ends with where to look: "A government agent is paying well for aid: see the board in Pueblo or Omaha."

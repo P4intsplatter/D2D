@@ -1,31 +1,24 @@
-// Test the approved PNG allowlist, SVG compatibility and offline asset paths.
+// The engravings of the goods, Contracts and Current Freight (WebP, 200 x 200, clear background), and offline play.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { ART, APPROVED_GOOD_ART } from '../src/ui/fmt.js';
+import { ART } from '../src/ui/fmt.js';
 
 const read = path => fs.readFileSync(new URL('../'+path, import.meta.url));
 const goods = JSON.parse(read('data/goods.json'));
 const sw = read('sw.js').toString();
-const approved = new Set(APPROVED_GOOD_ART);
-const catalog = new Set(goods.map(g => g.id));
-assert.equal(approved.size, APPROVED_GOOD_ART.length, 'No duplicate approved IDs');
-assert.ok(approved.size > 0);
-for (const id of approved) assert.ok(catalog.has(id), 'Unknown approved ID: '+id);
+function engraving(path) {
+  const b = read(path), kind = b.toString('ascii', 12, 16);
+  assert.equal(b.toString('ascii', 0, 4) + b.toString('ascii', 8, 12), 'RIFFWEBP', path+': not a webp');
+  assert.ok(b.length < 40 * 1024, `${path}: ${b.length} bytes`);
+  const [w, h, clear] = kind === 'VP8X' ? [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1, Boolean(b[20] & 16)]
+    : kind === 'VP8L' ? [(b.readUInt32LE(21) & 0x3fff) + 1, ((b.readUInt32LE(21) >> 14) & 0x3fff) + 1, Boolean((b.readUInt32LE(21) >> 28) & 1)] : [0, 0, false];
+  assert.deepEqual([w, h, clear], [200, 200, true], path+': 200 x 200 with a clear background');
+}
 
 for (const {id} of goods) {
   const path = ART.good(id);
-  const ext = approved.has(id) ? 'png' : 'svg';
-  assert.equal(path, `art/goods_${id}.${ext}`);
   assert.ok(sw.includes(JSON.stringify(path)), 'Missing offline artwork: '+path);
-  if (ext === 'png') {
-    const png = read(path);
-    assert.deepEqual(Array.from(png.subarray(0, 8)), [137,80,78,71,13,10,26,10]);
-    assert.equal(png.toString('ascii', 12, 16), 'IHDR');
-    assert.equal(png.readUInt32BE(16), 80);
-    assert.equal(png.readUInt32BE(20), 80);
-    assert.equal(png[25], 6, 'PNG must be RGBA');
-    assert.ok(sw.includes(JSON.stringify(`art/goods_${id}.svg`)), 'Legacy offline fallback missing');
-  }
+  engraving(path);
 }
-assert.equal(ART.good('future_good'), 'art/goods_future_good.svg');
-console.log(`Resolved ${goods.length} commodities: ${approved.size} approved PNGs, ${goods.length-approved.size} SVG fallbacks; offline paths and PNG headers verified.`);
+for (const path of [ART.board, ART.freight]) { engraving(path); assert.ok(sw.includes(JSON.stringify(path)), 'Missing offline artwork: '+path); }
+console.log(`${goods.length} goods, Contracts and Current Freight: pictures and offline paths verified.`);

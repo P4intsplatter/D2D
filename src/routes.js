@@ -76,6 +76,14 @@ export const edgePoints = (edge) => (R && R.shapes[edge] ? R.shapes[edge].slice(
 export const fordsOf = (edge) => (edge >= 0 && FORD_OF && FORD_OF.get(edge)) || [];
 /** The pass (index into data/road_passes.json's passes) an edge crosses, or -1. */
 export const passOfEdge = (edge) => (PASS_OF && PASS_OF.has(edge) ? PASS_OF.get(edge) : -1);
+/**
+ * With the edges in the set `shut` closed: is each end of `edge` a way in, a place where an open road or a town meets it?
+ * [at the start of its shape, at the end]. False where only other shut edges join it, so the closed stretch goes on.
+ */
+export function waysIn(edge, year, shut) {
+  const adj = adjacency(year);
+  return R.edges[edge].slice(0, 2).map((v) => !adj[v].some(([, , e]) => shut.has(e) && e !== edge) || adj[v].some(([, , e]) => !shut.has(e)));
+}
 /** [["areaId|class", km], ...] for one edge: its km inside each danger area (none for access links and safe edges). */
 export const edgeZones = (edge) => (edge >= 0 && ZONES && ZONES.get(edge)) || [];
 
@@ -350,6 +358,31 @@ export function greatCircleKm(a, b) {
   const r = Math.PI / 180, dLat = (b[1] - a[1]) * r, dLon = (b[0] - a[0]) * r;
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLon / 2) ** 2;
   return 2 * 6371.0088 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** Is there a road in `year` from a town to any town `isGoal(id)` accepts? `blocked(edge, kmAt)` closes edges as in `shortest`. */
+export function leadsOut(year, fromId, isGoal, blocked = null) {
+  if (!R || !townIx.has(fromId)) return false;
+  const adj = adjacency(year), start = townIx.get(fromId), dist = new Map([[start, 0]]), h = heap();
+  h.push(0, start);
+  while (h.size) {
+    const [d, v] = h.pop();
+    if (d > dist.get(v)) continue;
+    if (v >= N && v !== start && isGoal(townIds[v - N])) return true;
+    for (const [w, km, edge] of adj[v]) {
+      if (blocked && edge >= 0 && blocked(edge, d)) continue;
+      if (!dist.has(w) || d + km < dist.get(w) - 1e-9) { dist.set(w, d + km); h.push(d + km, w); }
+    }
+  }
+  return false;
+}
+
+/** The trails that end at one of these places in `year` and lead nowhere else: ["sourceId:sourceKey", ...]. */
+export function trailsOnlyTo(year, ids) {
+  if (!R) return [];
+  const ends = new Map(R.access.filter((a) => ids.includes(a[0])).map((a) => [a[1], []]));
+  for (const e of R.edges) if (e[2] <= year && year < e[3]) for (const v of [e[0], e[1]]) if (ends.has(v)) ends.get(v).push(`${e[6]}:${e[7]}`);
+  return [...ends.values()].filter((l) => l.length === 1).flat();
 }
 
 /** Towns reachable from `fromId` in `year` (ids), for tests and tools. */

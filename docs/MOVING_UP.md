@@ -60,25 +60,31 @@ Trial C. The reason in the game's world: costly goods need a guard, and the Farm
 ## Stage 3: hats (built 24 Dec 2026)
 **Goal:** arriving in a town starts with a small choice: whom do I want to impress today?
 
-| Hat | Better at | Worse at | Strength | Price | Sold at |
-|---|---|---|---|---|---|
-| Straw Hat | General Store | Pawnbroker | 5% | $75 | General Store |
-| 10 Galón Hat | Livestock Lot | nowhere | 10% | $150 | Livestock Lot |
-| Felt Hat | Mine Camp | General Store | 5% | $200 | Mine Camp |
-| Top Hat | Pawnbroker | Mine Camp | 3% | $400 | Pawnbroker |
-| Knit, Raccoon, Railroad | looks only | | | $20, $60, $40 | General Store (two), Stockpiles |
+| Hat | Better at | Worse at | Strength | Price |
+|---|---|---|---|---|
+| Straw Hat | General Store | Pawnbroker | 5% | $75 |
+| 10 Galón Hat | Livestock Lot | nowhere | 10% | $150 |
+| Felt Hat | Mine Camp | General Store | 5% | $200 |
+| Top Hat | Pawnbroker | Mine Camp | 3% | $400 |
+| Knit, Raccoon, Railroad | looks only | | | $20, $60, $40 |
 
-The strengths and the art are the owner's (24 Dec 2026); prices, texts and where each is sold are Claude's. All of it is in `data/hats.json`. **"10 Galón Hat" is spelled that way on purpose:** galón, Spanish for braid, is one story of where the name comes from. Its id is `10_gallon_hat`.
+The strengths and the art are the owner's (24 Dec 2026); prices and texts are Claude's. All of it is in `data/hats.json`. **"10 Galón Hat" is spelled that way on purpose:** galón, Spanish for braid, is one story of where the name comes from. Its id is `10_gallon_hat`.
 
 ### How it works
-1. **Bought once, worn by any wagon.** A hat is bought in the place it suits, in any town. Each wagon keeps the hat it wore last, so a player with six wagons is never asked.
+1. **Bought once, worn by any wagon.** Tailor's Togs sells them all, in every town (owner, 27 Dec 2026; before that, each hat was sold in one place of the market). Each wagon keeps the hat it wore last, so a player with six wagons is never asked.
 2. **Changed until the first trade.** The first sale or purchase settles the hat until that wagon leaves town. A hat bought after that can be worn from the next town.
-3. **Shown in three spots:** a rack of your hats above the town's places (once you own one), on the places it changes, and inside such a place.
+3. **Shown in three spots:** above the town's places (tap it to put on another of yours), on the places it changes, and inside such a place.
 4. **Not affected:** contracts, the ledger and remembered prices.
 5. **A town never pays more than it charges.** At Bargaining 10 a town pays 75% and charges 85%, so 10% on both would let you sell cattle back at a profit on the spot. A hat therefore lifts what a town pays to at most 95% of what it charges. Only the 10 Galón Hat at Bargaining 8 and up and the 5% hats at 10 are held back, and only when selling.
 
 ### Is it a real choice?
 Yes. From every sale and purchase of 16 casual and 4 trader games of one year, before hats: 89% of visits trade in two or more kinds of place, in about 40% two different hats would each help, and the best hat is the same as at the last stop only 41% of the time. Stockpiles have no helpful hat; they are 4 to 8% of the money traded. Results: `docs/BALANCE.md`.
+
+### Next (owner, 27 Dec 2026)
+- **Clothes,** also from Tailor's Togs. Their tile is on the Town page, empty.
+- **A Character Profile:** a portrait that shows the hat and the clothes together. Its box is on the Town page.
+- **Town wealth:** up to ten engravings of townspeople, poor to rich, in a box at the top of the Town page, so that a player can dress to match the town. The game tells six steps apart today: hard times, ordinary times, three steps between for a home town with gifts, and booming. Ten pictures need a finer measure.
+- **Both boxes are twice as tall as they are wide** (`.figure` in `style.css`), for a standing figure. The town's is 72 x 144 on screen and the player's 125% of that, 90 x 180. A drawing of 270 x 540 is sharp in both.
 
 ### Adding a hat
 A line in `data/hats.json`, a 160x160 picture with a clear background in `art/hats/<id>.png`, and that path in `sw.js`. Without `pct` it is only for looks.

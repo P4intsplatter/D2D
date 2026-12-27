@@ -30,7 +30,7 @@
   --parch:var(--paper); --accent:var(--oxide); --shade:var(--blue);
   --display:'EB Garamond',Garamond,'Palatino Linotype',Georgia,serif;
   --ui:'Alegreya Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --sign:'Copperplate CC','Copperplate Gothic Bold',Copperplate,'EB Garamond',serif; /* town names in the Town panel and on the map's card, for now */
+  --sign:'Copperplate CC','Copperplate Gothic Bold',Copperplate,'EB Garamond',serif; /* town names in the Town panel and on the map's card, and the tiles for the player's looks, for now */
   --hand:Caveat,'Bradley Hand','Segoe Script',cursive;
   --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .2 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
@@ -75,22 +75,19 @@ h2,h3,h4{font-weight:700}
 #map-area .map-home:hover{background:var(--leather)}
 #map-area .map-home:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #map-area .map-home[hidden]{display:none}
-/* the clock button: Wagons ho! or Wait a day (bottom right) */
-.map-go{position:absolute;right:10px;bottom:calc(var(--dock,0px) + 10px);z-index:3;min-width:124px;min-height:44px;padding:0 16px;border:1px solid var(--leather);border-radius:3px;background:var(--gold);color:var(--ink);font:700 18px var(--display);white-space:nowrap;box-shadow:0 1px 4px rgba(46,42,34,.5)}
-.map-go:hover:not([disabled]){background:#C4AB78}
-.map-go[disabled]{background:var(--leather);color:var(--paper);cursor:default}
 /* the picked town, along the bottom of the map: only on a phone held upright (the Town panel is beside the map otherwise) */
 .town-card{display:none}
 /* a town was tapped: a small popup beside it, and the strip of routes along the bottom (src/ui/map_panel.js) */
-.mp-pop{position:absolute;z-index:4;width:184px;padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px;background:var(--paper) var(--grain);border:2px solid var(--leather);border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
-.mp-pop h3{font:700 20px/1.1 var(--display)}
-.mp-pop .btn{min-height:40px;padding:0 10px}
+.mp-pop{position:absolute;z-index:4;width:120px;padding:5px 6px 6px;display:flex;flex-direction:column;gap:4px;background:var(--paper) var(--grain);border:2px solid var(--leather);border-radius:4px;box-shadow:0 3px 9px rgba(0,0,0,.35)}
+.mp-pop h3{font:700 13px/1.1 var(--display)}
+.mp-pop .btn{min-height:26px;padding:0 6px;font-size:11px}
 /* opacity: fully opaque, browsers without a graphics card draw the map under it out of place */
 .mp-strip{opacity:.999;position:absolute;left:0;right:0;bottom:0;z-index:4;padding:6px 10px 8px;background:var(--paper) var(--grain);border-top:2px solid var(--leather)}
 .mp-head{display:flex;align-items:center;gap:8px}
 .mp-head b{flex:1;min-width:0;font:700 18px/1.1 var(--display)}
 .mp-head .btn{min-height:40px}
 .mp-x{width:40px;height:40px;border:0;background:none;font:26px/1 system-ui,sans-serif;color:var(--leather)}
+.snow-note{margin:4px 0;padding-left:8px;border-left:4px solid var(--neg);font-size:15px;line-height:1.25} /* the wagon would be snowed in where it is going: on the strip and in the Town panel's routes */
 .mp-routes{display:flex;gap:6px;margin-top:4px;overflow-x:auto}
 .mp-route{flex:1 0 auto;min-height:48px;padding:4px 10px;text-align:left;border:1px solid var(--rule);border-radius:3px;background:transparent;font-size:14px;line-height:1.2}
 .mp-route b{display:block;font:700 16px/1.15 var(--display)}
@@ -104,7 +101,7 @@ h2,h3,h4{font-weight:700}
 #tabs button[aria-current]{background:var(--paper);border-color:var(--leather);box-shadow:inset 0 -3px 0 var(--gold)}
 #panel{flex:1;min-height:0;overflow:auto;background:var(--paper) var(--grain)}
 [data-panel]{padding:6px 0 24px}
-/* Fleet, Inventory and Home, inside the Holdings tab: stays in view while the panel scrolls */
+/* Fleet, Inventory and Home, inside the Freight tab: stays in view while the panel scrolls */
 #subnav{position:sticky;top:0;z-index:5;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--card);border-bottom:1px solid var(--leather)}
 #subnav button{min-height:46px;padding:2px 4px;border:0;border-left:1px solid var(--rule);background:none;display:flex;align-items:center;justify-content:center;gap:6px;font:700 15px var(--display)}
 #subnav button:first-child{border-left:0}
@@ -112,12 +109,18 @@ h2,h3,h4{font-weight:700}
 #subnav button[aria-current]{background:var(--paper);box-shadow:inset 0 -3px 0 var(--gold)}
 #p-map,#p-town .tn-head,#p-town .tn-body,#p-inventory,#p-home,#p-news,#p-saloon{padding-left:14px;padding-right:14px}
 .town-name{font:700 30px/1.1 var(--display);margin:8px 0 2px}
-.town-name.sign{font:italic 700 27px/1.05 var(--sign);color:var(--sign-ink)}
+.town-name.sign{flex:1;min-width:0;font:italic 700 27px/1.05 var(--sign);color:var(--sign-ink);white-space:nowrap} /* a long name is set smaller, on one line (fmt.js fitName) */
 .sub{font-size:15px;color:var(--leather)}
 .sub.pad{padding:0 14px}
 .facts{display:flex;flex-wrap:wrap;gap:4px 22px;margin:8px 0}
 .facts dt{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--leather)}
 .facts dd{font:700 20px var(--display);margin:0}
+/* under the picture on the Town page: name and text, founding and people, the wealth box */
+.tn-about{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:0 10px;margin:6px 0 8px;padding-bottom:10px;border-bottom:2px solid var(--gold)}
+.tn-about .town-name{margin:0 0 4px}
+.tn-about p{line-height:1.3}
+.tn-about .facts{flex-flow:column-reverse;justify-content:flex-end;gap:8px;max-width:90px;margin:0;line-height:1.15}
+#p-town .tn-head .places{padding:4px 0}
 .trip-info{margin:8px 0 4px}
 /* route options in the Town panel (docs/ROADS.md) */
 .routes{margin:8px 0 4px}
@@ -141,7 +144,6 @@ h2,h3,h4{font-weight:700}
 .nb-tabs button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--gold)}
 .nb-tabs.six{display:grid;grid-template-columns:repeat(3,1fr)}
 .nb-jobs{margin-bottom:10px}
-.nb-filter{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .nb-round{display:flex;align-items:center;gap:10px;margin:8px 0}
 .nb-round .btn{flex:none}
 .letter p+p{margin-top:8px}
@@ -184,14 +186,14 @@ h2,h3,h4{font-weight:700}
   .town-card .town-pic{height:93px;object-position:50% 75%;margin:0;border-width:0 0 1px;border-radius:0} /* a strip of the picture, low enough to keep the people whole: the Town page has all of it */
   .town-card .tc-text{padding:6px 12px 8px}
   .town-card .tc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
-  .town-card .town-name{min-width:0;margin:0}
+  .town-card .town-name{margin:0}
   .town-card .facts{flex:none;flex-wrap:nowrap;gap:14px;margin:0;line-height:1.15}
   .town-card .facts dt{font-size:12px}
   .town-card p{margin-top:2px;font-size:16px;line-height:1.3}
   /* auto columns: a long name (Idle Pursuits) takes a little room from the short ones, and stays on one line */
   #tabs{grid-row:3;grid-template-columns:repeat(6,auto);gap:0;padding:0;border-top:2px solid var(--gold);border-bottom:0}
   #tabs button{min-height:54px;font-size:12px;border-radius:0;padding:2px 0;white-space:nowrap}
-  #tabs button img{width:22px;height:22px}
+  #tabs button img{width:36px;height:30px}
   .town-name{font-size:26px}
 }
 @media (max-width:359px){#tabs button{font-size:10.5px}.row>img{display:none}}
@@ -232,30 +234,45 @@ h2,h3,h4{font-weight:700}
 .fr-fix .px{min-width:124px;padding:0 12px}
 .mk-place .busy-note{margin:8px 0 0}
 .mk-list{padding-bottom:12px}
-/* the market's places: a big one takes the full width, small ones share a line */
-.places{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:4px 14px}
-.place{min-height:64px;padding:8px 10px;display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--leather);border-radius:3px;background:var(--card);color:var(--ink)}
+/* the player, above the town's places: Tailor's Togs, the hat and the clothes they have on, and a box for their portrait */
+.player{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;gap:6px 10px;padding:4px 14px 10px}
+.player .figure{grid-column:2;grid-row:1/3}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{min-height:112px;padding:6px 3px 8px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;border:1px solid var(--leather);border-radius:4px;background:var(--card);box-shadow:inset 0 -4px 0 var(--gold);color:var(--ink)}
+.tile:hover:not([disabled]){background:var(--paper)}
+.tile:active:not([disabled]){transform:translateY(1px)}
+.tile[disabled]{cursor:default}
+.tile>img,.tile i{width:min(64px,100%);height:auto;aspect-ratio:1}
+.tile i{display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:12px;background:var(--paper)}
+.tile i img{width:88%;height:auto}
+.tile span{flex:1;display:grid;align-items:center;font:700 min(13px,3.15cqw)/1.1 var(--sign);text-align:center}
+.hat-line{font-size:15px;line-height:1.25;color:var(--leather)}
+/* a box for an engraving of a standing figure, twice as tall as it is wide. The player's is 125% of the town's, so that the two can match */
+.figure{aspect-ratio:1/2;align-self:start;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;border:1px solid var(--leather);border-radius:3px;background:var(--card) var(--grain);color:var(--leather);text-align:center;font-size:13px;line-height:1.15}
+.figure span::first-letter{text-transform:uppercase}
+.figure.wealth{width:72px}
+.figure.profile{width:90px}
+/* the town's places, one to a line */
+.places{display:flex;flex-direction:column;gap:7px;padding:4px 14px}
+.place{min-height:82px;padding:8px 12px;display:flex;align-items:center;gap:14px;text-align:left;border:1px solid var(--leather);border-left:5px solid var(--gold);border-radius:3px;background:var(--card);color:var(--ink)}
 .place:hover:not([disabled]){box-shadow:inset 0 -3px 0 var(--gold)}
 .place:active:not([disabled]){transform:translateY(1px)}
 .place[disabled]{background:transparent;border-color:var(--rule);opacity:.6;cursor:default}
-.place img{flex:none;width:32px;height:32px}
-.place span{min-width:0}
-.place b{display:block;font:700 18px/1.15 var(--display)}
-.place small{display:block;line-height:1.2}
+.place img,.place svg{flex:none;width:60px;height:60px}
+.place span{flex:1;min-width:0}
+.place b{display:block;font:700 26px/1.1 var(--display)}
+.place small{display:block;font-size:15px;line-height:1.25}
+.place b+small{font-size:18px}
 .place small b{display:inline;font:inherit;font-weight:700}
-.place .own{color:var(--neg);font-style:italic}
-.place.board{grid-column:1} /* so that Current Freight is always beside it */
-.place.big{grid-column:1/-1;border-left:4px solid var(--gold);padding:12px}
-.place.big img{width:52px;height:52px}
-.place.big b{font-size:23px}
-.hats{display:flex;flex-wrap:wrap;gap:6px;padding:4px 14px}
-.hat{width:78px;min-height:76px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;border:1px solid var(--rule);border-radius:3px;background:transparent;color:var(--ink);font-size:14px;line-height:1.1}
-.hat img,.hat i{width:48px;height:48px}
-.hat:hover:not([disabled]){border-color:var(--leather)}
-.hat[aria-pressed=true]{border-color:var(--leather);background:var(--card);box-shadow:inset 0 -3px 0 var(--gold);font-weight:700}
-.hat[disabled]{cursor:default}
-.hat[disabled]:not([aria-pressed=true]){opacity:.5}
-.hat-line{padding:0 14px 8px;font-size:15px;color:var(--leather)}
+.place .own{flex:none;max-width:98px;color:var(--neg);font-style:italic}
+#p-town{container-type:inline-size}
+@container (max-width:389px){ /* a narrow phone, or the side panel on one held sideways: the names stay on one line */
+  .place{gap:10px;padding:8px 10px}
+  .place img,.place svg{width:48px;height:48px}
+  .place b{font-size:23px}
+  .place b+small{font-size:16px}
+  .place .own{max-width:72px;font-size:14px}
+}
 .hat-here{display:flex;align-items:center;gap:8px;margin-top:4px}
 .row.hat-row{grid-template-columns:48px minmax(0,1fr) 76px;background:rgba(180,154,101,.12)}
 .mk-place:not(:empty){padding:8px 14px 4px;border-top:1px solid var(--rule)}
@@ -390,12 +407,13 @@ h2,h3,h4{font-weight:700}
 /* ---- title screen (src/ui/splash_ui.js). Art hook: :root{--splash-art:url(art/title.jpg)} ---- */
 :root{--splash-art:none}
 .modal.settings{position:fixed;z-index:80}
-.splash{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;overflow:auto;
+.splash{position:fixed;inset:0;z-index:70;display:flex;overflow:auto;
   background-color:var(--leather);background-image:var(--splash-art),radial-gradient(ellipse at 50% 30%,#7A5232 0%,#3E2615 75%);
   background-size:cover;background-position:center;padding:0 16px;color:var(--parch)}
 .splash[hidden]{display:none}
-.sp-card{width:100%;max-width:380px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:24px 0}
-.sp-art{max-width:70%;height:auto;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
+.sp-card{width:100%;max-width:380px;margin:auto;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:24px 0}
+.sp-art{flex:none;width:min(100vw - 32px,640px,80vh);padding:5px;background:var(--paper) var(--grain);border:1px solid var(--gold);border-radius:3px;box-shadow:0 4px 12px rgba(0,0,0,.45)} /* an engraving printed on the paper; on a wide screen it is wider than the buttons */
+.sp-art img{display:block;width:100%;height:auto;mix-blend-mode:multiply}
 .splash h1{font:700 46px/1.05 var(--display);color:var(--gold);text-shadow:0 3px 0 rgba(0,0,0,.35)}
 .sp-tag{font-size:18px;opacity:.9}
 .sp-sub{font:italic 400 24px var(--display);color:var(--gold)}
@@ -416,10 +434,12 @@ h2,h3,h4{font-weight:700}
 
 /* small popup (hire hands, and similar choices) */
 .dlg{position:absolute;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(57,58,50,.55)}
-.dlg-box{width:100%;max-width:380px;padding:16px 18px;background:var(--paper) var(--grain);border:2px solid var(--leather);border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.dlg-box{width:100%;max-width:380px;max-height:100%;overflow:auto;padding:16px 18px;background:var(--paper) var(--grain);border:2px solid var(--leather);border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 .dlg-box h3{font:700 22px var(--display);margin-bottom:6px}
 .dlg-box p{margin-bottom:12px}
 .dlg-btns{display:flex;flex-direction:column;gap:8px}
+.dlg-btns .btn:has(img){display:flex;align-items:center;gap:12px;padding:4px 12px;text-align:left} /* a choice with a picture: hats */
+.dlg-btns .btn small{display:block;font-weight:400}
 
 /* a short message that shows for 1.5 seconds and fades (dialog.js toast) */
 .toast{position:absolute;left:50%;top:40%;z-index:90;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 32px);padding:12px 20px;background:var(--paper) var(--grain);border:2px solid var(--leather);border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.35);font:700 20px var(--display);text-align:center;pointer-events:none;transition:opacity .3s}
@@ -430,6 +450,9 @@ h2,h3,h4{font-weight:700}
 .saloon-intro{font-family:var(--display);font-style:italic;font-size:17px;color:var(--leather);margin-bottom:4px}
 #p-saloon .card{margin:10px 0}
 #p-saloon .card .btn{min-height:36px;flex:none}
+.sl-idle .btn{width:100%}
+.sl-idle small{display:block;margin-top:6px}
+.sl-why{margin:0 0 8px;padding-left:8px;border-left:4px solid var(--gold)}
 .mg{position:fixed;inset:0;z-index:85;display:flex;flex-direction:column;background:#141210}
 .mg-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;background:var(--leather);color:var(--paper)}
 .mg-title{font:700 20px var(--display);color:var(--paper);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -451,11 +474,6 @@ h2,h3,h4{font-weight:700}
 .busy-note{margin:4px 14px;padding:6px 10px;border-left:4px solid var(--gold);background:rgba(180,154,101,.16);font-size:15px}
 
 /* the ledger button sits at the right of the town's name */
-.th{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.th .town-name{min-width:0;overflow-wrap:anywhere}
-.ledger-btn{flex:none;width:46px;height:46px;display:flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:4px;background:none;padding:0}
-.ledger-btn:hover{background:rgba(101,83,68,.14);border-color:var(--leather)}
-.ledger-btn:active{transform:translateY(1px)}
 
 /* l with a stroke, for Atłʼóóh (src/ui/saloon_ui.js): the bundled EB Garamond has no such letter */
 .l-stroke{position:relative;display:inline-block;margin:0 .05em 0 .03em}

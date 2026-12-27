@@ -1,57 +1,13 @@
-// Shared UI helpers. Commodity engraving IDs are explicit; all others retain SVG art.
-export const APPROVED_GOOD_ART = Object.freeze([
-  'assay_scales',
-  'barbed_wire',
-  'beaver_pelts',
-  'bituminous_coal',
-  'blacksmith_anvils',
-  'brass_ammunition',
-  'breeding_horses',
-  'canned_peaches',
-  'canvas_bolt',
-  'cap_ball_revolvers',
-  'cedar_shingles',
-  'charcoal_sacks',
-  'coffee_beans',
-  'copper_ingots',
-  'cornmeal',
-  'denim_bolts',
-  'draft_oxen',
-  'dried_beans',
-  'dried_salmon',
-  'gateway_whiskey',
-  'gold_dust',
-  'hard_tack',
-  'havana_cigars',
-  'iron_ore',
-  'kerosene_drums',
-  'laudanum_vials',
-  'lead_galena',
-  'lever_rifles',
-  'parlor_organs',
-  'picks_shovels',
-  'pine_timber',
-  'pocket_watches',
-  'quinine_tincture',
-  'range_cattle',
-  'redwood_planks',
-  'salt_pork',
-  'silk_ribbons',
-  'silver_bullion',
-  'surgeon_kits',
-  'trail_mules',
-  'wagon_spokes',
-  'wool_blankets',
-]);
-const APPROVED_GOOD_ART_SET = new Set(APPROVED_GOOD_ART);
+// Shared UI helpers.
 export const ART = {
-  wagon: 'art/marker_wagon.svg',
-  town: { normal: 'art/town_normal.svg', boom: 'art/town_boom.svg', bust: 'art/town_bust.svg' },
-  good: id => `art/goods_${id}.${APPROVED_GOOD_ART_SET.has(id) ? 'png' : 'svg'}`,
-  tab: id => `art/nav_${id}.svg`,
+  wagon: 'art/wagon.webp', // your wagons on the map: seven frames in one picture (wagon_sprite.js)
+  town: name => `art/town_${name}.webp`, // on the map: camp, bust, normal, boom, city, hub (status.js iconOf)
+  good: id => `art/goods_${id}.webp`, // an engraving, 200 x 200 with a clear background, at every size the game shows it
+  tab: id => `art/nav_${id}.webp`, // the six tabs: engravings, all to one scale on 144 x 120 (three times their size on a phone)
+  sub: id => `art/nav_${id}.svg`, // the buttons inside Freight: line drawings
   purse: { hand: 'art/purse_hand.svg', total: 'art/purse_total.svg' }, // the money button in the status bar
-  board: 'art/help_wanted.png', // Contracts, on the Town panel
-  freight: 'art/current_freight.png',
+  board: 'art/help_wanted.webp', // Contracts, on the Town panel
+  freight: 'art/current_freight.webp',
   hat: id => `art/hats/${id}.png`,
   townPicture: id => (TOWN_PICTURES.includes(id) ? `art/towns/${id}.webp` : null),
 };
@@ -69,11 +25,23 @@ export const streetLayers = (buildings, have = STREET_ART) => (have.includes('st
 /** A phone held upright: the layout with the tabs along the bottom (style.css has the same 699px). */
 export const upright = () => window.matchMedia('(max-width: 699px)').matches;
 
+let signReady = 0; // the sign lettering has other widths than the font shown until it has loaded: 1 = asked for, 2 = here
+/** Put a town's name on one line: at the stylesheet's size if it fits, else in smaller type. It is never squashed. */
+export function fitName(el) {
+  const room = el ? el.clientWidth : 0;
+  if (!room) return; // not on screen
+  if (!signReady) { signReady = 1; document.fonts.load("italic 700 27px 'Copperplate CC'").then(() => { signReady = 2; }, () => {}); }
+  const key = `${el.textContent}|${room}|${signReady}`;
+  if (el.dataset.fit === key) return;
+  el.dataset.fit = key; el.style.fontSize = '';
+  const full = parseFloat(getComputedStyle(el).fontSize), wide = el.scrollWidth;
+  if (wide > room) el.style.fontSize = `${Math.floor((full * room / wide) * 9.8) / 10}px`; // a hair under: the last letter leans out
+}
+
 export const num = n => Math.round(n).toLocaleString('en-US');
 export const money = n => '$' + num(n);
 export const lbs = n => num(n) + ' lbs';
 // What a place is called by its size.
-export const settlement = pop => pop < 400 ? 'Camp or trading post' : pop < 2000 ? 'Settlement' : pop < 10000 ? 'Town' : 'City';
 // Why a buying or selling job is waiting (see jobs.js).
 export const JOB_STATUS = {
   working: 'Working',

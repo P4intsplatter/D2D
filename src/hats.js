@@ -1,5 +1,5 @@
 // hats.js: pure. Hats (data/hats.json, docs/MOVING_UP.md). A hat makes prices better in one place of the market (data/locales.json)
-// and sometimes worse in another; some are only for looks. A hat is bought once: state.hats = [ids], and any wagon can wear it:
+// and sometimes worse in another; some are only for looks. Tailor's Togs sells them all, in every town. A hat is bought once: state.hats = [ids], and any wagon can wear it:
 // wagon.hat = id. It can be changed freely until the wagon's first trade in a town (wagon.hatSet), then stays on until it leaves.
 let HATS = [], BY_ID = new Map(), PLACE_OF = new Map(); // good id -> id of the place that deals in it
 
@@ -23,8 +23,8 @@ export function edgeAt(hatId, placeId) {
 export const edge = (hatId, goodId) => (hatId ? edgeAt(hatId, PLACE_OF.get(goodId)) : 0);
 
 export const owned = (state) => (Array.isArray(state.hats) ? state.hats : []).map(def).filter(Boolean);
-/** Hats this place sells that the player does not have yet. */
-export const forSale = (state, placeId) => HATS.filter((h) => h.sold === placeId && !(state.hats || []).includes(h.id));
+/** What Tailor's Togs has for the player: every hat they do not own yet, those that help first. */
+export const forSale = (state) => HATS.filter((h) => !(state.hats || []).includes(h.id)).sort((a, b) => Boolean(b.pct) - Boolean(a.pct));
 
 const inTown = (w) => Boolean(w && !w.trip && w.location);
 

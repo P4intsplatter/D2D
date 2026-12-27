@@ -3,27 +3,48 @@
 ## Next version (Milestone 8, Hang Your Hat)
 - **More map on phones.** The status bar is one line: the date, where the wagon is, and money. With a town picked, about 520 of the screen's 815 points are map (was 240); with none, about 720 (was 660).
 - **A town's card.** On a phone held upright, a town picked on the map shows along the bottom: a strip of its picture, its name, people, founding and a line about it. The strip of routes takes its place while you choose a road. A tap on open map puts it away (the first tap closes the popup, if it is open).
-- **The Town tab is a whole page** on a phone held upright, with everything the panel had. It also has the clock button, since the map is covered.
+- **The Town tab is a whole page** on a phone held upright, with everything the panel had.
+- **The Town page, laid out again.** Under the picture: the town's name and a line about it, then founding and population, then a box for the town's wealth. The box says how the town is doing in words until its engravings are drawn; the line from "Destitute Sharecroppers" to "Gilded Gentry" is now only on the Home page. The line with the size of the town, its region and terrain is gone.
+- **One line for each place in town,** with a larger picture and what you carry for it at the right. The place the town is known for is still first. Contracts, Current Freight and the Mercantile Ledger are lines too, and the ledger's button by the town's name is gone. Everything on the page scrolls.
+- **Tailor's Togs** sells hats, all of them in every town. The other places no longer do. Beside it is the hat you have on (tap it to change), room for clothes, and a box for a portrait; those two do nothing yet.
+- **Sharper pictures** of the goods, Contracts and Current Freight, by the owner (200 x 200, `art/*.webp`). The old SVG drawings of the goods and the wagons are gone, and so is every mention of them in the code.
+- **New town icons on the map,** engraved by the owner (`art/town_*.webp`): a tent for hard times, clapboard fronts for an ordinary town, a stone front and a carriage for a boom, and a flag for a town that booms for good (San Francisco, Salt Lake City, Denver, and your home town once you have given it everything). A bigger town has a bigger icon, and all of them shrink as you zoom out. A sixth, for a city of the Gilded Age, waits for Milestone 9.
+- **Camps.** A place that is not a town yet shows as a campfire, with its name in lighter letters. No trail made for the game leads there until it is founded; the old overland roads still pass by. A tap says that it is not a town yet.
+- **Kettle Falls** has the campfire too, because it is not built up. It trades as before.
+- **Your wagons walk.** The wagon on the map is now an engraving by the owner (`art/wagon.webp`): an ox and covered wagon, seen from the side going east or west, from the front going south and from behind going north. The ox walks while the wagon moves and stands while it waits at a pass or a ford, or while time stands still. Wagons glide along the trail; they used to hop twice a second.
+- The wagon you are looking after has its gold ring on the ground around it, and the number for wagons being loaded floats above them.
+- **New pictures on the six tabs,** engraved by the owner (`art/nav_*.webp`): a map, two shop fronts, a covered wagon, a bound book, a checkerboard and a wagon wheel. They are larger than the old drawings: 36 x 30 on a phone, 43 x 36 on a wide screen. Fleet, Inventory and Home, inside Freight, keep their line drawings.
+- **A new title picture:** an engraving of a freight depot, by the owner (`art/title.webp`, 1200 x 450), in place of the drawn wagon. With a phone on its side the title screen now scrolls from its top.
 - **Money button.** A sack of money shows the cash on this wagon, a piggy bank all you have (every wagon and the safe at home). One button switches between them, and the choice is remembered. New icons: `art/purse_hand.svg`, `art/purse_total.svg`.
-- "Wagons ho!" and "Wait a day" are at the bottom right of the map, on every screen. The button that brings back the wagon is now a crosshair.
-- Tapping the place in the status bar switches wagons and says which one it is. On the trail it shows where the wagon is going and about how long is left. The level and the number of wagons are off the bar (Holdings has both).
+- **No more clock buttons.** "Wagons ho!" and "Wait a day" are gone, and so is the space bar. Sending a wagon starts the journey at once, and time runs until a wagon arrives. If the wagon cannot leave, Route Here says what it is waiting for (snow in a pass, damage, a load going elsewhere) and leads to Idle Pursuits.
+- **Waiting is at Idle Pursuits:** "Just while away some hours..." passes a day, or the time until a wagon arrives if one is on the road. Playing a game passes time too, about a day every two minutes in town. When the trip you were waiting for can start, the clock stops and the game says so.
+- An ambush while you play one of the games is announced in the bar above it. The fight used to wait unseen behind the game, with time stopped.
+- A wagon that was loaded but could not leave, because a pass closed meanwhile, now says so on screen as well as in the Daybook.
+- **Snowed-in passes** have a red bar at each way in and small red x's along the trail between them.
+- **A warning before you get snowed in.** If snow will leave a wagon no way out of the town you are sending it to, within two weeks of arriving, the routes say so before you press Send: the last day to leave, and the day the road opens again.
+- **The popup on a town** is 65% of its old size and has two buttons, Route Here and Prices. Prices opens the Town page at the prices last seen there or, if there are none yet, at everything the papers and rumors have said about the town, with dates. Due Diligence is no longer in the popup, and the Journal no longer narrows to one town.
+- **New names for tabs:** Holdings is now **Freight**, the Notebook is the **Journal**, and Settings is **Player**.
+- Long town names are set in smaller type to stay on one line.
+- The button that brings back the wagon is now a crosshair.
+- Tapping the place in the status bar switches wagons and says which one it is. On the trail it shows where the wagon is going and about how long is left. The level and the number of wagons are off the bar (Freight has both).
 - Short messages all show for 1.5 seconds. On a phone they sit low on the map, above the town's card.
-- Town names in the Town panel and on the card are in Copperplate CC (`fonts/`, open licence), as a trial. The map and the status bar keep EB Garamond.- **A picture for every town:** all forty-five towns have an aged sepia photograph at the top of the Town panel, shown whole on every screen. It loads when the town is opened, and stays available offline after that.
+- Town names in the Town panel and on the card are in Copperplate CC (`fonts/`, open licence), as a trial. The map and the status bar keep EB Garamond.
+- **A picture for every town:** all forty-five towns have an aged sepia photograph at the top of the Town panel, shown whole on every screen. It loads when the town is opened, and stays available offline after that.
 - **One big place in each town.** San Francisco, Galveston and Omaha are known for goods in two places and showed two big buttons. On a tie the big one is now the first of General Store, Mine Camp, Livestock Lot, Pawnbroker, Stockpiles.
 - The Bulletin Board is now **Contracts**, with a Help Wanted sign by the owner, and the paper says to "see Contracts in" a town. Current Freight has a loaded wagon, also by the owner.
 - The Saloon tab is now **Idle Pursuits**, so it is not mistaken for the saloon you can buy.
 - **Current Freight,** a new place beside Contracts in every town, takes the wagon's details off the Town panel: load and space, the docks and the town warehouse, sundries to sell, and what is aboard. It also has the wagon's condition and a **Repair wagon** button, the same as in Fleet. Notices about loading and handling still show in every place while they last.
 - "On my wagon" and "Made here" are in Current Freight, and show one list or the other, never both at once. It opens on what is aboard.
 - The empty bands above the status bar and below the tabs in the installed app are gone, on every screen. The game was leaving room for the phone's own bars, which the phone already does.
-- **A letter from your sister** comes on 1 April 1860, or in the first town you stop in after that. The Notebook has a Letters section for it.
-- **A home.** The letter opens a Home panel in Holdings. Settle in any town by opening a shop there ($3,500). It is for good. The Town panel has a "Settle here" button.
+- **A letter from your sister** comes on 1 April 1860, or in the first town you stop in after that. The Journal has a Letters section for it.
+- **A home.** The letter opens a Home panel in Freight. Settle in any town by opening a shop there ($3,500). It is for good. The Town panel has a "Settle here" button.
 - **A safe.** The apartment over the shop ($5,000) has one, and it works as a bank: any wagon parked at home can leave money or take it out. The total at the top of the screen counts it.
 - **A homestead** ($7,500) grows canned peaches, dried beans and cornmeal: a Farm Wagon load on the first of each month, free to collect. The barn keeps three months of it.
 - **A small saloon** ($15,000) takes the place of your shop. Poker and whiskey pay about $600 into the safe on the first of each month.
 - **A warehouse** ($35,000) stores any goods for as long as you like. Nothing spoils in it, and any wagon at home can use it.
 - **A mansion** ($60,000) goes up over three months. It is for show.
 - **Give back to your town:** a school ($60,000), a bank ($75,000), a theatre ($110,000) and an opera house ($190,000). The school keeps the town from ever going bust, each step raises its prices and fills its shelves a little more, and with the opera house it booms for good.
-- **Local agents are gone,** and so is the Warehouses panel in Holdings. A sale that cannot reach its price waits, and the goods stay on the wagon.
+- **Local agents are gone,** and so is the Warehouses panel. A sale that cannot reach its price waits, and the goods stay on the wagon.
 - Old saves: whatever an agent still held is paid to your first wagon when the save is loaded (the money, plus what the goods cost you), with a line in the Daybook.
 - The weaving game has a woodcut loom, frames and four yarn pictures by the owner. Each color always uses the same picture. The Mirror button is gone: every row is woven by hand and counts toward the stars.
 - **The poker table** is drawn in perspective, with a wood-grain rim in town and a worn, striped wool blanket with frayed edges on the trail. The other players sit around it with engraved portraits by the owner above their cards, always looking toward the table, and the card backs are an ornate red and white. Your own seat is at the near rim, with a bigger hand and bigger buttons.

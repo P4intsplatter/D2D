@@ -1,12 +1,13 @@
 // Town panel: the town in focus (picked on the map, else where the active wagon is). Shows what the town is,
 // lets you send the active wagon there, and holds the market when that wagon is parked here. Towns you are not
-// in show the prices you last saw.
-// api needs: townInFocus, town, population, townStatus, blurb, seenAt, activeWagon, quoteTrip, startTrip, setActiveWagon,
-//            wagonName, openLedger, selectTown, data.goods (+ everything market_ui needs)
+// in show the prices you last saw, or, until you have seen any, what the papers and rumors have said about them.
+// api needs: townInFocus, town, population, townStatus, blurb, seenAt, activeWagon, quoteTrip, heldUp, waitFor, snowedIn, idle, showTab,
+//            setActiveWagon, wagonName, openLedger, selectTown, data.goods (+ everything market_ui needs)
 import * as marketUi from './market_ui.js';
 import { ask, toast } from './dialog.js';
 import { packWagon } from './saloon_ui.js';
-import { money, num, lbs, durH, agoH, pretty, settlement, streetLayers, upright, ART } from './fmt.js';
+import { heardOf } from './news_ui.js';
+import { money, num, lbs, durH, agoH, streetLayers, fitName, ART } from './fmt.js';
 
 let root, api, S, N = 0, head, body, mkt, last = '', note = '', shown = '', wasHere = false;
 
@@ -22,7 +23,7 @@ export function mount(rootEl, state, a) {
       const r = await sendTo(id);
       if (!r) return; // cancelled
       note = r.ok ? '' : (r.error || 'The trip could not start.');
-    } else if (b.dataset.ho !== undefined) api.go();
+    } else if (b.dataset.wait !== undefined) { waitOut(id); return; }
     else if (b.dataset.open) { api.setActiveWagon(b.dataset.open); note = ''; }
     else if (b.dataset.ledger !== undefined) api.openLedger(id);
     else if (b.dataset.home !== undefined) { api.showTab('home'); api.redraw(); return; }
@@ -43,6 +44,17 @@ export async function sendTo(id) {
   if (r.ok) api.selectTown(null, false);
   else if (!w.trip) { const q = api.repairQuote(w.uid); if (q && !q.canTravel) { toast(`Repair wagon for ${money(q.cost)}`); return { ...r, told: true }; } }
   return r;
+}
+
+/** The active wagon cannot leave for this town yet: go and pass the time. */
+export function waitOut(id) { api.waitFor(api.activeWagon().uid, id); api.showTab('saloon'); api.redraw(); }
+
+/** A warning for a wagon that would get to a town at hour `etaH` and be snowed in there ('' if it would not). */
+export function snowNote(id, etaH) {
+  const s = api.snowedIn(id, etaH), name = api.townName(id), day = (h) => api.dateOf(h).replace(/, \d+$/, '');
+  if (!s) return '';
+  return `<p class="snow-note">${s.leaveBy === null ? `${name} will be snowed in when this wagon gets there. It could not leave until ${day(s.until)}.`
+    : `Snow will shut ${name} in. Leave by ${day(s.leaveBy)}, or this wagon is stuck there until ${day(s.until)}.`}</p>`;
 }
 
 /** Why no road leads there, from a trip quote. */
@@ -94,17 +106,24 @@ function routeList(q, w, rerouting, now) {
       <span class="rt-desc">${names(o.classes)} · ${names(o.terrain)}</span></label>`).join('');
   const list = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0]);
   const same = rows.filter(o => o.same.length).map(o => `<p class="rt-same">${list(o.same.map(k => ROUTE_NAME[k]))}: same as ${ROUTE_NAME[o.kind]}</p>`).join('');
-  return `<div class="routes"><p class="rt-head"><b>${rerouting ? `Reroute ${api.wagonName(w)} from where it is` : `Routes for ${api.wagonName(w)}`}</b></p>${items}${same}</div>`;
+  return `<div class="routes"><p class="rt-head"><b>${rerouting ? `Reroute ${api.wagonName(w)} from where it is` : `Routes for ${api.wagonName(w)}`}</b></p>${items}${same}${picked ? snowNote(api.townInFocus(), picked.etaH) : ''}</div>`;
 }
 
 // How the town is doing, as far as you know. The engine has three states, so the tick has three places, and between ordinary
 // times and a boom it stands as far along as your gifts have brought your home town (0 to 1, status.js lift).
 const WEALTH = { bust: [8, 'hard times'], normal: [50, 'ordinary times'], boom: [92, 'booming'] };
-export function prosperity(id) {
+function fortune(id) {
   const st = api.townStatus(id), hm = api.home(), raised = st === 'normal' && hm.home && hm.home.town === id ? hm.lift : 0;
-  const at = WEALTH[st][0] + (WEALTH.boom[0] - WEALTH.normal[0]) * raised, word = raised ? 'better than ordinary times' : WEALTH[st][1];
+  return { at: WEALTH[st][0] + (WEALTH.boom[0] - WEALTH.normal[0]) * raised, word: raised ? 'better than ordinary times' : WEALTH[st][1] };
+}
+/** The same as a line with a tick, on the Home page. */
+export function prosperity(id) {
+  const { at, word } = fortune(id);
   return `<div class="prosper" role="img" aria-label="Prosperity: ${word}"><div class="ps-line"><i style="left:${at}%"></i></div><span>Destitute Sharecroppers</span><span>Gilded Gentry</span></div>`;
 }
+
+// On the Town page: a box for an engraving of how rich the town is (the owner is drawing them, 27 Dec 2026). Until then, words.
+const wealthBox = (id) => `<div class="figure wealth"><b>Town wealth</b><span>${fortune(id).word}</span></div>`;
 
 // The header space at the top of the Town panel and of the Home panel: Main Street with your buildings on it if this is
 // home (fmt.js streetLayers), else the town's own picture, else the empty street, else a placeholder.
@@ -112,7 +131,7 @@ export function picture(id) {
   const h = api.home(), mine = Boolean(h.home && h.home.town === id), src = ART.townPicture(id);
   const layers = src && !mine ? [] : streetLayers(mine ? h.standing.map(x => x.art) : []);
   if (layers.length) return `<div class="town-pic street" aria-hidden="true">${layers.map(u => `<img src="${u}" alt="">`).join('')}</div>`;
-  return src ? `<img class="town-pic" src="${src}" alt="">` : `<div class="town-pic none" aria-hidden="true"><img src="${ART.town.normal}" alt="" width="40" height="40"></div>`;
+  return src ? `<img class="town-pic" src="${src}" alt="">` : `<div class="town-pic none" aria-hidden="true"><img src="${ART.town('normal')}" alt="" width="40" height="40"></div>`;
 }
 
 /** Population and founding, side by side (also on the town's card on the map, map_panel.js). */
@@ -135,37 +154,38 @@ export function update(state, now) {
   if (!id) {
     h = '<h2 class="town-name">No town selected</h2><p class="empty">Pick a town on the map to see it here.</p>';
   } else {
-    const t = api.town(id), pop = api.population(id);
+    const t = api.town(id);
     const e = api.seenAt(id);
     const others = state.wagons.filter(x => x !== w && !x.trip && x.location === id);
-    let info = '', can = false, routes = '';
+    let info = '', can = false, routes = '', held = null;
     if (!w) info = 'Buy a wagon to travel.';
-    else if (w.trip && w.trip.to === id) info = `Heading here, arrives in ${durH(w.trip.eta_h - N)}.`; // one line, like the one it replaces, so the button below stays in place
+    else if (w.trip && w.trip.to === id) info = `Heading here, arrives in ${durH(w.trip.eta_h - N)}.${api.idle().going ? '' : ' Time is standing still. Send another wagon, or pass the time at Idle Pursuits.'}`;
     else if (w.loading && w.loading.to === id) info = `${api.wagonName(w)} is being loaded, leaves in ${durH(w.loading.until - N)}.`;
     else if (w.loading && w.location !== id) info = `${api.wagonName(w)} is being loaded for ${api.townName(w.loading.to)}.`;
     else if (!here) { // a wagon parked here has its own page, Current Freight (market_ui.js)
       const q = api.quoteTrip(w.uid, id);
-      if (!q.road) info = noRoad(q);
+      held = api.heldUp(w.uid, id);
+      if (held) info = held.text;
+      else if (!q.road) info = noRoad(q);
       else if (q.options && q.options.length) { routes = routeList(q, w, Boolean(w.trip), N); can = true; }
       else { info = `${num(q.distanceMiles)} miles by road, about ${durH(q.etaH - Math.floor(N))} to arrive.`; can = true; }
     }
     const hm = api.home(), mine = hm.home && hm.home.town === id;
     const homeBtn = mine ? '<button class="btn alt" data-home>Your home</button>' : here && hm.open && !hm.home ? '<button class="btn alt" data-home>Settle here</button>' : '';
-    const { travel, going } = api.goAction(), ho = (label) => `<button class="btn${here ? ' alt' : ''}" data-ho ${going ? 'disabled' : ''}>${label}</button>`;
-    const clock = here && upright() ? ho(travel ? 'Wagons ho!' : 'Wait a day') : ''; // on a phone this page covers the map, and the clock button with it
-    h = `<div class="th"><h2 class="town-name sign">${t.name}</h2><button class="ledger-btn" data-ledger title="Open the Mercantile Ledger" aria-label="Open the Mercantile Ledger"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M5 11 L24 15 L43 11 V39 L24 43 L5 39 Z" fill="#8A3B2A" stroke="#393A32" stroke-width="2" stroke-linejoin="round"/><path d="M8 13 L24 17 L40 13 V36 L24 40 L8 36 Z" fill="#E7DDC7" stroke="#393A32" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 17 V40" stroke="#393A32" stroke-width="1.5"/><path d="M11 20 L21 22.5 M11 25 L21 27.5 M11 30 L21 32.5 M27 22.5 L37 20 M27 27.5 L37 25 M27 32.5 L37 30" stroke="#A59D8C" stroke-width="1.4" stroke-linecap="round"/><path d="M33 4 V15 L36 12.5 L39 15 V5 Z" fill="#B49A65" stroke="#393A32" stroke-width="1.2" stroke-linejoin="round"/></svg></button></div>
-      ${picture(id)}
-      <p class="sub">${(t.tags || []).includes('native') ? 'Native settlement' : settlement(pop)} | ${pretty(t.region)}, ${pretty(t.terrain)} terrain</p>
-      ${facts(id)}
-      ${prosperity(id)}
-      <p>${api.blurb(id)}</p>
+    const coming = w && (w.trip || w.loading || {}).to === id;
+    const go = here || coming ? '' : held && held.wait ? '<button class="btn" data-wait>Idle Pursuits</button>'
+      : `<button class="btn" data-go ${can ? '' : 'disabled'}>${w && w.trip ? 'Reroute' : 'Send'} ${w ? api.wagonName(w) : 'wagon'} here</button>`;
+    h = `${picture(id)}
+      <div class="tn-about"><div><h2 class="town-name sign">${t.name}</h2><p>${api.blurb(id)}</p></div>${facts(id)}${wealthBox(id)}</div>
       ${routes || (info ? `<p class="trip-info"><b>${info}</b></p>` : '')}
-      ${others.length || !here || homeBtn || clock ? `<div class="row-btns">${others.map(x => `<button class="btn alt" data-open="${x.uid}">Open ${api.wagonName(x)}</button>`).join('')}
-        ${here ? clock : w && (w.trip || w.loading || {}).to === id ? ho('Wagons ho!') : `<button class="btn" data-go ${can ? '' : 'disabled'}>${w && w.trip ? 'Reroute' : 'Send'} ${w ? api.wagonName(w) : 'wagon'} here</button>`}${homeBtn}</div>` : ''}
-      ${note ? `<p class="note neg" role="status">${note}</p>` : ''}`;
+      ${others.length || go || homeBtn ? `<div class="row-btns">${others.map(x => `<button class="btn alt" data-open="${x.uid}">Open ${api.wagonName(x)}</button>`).join('')}
+        ${go}${homeBtn}</div>` : ''}
+      ${note ? `<p class="note neg" role="status">${note}</p>` : ''}${here ? '' : `<div class="places">${marketUi.ledgerLine()}</div>`}`; // in town it is the last of the places
     if (!here) {
-      if (!e) b = '<h3 class="sec">Local market</h3><p class="empty">No prices known yet. Send a wagon to find out.</p>';
-      else {
+      if (!e) {
+        const heard = heardOf(id);
+        b = `<h3 class="sec">Local market</h3>${heard ? `<p class="sub">You have not seen the prices here yet. This is what you have heard.</p>${heard}` : '<p class="empty">No prices known yet, and no word of this town. Send a wagon to find out.</p>'}`;
+      } else {
         const rows = api.data.goods.filter(g => e.g[g.id] && (e.g[g.id][2] > 0 || e.g[g.id][0] > 0)).map(g => {
           const [buy, sell, stock] = e.g[g.id];
           return `<tr><th scope="row"><img src="${ART.good(g.id)}" alt="" width="24" height="24" onerror="this.style.visibility='hidden'">${g.name}</th><td class="num">${num(stock)}</td><td class="num">${money(buy)}</td><td class="num">${money(sell)}</td></tr>`;
@@ -176,7 +196,6 @@ export function update(state, now) {
     }
   }
   const key = h + b;
-  if (key === last) return;
-  last = key;
-  head.innerHTML = h; body.innerHTML = b;
+  if (key !== last) { last = key; head.innerHTML = h; body.innerHTML = b; }
+  fitName(head.querySelector('.sign'));
 }

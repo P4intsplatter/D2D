@@ -1,9 +1,9 @@
-// Home panel (under the Holdings tab, once the letter from the family has come): where to settle, what has been built,
+// Home panel (under the Freight tab, once the letter from the family has come): where to settle, what has been built,
 // the safe, and the next step. Only the next step is ever shown (docs/HANG_YOUR_HAT.md).
 // api needs: home() -> {open, home: {town, since_h, safe, crop, last, store} | null, standing: [{id, label, art}], hasSafe,
 //                       farm: step | null, bar: step | null, stores,
 //                       lift: 0 to 1, booms, pricesUp: %, next: step | null, quote, wagonsHome: [uid], thrives},
-//            buildHome(uid), useSafe(uid, amount), collectHarvest(uid), moveGoods(uid, good, qty), data.goods, activeWagon, setActiveWagon, wagonName, townName, wagonCash, dateOf, openNotebook
+//            buildHome(uid), useSafe(uid, amount), collectHarvest(uid), moveGoods(uid, good, qty), data.goods, activeWagon, setActiveWagon, wagonName, townName, wagonCash, dateOf, openJournal
 import { money, num, ART } from './fmt.js';
 import { ask, toast } from './dialog.js';
 import { picture, prosperity } from './town_ui.js';
@@ -20,7 +20,7 @@ export function mount(rootEl, state, a) {
     const w = api.activeWagon();
     note = { text: '', good: true };
     if (b.dataset.use) api.setActiveWagon(b.dataset.use);
-    else if (b.dataset.letter !== undefined) { api.openNotebook(null, 'letters'); return; }
+    else if (b.dataset.letter !== undefined) { api.openJournal('letters'); return; }
     else if (b.dataset.put || b.dataset.take) {
       const r = api.useSafe(w.uid, b.dataset.put ? +b.dataset.put : -b.dataset.take);
       note = r.ok ? { text: `${b.dataset.put ? 'Put' : 'Took'} ${money(r.moved)} ${b.dataset.put ? 'in' : 'from'} the safe.`, good: true } : { text: r.error, good: false };

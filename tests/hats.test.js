@@ -60,7 +60,7 @@ const goodsOf = (place) => { const p = data.locales.places.find((x) => x.id === 
   assert.equal(w.cash, 425); assert.equal(w.hat, 'straw_hat');
   assert.equal(hats.buy(s, w.uid, 'straw_hat').error, 'HAT_OWNED');
   assert.equal(hats.buy(s, w.uid, 'nonsense').error, 'HAT_UNKNOWN');
-  assert.ok(!hats.forSale(s, 'general_store').some((h) => h.id === 'straw_hat'));
+  assert.deepEqual(hats.forSale(s).map((h) => h.id), ['10_gallon_hat', 'felt_hat', 'top_hat', 'knit_hat', 'racoon_hat', 'railroad_hat'], "Tailor's Togs: all but the one you own, those that help first");
   assert.ok(hats.wear(s, w.uid, null).ok && !w.hat); assert.ok(hats.wear(s, w.uid, 'straw_hat').ok);
   const g = goodsOf('general_store').find((x) => economy.getPrice(s, w.location, x.id, 'buy', 'straw_hat') < economy.getPrice(s, w.location, x.id, 'buy') && s.towns[w.location].stock[x.id] >= 2 && x.haul === 1);
   const price = economy.getPrice(s, w.location, g.id, 'buy', 'straw_hat'), cash = w.cash;

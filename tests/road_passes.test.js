@@ -137,11 +137,30 @@ for (const hour of [hourOf(1870, 1, 15), hourOf(1870, 2, 20), hourOf(1870, 12, 1
   assert.equal(jan.length, P.passes.filter((p) => p.closed.includes(1)).reduce((n, p) => n + p.edges.length, 0), 'January: every shut edge is marked, not one per pass');
   assert.equal(jul.length, 0, 'July: nothing is shut');
   for (const m of jan) assert.ok(m.at >= 0 && m.at < m.pts.length / 2, 'the summit is on the road');
+  // the ways in, where the map draws a bar: both ends of a pass that shuts one piece of road
+  const ways = (id) => jan.filter((m) => m.pass === idxOf(id)).map((m) => m.ways);
+  for (const id of ['raton', 'sierra_carson', 'trinity_summit', 'siskiyou']) assert.deepEqual(ways(id), [[true, true]], `${id}: a way in at each end, also where two shut roads meet an open one`);
+  assert.ok(ways('bear_river_divide').some((w) => !w[0] && !w[1]), 'Bear River Divide: pieces inside the closed stretch have no way in');
+  assert.equal([...ways('lookout'), ...ways('mullan')].flat().filter(Boolean).length, 2, 'Lookout and Mullan join into one closed stretch in 1860: two ways in, not four');
   const oct = hourOf(1860, 10, 31) + 12, s = mk('san_francisco', oct);
   assert.equal(travel.passMarksAt(oct).length, 0, '31 October: the Carson route is still open');
   assert.deepEqual(travel.shutOnWay(s, 'w1', 'carson_city', oct), [sierra], 'but shut when a wagon gets there');
   assert.ok(travel.passMarksAt(oct, [sierra]).length > 0, 'so the map can mark it');
   assert.deepEqual(travel.shutOnWay(mk('sacramento', hourOf(1860, 7, 1)), 'w1', 'carson_city', hourOf(1860, 7, 1)), [], 'July: the way is open');
+}
+
+// a town that snow will shut in: known before the wagon is sent, and it agrees with what a wagon there can really do
+{
+  const leaves = (town, h) => { const s = mk(town, h); s.clock.hour = h; return data.towns.some((t) => t.id !== town && travel.canStart(s, 'w1', t.id, h).ok); };
+  const at = travel.snowedIn('eureka', hourOf(1862, 12, 24) + 10);
+  assert.ok(at && at.leaveBy !== null, 'Eureka, Christmas Eve: snow is coming, but there is still time to leave');
+  assert.ok(leaves('eureka', at.leaveBy + 23), 'a wagon can leave to the last hour of the day it is told to leave by');
+  assert.ok(!leaves('eureka', at.leaveBy + 47), 'and the next day it cannot');
+  assert.ok(!leaves('eureka', at.until - 24) && leaves('eureka', at.until), 'it can leave again on the day it is told');
+  assert.equal(travel.snowedIn('eureka', hourOf(1863, 1, 10)).leaveBy, null, 'arriving in January: shut in at once');
+  assert.equal(travel.snowedIn('eureka', hourOf(1862, 12, 1)), null, 'a month ahead: no warning');
+  assert.equal(travel.snowedIn('eureka', hourOf(1862, 7, 1)), null, 'July: no warning');
+  assert.equal(travel.snowedIn('denver', hourOf(1862, 12, 24)), null, 'Denver always has a way out');
 }
 
 console.log('road_passes.test.js OK');

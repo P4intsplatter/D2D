@@ -92,7 +92,7 @@ These follow map Milestones 4.1 and 4.2. Numbers in brackets point to the To Do 
 ### 6. The Town as a Place (closed 24 Dec 2026)
 **Goal:** stopping in a town is an experience, not a price list.
 - **Towns specialize (built 22 Dec 2026, owner's decision):** short lists of goods made, and prices that rise with distance from the source.
-- **Town Locales (built 22 Dec 2026, names by the owner):** the market is five places to visit: Livestock Lot, General Store (food, cloth, medicine), Mine Camp (ore, tools), Stockpiles (lumber, fuel), Pawnbroker (luxuries, weapons). One place in each town is big: the one it is known for, and on a tie the first in `big_order` (owner, 26 Dec 2026). `data/locales.json`, `src/locales.js`, `src/ui/market_ui.js`.
+- **Town Locales (built 22 Dec 2026, names by the owner):** the market is five places to visit: Livestock Lot, General Store (food, cloth, medicine), Mine Camp (ore, tools), Stockpiles (lumber, fuel), Pawnbroker (luxuries, weapons). One place in each town comes first: the one it is known for, and on a tie the first in `big_order` (owner, 26 Dec 2026). Each place has a line of its own (owner, 27 Dec 2026). `data/locales.json`, `src/locales.js`, `src/ui/market_ui.js`.
 - **Decided (owner, 22 Dec 2026):** for now every town has all five places and buys every good. Where a place has nothing on its shelves, people there still buy what you bring.
 - Loading becomes something the player feels and plans around (4). **First version built 22 Dec 2026:** pack it yourself for Sundries, hire hands at 3%, or wait for the crew. The owner has played it and approved the Sundries bonus; all three now set off without "Wagons ho!".
 - Released in 2.0-alpha.20. Played through by the owner.
@@ -250,12 +250,16 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 
 11. **Small things waiting for the owner's word** (all found or offered by Claude; nothing here was asked for)
 	- **The first week:** every town opens with overfull shelves, so hauls that pay 75% of the time later pay 4% of the time on day 0 and 48% on day 5. It is a new player's first impression.
-	- **Wire Spools** still show barbs in their picture (`art/goods_barbed_wire.svg`).
 	- **Army supply work** says a government agent is "paying well for aid", which reads oddly for rifles. "Paying well for supplies"? The sentence is in `src/press.js` and `src/ui/contracts_ui.js`.
 	- Roads that run side by side are still drawn twice on the map (the route list already merges them).
 	- The price ledger lists all 42 goods; it could leave out those your wagons cannot buy.
 	- Contracts still have level limits, though wagons no longer do.
-	- `art/nav_schedule.svg` is not used by anything and can go.
+
+12. **Pictures still wanted** (27 Dec 2026)
+	- **The app's icon** (`art/icon_512.png`, `art/icon_192.png`) is still the old flat drawing.
+	- **The Mercantile Ledger's line** on the Town page has a plain drawing (`LEDGER` in `src/ui/market_ui.js`). 200 x 200, like the goods.
+	- Fleet, Inventory and Home (the buttons inside Freight) and the money button still have line drawings (`art/nav_*.svg`, `art/purse_*.svg`). The six tabs have the owner's engravings (`art/nav_*.webp`).
+	- Town wealth, clothes and the Character Profile: `docs/MOVING_UP.md`.
 
 ## Suggested next
 1. Milestone 9, Build the Town: first make population and economy saved, living values, and measure that before adding anything

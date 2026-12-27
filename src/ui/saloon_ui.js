@@ -47,7 +47,7 @@ const PRIZES = {
   eyedazzlers: wovenSet('Eyedazzlers'),
 };
 
-let overlay = null, talk = null, lastTalk = '', note = '';
+let overlay = null, panel = null, talk = null, idle = null, lastTalk = '', lastIdle = '', note = '';
 let openGame = null;   // id of the game in the overlay
 let api = null;
 let onPacked = null;   // set while a real load is being packed: told once, true (packed well) or false
@@ -70,13 +70,16 @@ export function mount(root, _state, gameApi) {
   window.addEventListener('message', onMessage);
   root.innerHTML = `<h2 class="town-name">Idle Pursuits</h2>
     <p class="saloon-intro">A quiet table while the wagons roll.</p>
+    <div class="card sl-idle"></div>
     <div class="card sl-talk"></div>
     ${GAMES.map((g) => `<div class="card">
       <div class="card-h"><h3>${titleOf(g)}</h3><button class="btn" data-game="${g.id}">Play</button></div>
       <p>${g.blurb}</p>
     </div>`).join('')}`;
-  talk = root.querySelector('.sl-talk');
+  panel = root;
+  talk = root.querySelector('.sl-talk'); idle = root.querySelector('.sl-idle');
   root.addEventListener('click', (e) => {
+    if (e.target.closest('[data-while]')) { api.whileAway(); return; }
     if (e.target.closest('[data-round]')) {
       const r = api.buyRound();
       note = r.ok ? `<article class="paper"><small class="dateline">${r.item.src}</small><p>${r.item.t}</p></article>` : `<p class="note neg">${r.error}</p>`;
@@ -89,12 +92,23 @@ export function mount(root, _state, gameApi) {
   });
 }
 
-// The talk of the town: a round of drinks buys a rumor, which also goes in the notebook.
+// Waiting: what for, if the player was told (main.js holdUp), and the button that passes the time. The clock has no button
+// of its own: it runs while a wagon is on the road, while the player waits here, and while a game is open.
+function renderIdle() {
+  const { travel, going, why } = api.idle();
+  const how = travel ? (going ? 'A wagon is on the road, so time is passing already.' : 'Time passes until a wagon arrives.')
+    : 'A day goes by. Time also passes while you play, about a day every two minutes.';
+  const html = `${why ? `<p class="sl-why">${why}</p>` : ''}<button class="btn" data-while ${going ? 'disabled' : ''}>Just while away some hours...</button><small>${how}</small>`;
+  if (html !== lastIdle) { lastIdle = html; idle.innerHTML = html; }
+}
+
+// The talk of the town: a round of drinks buys a rumor, which also goes in the Journal.
 let talkTown = null;
 export function update() {
-  if (!talk) return;
+  if (!talk || panel.hidden) return; // drawn when it is opened
+  renderIdle();
   const q = api.rumorRound();
-  if (q.town !== talkTown) { talkTown = q.town; note = ''; } // what you heard in the last town is in the notebook
+  if (q.town !== talkTown) { talkTown = q.town; note = ''; } // what you heard in the last town is in the Journal
   const html = `<div class="card-h"><h3>Rumors</h3></div>${roundButton(q)}<div role="status">${note}</div>`;
   if (html !== lastTalk) { lastTalk = html; talk.innerHTML = html; }
 }
@@ -138,6 +152,7 @@ function open(game, back = 'Back to Idle Pursuits') {
   frame.addEventListener('load', () => { try { frame.contentWindow.focus(); } catch (e) { /* not reachable */ } });
   document.addEventListener('keydown', onKey, true);
   (document.getElementById('app') || document.body).appendChild(overlay);
+  if (game.id !== PACKING.id) api.playing(true); // time passes during a game, but not while a load is packed
 }
 
 function close(won = false) {
@@ -146,6 +161,7 @@ function close(won = false) {
   document.removeEventListener('keydown', onKey, true);
   overlay.remove();
   overlay = null;
+  if (openGame !== PACKING.id) api.playing(false);
   openGame = null;
   if (tell) tell(won);
 }

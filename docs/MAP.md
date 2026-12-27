@@ -44,6 +44,25 @@
 | 1860 | 26 of 27 together (Texas joins by City of Kansas–Dallas, 2.0-alpha.15); Yankton with no road |
 | 1861 onward | every founded game town |
 
+## Town icons (27 Dec 2026)
+The owner's engravings, `art/town_<name>.webp`, three times their size on the map, with a thin pale edge so that they stand out. `iconOf` in `src/status.js` picks one, by what the player knows of the town:
+
+| Icon | Shown for |
+|---|---|
+| `camp` | a place not founded yet, and every town tagged `native` (Kettle Falls), which trades like any other: the campfire only shows that it is not built up (owner, 27 Dec 2026) |
+| `bust`, `normal`, `boom` | the town's times. A town tagged `boomtown` can go bust, so it gets `boom`, not `city` |
+| `city` | booming for good: the hubs, and the home town with every gift. A hub's own booms show only on its Town page |
+| `hub` | nothing yet: a city of the Gilded Age, for Milestone 9 |
+
+The map leaves out the game's own trails that lead only to a camp (`trailsOnlyTo` in `src/routes.js`): Cheyenne-Denver before 1867, Fort Benton-Helena before 1864, and Abilene-Wichita before 1863, when it goes on to Fort Worth. Trails that go on to somewhere else stay, and so do documented roads. One branch of the Oregon Trail ends at Boise before Boise is founded.
+
+## Wagons on the map (27 Dec 2026)
+The owner's engravings, seven frames in one picture: `art/wagon.webp`, each frame 180 x 111, three times its size on the map. From the side, heading right: standing, a short step, a long step. Then two from the front and two from behind. `src/ui/wagon_sprite.js` picks the frame, `map_view.js` draws it (`onRoad`):
+- **View:** a trail within 30 degrees of vertical on screen shows the wagon from the front (going south) or from behind (going north), the owner's rule. Any other shows it from the side, mirrored going west. The direction is taken from 14 px behind the wagon to 14 px ahead, and a view holds for 0.4 s, so that a crooked trail does not make it flicker.
+- **Walk:** side frames 1, 2, 3, 2 at 0.15 s each; front and back, two frames at 0.24 s. A wagon that does not move stands on its first frame, and so does every wagon for players who ask their device for less motion.
+- **Glide:** the clock still moves twice a second. `mapHour` in `src/main.js` adds the real time since then, for the map only.
+- **Parked,** a wagon stands to the right of its town, seen from the side.
+
 ## Game overrides (`data/road_overrides.json`)
 The game may open a **fictional gameplay trail** (basis `gameplay-corridor`) in another year than the map gives. `tools/build_roads.js` applies the change when it builds `data/roads.json`, moves the town access that opened with the trail, never earlier than the town's founding, and refuses any road that is not a fictional trail. The map view shows the trail from the same year. Documented historical dates are never moved, and `map/` is never edited.
 
@@ -62,7 +81,7 @@ Phones lagged. Measured in the desktop app's browser at 375×812 and 2× (a mid-
 |---|---|---|
 | Map ready after opening | 2.32 s | 0.50 s |
 | Main-thread freeze while the map loads | 0.50 s | none over 0.08 s |
-| Overlay redraws while a wagon travels | 60 a second | 2 a second (the clock moves wagons twice a second) |
+| Overlay redraws while a wagon travels | 60 a second | 2 a second (up to 30 since 27 Dec 2026, when wagons began to glide: 0.4 ms each on the same desktop browser; not yet measured on a phone) |
 | Streams loaded at the opening zoom | 29 MB, all of them | the tiles on screen, about 100–200 KB |
 
 What changed, all in `src/ui/map_view.js` unless named:
@@ -70,7 +89,7 @@ What changed, all in `src/ui/map_view.js` unless named:
 - **Stream names in two parts.** The same tool splits `stream-name-anchors.geojson` into `labels-major.geojson` (loaded at start, 850 KB) and `labels-minor.geojson` (creek names, 1.9 MB), loaded the first time the map zooms past 9.1 (the creek labels show from 9.4).
 - **Hidden terrain off.** Snow is switched off when there is none (July, August), so its tiles are neither loaded nor drawn. Summer stays on all year: the map leaves winter tiles blank where no snow falls, for summer to show through. Alpha.12 to alpha.19 switched summer off in January, which left bare parchment squares.
 - **At most 2× resolution** for the map and the overlay (`MAX_DPR`). On 2.6–3.5× phones this draws up to 55% fewer pixels; lines and labels are a little softer there.
-- **Overlay redraws only on change:** a map move, a pick, or a wagon moving half a pixel, at most 30 times a second; every 0.5 s while wagons travel or work, so the work marks stay current (before, those marks were only refreshed when a wagon was on the road).
+- **Overlay redraws only on change:** a map move, a pick, or a wagon moving half a pixel or taking a step, at most 30 times a second; every 0.5 s while wagons travel or work, so the work marks stay current (before, those marks were only refreshed when a wagon was on the road).
 
 `validate.js` checks that `tiles/streams/` was built from the current streams; `node tools/build_stream_tiles.js --check` compares every tile (about 15 s). `.gitattributes` marks `*.pbf` as binary so git never changes them. `tests/stream_tiles.test.js` reads tiles back with its own decoder.
 
@@ -87,7 +106,7 @@ Terrain is about 20,000 small image files, each its own download, so on a phone 
 - `map_view.js`: `maxTileCacheZoomLevels` 7 (MapLibre's default is 5) and `raster-fade-duration` 150 ms on raster layers.
 
 ## Not done (Milestone 4.2 and later)
-- Passes that close for the season (2.0-alpha.18, `data/road_passes.json`): each lists its road edges and summit; closed passes are marked with a dark-red bar on the road.
+- Passes that close for the season (2.0-alpha.18, `data/road_passes.json`): each lists its road edges and summit; a closed pass is marked with a red bar at each way in (`waysIn` in `src/routes.js`) and small red x's along the road between them.
 - Fords (alpha.19, `data/road_attrs.json`): 184 river crossings on 98 roads. They are timed but not drawn on the map yet. Ferries charge a fee per crossing, shown in the route list (`docs/ROADS.md`).
 - The Galveston Bay ferry and the Columbia River crossing (`roads.crossings`): priced per cwt of cargo and waited at (alpha.19).
 - Rail, river and coastal shipping as paid services; player-built or upgraded roads; closures.

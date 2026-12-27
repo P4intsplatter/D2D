@@ -1,14 +1,13 @@
 // Status bar (top) and navigation (tabs). The status bar is one line: the date, where the current wagon is, and money.
-// The button by the money switches between the cash on this wagon and all you have. The clock button is on the map
-// (map_panel.js). The tabs switch the panel beside the map (on a phone: the sheet under it, or the whole page for a town).
+// The button by the money switches between the cash on this wagon and all you have. The tabs switch the panel beside the map (on a phone: the sheet under it, or the whole page for a town).
 import { money, upright, ART } from './fmt.js';
 import { formatDate, dateOf } from '../clock.js';
 import { toast } from './dialog.js';
 
-const TABS = [['map', 'Map'], ['town', 'Town'], ['holdings', 'Holdings'], ['news', 'Notebook'], ['saloon', 'Idle Pursuits'], ['settings', 'Settings']];
-// The Holdings tab holds these panels, with their own row of buttons at the top. It always opens on the first. Home is
-// hidden until the letter from the family has come; it borrows the Town icon until it has one of its own.
-const HOLDINGS = [['fleet', 'Fleet', 'fleet'], ['inventory', 'Inventory', 'inventory'], ['home', 'Home', 'town']]; // [panel, label, icon]
+const TABS = [['map', 'Map'], ['town', 'Town'], ['holdings', 'Freight'], ['news', 'Journal'], ['saloon', 'Idle Pursuits'], ['settings', 'Player']];
+// The Freight tab (`holdings` in the code) holds these panels, with their own row of buttons at the top. It always opens on the first. Home is
+// hidden until the letter from the family has come.
+const HOLDINGS = [['fleet', 'Fleet', 'fleet'], ['inventory', 'Inventory', 'inventory'], ['home', 'Home', 'home']]; // [panel, label, icon]
 const tabOf = id => HOLDINGS.some(([p]) => p === id) ? 'holdings' : id;
 const SHORT_MONTHS = ['Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'June', 'July', 'Aug.', 'Sept.', 'Oct.', 'Nov.', 'Dec.'];
 const PURSE_KEY = 'dtd_purse_view'; // which money the bar shows: 'hand' (this wagon) or 'total' (every wagon and the safe)
@@ -43,7 +42,7 @@ export function mount(root, state, a) {
     } else if (e.target.closest('[data-cycle]')) { api.cycleWagon(); toast(api.wagonName(api.activeWagon())); } // two wagons can be in one town: say which this is
   };
   tabs.innerHTML = TABS.map(([id, label]) =>
-    `<button data-tab="${id}" title="${label}"><img src="${ART.tab(id)}" alt="" width="26" height="26" onerror="this.remove()"><span>${label}</span></button>`).join('');
+    `<button data-tab="${id}" title="${label}"><img src="${ART.tab(id)}" alt="" width="43" height="36" onerror="this.remove()"><span>${label}</span></button>`).join('');
   tabs.onclick = e => {
     const b = e.target.closest('[data-tab]'); if (!b) return;
     if (b.dataset.tab === 'settings') { api.openSettings(); return; } // a screen over the game, not a panel: the tab you were on stays put
@@ -53,7 +52,7 @@ export function mount(root, state, a) {
   };
   const sub = root.querySelector('#subnav');
   sub.innerHTML = HOLDINGS.map(([id, label, icon]) =>
-    `<button data-sub="${id}"><img src="${ART.tab(icon)}" alt="" width="22" height="22" onerror="this.remove()"><span>${label}</span></button>`).join('');
+    `<button data-sub="${id}"><img src="${ART.sub(icon)}" alt="" width="22" height="22" onerror="this.remove()"><span>${label}</span></button>`).join('');
   sub.onclick = e => { const b = e.target.closest('[data-sub]'); if (b) { show(root, b.dataset.sub); api.redraw(); } };
   el.home = sub.querySelector('[data-sub="home"]');
   show(root, 'map');
