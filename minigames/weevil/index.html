@@ -579,7 +579,7 @@ function gameOver() {
       <div class="sub">${record ? 'A new best' : 'The rats have the run of the storeroom'}</div>
       <div class="scores">Score: <b>${S.score}</b> &nbsp; Best: <b>${SAVE.best}</b> &nbsp; Bounty: <b>${SAVE.bounty}</b></div>
       ${cashHtml()}
-      <button id="go">Again</button>
+      <button id="go">Again!</button>
       ${IN_GAME ? `<button id="leave" class="leave">Leave 'em be<small>(I don't mind lil' weevily wheat)</small></button>` : ''}`);
     $('go').onclick = start;
     if (IN_GAME) $('leave').onclick = () => window.parent.postMessage({ type: 'd2d-leave' }, location.origin);
