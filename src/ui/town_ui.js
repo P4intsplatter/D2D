@@ -6,7 +6,7 @@
 import * as marketUi from './market_ui.js';
 import { ask, toast } from './dialog.js';
 import { packWagon } from './saloon_ui.js';
-import { money, num, lbs, durH, agoH, pretty, settlement, streetLayers, ART } from './fmt.js';
+import { money, num, lbs, durH, agoH, pretty, settlement, streetLayers, upright, ART } from './fmt.js';
 
 let root, api, S, N = 0, head, body, mkt, last = '', note = '', shown = '', wasHere = false;
 
@@ -115,6 +115,12 @@ export function picture(id) {
   return src ? `<img class="town-pic" src="${src}" alt="">` : `<div class="town-pic none" aria-hidden="true"><img src="${ART.town.normal}" alt="" width="40" height="40"></div>`;
 }
 
+/** Population and founding, side by side (also on the town's card on the map, map_panel.js). */
+export function facts(id) {
+  const t = api.town(id);
+  return `<dl class="facts"><div><dt>Population</dt><dd>${num(api.population(id))}</dd></div><div><dt>Founded</dt><dd>${t.founded_note || t.founded}</dd></div></dl>`;
+}
+
 export function update(state, now) {
   S = state; N = now;
   if (!root) return;
@@ -145,15 +151,17 @@ export function update(state, now) {
     }
     const hm = api.home(), mine = hm.home && hm.home.town === id;
     const homeBtn = mine ? '<button class="btn alt" data-home>Your home</button>' : here && hm.open && !hm.home ? '<button class="btn alt" data-home>Settle here</button>' : '';
-    h = `<div class="th"><h2 class="town-name">${t.name}</h2><button class="ledger-btn" data-ledger title="Open the Mercantile Ledger" aria-label="Open the Mercantile Ledger"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M5 11 L24 15 L43 11 V39 L24 43 L5 39 Z" fill="#8A3B2A" stroke="#393A32" stroke-width="2" stroke-linejoin="round"/><path d="M8 13 L24 17 L40 13 V36 L24 40 L8 36 Z" fill="#E7DDC7" stroke="#393A32" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 17 V40" stroke="#393A32" stroke-width="1.5"/><path d="M11 20 L21 22.5 M11 25 L21 27.5 M11 30 L21 32.5 M27 22.5 L37 20 M27 27.5 L37 25 M27 32.5 L37 30" stroke="#A59D8C" stroke-width="1.4" stroke-linecap="round"/><path d="M33 4 V15 L36 12.5 L39 15 V5 Z" fill="#B49A65" stroke="#393A32" stroke-width="1.2" stroke-linejoin="round"/></svg></button></div>
+    const { travel, going } = api.goAction(), ho = (label) => `<button class="btn${here ? ' alt' : ''}" data-ho ${going ? 'disabled' : ''}>${label}</button>`;
+    const clock = here && upright() ? ho(travel ? 'Wagons ho!' : 'Wait a day') : ''; // on a phone this page covers the map, and the clock button with it
+    h = `<div class="th"><h2 class="town-name sign">${t.name}</h2><button class="ledger-btn" data-ledger title="Open the Mercantile Ledger" aria-label="Open the Mercantile Ledger"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M5 11 L24 15 L43 11 V39 L24 43 L5 39 Z" fill="#8A3B2A" stroke="#393A32" stroke-width="2" stroke-linejoin="round"/><path d="M8 13 L24 17 L40 13 V36 L24 40 L8 36 Z" fill="#E7DDC7" stroke="#393A32" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 17 V40" stroke="#393A32" stroke-width="1.5"/><path d="M11 20 L21 22.5 M11 25 L21 27.5 M11 30 L21 32.5 M27 22.5 L37 20 M27 27.5 L37 25 M27 32.5 L37 30" stroke="#A59D8C" stroke-width="1.4" stroke-linecap="round"/><path d="M33 4 V15 L36 12.5 L39 15 V5 Z" fill="#B49A65" stroke="#393A32" stroke-width="1.2" stroke-linejoin="round"/></svg></button></div>
       ${picture(id)}
       <p class="sub">${(t.tags || []).includes('native') ? 'Native settlement' : settlement(pop)} | ${pretty(t.region)}, ${pretty(t.terrain)} terrain</p>
-      <dl class="facts"><div><dt>Population</dt><dd>${num(pop)}</dd></div><div><dt>Founded</dt><dd>${t.founded_note || t.founded}</dd></div></dl>
+      ${facts(id)}
       ${prosperity(id)}
       <p>${api.blurb(id)}</p>
       ${routes || (info ? `<p class="trip-info"><b>${info}</b></p>` : '')}
-      ${others.length || !here || homeBtn ? `<div class="row-btns">${others.map(x => `<button class="btn alt" data-open="${x.uid}">Open ${api.wagonName(x)}</button>`).join('')}
-        ${here ? '' : w && (w.trip || w.loading || {}).to === id ? `<button class="btn" data-ho ${api.goAction().going ? 'disabled' : ''}>Wagons ho!</button>` : `<button class="btn" data-go ${can ? '' : 'disabled'}>${w && w.trip ? 'Reroute' : 'Send'} ${w ? api.wagonName(w) : 'wagon'} here</button>`}${homeBtn}</div>` : ''}
+      ${others.length || !here || homeBtn || clock ? `<div class="row-btns">${others.map(x => `<button class="btn alt" data-open="${x.uid}">Open ${api.wagonName(x)}</button>`).join('')}
+        ${here ? clock : w && (w.trip || w.loading || {}).to === id ? ho('Wagons ho!') : `<button class="btn" data-go ${can ? '' : 'disabled'}>${w && w.trip ? 'Reroute' : 'Send'} ${w ? api.wagonName(w) : 'wagon'} here</button>`}${homeBtn}</div>` : ''}
       ${note ? `<p class="note neg" role="status">${note}</p>` : ''}`;
     if (!here) {
       if (!e) b = '<h3 class="sec">Local market</h3><p class="empty">No prices known yet. Send a wagon to find out.</p>';

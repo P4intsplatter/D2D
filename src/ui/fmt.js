@@ -49,6 +49,7 @@ export const ART = {
   town: { normal: 'art/town_normal.svg', boom: 'art/town_boom.svg', bust: 'art/town_bust.svg' },
   good: id => `art/goods_${id}.${APPROVED_GOOD_ART_SET.has(id) ? 'png' : 'svg'}`,
   tab: id => `art/nav_${id}.svg`,
+  purse: { hand: 'art/purse_hand.svg', total: 'art/purse_total.svg' }, // the money button in the status bar
   board: 'art/help_wanted.png', // Contracts, on the Town panel
   freight: 'art/current_freight.png',
   hat: id => `art/hats/${id}.png`,
@@ -64,6 +65,9 @@ const TOWN_PICTURES = ['albuquerque', 'baker_city', 'bismarck', 'boise', 'carson
 const STREET_ART = [];
 /** The pictures to lay over each other, bottom first ([] if there is no scene yet). */
 export const streetLayers = (buildings, have = STREET_ART) => (have.includes('street') ? ['street', ...buildings.filter(b => have.includes(b))].map(n => `art/street/${n}.webp`) : []);
+
+/** A phone held upright: the layout with the tabs along the bottom (style.css has the same 699px). */
+export const upright = () => window.matchMedia('(max-width: 699px)').matches;
 
 export const num = n => Math.round(n).toLocaleString('en-US');
 export const money = n => '$' + num(n);

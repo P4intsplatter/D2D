@@ -34,7 +34,8 @@ import * as settingsUi from './ui/settings_ui.js';
 import * as hud from './ui/hud.js';
 import * as mapView from './ui/map_view.js';
 import * as mapPanel from './ui/map_panel.js';
-import { toast } from './ui/dialog.js';
+import { toast, TOAST_MS } from './ui/dialog.js';
+import { upright } from './ui/fmt.js';
 import * as overviewUi from './ui/overview_ui.js';
 import * as townUi from './ui/town_ui.js';
 import * as cargoUi from './ui/cargo_ui.js';
@@ -201,7 +202,7 @@ function buildApi() {
     // A town tapped on the map: a popup beside it (map_panel.js). null: open map was tapped; true if that closed the popup.
     pickTown(id) {
       if (!id) return mapPanel.pick(null);
-      if (window.matchMedia('(max-width: 699px)').matches) hud.showTab('map'); // phone held upright: the popup needs the whole map
+      if (upright()) hud.showTab('map'); // phone held upright: the popup needs the whole map
       api.selectTown(id, false);
       mapPanel.pick(id);
       return true;
@@ -668,8 +669,10 @@ function tellLate(uid, town) {
 // A letter was handed over. Never covers a Saloon game.
 function tellLetter() {
   if (saloonUi.isOpen()) setTimeout(tellLetter, 500);
-  else toast('A letter from home. It is in your Notebook.', 3500);
+  else toast('A letter from home. It is in your Notebook.');
 }
+
+const NEXT_TOAST_MS = TOAST_MS + 400; // one message after another: the first has faded by then
 
 // What the engine tells us happened while the clock ran (see sim.js notices).
 function handleNotices(notices) {
@@ -683,8 +686,8 @@ function handleNotices(notices) {
       stopClock(); // the player gets their bearings: read the news, look over the town
       const place = townById(n.to) ? townById(n.to).name : n.to;
       if (saloonUi.isOpen()) saloonUi.notify(`Arrived in ${place}. The clock has stopped.`);
-      else toast(`${aw ? wagonLabel(aw) : 'A wagon'} reached ${place}`, 2500);
-      if (n.changed) setTimeout(() => tellLate(n.uid, n.to), 2900); // once the arrival message has faded
+      else toast(`${aw ? wagonLabel(aw) : 'A wagon'} reached ${place}`);
+      if (n.changed) setTimeout(() => tellLate(n.uid, n.to), NEXT_TOAST_MS); // once the arrival message has faded
       // Watching the map as your wagon pulls in? Open the market so you can start trading. Not if you are somewhere
       // else in the app, another wagon arrived, or something (title screen, ledger, settings, a fight) is on screen.
       const watched = wagonByUid(activeUid) || state.wagons[0];
@@ -696,7 +699,7 @@ function handleNotices(notices) {
       const l = home.letterDef(n.id);
       log('letter', `A letter from ${l.from.toLowerCase()} was waiting in ${townById(n.town).name}.`);
       const came = notices.find((x) => x.type === 'arrival'); // let the arrival's own messages finish first
-      setTimeout(tellLetter, came ? (came.changed ? 4300 : 2900) : 0);
+      setTimeout(tellLetter, came ? (came.changed ? 2 : 1) * NEXT_TOAST_MS : 0);
     } else if (n.type === 'home_stage') {
       log('home', n.text.replace('{town}', townById(n.town).name));
     } else if (n.type === 'home_month') {

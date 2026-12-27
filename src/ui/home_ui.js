@@ -27,10 +27,10 @@ export function mount(rootEl, state, a) {
     } else if (b.dataset.lot) lot = LOTS[+b.dataset.lot][0];
     else if (b.dataset.store || b.dataset.fetch) {
       const r = api.moveGoods(w.uid, b.dataset.store || b.dataset.fetch, b.dataset.store ? lot : -lot);
-      if (!r.ok) toast(r.error, 2500);
+      if (!r.ok) toast(r.error);
     } else if (b.dataset.collect !== undefined) {
       const r = api.collectHarvest(w.uid);
-      toast(r.ok ? r.text : r.error, 2500); // the note at the top may be out of view
+      toast(r.ok ? r.text : r.error); // the note at the top may be out of view
     } else if (b.dataset.build !== undefined) await build(w);
     update(S, N);
   };

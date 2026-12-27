@@ -1,7 +1,14 @@
 # Changelog
 
 ## Next version (Milestone 8, Hang Your Hat)
-- **A picture for every town:** all forty-five towns have an aged sepia photograph at the top of the Town panel, shown whole on every screen. It loads when the town is opened, and stays available offline after that.
+- **More map on phones.** The status bar is one line: the date, where the wagon is, and money. With a town picked, about 520 of the screen's 815 points are map (was 240); with none, about 720 (was 660).
+- **A town's card.** On a phone held upright, a town picked on the map shows along the bottom: a strip of its picture, its name, people, founding and a line about it. The strip of routes takes its place while you choose a road. A tap on open map puts it away (the first tap closes the popup, if it is open).
+- **The Town tab is a whole page** on a phone held upright, with everything the panel had. It also has the clock button, since the map is covered.
+- **Money button.** A sack of money shows the cash on this wagon, a piggy bank all you have (every wagon and the safe at home). One button switches between them, and the choice is remembered. New icons: `art/purse_hand.svg`, `art/purse_total.svg`.
+- "Wagons ho!" and "Wait a day" are at the bottom right of the map, on every screen. The button that brings back the wagon is now a crosshair.
+- Tapping the place in the status bar switches wagons and says which one it is. On the trail it shows where the wagon is going and about how long is left. The level and the number of wagons are off the bar (Holdings has both).
+- Short messages all show for 1.5 seconds. On a phone they sit low on the map, above the town's card.
+- Town names in the Town panel and on the card are in Copperplate CC (`fonts/`, open licence), as a trial. The map and the status bar keep EB Garamond.- **A picture for every town:** all forty-five towns have an aged sepia photograph at the top of the Town panel, shown whole on every screen. It loads when the town is opened, and stays available offline after that.
 - **One big place in each town.** San Francisco, Galveston and Omaha are known for goods in two places and showed two big buttons. On a tie the big one is now the first of General Store, Mine Camp, Livestock Lot, Pawnbroker, Stockpiles.
 - The Bulletin Board is now **Contracts**, with a Help Wanted sign by the owner, and the paper says to "see Contracts in" a town. Current Freight has a loaded wagon, also by the owner.
 - The Saloon tab is now **Idle Pursuits**, so it is not mistaken for the saloon you can buy.

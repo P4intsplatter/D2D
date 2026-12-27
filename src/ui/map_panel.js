@@ -1,15 +1,19 @@
 // What sits on top of the map after a tap on a town: a small popup (Route Here, Last Market, Due Diligence), and the
 // slim strip of routes along the bottom that Route Here opens, so the map stays in view while you choose.
 // The town your active wagon is in offers Open Market instead of Route Here and Last Market.
-// api needs: activeWagon, town, townName, quoteTrip, routeKind, setRouteKind, seenAt, selectedTown, selectTown, openMarket,
-//            openNotebook, wagonName
+// On a phone held upright the picked town also has a card along the bottom: its picture, name, people and a line about it.
+// The strip takes the card's place while it is open. Whichever is up, its height is in --dock on the map area, so the
+// buttons at the bottom of the map and the messages (dialog.js toast) sit above it.
+// The clock button (Wagons ho! / Wait a day) is here too, at the bottom right.
+// api needs: activeWagon, town, townName, population, blurb, quoteTrip, routeKind, setRouteKind, seenAt, selectedTown, selectTown,
+//            openMarket, openNotebook, wagonName, goAction, go
 import { onDraw, screenPoint } from './map_view.js';
-import { sendTo, noRoad } from './town_ui.js';
+import { sendTo, noRoad, picture, facts } from './town_ui.js';
 import { toast } from './dialog.js';
-import { num, durH, money } from './fmt.js';
+import { num, durH, money, upright } from './fmt.js';
 
 const NAME = { shortest: 'Shortest', fastest: 'Fastest', easiest: 'Easiest', safest: 'Safest', other: 'Another way' };
-let area, api, pop, strip, N = 0, popTown = null, stripTown = null, lastPop = '', lastStrip = '', busy = false;
+let area, api, pop, strip, card, go, N = 0, popTown = null, stripTown = null, lastPop = '', lastStrip = '', lastCard = '', busy = false;
 
 export function mount(rootEl, state, a) {
   area = rootEl; api = a;
@@ -17,7 +21,12 @@ export function mount(rootEl, state, a) {
   pop.className = 'mp-pop'; pop.hidden = true; pop.setAttribute('role', 'dialog');
   strip = document.createElement('div');
   strip.className = 'mp-strip'; strip.hidden = true; strip.setAttribute('role', 'group');
-  area.append(pop, strip);
+  card = document.createElement('div');
+  card.className = 'town-card'; card.hidden = true; card.setAttribute('role', 'region');
+  go = document.createElement('button');
+  go.className = 'map-go'; go.type = 'button'; go.title = 'Space bar';
+  go.addEventListener('click', () => api.go());
+  area.append(go, card, pop, strip);
   pop.addEventListener('click', (e) => {
     const b = e.target.closest('[data-do]'); if (!b || b.disabled) return;
     const id = popTown, act = b.dataset.do;
@@ -29,13 +38,13 @@ export function mount(rootEl, state, a) {
   strip.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.kind) { const w = api.activeWagon(); if (w) api.setRouteKind(w.uid, stripTown, b.dataset.kind); render(); return; }
-    if (b.dataset.close !== undefined) { closeStrip(); api.selectTown(null, false); return; }
+    if (b.dataset.close !== undefined) { closeStrip(); api.selectTown(upright() ? api.selectedTown() : null, false); return; } // on a phone the town's card comes back
     if (b.dataset.send === undefined || busy) return;
     busy = true;
     const r = await sendTo(stripTown);
     busy = false;
     if (!r) return; // the player backed out of loading
-    if (r.ok) closeStrip(); else if (r.error && !r.told) toast(r.error, 2500);
+    if (r.ok) closeStrip(); else if (r.error && !r.told) toast(r.error);
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) closePopup(); });
   onDraw(place);
@@ -51,12 +60,22 @@ export function pick(id) {
 }
 
 function closePopup() { popTown = null; if (pop) pop.hidden = true; }
-function closeStrip() { stripTown = null; if (strip) strip.hidden = true; area.classList.remove('has-strip'); }
+function closeStrip() { stripTown = null; if (strip) strip.hidden = true; }
 
-export function update(state, now) { N = now; if (pop) render(); }
+export function update(state, now) {
+  N = now;
+  if (!pop) return;
+  const { travel, going } = api.goAction();
+  go.textContent = travel ? 'Wagons ho!' : 'Wait a day';
+  go.disabled = going; // already under way: the clock stops by itself
+  render();
+}
 
 function render() {
   const w = api.activeWagon();
+  renderStrip(w);
+  renderCard();
+  area.style.setProperty('--dock', `${dock()}px`);
   if (popTown) {
     const here = Boolean(w && !w.trip && w.location === popTown), seen = api.seenAt(popTown);
     const coming = w && (w.trip || w.loading || {}).to === popTown;
@@ -69,6 +88,19 @@ function render() {
     pop.hidden = false;
     place();
   }
+}
+
+function renderCard() {
+  const id = stripTown ? null : api.selectedTown();
+  card.hidden = !id;
+  if (!id) return;
+  const html = `${picture(id)}<div class="tc-text"><div class="tc-head"><h2 class="town-name sign">${api.townName(id)}</h2>${facts(id)}</div><p>${api.blurb(id)}</p></div>`;
+  if (html === lastCard) return;
+  lastCard = html; card.innerHTML = html;
+  card.setAttribute('aria-label', api.townName(id));
+}
+
+function renderStrip(w) {
   if (!stripTown) return;
   // the pick was cleared elsewhere (the Map tab, the trip started or ended): the strip goes with it
   if (!w || api.selectedTown() !== stripTown || w.location === stripTown || (w.trip || w.loading || {}).to === stripTown) { closeStrip(); return; }
@@ -88,15 +120,17 @@ function render() {
   }
   strip.setAttribute('aria-label', `Routes to ${api.townName(stripTown)}`);
   strip.hidden = false;
-  area.classList.add('has-strip');
 }
+
+/** How much of the map's bottom edge the card or the strip covers, in CSS pixels (0 when neither is on screen). */
+export const dock = () => (strip ? Math.max(strip.offsetHeight, card.offsetHeight) : 0);
 
 // The popup sits above its town, or below it near the top edge, and follows the map.
 function place() {
   if (!popTown || pop.hidden) return;
   const p = screenPoint(popTown); if (!p) return;
-  const w = pop.offsetWidth, h = pop.offsetHeight, W = area.clientWidth, H = area.clientHeight;
-  if (p.x < 0 || p.y < 0 || p.x > W || p.y > H) { closePopup(); return; } // panned out of view
+  const w = pop.offsetWidth, h = pop.offsetHeight, W = area.clientWidth, H = area.clientHeight - dock();
+  if (p.x < 0 || p.y < 0 || p.x > W || p.y > area.clientHeight) { closePopup(); return; } // panned out of view
   const y = p.y - h - 22 >= 6 ? p.y - h - 22 : p.y + 22;
   pop.style.left = `${Math.round(Math.max(6, Math.min(W - w - 6, p.x - w / 2)))}px`;
   pop.style.top = `${Math.round(Math.max(6, Math.min(H - h - 6, y)))}px`;

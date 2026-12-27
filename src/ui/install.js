@@ -20,7 +20,7 @@ export function mount(parent = document.body) {
   btn.textContent = 'Install app';
   btn.hidden = true;
   Object.assign(btn.style, {
-    position: 'absolute', right: '10px', top: '10px', zIndex: 40,
+    position: 'absolute', left: '10px', top: '10px', zIndex: 40, // the money button hangs at the right
     boxShadow: '0 2px 8px rgba(0,0,0,.4)',
   });
   parent.appendChild(btn);

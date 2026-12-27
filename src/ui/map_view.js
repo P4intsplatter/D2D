@@ -2,7 +2,7 @@
 // water, dated borders and the period's roads. On top sits a 2D canvas with the game's own marks: towns, your wagons
 // and what they are doing, and the road a trip would take. The base follows the game date.
 // MapLibre handles panning and zooming; the overlay only draws and lets taps through.
-import { ART } from './fmt.js';
+import { ART, upright } from './fmt.js';
 import { withoutScraps } from './borders.js';
 
 const INK = '#2E2A22', PAPER = '#F0E4C6', LABEL = '700 15px "EB Garamond", Garamond, Georgia, serif';
@@ -31,6 +31,7 @@ let pts = [], byId = new Map(), political = null, shownYear = 0, shownMonth = 0,
 let preview = { key: '', road: null, others: [], shut: [] };
 let bounds = [[-125, 25], [-93.5, 49]];
 const imgs = {};
+const CROSSHAIR = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5V7M12 17v4.5M2.5 12H7M17 12h4.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>';
 
 function img(src) {
   if (!imgs[src]) { const i = new Image(); i.onload = () => { i.ok = true; dirty = true; }; i.src = src; imgs[src] = i; }
@@ -67,9 +68,11 @@ function openOnWagon() {
 function ensureVisible(id) {
   const ll = id && api.lonLatOf(id);
   if (!ll || !cw || !map || !ready) return;
-  const { x, y } = project(ll);
-  if (x < 24 || y < 24 || x > cw - 24 || y > ch - 24) map.easeTo({ center: ll, duration: 300 });
+  const { x, y } = project(ll), low = dock();
+  if (x < 24 || y < 24 || x > cw - 24 || y > ch - low - 24) map.easeTo({ center: ll, offset: [0, -low / 2], duration: 300 });
 }
+// The height of whatever covers the bottom of the map (the town's card or the strip of routes: map_panel.js).
+const dock = () => parseFloat(wrap.style.getPropertyValue('--dock')) || 0;
 
 // Where the active wagon is now: on the road, or in its town.
 function wagonLonLat() {
@@ -83,7 +86,7 @@ function showWagon() {
   const ll = wagonLonLat();
   if (!ll || !map || !ready) return;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  map.easeTo({ center: ll, duration: still ? 0 : 400 });
+  map.easeTo({ center: ll, offset: [0, -dock() / 2], duration: still ? 0 : 400 });
 }
 
 // ---- the atlas style, with the game's date applied ----
@@ -228,7 +231,7 @@ async function startMap(holder) {
 export function mount(root, state, a) {
   api = a; S = state; wrap = root;
   root.innerHTML = '<div class="map-base" aria-label="Map of the frontier"></div><canvas class="map-marks" aria-hidden="true"></canvas><p class="map-error" hidden></p>'
-    + `<button class="map-home" type="button" hidden title="Show the current wagon" aria-label="Show the current wagon"><img src="${ART.wagon}" alt="" width="28" height="28"></button>`;
+    + `<button class="map-home" type="button" hidden title="Show the current wagon" aria-label="Show the current wagon">${CROSSHAIR}</button>`;
   const holder = root.querySelector('.map-base');
   homeBtn = root.querySelector('.map-home');
   homeBtn.addEventListener('click', showWagon);
@@ -250,9 +253,9 @@ export function mount(root, state, a) {
 function tap(x, y) {
   let best = null, bd = 24; // 24 px radius = 48 px tap target
   for (const p of pts) { if (!api.isActive(p.t.id)) continue; const q = project(p.ll), d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; best = p; } }
-  if (best) { reveal = { id: best.t.id, until: performance.now() + 1000 }; api.pickTown(best.t.id); dirty = true; } // a popup beside the town (map_panel.js)
+  if (best) { reveal = { id: best.t.id, until: performance.now() + 1000 }; api.pickTown(best.t.id); ensureVisible(best.t.id); dirty = true; } // a popup beside the town (map_panel.js)
   else if (api.pickTown(null)) dirty = true; // a tap on open map puts the popup away
-  else if (window.matchMedia('(max-width: 699px)').matches) { // phone held upright: the panel covers the map, so a tap on open map puts it away
+  else if (upright()) { // phone held upright: a tap on open map puts away the town's card, or the panel
     api.selectTown(null, false); api.showTab('map'); dirty = true;
   }
 }

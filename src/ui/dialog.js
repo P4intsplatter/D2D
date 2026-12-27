@@ -1,16 +1,26 @@
 // dialog.js: small popups over the game.
 
-// toast(text, ms): a short message over the game that needs no answer. It shows for a second (or `ms`), then fades.
+// toast(text): a short message over the game that needs no answer. It shows for TOAST_MS, then fades (0.3 s).
+// On a phone held upright it sits low on the map, above the town's card and the buttons there (style.css, --toast-b).
+export const TOAST_MS = 1500;
 let shown = null;
-export function toast(text, ms = 1000) {
+function lowEdge(app) {
+  const map = document.getElementById('map-area'), tabs = document.getElementById('tabs');
+  if (!map || !tabs || app.dataset.tab === 'town') return (tabs ? tabs.offsetHeight : 0) + 12; // the Town page covers the map
+  const dock = parseFloat(map.style.getPropertyValue('--dock')) || 0;
+  return app.getBoundingClientRect().bottom - map.getBoundingClientRect().bottom + dock + 64; // 64: clear of the map's buttons
+}
+export function toast(text) {
   if (shown) shown.remove();
   const el = shown = document.createElement('div');
   el.className = 'toast';
   el.setAttribute('role', 'status');
   el.textContent = text;
-  (document.getElementById('app') || document.body).appendChild(el);
-  setTimeout(() => el.classList.add('out'), ms);
-  setTimeout(() => { el.remove(); if (shown === el) shown = null; }, ms + 300); // the fade is 0.3 s (style.css)
+  const app = document.getElementById('app') || document.body;
+  el.style.setProperty('--toast-b', `${Math.round(lowEdge(app))}px`);
+  app.appendChild(el);
+  setTimeout(() => el.classList.add('out'), TOAST_MS);
+  setTimeout(() => { el.remove(); if (shown === el) shown = null; }, TOAST_MS + 300); // the fade is 0.3 s (style.css)
 }
 
 // ask({title, body, choices:[{label, value, disabled?, alt?}]}): a choice. Resolves with the chosen value, or null if

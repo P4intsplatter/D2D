@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="#393A32" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+  <!-- a tied money sack: cash on the current wagon -->
+  <path d="M18 18 C10 24 6 31 7 37 C8 42 14 43 24 43 C34 43 40 42 41 37 C42 31 38 24 30 18 Z" fill="#D9BC7C"/>
+  <path d="M18 18 L13 8 L19.5 10.5 L24 6 L28.5 10.5 L35 8 L30 18 Z" fill="#D9BC7C"/>
+  <path d="M16 18 H32" stroke="#A36F55" stroke-width="3.4"/>
+  <path d="M28.5 27.5 C27.5 24.6 20 24.6 20 28.4 C20 32 28.5 30.6 28.5 34.4 C28.5 38.2 20.4 38 19.5 35 M24 23 V40"/>
+</svg>
