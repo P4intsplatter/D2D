@@ -59,6 +59,7 @@ function onMessage(e) {
   if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin) return;
   const m = e.data;
   if (m && m.type === 'd2d-packed') { if (onPacked) close(m.won === true); return; }
+  if (m && m.type === 'd2d-leave') { close(); api.showTab('map'); return; } // Whack-a-Weevil: "Leave 'em be" goes back to the Map
   if (!m || m.type !== 'd2d-cashout') return;
   const p = Object.hasOwn(PRIZES, m.prize) && PRIZES[m.prize].game === openGame ? PRIZES[m.prize] : null;
   const r = p ? api.grantPrize(p.good, p.note || `Traded ${p.cost} ${p.unit} for ${p.label}.`) : { ok: false, error: 'No such prize.' };

@@ -66,6 +66,8 @@ body {
 #card .prizes button { font-size: 28px; padding: 8px 22px; color: #cfa938; background: transparent; border: 3px solid #cfa938; box-shadow: none; }
 #card .prizes button small { display: block; font-size: 22px; font-weight: 400; color: #d9b98f; }
 #card .prizes button:disabled { opacity: .4; cursor: default; transform: none; }
+#card .leave { margin-top: 18px; }
+#card .leave small { display: block; margin-top: 2px; font-size: 22px; font-weight: 400; font-style: italic; }
 #card .desc { margin-top: 10px; font-size: 22px; font-style: italic; color: #a8916e; }
 
 #debug { position: absolute; inset: 0; z-index: 4500; pointer-events: none; }
@@ -577,8 +579,10 @@ function gameOver() {
       <div class="sub">${record ? 'A new best' : 'The rats have the run of the storeroom'}</div>
       <div class="scores">Score: <b>${S.score}</b> &nbsp; Best: <b>${SAVE.best}</b> &nbsp; Bounty: <b>${SAVE.bounty}</b></div>
       ${cashHtml()}
-      <button id="go">Again</button>`);
+      <button id="go">Again</button>
+      ${IN_GAME ? `<button id="leave" class="leave">Leave 'em be<small>(I don't mind lil' weevily wheat)</small></button>` : ''}`);
     $('go').onclick = start;
+    if (IN_GAME) $('leave').onclick = () => window.parent.postMessage({ type: 'd2d-leave' }, location.origin);
     wireCash();
   }, 500);
 }
