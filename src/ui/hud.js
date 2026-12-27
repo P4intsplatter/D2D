@@ -32,7 +32,7 @@ export function mount(root, state, a) {
   try { if (localStorage.getItem(PURSE_KEY) === 'total') purse = 'total'; } catch (e) { /* storage unavailable */ }
   const hud = root.querySelector('#hud'), tabs = root.querySelector('#tabs');
   hud.innerHTML = `<b class="date"></b><button class="where" data-cycle><span></span><i></i></button>
-    <span class="purse"><b class="cash"></b><button class="purse-btn" data-purse><img alt="" width="26" height="26"></button></span>`;
+    <span class="purse"><b class="cash"></b><button class="purse-btn" data-purse><img alt="" width="29" height="29"></button></span>`;
   el = { date: hud.querySelector('.date'), where: hud.querySelector('.where'), cash: hud.querySelector('.cash'), purse: hud.querySelector('.purse-btn') };
   hud.onclick = e => {
     if (e.target.closest('[data-purse]')) {
@@ -52,7 +52,7 @@ export function mount(root, state, a) {
   };
   const sub = root.querySelector('#subnav');
   sub.innerHTML = HOLDINGS.map(([id, label, icon]) =>
-    `<button data-sub="${id}"><img src="${ART.sub(icon)}" alt="" width="22" height="22" onerror="this.remove()"><span>${label}</span></button>`).join('');
+    `<button data-sub="${id}"><img src="${ART.sub(icon)}" alt="" width="36" height="30" onerror="this.remove()"><span>${label}</span></button>`).join('');
   sub.onclick = e => { const b = e.target.closest('[data-sub]'); if (b) { show(root, b.dataset.sub); api.redraw(); } };
   el.home = sub.querySelector('[data-sub="home"]');
   show(root, 'map');

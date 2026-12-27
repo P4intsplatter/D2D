@@ -256,9 +256,6 @@ Rail, river and coastal shipping, then competitors (8). Both need towns that can
 	- Contracts still have level limits, though wagons no longer do.
 
 12. **Pictures still wanted** (27 Dec 2026)
-	- **The app's icon** (`art/icon_512.png`, `art/icon_192.png`) is still the old flat drawing.
-	- **The Mercantile Ledger's line** on the Town page has a plain drawing (`LEDGER` in `src/ui/market_ui.js`). 200 x 200, like the goods.
-	- Fleet, Inventory and Home (the buttons inside Freight) and the money button still have line drawings (`art/nav_*.svg`, `art/purse_*.svg`). The six tabs have the owner's engravings (`art/nav_*.webp`).
 	- Town wealth, clothes and the Character Profile: `docs/MOVING_UP.md`.
 
 ## Suggested next

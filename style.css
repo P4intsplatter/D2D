@@ -172,7 +172,7 @@ h2,h3,h4{font-weight:700}
   #hud .cash{font-size:19px}
   #hud .purse-btn{position:absolute;right:8px;top:calc(100% + 8px)} /* hangs over the map, under the money */
   #app[data-tab="town"] #hud .purse-btn{position:relative;right:0;top:0;width:30px;height:30px} /* no map there: beside the money */
-  #app[data-tab="town"] #hud .purse-btn img{width:22px;height:22px}
+  #app[data-tab="town"] #hud .purse-btn img{width:24px;height:24px}
   #game{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto}
   #side{display:contents}
   #map-area{grid-row:1;grid-column:1}
@@ -202,6 +202,7 @@ h2,h3,h4{font-weight:700}
 @media (min-width:700px) and (max-height:520px){
   #hud{min-height:40px;padding:0 12px}
   #hud .purse-btn{width:32px;height:32px}
+  #hud .purse-btn img{width:26px;height:26px}
   #game{grid-template-columns:minmax(0,1fr) clamp(300px,42%,440px)}
   #tabs{grid-template-columns:repeat(6,1fr);gap:2px;padding:4px}
   #tabs button{min-height:44px}
@@ -258,7 +259,7 @@ h2,h3,h4{font-weight:700}
 .place:hover:not([disabled]){box-shadow:inset 0 -3px 0 var(--gold)}
 .place:active:not([disabled]){transform:translateY(1px)}
 .place[disabled]{background:transparent;border-color:var(--rule);opacity:.6;cursor:default}
-.place img,.place svg{flex:none;width:60px;height:60px}
+.place img{flex:none;width:60px;height:60px}
 .place span{flex:1;min-width:0}
 .place b{display:block;font:700 26px/1.1 var(--display)}
 .place small{display:block;font-size:15px;line-height:1.25}
@@ -268,7 +269,7 @@ h2,h3,h4{font-weight:700}
 #p-town{container-type:inline-size}
 @container (max-width:389px){ /* a narrow phone, or the side panel on one held sideways: the names stay on one line */
   .place{gap:10px;padding:8px 10px}
-  .place img,.place svg{width:48px;height:48px}
+  .place img{width:48px;height:48px}
   .place b{font-size:23px}
   .place b+small{font-size:16px}
   .place .own{max-width:72px;font-size:14px}

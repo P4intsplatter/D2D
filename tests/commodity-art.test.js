@@ -20,5 +20,5 @@ for (const {id} of goods) {
   assert.ok(sw.includes(JSON.stringify(path)), 'Missing offline artwork: '+path);
   engraving(path);
 }
-for (const path of [ART.board, ART.freight]) { engraving(path); assert.ok(sw.includes(JSON.stringify(path)), 'Missing offline artwork: '+path); }
+for (const path of [ART.board, ART.freight, ART.ledger]) { engraving(path); assert.ok(sw.includes(JSON.stringify(path)), 'Missing offline artwork: '+path); }
 console.log(`${goods.length} goods, Contracts and Current Freight: pictures and offline paths verified.`);

@@ -4,10 +4,11 @@ export const ART = {
   town: name => `art/town_${name}.webp`, // on the map: camp, bust, normal, boom, city, hub (status.js iconOf)
   good: id => `art/goods_${id}.webp`, // an engraving, 200 x 200 with a clear background, at every size the game shows it
   tab: id => `art/nav_${id}.webp`, // the six tabs: engravings, all to one scale on 144 x 120 (three times their size on a phone)
-  sub: id => `art/nav_${id}.svg`, // the buttons inside Freight: line drawings
-  purse: { hand: 'art/purse_hand.svg', total: 'art/purse_total.svg' }, // the money button in the status bar
+  sub: id => `art/nav_${id}.webp`, // the buttons inside Freight: engravings the size of the tabs'
+  purse: { hand: 'art/purse_hand.webp', total: 'art/purse_total.webp' }, // the money button in the status bar: one bundle of notes, or a pile of them
   board: 'art/help_wanted.webp', // Contracts, on the Town panel
   freight: 'art/current_freight.webp',
+  ledger: 'art/ledger.webp', // the Mercantile Ledger's line
   hat: id => `art/hats/${id}.png`,
   townPicture: id => (TOWN_PICTURES.includes(id) ? `art/towns/${id}.webp` : null),
 };

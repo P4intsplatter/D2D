@@ -237,7 +237,7 @@ for (const s of skills) {
 // art that every build needs
 const needed = ['art/icon_192.png', 'art/icon_512.png', 'art/ui_panel.png',
   ...['camp', 'bust', 'normal', 'boom', 'city', 'hub'].map((t) => ART.town(t)),
-  ...['map', 'town', 'holdings', 'news', 'saloon', 'settings'].map((t) => ART.tab(t)), ...['fleet', 'inventory', 'home'].map((t) => ART.sub(t)), 'art/help_wanted.webp', 'art/current_freight.webp', 'art/title.webp', ART.wagon,
+  ...['map', 'town', 'holdings', 'news', 'saloon', 'settings'].map((t) => ART.tab(t)), ...['fleet', 'inventory', 'home'].map((t) => ART.sub(t)), 'art/help_wanted.webp', 'art/current_freight.webp', 'art/title.webp', ART.wagon, ART.ledger, ART.purse.hand, ART.purse.total,
   'fonts/EBGaramond-Regular.woff2', 'fonts/EBGaramond-Bold.woff2', 'fonts/EBGaramond-Italic.woff2'];
 for (const p of needed) if (!exists(p)) err(`missing ${p}`);
 for (const f of ['ambient', 'travel', 'gunshot', 'cash']) {

@@ -1,6 +1,6 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v50";
+const VERSION = "dtd-v53";
 // The map's files (map/, tiles/) live in their own cache, which a game update keeps: they are frozen, so a tile
 // downloaded once never needs downloading again. Bump MAP_CACHE only when a new map freeze replaces map/ or
 // tiles/streams/ or tiles/routes/ is rebuilt (docs/MAP.md); every other release bumps VERSION alone.
@@ -164,13 +164,13 @@ const PRECACHE = [
   "art/icon_512.png",
   "art/nav_map.webp",
   "art/nav_town.webp",
-  "art/nav_inventory.svg",
+  "art/nav_inventory.webp",
   "art/nav_news.webp",
-  "art/nav_fleet.svg",
-  "art/nav_home.svg",
+  "art/nav_fleet.webp",
+  "art/nav_home.webp",
   "art/nav_holdings.webp",
-  "art/purse_hand.svg",
-  "art/purse_total.svg",
+  "art/purse_hand.webp",
+  "art/purse_total.webp",
   "art/help_wanted.webp",
   "art/current_freight.webp",
   "art/hats/10_gallon_hat.png",
@@ -189,6 +189,7 @@ const PRECACHE = [
   "art/town_city.webp",
   "art/town_hub.webp",
   "art/title.webp",
+  "art/ledger.webp",
   "art/wagon.webp",
   "art/ui_panel.png",
   "fonts/EBGaramond-Regular.woff2",

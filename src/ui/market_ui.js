@@ -128,9 +128,8 @@ const hatShop = (w) => api.hatsForSale().map(h => `<div class="row hat-row"><img
 // One line of the town: its picture, its name, what is there and, at the right, what you carry that belongs there.
 const line = (attr, pic, name, subs, own = '') => `<button class="place" ${attr}>${pic}<span><b>${name}</b>${subs.filter(Boolean).map(s => `<small>${s}</small>`).join('')}</span>${own ? `<small class="own">On your wagon: ${own}</small>` : ''}</button>`;
 const sign = (src) => `<img src="${src}" alt="" width="60" height="60">`;
-const LEDGER = '<svg viewBox="0 0 48 48" width="60" height="60" aria-hidden="true"><path d="M5 11 L24 15 L43 11 V39 L24 43 L5 39 Z" fill="#8A3B2A" stroke="#393A32" stroke-width="2" stroke-linejoin="round"/><path d="M8 13 L24 17 L40 13 V36 L24 40 L8 36 Z" fill="#E7DDC7" stroke="#393A32" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 17 V40" stroke="#393A32" stroke-width="1.5"/><path d="M11 20 L21 22.5 M11 25 L21 27.5 M11 30 L21 32.5 M27 22.5 L37 20 M27 27.5 L37 25 M27 32.5 L37 30" stroke="#A59D8C" stroke-width="1.4" stroke-linecap="round"/><path d="M33 4 V15 L36 12.5 L39 15 V5 Z" fill="#B49A65" stroke="#393A32" stroke-width="1.2" stroke-linejoin="round"/></svg>';
 /** The ledger's line, also on the page of a town you are not in (town_ui.js, which opens it). */
-export const ledgerLine = () => line('data-ledger', LEDGER, 'Mercantile Ledger', ['Compare the prices you have seen']);
+export const ledgerLine = () => line('data-ledger', sign(ART.ledger), 'Mercantile Ledger', ['Compare the prices you have seen']);
 
 // The five places (what the town is known for first: locales.js), then the board, Current Freight and the ledger.
 function placeLines(w, places, stock) {
