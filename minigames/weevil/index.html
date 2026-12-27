@@ -610,12 +610,34 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 /* ---------- fit the stage to the window ---------- */
+/* Android browsers can report an innerWidth wider than the visible area (the stage then ran off the right
+   edge on a Galaxy A34). So fit to the visual viewport, bounded by the document's own client size. */
+let dbgBox = null;
 function layout() {
-  const k = Math.min(innerWidth / W, innerHeight / H);
-  view = { k, ox: (innerWidth - W * k) / 2, oy: (innerHeight - H * k) / 2 };
+  const vv = window.visualViewport;
+  const docW = document.documentElement.clientWidth || innerWidth;
+  const docH = document.documentElement.clientHeight || innerHeight;
+  const w = Math.min(vv ? vv.width : docW, docW);
+  const h = Math.min(vv ? vv.height : docH, docH);
+  const left = vv ? vv.offsetLeft : 0;
+  const top = vv ? vv.offsetTop : 0;
+  const k = Math.min(w / W, h / H);
+  view = { k, ox: left + (w - W * k) / 2, oy: top + (h - H * k) / 2 };
   stage.style.transform = `translate(${view.ox}px, ${view.oy}px) scale(${k})`;
+  if (DEBUG) {
+    if (!dbgBox) {
+      dbgBox = document.createElement('div');
+      dbgBox.style.cssText = 'position:fixed;left:0;bottom:0;z-index:99;padding:4px 6px;font:12px monospace;color:#0f0;background:rgba(0,0,0,.7);pointer-events:none';
+      document.body.appendChild(dbgBox);
+    }
+    dbgBox.textContent = `inner ${innerWidth}x${innerHeight} | client ${docW}x${docH} | visual ${vv ? Math.round(vv.width) + 'x' + Math.round(vv.height) + ' @' + Math.round(vv.offsetLeft) + ',' + Math.round(vv.offsetTop) : 'n/a'} | k ${k.toFixed(3)}`;
+  }
 }
 window.addEventListener('resize', layout);
+if (window.visualViewport) {
+  visualViewport.addEventListener('resize', layout);
+  visualViewport.addEventListener('scroll', layout);
+}
 layout();
 
 /* ---------- ?debug: grid and hiding-spot outlines, for tracing the sacks ---------- */
