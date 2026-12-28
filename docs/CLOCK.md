@@ -3,10 +3,10 @@
 One simulation clock drives everything. Nothing in `src/` except `main.js` reads real time.
 
 - **Unit:** whole game hours since 00:00 on 1 January 1860 (`state.clock.hour`). `src/clock.js` turns an hour into a calendar date (leap years included).
-- **Speeds:** 0 Paused, 1 (1 game day = 120 real seconds): a game of Idle Pursuits is open and no wagon is on the road, 2 (1 game day = 5 real seconds): everything else. Set in `CLOCK` in `src/config.js`. Speed only changes how fast real time is converted to game hours; it never changes results.
+- **Speeds:** 0 Paused, 1 (1 game day = 120 real seconds): a game of Idle Pursuits is open and no wagon is on the road, 2 (1 game day = 5 real seconds): a day whiled away or goods being handled, with no wagon on the road, 3 (1 game day = 20 real seconds): a wagon is on the road or being loaded (owner, 27 Dec 2026: travel is to take four times as long as it did). `pace()` in `main.js` picks between 2 and 3. Set in `CLOCK` in `src/config.js`. Speed only changes how fast real time is converted to game hours; it never changes results.
 - **Queue:** `state.queue` holds pending events `{id, at, type, data}`, saved with the game. `src/scheduler.js` runs everything due up to a target hour, in order (ties in the order scheduled).
 - **Handlers** live in `src/sim.js`: `day` (every midnight: market step, spoilage, free healing, contract refresh, price snapshot), `trip_event` (things on the road), `arrive`.
-- **Notices:** `sim.advance()` returns what the UI must react to (`arrival`, `event`, `mishap`, `combat`, `desertion`). A `combat` notice stops the clock at that hour until the fight is settled.
+- **Notices:** `sim.advance()` returns what the UI must react to (`arrival`, `event`, `mishap`, `combat`, `desertion`, `stock_lost`). A `combat` notice stops the clock at that hour until the fight is settled.
 - **Determinism:** random numbers come from `rngFor(seed, ...keys)` keyed by what is happening and when, never by page load. Advancing 120 days in one call gives exactly the same world as advancing hour by hour (`tests/sim.test.js`).
 - **No offline progress:** a hidden or closed tab does not advance time. The driver (`createDriver`) caps a frame at 0.5 s.
 - **Adding something that happens at a date:** `scheduler.register('my_type', handler)` in `sim.js`, then `schedule(state, 'my_type', hour, data)`. Handlers must be pure functions of `state`, the event and `ctx.rngFor(...)`.
@@ -17,7 +17,7 @@ One simulation clock drives everything. Nothing in `src/` except `main.js` reads
 **Starting the clock.** There is no clock button and no pause button (owner, 27 Dec 2026). Time runs:
 - from the moment a wagon is sent or rerouted until one arrives (`setOff()` in `main.js`), loading included;
 - when the player presses "Just while away some hours..." at Idle Pursuits (`api.whileAway()`): until a wagon arrives, or 24 hours if none is on the road;
-- while a game of Idle Pursuits is open (`api.playing()`): at speed 1 in town, at speed 2 with a wagon on the road. After an arrival it stays stopped until the player does something. Packing a wagon holds the clock;
+- while a game of Idle Pursuits is open (`api.playing()`): at speed 1 in town, at speed 3 with a wagon on the road. After an arrival it stays stopped until the player does something. Packing a wagon holds the clock;
 - when a save opens with every wagon on the road.
 
 **Waiting for a trip.** `holdUp()` in `main.js` says why a parked wagon cannot leave: a pass is snowed in, the wagon is too damaged (one night in town is always enough), it is being loaded for somewhere else, or there is no road yet. The first two are remembered (`waiting`), shown at Idle Pursuits, and checked every midnight: once the trip can start, the clock stops and the player is told.

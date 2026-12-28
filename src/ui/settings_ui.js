@@ -1,8 +1,10 @@
-// Player tab (`settings` in the code), a screen over the game: Save Game, Load Game, Reset Game, back up and move a game between devices, undo, main menu.
+// Player tab (`settings` in the code), a screen over the game, laid out to fit a phone without scrolling (the owner's sketch,
+// 27 Dec 2026): main menu, sound, back up and move a game between devices, protect the saves, Load Game, Reset Game, credits, undo.
+// The game saves itself, so there is no Save button.
 // api needs: exportCode() -> Promise<string>, exportFile() -> {filename, text},
 //   previewImport(text) -> Promise<{ok:false,error} | {ok:true, compact, relation, current, incoming}>,
 //   applyImport() -> {ok, error?}, hasBackup() -> bool, undoImport() -> {ok, error?}, newGame() -> {ok},
-//   saveNow() -> {ok, savedAt_ms?, error?}, lastSavedAt() -> ms, showSplash(), hideSplash(),
+//   showSplash(), hideSplash(),
 //   soundOn() -> bool, setSound(bool), storagePersisted() -> Promise<boolean|null>, requestPersist() -> Promise<boolean>
 import { money } from './fmt.js';
 
@@ -17,11 +19,12 @@ export function open(step = 'main') {
   close();
   box = document.createElement('div');
   box.className = 'modal settings';
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Player');
   box.addEventListener('click', onClick);
   box.addEventListener('change', onChange);
   box.addEventListener('input', (e) => { if (view && e.target.matches('[data-paste]')) view.paste = e.target.value; });
   root.appendChild(box);
-  view = { step, from: step, code: '', paste: '', note: null, pending: null, persisted: null };
+  view = { step, from: step, code: '', paste: '', note: null, pending: null, persisted: undefined }; // persisted: undefined until the browser has said, null if it cannot
   render();
   Promise.resolve(api.storagePersisted()).then((p) => { if (box && view) { view.persisted = p; render(); } });
 }
@@ -77,11 +80,10 @@ function render() {
     return;
   }
 
-  const persisted = view.persisted === true
-    ? '<small>Your browser has promised to keep this game\'s data.</small>'
-    : view.persisted === false
-      ? '<small>Your browser may clear this game\'s data if the phone runs low on space.</small><div class="row-btns"><button class="btn alt" data-do="persist">Protect my saves</button></div>'
-      : '';
+  if (view.step === 'credits') {
+    box.innerHTML = `<div class="acts"><button class="btn alt" data-do="back">Back</button></div><h3>Credits</h3><h4>Map</h4><small>${MAP_CREDITS}</small>`;
+    return;
+  }
 
   if (view.step === 'load') {
     box.innerHTML = `<h3>Load a game</h3>${note}
@@ -94,27 +96,15 @@ function render() {
     return;
   }
 
-  const saved = api.lastSavedAt();
-  box.innerHTML = `<h3>Player</h3>${note}
-    <h4>Game</h4>
-    <div class="row-btns"><button class="btn" data-do="save_now">Save Game</button>
-      <button class="btn alt" data-do="load_menu">Load Game</button>
-      <button class="btn alt" data-do="new_game">Reset Game</button></div>
-    <small>Last saved: ${esc(when(saved))}. The game also saves itself every few seconds.</small>
-    <h4>Sound</h4>
-    <label class="pref"><input type="checkbox" data-pref="sound" ${api.soundOn() ? 'checked' : ''}> <span>Sound on</span></label>
+  box.innerHTML = `<div class="acts st-top"><button class="btn alt" data-do="main_menu">Main menu</button><button class="btn" data-do="close">Close</button></div>
+    <label class="pref st-sound"><span>Sound on</span><input type="checkbox" data-pref="sound" ${api.soundOn() ? 'checked' : ''}></label>
     <h4>Back up or move your game</h4>
-    <small>Copy a save code or download a file, then load it on another device from Load Game.</small>
-    <div class="row-btns"><button class="btn" data-do="copy">Copy save code</button>
-      <button class="btn alt" data-do="download">Download file</button></div>
-    ${view.code ? `<textarea readonly rows="4" aria-label="Save code" data-code>${esc(view.code)}</textarea>
-      <small>Codes skip market prices, which recover on their own. The file keeps everything.</small>` : ''}
-    ${api.hasBackup() ? '<div class="row-btns"><button class="btn alt" data-do="undo">Undo last load or reset</button></div>' : ''}
-    ${persisted}
-    <h4>Map credits</h4>
-    <small>${MAP_CREDITS}</small>
-    <div class="acts"><button class="btn alt" data-do="main_menu">Main menu</button>
-      <button class="btn" data-do="close">Close</button></div>`;
+    <div class="acts"><button class="btn alt" data-do="copy">Copy Code</button><button class="btn alt" data-do="download">Download Save File</button></div>
+    ${view.persisted === null ? '' : `<label class="pref"><span>Your browser may clear this game\u2019s data if the phone runs low on space. Protect?</span><input type="checkbox" data-pref="persist" ${view.persisted ? 'checked' : ''} ${view.persisted === false ? '' : 'disabled'}></label>`}
+    <div class="acts st-three"><button class="btn alt" data-do="load_menu">Load Game</button><button class="btn alt" data-do="new_game">Reset Game</button><button class="btn alt" data-do="credits">Credits</button></div>
+    ${api.hasBackup() ? '<button class="btn alt" data-do="undo">Undo last load or reset</button>' : ''}
+    ${view.note ? note : ''}
+    ${view.code ? `<textarea readonly rows="4" aria-label="Save code" data-code>${esc(view.code)}</textarea>` : ''}`;
 }
 
 async function readPaste() {
@@ -141,21 +131,19 @@ async function onClick(e) {
 
   if (act === 'close') return close();
 
-  if (act === 'save_now') {
-    const r = api.saveNow();
-    view.note = r.ok ? { text: 'Game saved.', good: true } : { text: r.error, good: false };
-    return render();
-  }
+  if (act === 'credits') { view.step = 'credits'; return render(); }
   if (act === 'load_menu') { view.step = 'load'; view.from = 'main'; return render(); }
   if (act === 'back') { if (view.from === 'load') return close(); view.step = 'main'; return render(); }
   if (act === 'main_menu') { close(); api.showSplash(); return; }
 
   if (act === 'copy') {
-    view.code = await api.exportCode();
+    const code = await api.exportCode();
     let copied = false;
-    try { await navigator.clipboard.writeText(view.code); copied = true; } catch (err) { /* clipboard blocked */ }
+    try { await navigator.clipboard.writeText(code); copied = true; } catch (err) { /* clipboard blocked */ }
+    if (!box || !view) return; // closed meanwhile
+    view.code = copied ? '' : code; // shown only to be copied by hand
     view.note = copied
-      ? { text: 'Save code copied. On your other device, paste it under Player, Load Game.', good: true }
+      ? { text: 'Code copied. Paste it on your other device under Player, Load Game. It leaves out market prices, which recover on their own.', good: true }
       : { text: 'Select the code below and copy it.', good: true };
     render();
     const ta = box && box.querySelector('[data-code]');
@@ -194,18 +182,18 @@ async function onClick(e) {
   if (act === 'new_game') { view.step = 'confirm_new'; return render(); }
   if (act === 'cancel_new') { view.step = 'main'; return render(); }
   if (act === 'apply_new') { api.newGame(); api.hideSplash(); return close(); }
-
-  if (act === 'persist') {
-    const ok = await api.requestPersist();
-    view.persisted = ok;
-    view.note = ok ? { text: 'Saves protected.', good: true } : { text: 'Your browser said no. Back up with a save file now and then.', good: false };
-    return render();
-  }
 }
 
 async function onChange(e) {
   const pref = e.target.closest('[data-pref]');
-  if (pref) { if (pref.dataset.pref === 'sound') api.setSound(pref.checked); return; }
+  if (pref && pref.dataset.pref === 'sound') { api.setSound(pref.checked); return; }
+  if (pref) { // protect the saves: once the browser has promised, it cannot be taken back, so the box stays checked
+    const ok = await api.requestPersist();
+    if (!box || !view) return;
+    view.persisted = ok;
+    view.note = ok ? { text: 'Saves protected.', good: true } : { text: 'Your browser said no. Back up with a save file now and then.', good: false };
+    return render();
+  }
   const input = e.target.closest('[data-file]');
   if (!input || !input.files || !input.files[0] || !view) return;
   const file = input.files[0];

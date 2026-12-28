@@ -1,5 +1,6 @@
-// Journal tab: "Due Diligence", the entrepreneur's notebook. The contracts you have taken are at the top (contracts_ui.js),
-// then five sections:
+// Journal tab: "Due Diligence", the entrepreneur's notebook, drawn as one (style.css, .nb): a leather cover, the contracts
+// you have taken tucked into it (contracts_ui.js), and a page with a ribbon bookmark for each section. Papers and letters
+// are pasted in, the rest is written by hand:
 //   Headlines  always true, but only as fresh as your last stop in a town (press.js)
 //   Rumors     hearsay, right or wrong, with what became of each (rumors.js); a round of drinks buys another
 //   Almanac    the seasons a player can plan by: passes and high water (travel.js almanac)
@@ -36,6 +37,8 @@ export function open(sec = 'headlines') { section = sec; note = ''; job = null; 
 
 const card = (line, text, extra = '') => `<article class="paper"><small class="dateline">${line}</small><p>${text}</p>${extra}</article>`;
 const empty = (text) => `<p class="empty">${text}</p>`;
+/** Entries written on the ruled page, newest first; a day's date is written once. */
+const written = (list) => { let day = ''; return `<div class="nb-lines">${list.map((x) => { const d = api.dateOf(x.h), html = `<article class="nb-entry">${d === day ? '' : `<small class="dateline">${d}</small>`}<p>${x.t}</p></article>`; day = d; return html; }).join('')}</div>`; };
 
 const rumor = (x) => card(`${api.dateOf(x.h)} | ${x.src}${x.at ? `, ${api.townName(x.at)}` : ''}`, x.t, x.res ? `<small class="nb-res ${x.res}">${RESULT[x.res]}</small>` : '');
 
@@ -60,7 +63,7 @@ const VIEW = {
   },
   rumors() {
     return `<p class="sub">Hearsay. Some of it is even true.</p>${roundButton(api.rumorRound())}`
-      + (api.rumors().map(rumor).join('') || empty('You have heard nothing yet.'));
+      + (api.rumors().length ? `<div class="nb-lines">${api.rumors().map(rumor).join('')}</div>` : empty('You have heard nothing yet.'));
   },
   almanac() {
     const { passes, melt } = api.almanac();
@@ -73,10 +76,10 @@ const VIEW = {
     return api.letters().map((x) => `<article class="paper letter"><small class="dateline">${x.from}, handed to you in ${api.townName(x.town)}, ${api.dateOf(x.h)}</small>${x.text.map((p) => `<p>${p}</p>`).join('')}</article>`).join('');
   },
   fame() {
-    return api.journal('fame').map((x) => card(api.dateOf(x.h), x.t)).join('') || empty('Your name is not yet known. Levels, wagons and great sights will be written here.');
+    return api.journal('fame').length ? written(api.journal('fame')) : empty('Your name is not yet known. Levels, wagons and great sights will be written here.');
   },
   daybook() {
-    return api.journal('daybook').map((x) => card(api.dateOf(x.h), x.t)).join('') || empty('No business yet. Arrivals, sales and trouble on the trail will be written here.');
+    return api.journal('daybook').length ? written(api.journal('daybook')) : empty('No business yet. Arrivals, sales and trouble on the trail will be written here.');
   },
 };
 
@@ -86,10 +89,11 @@ export function update(state, now) {
   const post = api.letters().length > 0;
   if (section === 'letters' && !post) section = 'headlines'; // another game was loaded
   const jobs = contractsUi.taken(api, now);
-  const html = `<h2 class="town-name">Due Diligence</h2>
-    ${job ? `<p class="note ${job.good ? 'pos' : 'neg'}" role="status">${job.text}</p>` : ''}${jobs ? `<h3 class="sec">Contracts to deliver</h3><div class="nb-jobs">${jobs}</div>` : ''}
-    <div class="nb-tabs${post ? ' six' : ''}" role="group" aria-label="Sections">${SECTIONS.filter(([id]) => id !== 'letters' || post).map(([id, label]) => `<button data-sec="${id}" aria-pressed="${id === section}">${label}</button>`).join('')}</div>
-    ${note ? `<p class="note neg" role="status">${note}</p>` : ''}${VIEW[section]()}`;
+  const html = `<div class="nb"><h2 class="nb-title">Due Diligence</h2>
+    ${job ? `<p class="note nb-slip ${job.good ? 'pos' : 'neg'}" role="status">${job.text}</p>` : ''}${jobs ? `<h3 class="sec">Contracts to deliver</h3><div class="nb-jobs">${jobs}</div>` : ''}
+    <div class="nb-page ${section}">
+    <div class="nb-ribbons" role="group" aria-label="Sections">${SECTIONS.filter(([id]) => id !== 'letters' || post).map(([id, label]) => `<button class="rb-${id}" data-sec="${id}" aria-pressed="${id === section}"><span>${label}</span></button>`).join('')}</div>
+    ${note ? `<p class="note neg" role="status">${note}</p>` : ''}${VIEW[section]()}</div></div>`;
   if (html === last) return;
   last = html; root.innerHTML = html;
 }

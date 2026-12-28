@@ -23,7 +23,7 @@ const run = (s, h) => { const n = []; const end = s.clock.hour + h; while (s.clo
   const q = loading.quote(s, w.uid);
   assert.ok(q.needed && q.canPack); assert.equal(q.lbs, 12 * wt);
   assert.equal(q.fee, Math.max(5, Math.round(q.value * 0.03)));
-  assert.equal(q.hours, Math.ceil(6 * 12 * wt / 800)); assert.equal(q.bundles, 2);
+  assert.equal(loading.TUNING.slow, 1.5); assert.equal(q.hours, Math.ceil(1.5 * 6 * 12 * wt / 800), 'half as long again as the hours in wagons.json'); assert.equal(q.bundles, 2);
   // selling some back here shrinks the load; a small deal needs none
   economy.sellUnit(s, w, 'denver', good); loading.removed(w, good); assert.equal(loading.quote(s, w.uid).lbs, 11 * wt);
   const small = game(1); assert.equal(loading.quote(small.s, small.w.uid).needed, false);

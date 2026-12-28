@@ -4,7 +4,7 @@
 - **More map on phones.** The status bar is one line: the date, where the wagon is, and money. With a town picked, about 520 of the screen's 815 points are map (was 240); with none, about 720 (was 660).
 - **A town's card.** On a phone held upright, a town picked on the map shows along the bottom: a strip of its picture, its name, people, founding and a line about it. The strip of routes takes its place while you choose a road. A tap on open map puts it away (the first tap closes the popup, if it is open).
 - **The Town tab is a whole page** on a phone held upright, with everything the panel had.
-- **The Town page, laid out again.** Under the picture: the town's name and a line about it, then founding and population, then a box for the town's wealth. The box says how the town is doing in words until its engravings are drawn; the line from "Destitute Sharecroppers" to "Gilded Gentry" is now only on the Home page. The line with the size of the town, its region and terrain is gone.
+- **The Town page, laid out again.** Under the picture, all of it centred: a box for the town's wealth, the town's name and a line about it, then founding and population. The box says how the town is doing in words until its engravings are drawn; the line from "Destitute Sharecroppers" to "Gilded Gentry" is now only on the Home page. The line with the size of the town, its region and terrain is gone.
 - **One line for each place in town,** with a larger picture and what you carry for it at the right. The place the town is known for is still first. Contracts, Current Freight and the Mercantile Ledger are lines too, and the ledger's button by the town's name is gone. Everything on the page scrolls.
 - **Tailor's Togs** sells hats, all of them in every town. The other places no longer do. Beside it is the hat you have on (tap it to change), room for clothes, and a box for a portrait; those two do nothing yet.
 - **Sharper pictures** of the goods, Contracts and Current Freight, by the owner (200 x 200, `art/*.webp`). The old SVG drawings of the goods and the wagons are gone, and so is every mention of them in the code.
@@ -30,7 +30,7 @@
 - The button that brings back the wagon is now a crosshair.
 - Tapping the place in the status bar switches wagons and says which one it is. On the trail it shows where the wagon is going and about how long is left. The level and the number of wagons are off the bar (Freight has both).
 - Short messages all show for 1.5 seconds. On a phone they sit low on the map, above the town's card.
-- Town names in the Town panel and on the card are in Copperplate CC (`fonts/`, open licence), as a trial. The map and the status bar keep EB Garamond.
+- Town names in the Town panel and on the card are in Copperplate CC (`fonts/`, open licence), as a trial, in the lighter of its two weights: the bold was too thick. The map and the status bar keep EB Garamond.
 - **A picture for every town:** all forty-five towns have an aged sepia photograph at the top of the Town panel, shown whole on every screen. It loads when the town is opened, and stays available offline after that.
 - **One big place in each town.** San Francisco, Galveston and Omaha are known for goods in two places and showed two big buttons. On a tie the big one is now the first of General Store, Mine Camp, Livestock Lot, Pawnbroker, Stockpiles.
 - The Bulletin Board is now **Contracts**, with a Help Wanted sign by the owner, and the paper says to "see Contracts in" a town. Current Freight has a loaded wagon, also by the owner.
@@ -53,6 +53,19 @@
 - Poker shows your chance of winning, such as "About 63% to win", worked out only from the cards you can see. It is under the name of your hand, just above your cards.
 - Poker has no Leave the Table button: Back to Idle Pursuits does the same. Hand Rankings is in its place at the top.
 - New faces at the poker table: Kate Warne, Sam Brannan, Jane Cannary and Jack McCall in town, Emmett Boone on the trail. Silas Crane now plays in town and "Big Tom" Haverly on the trail. Jane calls too much and bluffs often.
+- **Tinted borders.** Territories and states are edged in color on the inside of their borders, the way old maps were tinted by hand, and the brown dashes that looked like cattle trails are gone. Neighbors never share a color.
+- **The Journal is a book:** a leather cover with a gilt title, cloth ribbons to turn to a page, news as pasted clippings, the Daybook and Notebook in handwriting on ruled lines, letters as folded sheets.
+- **"Return to Town Center" is now a street:** Main Street in a town that is booming or big (the icons for a boom, a city and a hub), Thoroughfare in any other.
+- **The Mercantile Ledger** lists only what one of the two towns had for sale when you last saw it, and what you carry. A town that has none shows a dash for the price, and goods none of your wagons may buy are left out.
+- **The road takes longer.** With a wagon on the road or being loaded, a game day is 20 real seconds (it was 5). Days, prices and deadlines are the same. A day whiled away in town is still 5 seconds.
+- **Loading takes half as long again** in game hours: 9 for a full Buckboard (it was 6), 17 for the mule team (it was 11).
+- **Livestock can run alongside.** With an animal aboard and no room for the next, the game offers to run it alongside. Up to four can, all kinds together. Each trip there is a 20% chance of losing one of them, and you hear how when you arrive.
+- **A wagon bar on the Town page,** above the places: how full the wagon is, by weight and by space.
+- **Your contracts in every town.** Contracts now starts with the ones you have taken: what they pay, the time left, and how much of the goods you have aboard ("9 of 24 aboard, 15 short"). The place can be entered with nothing posted, as long as you have taken a contract.
+- **Deliver from the Town page.** In a town where a contract of yours is due, a Deliver button stands above the places. It turns gold once a wagon there has all the goods, and until then it says how much is aboard. The Journal still delivers too.
+- **Whoever ordered the goods says thank you** in a short message: the government for relief, soldiers for guns and cartridges, miners, storekeepers, the opera house. Each kind of contract has its own line (`thanks` in `data/contracts.json` and `data/happenings.json`).
+- **The Player page fits a phone without scrolling.** Main menu and Close are at the top; the map credits have a page of their own behind Credits. The Save Game button is gone, because the game saves itself every few seconds. The save code shows only if the browser would not copy it.
+- **The title screen, tidied.** New words under the title, rounded buttons with a shadow, a gold Continue, New Game and Load Game side by side, level, money, wagons and the date of the save on one line (12/27/26 5:59 PM), and the version above the picture.
 
 ## 2.0-alpha.20 (24 Dec 2026: Town Locales and specialties, the Notebook, bulletin boards, Moving Up, hats, loading, Dev Tools, map fixes)
 - 20 goods have new engraved pictures by the owner (`docs/COMMODITY_ART.md`).

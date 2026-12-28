@@ -12,7 +12,7 @@
 // The last steps are gifts to the town ("patron"): what they do to it is in status.js (lift) and economy.js (moodEffects).
 import { hourOf, dateOf } from './clock.js';
 import { cashOf, spend, safeOf } from './purse.js';
-import { grantUnit } from './economy.js';
+import { grantUnit, settleHerd } from './economy.js';
 import { queuedToSell } from './jobs.js';
 import * as loading from './loading.js';
 
@@ -142,6 +142,7 @@ export function moveGoods(state, uid, good, qty) {
     if (held > moved) w.cargo[good] = held - moved;
     else { delete w.cargo[good]; if (w.cost) delete w.cost[good]; }
     loading.removed(w, good);
+    settleHerd(w);
     return { ok: true, moved };
   }
   if (!kept.n) return { ok: false, error: 'NOT_STORED' };

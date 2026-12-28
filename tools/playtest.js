@@ -215,7 +215,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
     const towns = activeNow();
     // hours of loading here and unloading there: the crew's pace, or the dock's if that is slower
     // loading: the crew's hours for a load this heavy (loading.js), or none if the bot pays or packs
-    const loadH = (lbs, townId) => (load === 'wait' ? Math.max(def.load_hours * Math.min(1, lbs / def.capacity), lbs / Math.max(1, world.dockRate(state, townId))) : 0);
+    const loadH = (lbs, townId) => (load === 'wait' ? loading.TUNING.slow * Math.max(def.load_hours * Math.min(1, lbs / def.capacity), lbs / Math.max(1, world.dockRate(state, townId))) : 0);
     const handle = (lbs, townId) => lbs / Math.max(1, Math.min(def.load_rate || 800, world.dockRate(state, townId)));
     let best = null;
     const dests = towns.filter((d) => d.id !== A).map((d) => ({ d, ms: tripH(w, d.id) })).filter((x) => x.ms <= maxH);

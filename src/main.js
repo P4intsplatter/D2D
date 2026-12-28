@@ -28,6 +28,7 @@ import * as mishaps from './mishaps.js';
 import * as purse from './purse.js';
 import * as fleet from './fleet.js';
 import * as haul from './haul.js';
+import * as herd from './herd.js';
 import * as hats from './hats.js';
 import * as home from './home.js';
 import * as transfer from './transfer.js';
@@ -124,7 +125,8 @@ let combatUid = null;
 let combatRng = null;
 let lastSave = 0;
 let lastFrame = 0;
-const RUN_SPEED = 2; // while a wagon is on the road, goods are handled, or the player whiles away a day
+const ROAD_SPEED = 3; // while a wagon is on the road or being loaded
+const RUN_SPEED = 2; // while goods are handled, or the player whiles away a day, with no wagon on the road
 const IDLE_SPEED = 1; // while the player is at a game of Idle Pursuits and nothing is on the road
 let autoResumed = false; // the clock was un-paused to let timed handling run, and goes back to paused when it is done
 let waitUntil = null; // game hour at which a day whiled away ends; Infinity: when the player leaves the game they are playing
@@ -200,7 +202,7 @@ function buildApi() {
     playing(on) { // a game of Idle Pursuits was opened or closed
       playing = on;
       if (on) { if (state.clock.speed === 0) passTime(); }
-      else if (waitUntil === Infinity) { waitUntil = null; state.clock.speed = RUN_SPEED; settleClock(); }
+      else if (waitUntil === Infinity) { waitUntil = null; state.clock.speed = pace(); settleClock(); }
     },
     // Why a parked wagon cannot leave for a town: { text, wait } or null. wait: time will mend it.
     heldUp: (uid, toId) => holdUp(wagonByUid(uid), toId),
@@ -283,13 +285,13 @@ function buildApi() {
     isActive: (id) => world.isActive(state, id),
     // Queue buying (kind 'buy') or selling (kind 'sell') for a parked wagon. `limit` is the most to pay / least to accept ($, 0 = none).
     //   Small deals (worth $50 or less, or the first 3 items of a bigger one) happen at once; the rest becomes timed work.
-    //   opts.hands: pay for hired hands on the timed part. Returns {ok, instant:{units, money}, timed, job?} or {ok:false, error}.
+    //   opts.hands: pay for hired hands on the timed part. opts.alongside: livestock there is no room for may run alongside (herd.js). Returns {ok, instant:{units, money}, timed, job?} or {ok:false, error}.
     order(uid, kind, goodId, qty, limit = 0, opts = {}) {
-      const r = friendly(sim.placeOrder(state, uid, { kind, good: goodId, qty, limit }, { hands: Boolean(opts.hands) }));
+      const r = friendly(sim.placeOrder(state, uid, { kind, good: goodId, qty, limit, alongside: Boolean(opts.alongside) }, { hands: Boolean(opts.hands) }));
       if (r.ok) {
         logLevels(r.ups);
         if (r.instant.units > 0 && kind === 'sell') audio.play('cash');
-        if (r.timed > 0 && jobs.working(wagonByUid(uid)) && state.clock.speed === 0) { state.clock.speed = RUN_SPEED; autoResumed = true; } // the work needs the clock: un-pause, and pause again when it is done
+        if (r.timed > 0 && jobs.working(wagonByUid(uid)) && state.clock.speed === 0) { state.clock.speed = pace(); autoResumed = true; } // the work needs the clock: un-pause, and pause again when it is done
       }
       updateUi();
       return r;
@@ -297,6 +299,8 @@ function buildApi() {
     // What an order would involve: {ok, value, units, instant, timed, hours, handsHours, handsCost}
     quoteOrder: (uid, kind, goodId, qty) => sim.quoteOrder(state, uid, { kind, good: goodId, qty }),
     canBuy: (uid, goodId) => { const w = wagonByUid(uid); return Boolean(w) && haul.canBuy(w.type_id, goodId); }, // what each wagon may buy (haul.js)
+    // livestock running alongside a wagon: { walking: of this good, total, max, places: how many more of this good could }
+    alongside(uid, goodId = null) { const w = wagonByUid(uid); return { walking: herd.walking(w, goodId), total: herd.total(w), max: herd.TUNING.max, places: herd.places(w, goodId) }; },
     wagonFor: (goodId) => (haul.wagonFor(goodId) || { name: 'bigger wagon' }).name,
     produces: (townId, goodId) => economy.produces(townId, goodId),
     places: (townId) => locales.placesOf(townId), // the market's five places, big or small in this town
@@ -508,8 +512,10 @@ function buildApi() {
       for (const w of order) {
         const r = contracts.deliver(state, w.uid, id, state.clock.hour);
         if (r.ok) {
+          economy.settleHerd(w); // room for an animal that ran alongside
           logLevels(awards.forDelivery(state, r.reward));
           audio.play('cash');
+          toast(r.thanks); // whoever ordered it
           updateUi();
           return r;
         }
@@ -551,17 +557,6 @@ function buildApi() {
     hideSplash: () => splashUi.hide(),
     hasSave: () => hadSave,
     summary: () => transfer.summarize(state),
-    lastSavedAt: () => Number(state.meta && state.meta.savedAt_ms) || 0,
-    saveNow() {
-      if (staleTab) return { ok: false, error: 'This game is open in another tab. Reload first.' };
-      try {
-        if (!stateMod.save(state, { now: now(), deviceId: device })) return { ok: false, error: 'Your browser would not let the game save.' };
-      } catch (e) {
-        return { ok: false, error: 'The save failed. Try downloading a save file instead.' };
-      }
-      lastSave = now(); hadSave = true;
-      return { ok: true, savedAt_ms: Number(state.meta && state.meta.savedAt_ms) || 0 };
-    },
     exportCode: () => transfer.encodeSave(state, { compact: true }),
     exportFile: () => ({ filename: 'dust-to-dollars-save.json', text: transfer.fileText(state) }),
     async previewImport(text) {
@@ -713,10 +708,10 @@ function tellLate(uid, town) {
   else toast('Something\u2019s different, but it looks like you\u2019re the last to know.');
 }
 
-// A letter was handed over. Never covers a Saloon game.
-function tellLetter() {
-  if (saloonUi.isOpen()) setTimeout(tellLetter, 500);
-  else toast('A letter from home. It is in your Journal.');
+// Something to tell on arrival, such as a letter handed over. Never covers a Saloon game.
+function tell(text) {
+  if (saloonUi.isOpen()) setTimeout(() => tell(text), 500);
+  else toast(text);
 }
 
 const NEXT_TOAST_MS = TOAST_MS + 400; // one message after another: the first has faded by then
@@ -724,6 +719,7 @@ const NEXT_TOAST_MS = TOAST_MS + 400; // one message after another: the first ha
 // What the engine tells us happened while the clock ran (see sim.js notices).
 function handleNotices(notices) {
   const log = (kind, text) => news.add(state, state.clock.hour, kind, text);
+  const lost = (a) => notices.some((x) => x.type === 'stock_lost' && x.uid === a.uid); // did that wagon lose an animal? One more message, then
   for (const n of notices) {
     if (n.type === 'arrival') {
       const aw = wagonByUid(n.uid);
@@ -734,7 +730,7 @@ function handleNotices(notices) {
       const place = townById(n.to) ? townById(n.to).name : n.to;
       if (saloonUi.isOpen()) saloonUi.notify(`Arrived in ${place}. The clock has stopped.`);
       else toast(`${aw ? wagonLabel(aw) : 'A wagon'} reached ${place}`);
-      if (n.changed) setTimeout(() => tellLate(n.uid, n.to), NEXT_TOAST_MS); // once the arrival message has faded
+      if (n.changed) setTimeout(() => tellLate(n.uid, n.to), (lost(n) ? 2 : 1) * NEXT_TOAST_MS); // once the arrival message has faded
       // Watching the map as your wagon pulls in? Open the market so you can start trading. Not if you are somewhere
       // else in the app, another wagon arrived, or something (title screen, ledger, settings, a fight) is on screen.
       const watched = wagonByUid(activeUid) || state.wagons[0];
@@ -742,11 +738,14 @@ function handleNotices(notices) {
           && !document.querySelector('.splash:not([hidden]), .ledger:not([hidden]), .modal:not([hidden])')) {
         hud.showTab('town');
       }
+    } else if (n.type === 'stock_lost') {
+      log('trail', n.text);
+      setTimeout(() => tell(n.text), NEXT_TOAST_MS);
     } else if (n.type === 'letter') {
       const l = home.letterDef(n.id);
       log('letter', `A letter from ${l.from.toLowerCase()} was waiting in ${townById(n.town).name}.`);
       const came = notices.find((x) => x.type === 'arrival'); // let the arrival's own messages finish first
-      setTimeout(tellLetter, came ? (came.changed ? 2 : 1) * NEXT_TOAST_MS : 0);
+      setTimeout(() => tell('A letter from home. It is in your Journal.'), came ? (1 + Boolean(came.changed) + lost(came)) * NEXT_TOAST_MS : 0);
     } else if (n.type === 'home_stage') {
       log('home', n.text.replace('{town}', townById(n.town).name));
     } else if (n.type === 'home_month') {
@@ -846,6 +845,7 @@ function writeBackup() {
 }
 
 const onRoad = () => state.wagons.some((w) => w.trip || w.loading); // a wagon being loaded leaves by itself
+const pace = () => (onRoad() ? ROAD_SPEED : RUN_SPEED);
 const anyWorking = () => state.wagons.some((w) => jobs.working(w));
 function stopClock() { state.clock.speed = 0; autoResumed = false; waitUntil = null; }
 
@@ -861,11 +861,11 @@ function setOff() {
   if (going) return false;
   waitUntil = travel ? null : state.clock.hour + 24;
   autoResumed = false;
-  state.clock.speed = RUN_SPEED;
+  state.clock.speed = pace();
   return true;
 }
 
-// A game of Idle Pursuits passes the time too: slowly in town, at the usual speed with a wagon on the road.
+// A game of Idle Pursuits passes the time too: slowly in town, at the speed of the road with a wagon on it.
 function passTime() {
   if (onRoad()) { setOff(); return; }
   waitUntil = Infinity; autoResumed = false;
@@ -915,6 +915,7 @@ function tick() {
     const dt = Math.min(MAX_FRAME_S, Math.max(0, (t - lastFrame) / 1000));
     lastFrame = t;
     if (!clockBlocked()) {
+      if (state.clock.speed >= RUN_SPEED) state.clock.speed = pace(); // a wagon has set off or pulled in
       const hours = driver.step(dt, state.clock.speed);
       if (hours > 0) {
         const day = Math.floor(state.clock.hour / 24);

@@ -43,6 +43,12 @@ assert.ok(tie.rows[0].cells.p.goodBuy && tie.rows[0].cells.q.goodBuy && tie.rows
 // a good a town has no entry for is null, not a mark
 assert.equal(b.z, null);
 
+// only goods that one of the shown towns had for sale, or that are aboard, are listed; a town with none has no price to buy at
+assert.equal(b.x.buy, null, 'x has none of b'); assert.equal(b.x.sell, 20, 'but pays for it'); assert.equal(b.y.buy, 25);
+assert.deepEqual(build(state, goods, names, 100, 'all', ['x', 'z']).rows.map((r) => r.good.id), ['a', 'c'], 'nobody here sells b');
+assert.deepEqual(build({ ...state, wagons: [{ cargo: { b: 1 } }] }, goods, names, 100, 'all', ['x', 'z']).rows.map((r) => r.good.id), ['a', 'b', 'c'], 'unless there is some aboard');
+assert.deepEqual(build(state, goods, names, 100, 'all', ['x', 'y'], { may: (id) => id !== 'c' }).rows.map((r) => r.good.id), ['a', 'b'], 'nor what no wagon may buy');
+
 // category filter and empty state
 assert.deepEqual(build(state, goods, names, 0, 'ore').rows.map((r) => r.good.id), ['b']);
 assert.equal(build({ seen: {} }, goods, names, 0).cols.length, 0);

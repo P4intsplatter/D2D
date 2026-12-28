@@ -210,6 +210,7 @@ uniqueIds(contracts, 'contracts');
 for (const c of contracts) {
   const w = `contracts.${c.id}`;
   if (typeof c.title !== 'string' || !c.title) err(`${w}: missing title`);
+  if (typeof c.thanks !== 'string' || !c.thanks.includes('{town}')) err(`${w}: needs thanks, a line with {town} in it, for when it is delivered`);
   if (!goodIds.has(c.good_id)) err(`${w}: unknown good ${c.good_id}`);
   if (!Number.isInteger(c.qty) || c.qty <= 0) err(`${w}: qty must be a positive integer`);
   for (const k of ['from_tag', 'to_tag']) if (c[k] !== 'any' && !tagsInUse.has(c[k])) err(`${w}: ${k} ${c[k]} matches no town`);
@@ -344,6 +345,7 @@ else {
   for (const t of hp.types) {
     const w = `happenings.${t.id}`;
     if (t.wanted && !(['agent', 'merchant'].includes(t.wanted.by) && typeof t.wanted.title === 'string' && t.wanted.title.includes('{town}'))) err(`${w}: wanted needs by (agent or merchant) and a title with {town}`);
+    if (t.wanted && !(typeof t.wanted.thanks === 'string' && t.wanted.thanks.includes('{town}'))) err(`${w}: wanted needs thanks, a line with {town} in it, for when the goods are delivered`);
     if (t.wanted && !(t.mult > 1)) err(`${w}: wanted is for a shortage (mult above 1)`);
     if (!(t.weight > 0) || !(t.mult > 0) || !(t.stock > 0)) err(`${w}: weight, mult and stock must be above 0`);
     for (const g of t.goods) if (!goods.has(g)) err(`${w}: unknown good ${g}`);

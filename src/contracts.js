@@ -28,6 +28,7 @@ const LOG_CAP = 50;
 let TOWNS = [];
 let GOODS = [];
 let TEMPLATES = [];
+let THANKS = new Map(); // kind of work -> what whoever ordered it says when it is delivered
 
 const list = (x, key) => {
   if (Array.isArray(x)) return x;
@@ -40,6 +41,7 @@ export function init(data) {
   TOWNS = list(data.towns, 'towns');
   GOODS = list(data.goods, 'goods');
   TEMPLATES = list(data.contracts, 'contracts');
+  THANKS = new Map([...TEMPLATES, ...list(data.happenings, 'types').map((t) => ({ id: t.id, thanks: t.wanted && t.wanted.thanks }))].map((t) => [t.id, t.thanks]));
 }
 
 const townById = (id) => TOWNS.find((t) => t.id === id) || null;
@@ -230,6 +232,7 @@ export function accept(state, id, now) {
   return { ok: true };
 }
 
+/** Hand over the goods. { ok, reward, thanks } or { ok:false, error }. */
 export function deliver(state, uid, id, now) {
   const cs = ensure(state);
   const i = cs.active.findIndex((c) => c.id === id);
@@ -249,7 +252,7 @@ export function deliver(state, uid, id, now) {
   w.cash = Math.max(0, Math.round(Number(w.cash) || 0)) + c.reward;
   cs.active.splice(i, 1);
   pushLog(state, `Delivered ${c.title}: +$${c.reward}`);
-  return { ok: true, reward: c.reward };
+  return { ok: true, reward: c.reward, thanks: (THANKS.get(c.tplId) || 'The people of {town} thank you.').replace('{town}', townName(c.toId)) };
 }
 
 function toView(state, c, now, active) {
@@ -267,6 +270,8 @@ function toView(state, c, now, active) {
     qty: c.qty,
     fromName: townName(c.fromId),
     toName: townName(c.toId),
+    toId: c.toId,
+    have: Math.max(0, ...(state.wagons || []).map((w) => cargoQty(w.cargo, c.goodId))), // the most of the goods on any one wagon: it takes one with all of them
     reward: c.reward,
     deadlineH: active ? c.deadlineH : null,
     deadlineDays: c.deadlineDays,

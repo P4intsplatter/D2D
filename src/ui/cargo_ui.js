@@ -1,6 +1,6 @@
 // Inventory panel (the second one under the Freight tab): what the selected wagon is carrying, how full it is, and its loading and selling in progress.
 // api needs: activeWagon, wagonName, townName, cycleWagon, capacityFor, volumeFor, cargoWeight, cargoVolume, jobsOf,
-//            cancelOrder, getPrice, upkeep, owed, data.goods
+//            alongside, cancelOrder, getPrice, upkeep, owed, data.goods
 import { money, lbs, num, durH, ART } from './fmt.js';
 import { jobsHtml, jobsClick } from './jobs_view.js';
 
@@ -30,9 +30,10 @@ export function update(state, now) {
     const items = Object.entries(w.cargo || {}).filter(([, q]) => q > 0).map(([gid, q]) => {
       const g = api.data.goods.find(x => x.id === gid) || { name: gid, weight: 0 };
       const paid = Number(w.cost && w.cost[gid]) || 0;
+      const beside = api.alongside(w.uid, gid).walking;
       const worth = !w.trip && w.location ? api.getPrice(w.location, gid, 'sell', w.uid) : 0;
       return `<tr><th scope="row"><img src="${ART.good(gid)}" alt="" width="28" height="28" onerror="this.style.visibility='hidden'">${g.name}</th>
-        <td class="num">${num(q)}</td><td class="num">${lbs(q * g.weight)}</td><td class="num">${paid ? money(paid) : '?'}</td>${w.trip ? '' : `<td class="num">${money(worth)}</td>`}</tr>`;
+        <td class="num">${num(q)}${beside ? `<small> (${beside} alongside)</small>` : ''}</td><td class="num">${lbs(q * g.weight)}</td><td class="num">${paid ? money(paid) : '?'}</td>${w.trip ? '' : `<td class="num">${money(worth)}</td>`}</tr>`;
     }).join('');
     const jl = api.jobsOf(w.uid);
     const jobs = jobsHtml(api, jl);

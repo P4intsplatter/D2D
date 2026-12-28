@@ -31,7 +31,7 @@ let signReady = 0; // the sign lettering has other widths than the font shown un
 export function fitName(el) {
   const room = el ? el.clientWidth : 0;
   if (!room) return; // not on screen
-  if (!signReady) { signReady = 1; document.fonts.load("italic 700 27px 'Copperplate CC'").then(() => { signReady = 2; }, () => {}); }
+  if (!signReady) { signReady = 1; document.fonts.load("italic 400 27px 'Copperplate CC'").then(() => { signReady = 2; }, () => {}); }
   const key = `${el.textContent}|${room}|${signReady}`;
   if (el.dataset.fit === key) return;
   el.dataset.fit = key; el.style.fontSize = '';

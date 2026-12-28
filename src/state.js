@@ -7,6 +7,7 @@ import { sanitize as sanitizeLoading } from "./loading.js";
 import * as press from "./press.js";
 import { sanitize as sanitizeHats } from "./hats.js";
 import * as rumors from "./rumors.js";
+import * as herd from "./herd.js";
 import { sanitize as sanitizeHappenings } from "./happenings.js";
 import { sanitizeHomes, sanitizeLetters } from "./home.js";
 
@@ -118,7 +119,7 @@ export function newGame(seed) {
 
 function sanitizeClock(c) {
   const hour = Number.isFinite(Number(c?.hour)) && Number(c.hour) >= 0 ? Math.floor(Number(c.hour)) : 0;
-  const speed = [0, 1, 2].includes(Number(c?.speed)) ? Number(c.speed) : 1;
+  const speed = [0, 1, 2, 3].includes(Number(c?.speed)) ? Number(c.speed) : 1;
   return { hour, speed };
 }
 
@@ -197,11 +198,12 @@ export function migrate(state) {
                   done: Math.max(0, Math.floor(Number(j.done)) || 0), money: Math.max(0, Math.round(Number(j.money)) || 0),
                   carry: Math.max(0, Number(j.carry) || 0), limit: Number(j.limit) > 0 ? Math.round(Number(j.limit)) : 0,
                   status: typeof j.status === "string" ? j.status : "queued",
-                  ...(j.hands ? { hands: true } : {}),
+                  ...(j.hands ? { hands: true } : {}), ...(j.alongside ? { alongside: true } : {}),
                 })),
             }
           : {}),
         ...sanitizeLoading(w),
+        ...herd.sanitize(w),
         ...(typeof w?.hat === "string" ? { hat: w.hat } : {}),
         ...(w?.hatSet ? { hatSet: true } : {}),
         location: w?.location ?? null,

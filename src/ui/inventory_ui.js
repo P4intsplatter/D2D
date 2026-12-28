@@ -1,6 +1,6 @@
 // Fleet panel: fleet, cargo and wagon shop.
 // api needs: activeWagon(), setActiveWagon(uid), wagonName(w), townName(id), capacityFor(uid), cargoWeight(uid),
-//            data:{goods,wagons}, buyWagon(typeId) -> {ok, error?},
+//            alongside(uid, goodId), data:{goods,wagons}, buyWagon(typeId) -> {ok, error?},
 //            repairQuote(uid) -> {hp,max,full,inTown,canTravel,cost,healsPerDay}, repair(uid) -> {ok, cost?, error?},
 //            guardQuote(uid) -> {guards,slots,cost,canHire,reason}, hireGuard(uid) -> {ok, cost?, error?},
 //            moneyPartners(uid) -> [{uid,cash}], transferMoney(from,to,amount) -> {ok,error?},
@@ -59,8 +59,9 @@ export function update(state, now) { S = state; N = now; render(); if (moneyBox)
 function cargoRows(w) {
   const rows = Object.entries(w.cargo || {}).filter(([, q]) => q > 0).map(([id, q]) => {
     const g = api.data.goods.find(x => x.id === id) || { name: pretty(id), weight: 0 };
+    const beside = api.alongside(w.uid, id).walking;
     return `<div class="row inv-cargo"><img src="${ART.good(id)}" alt="" width="40" height="40" onerror="this.style.visibility='hidden'">
-      <div class="nm"><b>${g.name}</b><small>${num(q)} units, ${lbs(q * g.weight)}</small></div></div>`;
+      <div class="nm"><b>${g.name}</b><small>${num(q)} units, ${lbs(q * g.weight)}${beside ? `, ${beside} of them alongside` : ''}</small></div></div>`;
   });
   return rows.join('') || '<p class="empty">Empty. Buy goods in the Town panel.</p>';
 }

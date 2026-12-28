@@ -3,7 +3,7 @@
 // and what they are doing, and the road a trip would take. The base follows the game date.
 // MapLibre handles panning and zooming; the overlay only draws and lets taps through.
 import { ART, upright } from './fmt.js';
-import { withoutScraps } from './borders.js';
+import { tinted } from './borders.js';
 import { toast } from './dialog.js';
 import { FRAME, viewOf, turn, frameOf, sideways } from './wagon_sprite.js';
 
@@ -20,6 +20,10 @@ const STREAM_TILES = 'tiles/streams/';
 const ROUTE_TILES = 'tiles/routes/'; // the same for roads, trails, rail and river lines (tools/build_route_tiles.js), 6.6 MB as one file
 const MAX_DPR = 2; // phones at 2.6-3.5x draw at 2x: far fewer pixels for every layer, lines a little softer there
 const RASTER_FADE_MS = 150;
+const byZoom = (...stops) => ['interpolate', ['linear'], ['zoom'], ...stops];
+const BORDER_INK = { 'line-color': '#3F3B3A', 'line-width': byZoom(4, 0.6, 6, 0.9, 10, 1.4), 'line-opacity': 0.7 };
+const BORDER_TINT = { 'line-width': byZoom(4, 3.4, 6, 5.5, 10, 10), 'line-offset': byZoom(4, 1.7, 6, 2.75, 10, 5), 'line-opacity': 0.5 }; // offset = half the width: the band starts at the line
+const TINT_SMOOTH = 2.5; // px: a brush does not follow every bend of a river, and a band that did would overlap itself
 // Squares kept in memory per layer, as screens' worth of zoom levels (MapLibre's default is 5): zooming out and back in
 // reuses them instead of fetching again. The map spans zooms 4 to 10.
 const TILE_CACHE_ZOOMS = 7;
@@ -141,11 +145,13 @@ function showWagon() {
 // ---- the atlas style, with the game's date applied ----
 const dayNum = (d) => d.year * 10000 + d.month * 100 + d.day;
 const activeOn = (fc, day) => ({ type: 'FeatureCollection', features: fc.features.filter((f) => f.properties.fromDay <= day && day < f.properties.toDay) });
-// Borders are stored once per unique line (format dated-lines-v1); decode only the snapshot in force on `day`.
-function boundaryOn(data, day) {
+// Borders are stored once per unique line (format dated-lines-v1); decode only the snapshot in force on `day`: the thin
+// line (fc) and the bands of colour along it, one to a territory (borders.js).
+function boundaryOn(data, labels, day) {
   const s = data.snapshots.find((f) => f.properties.fromDay <= day && day < f.properties.toDay);
-  if (!s) return { id: null, fc: { type: 'FeatureCollection', features: [] } };
-  return { id: s.properties.id, fc: { type: 'FeatureCollection', features: [{ type: 'Feature', id: s.id, properties: s.properties, geometry: { type: 'MultiLineString', coordinates: withoutScraps(s.lineIds.map((i) => data.features[i].geometry.coordinates)) } }] } };
+  if (!s) return { id: null, fc: { type: 'FeatureCollection', features: [] }, bands: { type: 'FeatureCollection', features: [] } };
+  const { lines, bands } = tinted(s.lineIds.map((i) => data.features[i].geometry.coordinates), activeOn(labels, day).features);
+  return { id: s.properties.id, bands, fc: { type: 'FeatureCollection', features: [{ type: 'Feature', id: s.id, properties: s.properties, geometry: { type: 'MultiLineString', coordinates: lines } }] } };
 }
 
 const routeFilter = (mode, year) => ['all', ['==', ['get', 'mode'], mode], ['!=', ['get', 'basis'], 'schematic-rail-reference'], ['!=', ['get', 'basis'], 'gameplay-corridor'], ['<=', ['get', 'fromYear'], year], ['>', ['get', 'toYear'], year]];
@@ -180,10 +186,12 @@ function applyDate(force = false) {
     shownMonth = d.month;
   }
   if (political) {
-    const b = boundaryOn(political.boundaries, day);
-    if (force || b.id !== shownSnapshot) {
+    const s = political.boundaries.snapshots.find((f) => f.properties.fromDay <= day && day < f.properties.toDay);
+    if (force || (s ? s.properties.id : null) !== shownSnapshot) {
+      const b = boundaryOn(political.boundaries, political.labels, day);
       shownSnapshot = b.id;
       map.getSource('political-boundaries').setData(b.fc);
+      map.getSource('border-tints').setData(b.bands);
       map.getSource('political-labels').setData(activeOn(political.labels, day));
       const historical = ['all', ['<=', ['get', 'fromDay'], day], ['>', ['get', 'toDay'], day]];
       map.setFilter('political-boundaries', historical);
@@ -250,9 +258,16 @@ async function startMap(holder) {
   // terrain squares that arrive late blend in instead of popping in (the atlas sets no fade)
   for (const l of style.layers) if (l.type === 'raster') l.paint = { ...l.paint, 'raster-fade-duration': RASTER_FADE_MS };
   political = { boundaries, labels };
-  const d = api.mapDate(), day = dayNum(d), b = boundaryOn(boundaries, day);
+  const d = api.mapDate(), day = dayNum(d), b = boundaryOn(boundaries, labels, day);
   style.sources['political-boundaries'].data = b.fc; shownSnapshot = b.id;
   style.sources['political-labels'].data = activeOn(labels, day);
+  // borders as on the hand-tinted maps of the time: a fine ink line, and inside it each territory's own colour. Nothing
+  // brown and dashed: that is what the trails look like.
+  style.sources['border-tints'] = { type: 'geojson', data: b.bands, tolerance: TINT_SMOOTH };
+  const at = style.layers.findIndex((l) => l.id === 'political-boundaries');
+  Object.assign(style.layers[at].paint, BORDER_INK);
+  delete style.layers[at].paint['line-dasharray'];
+  style.layers.splice(at, 0, { id: 'border-tints', type: 'line', source: 'border-tints', layout: { 'line-join': 'round', 'line-cap': 'butt' }, paint: { 'line-color': ['get', 'color'], ...BORDER_TINT } });
   const [w, s, e, n] = style.sources.summer.bounds; bounds = [[w, s], [e, n]];
 
   map = new maplibregl.Map({

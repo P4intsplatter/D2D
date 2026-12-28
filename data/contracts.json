@@ -2,6 +2,7 @@
   {
     "id": "grain_for_the_garrison",
     "title": "Garrison Cornmeal Rations",
+    "thanks": "The garrison at {town} thanks you for the cornmeal.",
     "good_id": "cornmeal",
     "qty": 12,
     "from_tag": "farming",
@@ -13,6 +14,7 @@
   {
     "id": "hard_tack_patrol_order",
     "title": "Frontier Patrol Hard Tack",
+    "thanks": "The frontier patrol at {town} thanks you for the hard tack.",
     "good_id": "hard_tack",
     "qty": 20,
     "from_tag": "farming",
@@ -24,6 +26,7 @@
   {
     "id": "beans_for_claim_jumpers",
     "title": "Camp Staples Run",
+    "thanks": "The miners of {town} thank you for the beans.",
     "good_id": "dried_beans",
     "qty": 15,
     "from_tag": "farming",
@@ -35,6 +38,7 @@
   {
     "id": "salt_pork_logging_crew",
     "title": "Timber Camp Salt Pork",
+    "thanks": "The loggers of {town} thank you for the salt pork.",
     "good_id": "salt_pork",
     "qty": 14,
     "from_tag": "ranching",
@@ -46,6 +50,7 @@
   {
     "id": "pine_shaft_timbers",
     "title": "Mine Shaft Shoring Timber",
+    "thanks": "The miners of {town} thank you. Their shafts will hold.",
     "good_id": "pine_timber",
     "qty": 8,
     "from_tag": "lumber",
@@ -57,6 +62,7 @@
   {
     "id": "picks_for_new_strike",
     "title": "Boomtown Pick & Shovel Rush",
+    "thanks": "The prospectors of {town} thank you for the tools.",
     "good_id": "picks_shovels",
     "qty": 16,
     "from_tag": "railhead",
@@ -68,6 +74,7 @@
   {
     "id": "smelter_charcoal_hauling",
     "title": "Smelter Charcoal Supply",
+    "thanks": "The smelter men of {town} thank you for the charcoal.",
     "good_id": "charcoal_sacks",
     "qty": 20,
     "from_tag": "lumber",
@@ -79,6 +86,7 @@
   {
     "id": "iron_ore_to_foundry",
     "title": "Railhead Foundry Iron Ore",
+    "thanks": "The foundry in {town} thanks you for the ore.",
     "good_id": "iron_ore",
     "qty": 15,
     "from_tag": "mining",
@@ -90,6 +98,7 @@
   {
     "id": "canvas_for_outpost_tents",
     "title": "Quartermaster Canvas Bolts",
+    "thanks": "The quartermaster at {town} thanks you for the canvas.",
     "good_id": "canvas_bolt",
     "qty": 16,
     "from_tag": "river_port",
@@ -101,6 +110,7 @@
   {
     "id": "barbed_wire_range_fence",
     "title": "Open-Range Wire",
+    "thanks": "The ranchers of {town} thank you for the wire.",
     "good_id": "barbed_wire",
     "qty": 18,
     "from_tag": "railhead",
@@ -112,6 +122,7 @@
   {
     "id": "cedar_shingles_boomtown",
     "title": "Main Street Cedar Shingles",
+    "thanks": "The builders of {town} thank you for the shingles.",
     "good_id": "cedar_shingles",
     "qty": 24,
     "from_tag": "lumber",
@@ -123,6 +134,7 @@
   {
     "id": "whiskey_for_strike_camp",
     "title": "Saloon Keepers' Whiskey Order",
+    "thanks": "The saloon keepers of {town} thank you for the whiskey.",
     "good_id": "gateway_whiskey",
     "qty": 20,
     "from_tag": "river_port",
@@ -134,6 +146,7 @@
   {
     "id": "coffee_for_cavalry_post",
     "title": "Cavalry Roasted Coffee",
+    "thanks": "The cavalry at {town} thanks you for the coffee.",
     "good_id": "coffee_beans",
     "qty": 18,
     "from_tag": "coastal",
@@ -145,6 +158,7 @@
   {
     "id": "wool_blankets_winter_issue",
     "title": "Winter Wool Blanket Issue",
+    "thanks": "The soldiers at {town} thank you for the blankets.",
     "good_id": "wool_blankets",
     "qty": 22,
     "from_tag": "ranching",
@@ -156,6 +170,7 @@
   {
     "id": "copper_ingots_telegraph",
     "title": "Capital Telegraph Copper",
+    "thanks": "The telegraph company in {town} thanks you for the copper.",
     "good_id": "copper_ingots",
     "qty": 18,
     "from_tag": "mining",
@@ -167,6 +182,7 @@
   {
     "id": "quinine_river_fever",
     "title": "Fever-Season Quinine Run",
+    "thanks": "The government thanks you for bringing medicine to {town}.",
     "good_id": "quinine_tincture",
     "qty": 16,
     "from_tag": "coastal",
@@ -178,6 +194,7 @@
   {
     "id": "lever_rifles_frontier_armory",
     "title": "Frontier Armory Lever Rifles",
+    "thanks": "The soldiers at {town} thank you for the rifles.",
     "good_id": "lever_rifles",
     "qty": 15,
     "from_tag": "capital",
@@ -189,6 +206,7 @@
   {
     "id": "silver_bullion_mint_escort",
     "title": "Territorial Mint Silver Escort",
+    "thanks": "The mint in {town} thanks you for the silver.",
     "good_id": "silver_bullion",
     "qty": 14,
     "from_tag": "mining",
@@ -200,6 +218,7 @@
   {
     "id": "parlor_organs_opera_house",
     "title": "Capital Opera House Melodeons",
+    "thanks": "The opera house in {town} thanks you for the melodeons.",
     "good_id": "parlor_organs",
     "qty": 8,
     "from_tag": "coastal",
@@ -211,6 +230,7 @@
   {
     "id": "gold_dust_coastal_express",
     "title": "Assayed Placer Gold Express",
+    "thanks": "The bankers of {town} thank you for the gold.",
     "good_id": "gold_dust",
     "qty": 12,
     "from_tag": "mining",
@@ -222,6 +242,7 @@
   {
     "id": "salmon_for_the_mess",
     "title": "Salmon for the Mess Table",
+    "thanks": "The soldiers at {town} thank you for the salmon.",
     "good_id": "dried_salmon",
     "qty": 14,
     "from_tag": "any",
@@ -234,6 +255,7 @@
   {
     "id": "blankets_for_the_store",
     "title": "Blankets for the General Store",
+    "thanks": "The storekeeper in {town} thanks you for the blankets.",
     "good_id": "wool_blankets",
     "qty": 6,
     "from_tag": "any",
@@ -246,6 +268,7 @@
   {
     "id": "remount_for_the_post",
     "title": "A Remount for the Post",
+    "thanks": "The cavalry at {town} thanks you for the fresh horse.",
     "good_id": "breeding_horses",
     "qty": 1,
     "from_tag": "any",
@@ -258,6 +281,7 @@
   {
     "id": "ox_for_a_stalled_train",
     "title": "An Ox for a Stalled Train",
+    "thanks": "The emigrants at {town} thank you for the ox.",
     "good_id": "draft_oxen",
     "qty": 1,
     "from_tag": "any",
@@ -270,6 +294,7 @@
   {
     "id": "mule_for_a_prospector",
     "title": "A Pack Mule for a Prospector",
+    "thanks": "A prospector in {town} thanks you for the mule.",
     "good_id": "trail_mules",
     "qty": 1,
     "from_tag": "any",
@@ -282,6 +307,7 @@
   {
     "id": "beef_on_the_hoof",
     "title": "Beef on the Hoof",
+    "thanks": "The miners of {town} thank you for the beef.",
     "good_id": "range_cattle",
     "qty": 1,
     "from_tag": "any",
@@ -294,6 +320,7 @@
   {
     "id": "cartridges_for_the_garrison",
     "title": "Cartridges for the Garrison",
+    "thanks": "The soldiers at {town} thank you for the cartridges.",
     "good_id": "brass_ammunition",
     "qty": 5,
     "from_tag": "any",
@@ -306,6 +333,7 @@
   {
     "id": "barrels_for_the_post",
     "title": "A Few Barrels for the Trading Post",
+    "thanks": "The traders of {town} thank you for the whiskey.",
     "good_id": "gateway_whiskey",
     "qty": 6,
     "from_tag": "any",
@@ -318,6 +346,7 @@
   {
     "id": "work_clothes_for_the_diggings",
     "title": "Work Clothes for the Diggings",
+    "thanks": "The miners of {town} thank you for the work clothes.",
     "good_id": "denim_bolts",
     "qty": 8,
     "from_tag": "any",
@@ -330,6 +359,7 @@
   {
     "id": "lamp_oil_for_the_capital",
     "title": "Lamp Oil for the Capital",
+    "thanks": "The townsfolk of {town} thank you for the lamp oil.",
     "good_id": "kerosene_drums",
     "qty": 8,
     "from_tag": "any",
@@ -342,6 +372,7 @@
   {
     "id": "shingles_for_a_new_roof",
     "title": "Shingles for a New Roof",
+    "thanks": "A family in {town} thanks you for their new roof.",
     "good_id": "cedar_shingles",
     "qty": 12,
     "from_tag": "any",
@@ -354,6 +385,7 @@
   {
     "id": "spokes_for_the_wheelwright",
     "title": "Spokes for the Wheelwright",
+    "thanks": "The wheelwright in {town} thanks you for the spokes.",
     "good_id": "wagon_spokes",
     "qty": 8,
     "from_tag": "any",
@@ -366,6 +398,7 @@
   {
     "id": "beans_for_the_barracks",
     "title": "Beans for the Barracks",
+    "thanks": "The soldiers at {town} thank you for the beans.",
     "good_id": "dried_beans",
     "qty": 12,
     "from_tag": "any",
@@ -378,6 +411,7 @@
   {
     "id": "tools_for_a_prospecting_party",
     "title": "Tools for a Prospecting Party",
+    "thanks": "A prospecting party in {town} thanks you for the tools.",
     "good_id": "picks_shovels",
     "qty": 8,
     "from_tag": "any",
@@ -390,6 +424,7 @@
   {
     "id": "peaches_for_the_shelf",
     "title": "Canned Peaches for the Store Shelf",
+    "thanks": "The storekeeper in {town} thanks you for the peaches.",
     "good_id": "canned_peaches",
     "qty": 10,
     "from_tag": "any",
@@ -402,6 +437,7 @@
   {
     "id": "canvas_for_wagon_covers",
     "title": "Canvas for Wagon Covers",
+    "thanks": "The emigrants at {town} thank you for the canvas.",
     "good_id": "canvas_bolt",
     "qty": 10,
     "from_tag": "any",
@@ -414,6 +450,7 @@
   {
     "id": "coffee_for_the_trading_post",
     "title": "Coffee for the Trading Post",
+    "thanks": "The traders of {town} thank you for the coffee.",
     "good_id": "coffee_beans",
     "qty": 8,
     "from_tag": "any",
@@ -426,6 +463,7 @@
   {
     "id": "charcoal_for_the_smithy",
     "title": "Charcoal for the Smithy",
+    "thanks": "The blacksmith in {town} thanks you for the charcoal.",
     "good_id": "charcoal_sacks",
     "qty": 12,
     "from_tag": "any",
@@ -438,6 +476,7 @@
   {
     "id": "hard_tack_for_the_diggings",
     "title": "Hard Tack for the Diggings",
+    "thanks": "The miners of {town} thank you for the hard tack.",
     "good_id": "hard_tack",
     "qty": 24,
     "from_tag": "any",

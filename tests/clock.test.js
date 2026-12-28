@@ -18,6 +18,7 @@ assert.equal(daysToHours(2.5), 60);
 assert.equal(hoursPerRealSecond(0), 0);
 assert.equal(hoursPerRealSecond(1) * 120, 24);
 assert.equal(hoursPerRealSecond(2) * 5, 24);
+assert.equal(hoursPerRealSecond(3) * 20, 24, 'on the road: four times as long as a day whiled away in town');
 
 // The real-time driver only hands out whole hours and keeps the remainder. Frame rate cannot change the total.
 {

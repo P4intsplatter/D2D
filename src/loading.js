@@ -5,17 +5,20 @@
 //   hands  hired hands load it at once, for a share of what the goods cost
 //   pack   the player packs it (minigames/packing/). Packed well, it leaves at once with free Sundries aboard, one lot
 //          per bundle. Jammed or given up, the crew loads it the slow way. One try for each departure.
-// Only goods bought in this town since the wagon arrived count, and a small deal needs no loading.
+// Only goods bought in this town since the wagon arrived count, and a small deal needs no loading. Livestock that runs
+// alongside the wagon (herd.js) is not loaded either.
 //
 // Sundries weigh nothing, take no room and are not on any market: every town pays the same fixed price for them,
 // except the town they were packed in. wagon.sundries = { packed in (town id): bundles }
 // wagon.fresh = { good: units bought here and not loaded yet }; wagon.loading = { to, kind, since, until };
 // wagon.packTried = true once the player has started packing for this departure.
 import * as world from './world.js';
+import * as herd from './herd.js';
 import { cashOf, earn, spend } from './purse.js';
 
 export const TUNING = {
   freeValue: 50,     // goods worth this much or less go straight on
+  slow: 1.5,         // the crew takes this many times what the wagon's load_hours and the docks would allow, so that packing the wagon or paying for hands is worth it (the owner, 27 Dec 2026)
   feeRate: 0.03,     // hired hands: share of what the goods cost (the same as for unloading, jobs.js HANDLING)
   feeMin: 5,
   sundriesPrice: 15, // dollars a bundle, in every town (docs/BALANCE.md)
@@ -54,7 +57,7 @@ export function quote(state, uid) {
   const w = wagonOf(state, uid), def = w && wagonsById.get(w.type_id);
   let lbs = 0, vol = 0, value = 0;
   for (const [id, n] of Object.entries((w && w.fresh) || {})) {
-    const g = goodsById.get(id), units = Math.min(n, Math.floor(Number(w.cargo?.[id]) || 0));
+    const g = goodsById.get(id), units = Math.min(n, Math.floor(Number(w.cargo?.[id]) || 0) - herd.walking(w, id));
     if (!g || units < 1) continue;
     lbs += units * (Number(g.weight) || 1); vol += units * (Number(g.volume) || 0); value += units * (Number(w.cost?.[id]) || 0);
   }
@@ -62,7 +65,7 @@ export function quote(state, uid) {
   const share = Math.min(1, Math.max(lbs / def.capacity, def.volume > 0 ? vol / def.volume : 0));
   return {
     needed: true, lbs, value,
-    hours: Math.max(1, Math.ceil(Math.max(def.load_hours * share, lbs / Math.max(1, world.dockRate(state, w.location))))),
+    hours: Math.max(1, Math.ceil(TUNING.slow * Math.max(def.load_hours * share, lbs / Math.max(1, world.dockRate(state, w.location))) - 1e-9)),
     fee: Math.max(TUNING.feeMin, Math.round(value * TUNING.feeRate)),
     bundles: Math.max(1, Math.ceil(def.bundles * share - 1e-9)),
     canPack: !w.packTried,

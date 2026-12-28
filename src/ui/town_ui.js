@@ -176,7 +176,7 @@ export function update(state, now) {
     const go = here || coming ? '' : held && held.wait ? '<button class="btn" data-wait>Idle Pursuits</button>'
       : `<button class="btn" data-go ${can ? '' : 'disabled'}>${w && w.trip ? 'Reroute' : 'Send'} ${w ? api.wagonName(w) : 'wagon'} here</button>`;
     h = `${picture(id)}
-      <div class="tn-about"><div><h2 class="town-name sign">${t.name}</h2><p>${api.blurb(id)}</p></div>${facts(id)}${wealthBox(id)}</div>
+      <div class="tn-about">${wealthBox(id)}<div><h2 class="town-name sign">${t.name}</h2><p>${api.blurb(id)}</p></div>${facts(id)}</div>
       ${routes || (info ? `<p class="trip-info"><b>${info}</b></p>` : '')}
       ${others.length || go || homeBtn ? `<div class="row-btns">${others.map(x => `<button class="btn alt" data-open="${x.uid}">Open ${api.wagonName(x)}</button>`).join('')}
         ${go}${homeBtn}</div>` : ''}

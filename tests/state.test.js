@@ -26,7 +26,7 @@ assert.ok(Array.isArray(wagons) && wagons.length > 0, "Expected wagons array in 
 for (const gone of ["ogden", "central_city", "virginia_city_nv"]) assert.ok(!towns.some((t) => t.id === gone), `${gone} was replaced`);
 for (const t of towns) assert.ok(Number.isFinite(t.lat) && Number.isFinite(t.lon), `${t.id} has a lat/lon`);
 assert.equal(CLOCK.startYear, 1860);
-assert.ok(CLOCK.secondsPerDay[1] > CLOCK.secondsPerDay[2] && CLOCK.secondsPerDay[2] > 0);
+assert.ok(CLOCK.secondsPerDay[1] > CLOCK.secondsPerDay[3] && CLOCK.secondsPerDay[3] > CLOCK.secondsPerDay[2] && CLOCK.secondsPerDay[2] > 0);
 assert.equal(typeof STARTING_CASH, "number");
 assert.ok(STARTING_CASH > 0);
 assert.deepEqual(TERRAINS, ["plains", "desert", "mountain", "forest", "river"]);

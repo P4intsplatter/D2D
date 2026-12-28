@@ -60,6 +60,9 @@ export function openingPair(state, wagon, picked = null) {
 /**
  * show: optional list of town ids to include as columns (in that order). The good-price marks are still judged
  * against every town in the ledger, so a plain cell means nothing better is known here, without saying where. visited lists every town with an entry, for the pickers.
+ * Rows: the goods one of the shown towns had for sale, and whatever is in a wagon. Every town pays for every good, but most
+ * towns sell only some of them: a price for goods that nobody sells is no use to anyone (the owner, 27 Dec 2026).
+ * opts: onlyHeld (only what is in the wagons), may(goodId) (false for goods none of the player's wagons may buy: haul.js).
  */
 export function build(state, goods, nameOf, now, category = 'all', show = null, opts = {}) {
   const held = holdings(state);
@@ -85,16 +88,17 @@ export function build(state, goods, nameOf, now, category = 'all', show = null, 
     const profit = minBuy !== null && maxSell !== null && maxSell > minBuy; // a bad buy is never "good", however low it is
     return { buy: profit ? minBuy : null, sell: profit ? maxSell : null };
   };
+  const may = opts.may || (() => true), sells = (c, id) => { const t = seen[c.id].g[id]; return Boolean(t) && t[2] > 0; };
   const rows = [];
   for (const g of goods) {
     if (category !== 'all' && g.category !== category) continue;
-    if (opts.onlyHeld && !held[g.id]) continue;
+    if (!held[g.id] && (opts.onlyHeld || !may(g.id) || !cols.some((c) => sells(c, g.id)))) continue;
     const b = best(g.id);
     const cells = {};
     for (const c of cols) {
       const t = seen[c.id].g[g.id];
       cells[c.id] = !t ? null : {
-        buy: t[0], sell: t[1], stock: t[2],
+        buy: t[2] > 0 ? t[0] : null, sell: t[1], stock: t[2], // none in stock: nothing to buy, whatever the price would be
         goodBuy: b.buy !== null && t[2] > 0 && t[0] === b.buy,
         goodSell: b.sell !== null && t[1] === b.sell,
       };

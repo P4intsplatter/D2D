@@ -9,7 +9,7 @@
 @font-face{font-family:'Alegreya Sans';font-weight:700;src:local('Alegreya Sans Bold'),url(fonts/AlegreyaSans-Bold.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Caveat;font-weight:400;src:local('Caveat'),url(fonts/Caveat-Regular.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Caveat;font-weight:700;src:local('Caveat Bold'),url(fonts/Caveat-Bold.woff2) format('woff2');font-display:swap}
-@font-face{font-family:'Copperplate CC';font-weight:700;src:url(fonts/CopperplateCC-Bold.otf) format('opentype');font-display:swap}
+@font-face{font-family:'Copperplate CC';font-weight:400;src:url(fonts/CopperplateCC-Heavy.otf) format('opentype');font-display:swap} /* "Heavy" is its maker's name for the lighter of its two weights */
 
 /* ---- the palette: change colours here and nowhere else ---- */
 :root{
@@ -30,7 +30,7 @@
   --parch:var(--paper); --accent:var(--oxide); --shade:var(--blue);
   --display:'EB Garamond',Garamond,'Palatino Linotype',Georgia,serif;
   --ui:'Alegreya Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
-  --sign:'Copperplate CC','Copperplate Gothic Bold',Copperplate,'EB Garamond',serif; /* town names in the Town panel and on the map's card, and the tiles for the player's looks, for now */
+  --sign:'Copperplate CC','Copperplate Gothic Light',Copperplate,'EB Garamond',serif; /* town names in the Town panel and on the map's card, and the tiles for the player's looks, for now */
   --hand:Caveat,'Bradley Hand','Segoe Script',cursive;
   --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .2 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
@@ -107,19 +107,19 @@ h2,h3,h4{font-weight:700}
 #subnav button:first-child{border-left:0}
 #subnav button:hover{background:rgba(101,83,68,.1)}
 #subnav button[aria-current]{background:var(--paper);box-shadow:inset 0 -3px 0 var(--gold)}
-#p-map,#p-town .tn-head,#p-town .tn-body,#p-inventory,#p-home,#p-news,#p-saloon{padding-left:14px;padding-right:14px}
+#p-map,#p-town .tn-head,#p-town .tn-body,#p-inventory,#p-home,#p-saloon{padding-left:14px;padding-right:14px}
 .town-name{font:700 30px/1.1 var(--display);margin:8px 0 2px}
-.town-name.sign{flex:1;min-width:0;font:italic 700 27px/1.05 var(--sign);color:var(--sign-ink);white-space:nowrap} /* a long name is set smaller, on one line (fmt.js fitName) */
+.town-name.sign{flex:1;min-width:0;font:italic 400 27px/1.05 var(--sign);color:var(--sign-ink);white-space:nowrap} /* a long name is set smaller, on one line (fmt.js fitName) */
 .sub{font-size:15px;color:var(--leather)}
 .sub.pad{padding:0 14px}
 .facts{display:flex;flex-wrap:wrap;gap:4px 22px;margin:8px 0}
 .facts dt{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--leather)}
 .facts dd{font:700 20px var(--display);margin:0}
-/* under the picture on the Town page: name and text, founding and people, the wealth box */
-.tn-about{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:0 10px;margin:6px 0 8px;padding-bottom:10px;border-bottom:2px solid var(--gold)}
+/* under the picture on the Town page: the wealth box, name and text, founding and people, all centred */
+.tn-about{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 10px;text-align:center;margin:6px 0 8px;padding-bottom:10px;border-bottom:2px solid var(--gold)}
 .tn-about .town-name{margin:0 0 4px}
 .tn-about p{line-height:1.3}
-.tn-about .facts{flex-flow:column-reverse;justify-content:flex-end;gap:8px;max-width:90px;margin:0;line-height:1.15}
+.tn-about .facts{flex-flow:column-reverse;gap:14px;max-width:90px;margin:0;line-height:1.15}
 #p-town .tn-head .places{padding:4px 0}
 .trip-info{margin:8px 0 4px}
 /* route options in the Town panel (docs/ROADS.md) */
@@ -138,23 +138,63 @@ h2,h3,h4{font-weight:700}
 .inv-head .btn{min-height:36px;flex:none;white-space:nowrap}
 .paper{margin:8px 0;padding:8px 10px;background:var(--card);border-left:3px solid var(--gold);border-radius:0 3px 3px 0}
 .paper p{font:18px/1.3 var(--display)}
-/* the notebook (src/ui/news_ui.js) */
-.nb-tabs{display:flex;flex-wrap:wrap;gap:0 2px;margin:4px 0 8px;border-bottom:1px solid var(--leather)}
-.nb-tabs button{flex:1 0 auto;min-height:44px;padding:0 6px;border:0;background:none;font:700 16px var(--display);color:var(--leather)}
-.nb-tabs button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -3px 0 var(--gold)}
-.nb-tabs.six{display:grid;grid-template-columns:repeat(3,1fr)}
+/* the notebook (src/ui/news_ui.js): a leather cover with its name stamped in gold, a ruled page, and a cloth ribbon for a
+   bookmark to each section. The ribbon you are at hangs longest */
+:root{--nb-cover:#4B3323;--nb-gilt:#DDBF7E;--nb-page:#F2E8D0;--nb-pen:#26304A;--nb-rule:rgba(74,96,128,.26);--nb-line:27px}
+#p-news{min-height:100%;padding:6px;display:flex;background:var(--nb-cover) var(--grain)}
+.nb{flex:1;min-width:0;display:flex;flex-direction:column;padding:4px 10px 12px;border:1px dashed rgba(221,191,126,.42);border-radius:6px;background:radial-gradient(120% 90% at 50% 40%,rgba(255,214,160,.13),rgba(0,0,0,.24))}
+.nb-title{display:flex;align-items:center;gap:10px;margin:2px 0 8px;font:700 25px/1.15 var(--display);letter-spacing:.03em;white-space:nowrap;color:var(--nb-gilt);text-shadow:0 -1px 0 rgba(0,0,0,.55),0 1px 0 rgba(255,236,190,.18)}
+.nb-title::before,.nb-title::after{content:'';flex:1;height:5px;border:solid rgba(221,191,126,.6);border-width:1px 0}
+.nb .sec{margin:0 0 6px;padding:0;border:0;color:var(--nb-gilt)}
+/* what is tucked into the cover: contracts, and word of a delivery */
 .nb-jobs{margin-bottom:10px}
+.nb-jobs .row{margin:0 0 6px;padding:6px 8px;border:0;border-radius:2px;background:#E9DCBE;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+.nb-slip{margin:0 0 8px;padding:6px 10px;border-radius:2px;background:#E9DCBE}
+/* the page: the shade of the binding on its left, the edges of the other pages under it on its right and below */
+.nb-page{position:relative;flex:1;padding:0 12px 18px 16px;border-radius:2px 5px 5px 2px;
+  background:linear-gradient(90deg,rgba(84,58,30,.34),rgba(84,58,30,.07) 14px,transparent 30px),var(--grain),var(--nb-page);
+  box-shadow:1px 1px 0 #CDBB93,2px 2px 0 #EFE3C6,3px 3px 0 #BBA77D,4px 4px 0 #E7D9B7,5px 5px 0 #A8946B,0 0 9px rgba(0,0,0,.5)}
+.nb-ribbons{display:flex;gap:4px;align-items:start;height:68px;margin:0 -8px 4px -10px}
+.nb-ribbons button{position:relative;isolation:isolate;flex:1 1 auto;height:47px;padding:0 5px 9px;border:0;background:none;color:#F6ECD6;font:700 min(15px,4vw)/1 var(--display);filter:drop-shadow(0 2px 1.5px rgba(40,24,8,.42))}
+.nb-ribbons button::before{content:'';position:absolute;inset:-3px 0 0;z-index:-1;background:
+  linear-gradient(rgba(0,0,0,.42),transparent 9px),
+  linear-gradient(90deg,transparent 2px,rgba(255,240,210,.34) 2px 3px,transparent 3px calc(100% - 3px),rgba(255,240,210,.34) calc(100% - 3px) calc(100% - 2px),transparent calc(100% - 2px)),
+  repeating-linear-gradient(0deg,rgba(0,0,0,.1) 0 1px,transparent 1px 3px),
+  linear-gradient(90deg,rgba(0,0,0,.2),rgba(255,255,255,.09) 32%,transparent 62%,rgba(0,0,0,.22)),var(--cloth);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 9px),0 100%)}
+.nb-ribbons button[aria-pressed=true]{height:66px;padding-top:12px}
+.nb-ribbons button[aria-pressed=false]:hover{height:52px}
+.nb-ribbons button:focus-visible{outline-offset:0}
+.rb-headlines{--cloth:#7C2A28}.rb-rumors{--cloth:#8A5A1E}.rb-almanac{--cloth:#41552F}.rb-fame{--cloth:#2F4B69}.rb-daybook{--cloth:#5E3F63}.rb-letters{--cloth:#5B4A3C}
+.nb-ribbons:has(>:nth-child(6)){gap:2px}
+.nb-ribbons:has(>:nth-child(6)) button{padding-left:3px;padding-right:3px;font-size:min(14px,3.6vw)}
+.nb-page .sub{margin-bottom:6px}
+.nb-page .sec{color:var(--ink);border-bottom:1px solid var(--rule)}
 .nb-round{display:flex;align-items:center;gap:10px;margin:8px 0}
 .nb-round .btn{flex:none}
+/* cut out of the paper and pasted in */
+.nb-page.headlines .paper{margin:12px 0;padding:7px 10px 9px;border:0;border-radius:0;background:#E3DAC5;box-shadow:0 1px 3px rgba(60,40,16,.42);transform:rotate(-.45deg)}
+.nb-page.headlines .paper:nth-of-type(even){transform:rotate(.4deg)}
+.nb-page.headlines .dateline{margin-bottom:4px;padding-bottom:3px;border-bottom:3px double rgba(57,58,50,.6);font:700 13px var(--display);text-transform:uppercase;letter-spacing:.07em}
+/* written by hand on the ruled page: every line of it is --nb-line high */
+.nb-lines{margin:0 -12px 0 -16px;padding:0 12px 0 22px;background:repeating-linear-gradient(transparent 0 calc(var(--nb-line) - 1px),var(--nb-rule) calc(var(--nb-line) - 1px) var(--nb-line)) 0 0/100% calc(var(--nb-line)*40)}
+.nb-lines .paper{margin:0;padding:0;border:0;background:none}
+.nb-lines p,.nb-page .letter p{font:22px/var(--nb-line) var(--hand);color:var(--nb-pen)}
+.nb-lines .dateline{font:700 19px/var(--nb-line) var(--hand);color:var(--neg)}
+.nb-lines .nb-res{margin:0;font:700 19px/var(--nb-line) var(--hand);text-align:right}
+.nb-page .empty{font:23px/1.3 var(--hand);color:var(--nb-pen)}
+/* from home, folded in four */
+.nb-page .letter{margin:12px 0;padding:12px 14px 14px;border:0;border-radius:1px;box-shadow:0 1px 4px rgba(60,40,16,.45);background:
+  linear-gradient(transparent calc(50% - 1px),rgba(120,96,56,.22) 50%,transparent calc(50% + 7px)),linear-gradient(90deg,transparent calc(50% - 1px),rgba(120,96,56,.16) 50%,transparent calc(50% + 7px)),#FAF4E4}
 .letter p+p{margin-top:8px}
 .nb-res{display:block;margin-top:4px;font-size:14px;color:var(--leather)}
 .nb-res.true{color:var(--pos)}
 .nb-res.false{color:var(--neg)}
 .tbl.nb-alm th,.tbl.nb-alm td{text-align:left}
-@media (max-width:379px),(max-height:500px){.nb-tabs button{padding:0 3px;font-size:15px}}
+.nb-page.almanac .sec{text-align:center;border-bottom:3px double var(--leather)}
 .dateline{display:block;font:italic 15px var(--display);color:var(--leather);opacity:1}
 .sec{font:700 20px var(--display);padding:14px 14px 4px;border-bottom:1px solid var(--rule);margin-bottom:4px}
-#p-map .sec,#p-town .tn-body .sec,#p-inventory .sec,#p-home .sec,#p-news .sec{padding-left:0;padding-right:0}
+#p-map .sec,#p-town .tn-body .sec,#p-inventory .sec,#p-home .sec{padding-left:0;padding-right:0}
 
 /* a ledger-style table */
 .tbl{width:100%;border-collapse:collapse;font-size:16px}
@@ -235,9 +275,12 @@ h2,h3,h4{font-weight:700}
 .fr-fix .px{min-width:124px;padding:0 12px}
 .mk-place .busy-note{margin:8px 0 0}
 .mk-list{padding-bottom:12px}
-/* the player, above the town's places: Tailor's Togs, the hat and the clothes they have on, and a box for their portrait */
-.player{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;gap:6px 10px;padding:4px 14px 10px}
-.player .figure{grid-column:2;grid-row:1/3}
+/* the player, above the town's places: Tailor's Togs, the hat and the clothes they have on, a box for their portrait, and how full the wagon is */
+.player{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr auto auto;gap:6px 10px;padding:4px 14px 8px}
+.player .figure{grid-column:2;grid-row:1/4}
+.player .cap{grid-column:1/3;margin:0}
+.wagon-line{font-size:15px;line-height:1.2;color:var(--leather)}
+.wagon-line b{margin-right:5px;font-size:18px;color:var(--ink)}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .tile{min-height:112px;padding:6px 3px 8px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;border:1px solid var(--leather);border-radius:4px;background:var(--card);box-shadow:inset 0 -4px 0 var(--gold);color:var(--ink)}
 .tile:hover:not([disabled]){background:var(--paper)}
@@ -246,12 +289,12 @@ h2,h3,h4{font-weight:700}
 .tile>img,.tile i{width:min(64px,100%);height:auto;aspect-ratio:1}
 .tile i{display:grid;place-items:center;border:1.5px solid var(--ink);border-radius:12px;background:var(--paper)}
 .tile i img{width:88%;height:auto}
-.tile span{flex:1;display:grid;align-items:center;font:700 min(13px,3.15cqw)/1.1 var(--sign);text-align:center}
+.tile span{flex:1;display:grid;align-items:center;font:400 min(13px,3.15cqw)/1.1 var(--sign);text-align:center}
 .hat-line{font-size:15px;line-height:1.25;color:var(--leather)}
 /* a box for an engraving of a standing figure, twice as tall as it is wide. The player's is 125% of the town's, so that the two can match */
 .figure{aspect-ratio:1/2;align-self:start;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;border:1px solid var(--leather);border-radius:3px;background:var(--card) var(--grain);color:var(--leather);text-align:center;font-size:13px;line-height:1.15}
 .figure span::first-letter{text-transform:uppercase}
-.figure.wealth{width:72px}
+.figure.wealth{width:72px;align-self:center}
 .figure.profile{width:90px}
 /* the town's places, one to a line */
 .places{display:flex;flex-direction:column;gap:7px;padding:4px 14px}
@@ -265,6 +308,9 @@ h2,h3,h4{font-weight:700}
 .place small{display:block;font-size:15px;line-height:1.25}
 .place b+small{font-size:18px}
 .place small b{display:inline;font:inherit;font-weight:700}
+.place.due{border:2px solid var(--sign-ink);border-left-width:5px;background:var(--gold)} /* a contract to hand over here */
+.place.due[disabled]{border-color:var(--rule);background:transparent;opacity:.7}
+.place .pay{flex:none}
 .place .own{flex:none;max-width:98px;color:var(--neg);font-style:italic}
 #p-town{container-type:inline-size}
 @container (max-width:389px){ /* a narrow phone, or the side panel on one held sideways: the names stay on one line */
@@ -315,6 +361,7 @@ h2,h3,h4{font-weight:700}
 .inv-cargo,.card .row{padding:6px 0}
 .inv-shop{grid-template-columns:minmax(0,1fr) 72px}
 .ct-row{grid-template-columns:40px minmax(0,1fr) 88px}
+.ct-mine .ct-row{grid-template-columns:40px minmax(0,1fr) auto}
 .fl-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
 .cash-line b{color:var(--pos)}
 /* the Home panel (src/ui/home_ui.js) */
@@ -336,11 +383,19 @@ h2,h3,h4{font-weight:700}
 .modal h3{font:700 26px var(--display);color:var(--gold)}
 .modal .cap{height:14px;background:rgba(231,221,199,.2);border-color:var(--grey)}
 .modal .cap.foe i{background:var(--neg)}.modal .cap.me i{background:var(--sage)}
-.modal.settings{position:fixed;z-index:80;justify-content:flex-start;overflow:auto}
+.modal.settings{position:fixed;z-index:80;justify-content:flex-start;gap:10px;overflow:auto;background:rgba(57,58,50,.97)}
 .modal.settings h4{font:700 20px var(--display);color:var(--gold);margin-top:8px}
 .modal textarea{width:100%;padding:8px;border:1px solid var(--gold);border-radius:3px;background:rgba(0,0,0,.25);color:var(--paper);font:13px ui-monospace,Menlo,monospace;resize:vertical}
-.modal .pref{display:flex;align-items:center;gap:10px;min-height:44px}
-.modal .pref input{width:22px;height:22px;accent-color:var(--gold);flex:none}
+.modal .pref{display:flex;align-items:center;gap:12px;min-height:44px;line-height:1.25}
+.modal .pref span{flex:1}
+.modal .pref input{appearance:none;width:28px;height:28px;margin:0;flex:none;display:grid;place-items:center;border:2px solid var(--gold);border-radius:4px;background:rgba(0,0,0,.25);cursor:pointer}
+.modal .pref input:checked{background:var(--gold)}
+.modal .pref input:checked::after{content:'';width:8px;height:15px;margin-top:-4px;border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.modal .pref input:focus-visible{outline:3px solid var(--paper);outline-offset:2px}
+.settings .st-top{padding-bottom:12px;border-bottom:1px solid var(--oxide)}
+.settings .st-sound span{text-align:right}
+.settings .st-three{grid-template-columns:repeat(3,1fr);margin-top:6px}
+.settings .st-three .btn,.settings .acts .btn{padding:0 6px}
 .modal .row-btns{display:flex;flex-wrap:wrap;gap:8px}
 .modal .btn{background:var(--oxide);border-color:var(--oxide);color:var(--ink)}
 .modal .btn.alt{background:transparent;border:1px solid var(--gold);color:var(--paper)}
@@ -375,9 +430,9 @@ h2,h3,h4{font-weight:700}
 .lg-table{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;min-width:300px}
 .lg-table th,.lg-table td{background:var(--ledger-paper);border-bottom:1px solid var(--ledger-rule);padding:2px 3px;text-align:right;font-weight:400;overflow:hidden;white-space:nowrap}
 .lg-table td{height:42px;font-size:18px;border-left:1px solid var(--ledger-rule)}
-.lg-table td.qty{font-size:15px;opacity:.8}
-.lg-table td.qty.zero{color:var(--ledger-red)}
-.lg-table td.none{text-align:center;opacity:.35}
+.lg-table td.cnt{font-size:15px;color:rgba(31,42,68,.8)}
+.lg-table td.cnt:last-child,.lg-table th.sub:last-child{padding-right:9px} /* clear of the scroll bar */
+.lg-table td .none{padding-right:6px;opacity:.4}
 .lg-table thead th{position:sticky;z-index:3}
 .lg-table thead tr:first-child th{top:0;height:24px;vertical-align:bottom}
 .lg-table thead tr:nth-child(2) th{top:24px;height:22px;font-size:14px;text-align:right;border-bottom:2px solid var(--ledger-red)}
@@ -413,17 +468,22 @@ h2,h3,h4{font-weight:700}
   background-size:cover;background-position:center;padding:0 16px;color:var(--parch)}
 .splash[hidden]{display:none}
 .sp-card{width:100%;max-width:380px;margin:auto;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:24px 0}
-.sp-art{flex:none;width:min(100vw - 32px,640px,80vh);padding:5px;background:var(--paper) var(--grain);border:1px solid var(--gold);border-radius:3px;box-shadow:0 4px 12px rgba(0,0,0,.45)} /* an engraving printed on the paper; on a wide screen it is wider than the buttons */
+.sp-top{flex:none;width:min(100vw - 32px,640px,80vh);display:flex;flex-direction:column;gap:3px}
+.sp-art{padding:5px;background:var(--paper) var(--grain);border:1px solid var(--gold);border-radius:3px;box-shadow:0 4px 12px rgba(0,0,0,.45)} /* an engraving printed on the paper; on a wide screen it is wider than the buttons */
 .sp-art img{display:block;width:100%;height:auto;mix-blend-mode:multiply}
 .splash h1{font:700 46px/1.05 var(--display);color:var(--gold);text-shadow:0 3px 0 rgba(0,0,0,.35)}
 .sp-tag{font-size:18px;opacity:.9}
+.sp-tag em{font-style:italic;margin-right:.14em}
 .sp-sub{font:italic 400 24px var(--display);color:var(--gold)}
 .sp-menu{width:100%;display:flex;flex-direction:column;gap:10px;margin-top:8px}
-.sp-menu .btn{width:100%;min-height:52px;font-size:20px}
+.sp-menu .btn{width:100%;min-height:52px;font-size:20px;border-radius:9px;box-shadow:0 4px 10px rgba(0,0,0,.5)}
+.splash .sp-go{background:var(--gold);color:var(--ink);border:3px solid var(--sign-ink)}
+.splash .sp-go:hover:not([disabled]){background:#C2A871}
+.sp-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .splash .btn.alt{background:transparent;color:var(--parch);border:2px solid var(--parch)}
 .sp-main{font-weight:700}
-.sp-sum{margin:-4px 0 6px;font-size:16px;opacity:.9}
-.sp-ver{opacity:.6;margin-top:8px}
+.sp-sum{margin:0 -8px 6px;font-size:min(15px,4vw);white-space:nowrap;opacity:.9}
+.sp-ver{align-self:flex-end;line-height:1.2;opacity:.6}
 
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

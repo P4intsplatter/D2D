@@ -1,9 +1,10 @@
-// Mercantile Ledger: full-screen overlay comparing the prices you have seen in two towns (see src/ledger.js).
+// Mercantile Ledger: full-screen overlay comparing the prices you have seen in two towns (see src/ledger.js): the goods for
+// sale in either, and what is in your wagons. A dash under Buy: that town had none for sale.
 // A toggle limits the rows to goods in your wagons, and carried goods show what you paid.
 // A circled buy means you have seen that good sell for more elsewhere; a double-underlined sell means you have seen it for less elsewhere.
 // Opens on the selected wagon's last town and the town it compares best with (ledger.js openingPair); two dropdowns, in
 // line with their columns, choose any pair of visited towns.
-// api needs: data.goods, townName(id), openLedger is provided by main.js and calls open() below.
+// api needs: data.goods, townName(id), canBuy(uid, goodId), openLedger is provided by main.js and calls open() below.
 // Art hooks for later: set --ledger-art on :root (see style.css), or restyle the .lg-* classes.
 import { build, recentTowns, openingPair } from '../ledger.js';
 import { agoH, num, pretty } from './fmt.js';
@@ -82,10 +83,11 @@ function paidLine(h) {
 
 function cell(c, x) {
   const base = `age-${c.ageClass}`;
-  if (!x) return `<td class="${base} none">\u2013</td><td class="${base} none">\u2013</td><td class="${base} none">\u2013</td>`;
+  const none = '<span class="none">\u2013</span>';
+  if (!x) return `<td class="buy ${base}">${none}</td><td class="${base}">${none}</td><td class="cnt ${base}"></td>`;
   const buy = `<span class="v${x.goodBuy ? ' ring' : ''}">${num(x.buy)}</span>${x.goodBuy ? '<span class="sr">good buy: sells for more somewhere you have seen</span>' : ''}`;
   const sell = `<span class="v${x.goodSell ? ' dbl' : ''}">${num(x.sell)}</span>${x.goodSell ? '<span class="sr">good sell: costs less somewhere you have seen</span>' : ''}`;
-  return `<td class="buy ${base}">${buy}</td><td class="sell ${base}">${sell}</td><td class="qty ${base}${x.stock ? '' : ' zero'}">${num(x.stock)}</td>`;
+  return `<td class="buy ${base}">${x.stock ? buy : none}</td><td class="sell ${base}">${sell}</td><td class="cnt ${base}">${x.stock ? num(x.stock) : ''}</td>`;
 }
 
 // the two pickers: rebuilt only when the list of visited towns changes, so an open dropdown is never disturbed
@@ -106,10 +108,11 @@ function syncPickers(visited, pair) {
 function render() {
   if (!el || el.hidden) return;
   const pair = shown();
-  const { cols, rows, visited, heldCount } = build(S, api.data.goods, api.townName, N, cat, pair, { onlyHeld });
+  const { cols, rows, visited, heldCount } = build(S, api.data.goods, api.townName, N, cat, pair, { onlyHeld, may: (id) => S.wagons.some((w) => api.canBuy(w.uid, id)) });
   syncPickers(visited, pair);
   const emptyNote = !visited.length ? 'The ledger is blank. Prices are written in as you reach each town.'
     : onlyHeld && !rows.length ? (heldCount ? 'None of your cargo is in this category.' : 'Your wagons are empty. Buy goods in the Town panel.')
+    : !rows.length ? 'None of this was for sale in these towns.'
     : pickNote;
   parts.note.textContent = emptyNote;
   let html = '';

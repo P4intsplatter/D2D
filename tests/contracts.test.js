@@ -7,10 +7,11 @@ import * as travel from '../src/travel.js';
 import * as world from '../src/world.js';
 import * as stateMod from '../src/state.js';
 import * as economy from '../src/economy.js';
+import * as contractsUi from '../src/ui/contracts_ui.js';
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`../data/${n}.json`, import.meta.url), 'utf8'));
 const data = {};
-for (const n of ['towns', 'goods', 'wagons', 'contracts', 'economy', 'skills', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes']) data[n] = load(n);
+for (const n of ['towns', 'goods', 'wagons', 'contracts', 'happenings', 'economy', 'skills', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes']) data[n] = load(n);
 for (const m of [stateMod, economy, travel, contracts]) m.init(data);
 
 const list = (x, k) => (Array.isArray(x) ? x : Array.isArray(x[k]) ? x[k] : Object.values(x));
@@ -135,6 +136,7 @@ const T = contracts.TUNING;
   const cash = s.wagons[0].cash;
   r = contracts.deliver(s, 'w1', 'a1', NOW);
   assert.deepEqual([r.ok, r.reward], [true, 120]);
+  assert.equal(r.thanks, `The people of ${towns.find((t) => t.id === toId).name} thank you.`, 'work nobody wrote a line for');
   assert.equal(s.wagons[0].cash, cash + 120);
   assert.equal(s.wagons[0].cargo[gid], 2);
   assert.equal(s.contracts.active.length, 0);
@@ -144,6 +146,44 @@ const T = contracts.TUNING;
   r = contracts.deliver(s, 'w1', 'a2', NOW + 1);
   assert.equal(r.ok, false);
   assert.equal(s.contracts.active.length, 0, 'expired removed');
+}
+
+// whoever ordered it says thank you: the government for relief, soldiers for guns, by the town's name
+{
+  const thanks = (tplId, toId) => {
+    const s = mkState(); s.wagons[0].location = toId; s.wagons[0].cargo = { [goods[0].id]: 1 };
+    s.contracts.active.push({ id: 'a', tplId, title: 'T', goodId: goods[0].id, qty: 1, fromId: 'denver', toId, reward: 1, deadlineDays: 5, minLevel: 1, deadlineH: NOW + 9 });
+    return contracts.deliver(s, 'w1', 'a', NOW).thanks;
+  };
+  assert.match(thanks('fever', 'pueblo'), /^The government .*medicine to Pueblo\.$/);
+  assert.match(thanks('food_shortage', 'pueblo'), /^The government .*food to Pueblo\.$/);
+  for (const id of ['fort_contract', 'lever_rifles_frontier_armory', 'cartridges_for_the_garrison']) assert.match(thanks(id, 'fort_laramie'), /^The soldiers at Fort Laramie thank you/);
+  for (const t of [...templates, ...data.happenings.types.filter((x) => x.wanted)]) {
+    const text = thanks(t.id, 'pueblo');
+    assert.ok(text.includes('Pueblo') && !/[{}]/.test(text), t.id);
+    assert.ok(text.length <= 62, `${t.id}: short enough to read in 1.5 seconds`);
+  }
+}
+
+// what the Town page shows of the contracts you have taken: the goods aboard, the time left, and a button where one is due
+{
+  const s = mkState(), gid = goods[0].id, other = goods[1].id;
+  const c = (id, goodId, qty, toId, h) => ({ id, tplId: 'x', title: id, goodId, qty, fromId: 'pueblo', toId, reward: 10, deadlineDays: 5, minLevel: 1, deadlineH: NOW + h });
+  s.contracts.active.push(c('short', other, 4, 'denver', 20), c('ready', gid, 3, 'denver', 50), c('away', gid, 9, 'pueblo', 5));
+  s.wagons[0].cargo = { [gid]: 5, [other]: 1 };
+  s.wagons.push({ ...s.wagons[0], uid: 'w2', location: null, trip: { to: 'pueblo' }, cargo: { [gid]: 7 } });
+  const view = contracts.view(s, NOW).active, api = { data: { goods }, contracts: (t) => contracts.view(s, t) };
+  assert.deepEqual(view.map((v) => [v.id, v.toId, v.have, v.canDeliver]), [['short', 'denver', 1, false], ['ready', 'denver', 7, true], ['away', 'pueblo', 7, false]], 'have: the most on any one wagon');
+  const buttons = (html) => [...html.matchAll(/data-deliver="(\w+)" (disabled)?/g)].map((m) => m[1] + (m[2] ? ' off' : ''));
+  assert.deepEqual(buttons(contractsUi.due(api, s.wagons[0], NOW, false)), ['ready', 'short off'], 'only what is due here, what can be handed over first');
+  assert.deepEqual(buttons(contractsUi.due(api, s.wagons[0], NOW, true)), ['ready off', 'short off'], 'not while the wagon is being loaded');
+  assert.deepEqual(buttons(contractsUi.due(api, s.wagons[0], NOW + 21, false)), ['ready'], 'not once the time is up');
+  const mine = contractsUi.mine(api, NOW, false);
+  assert.deepEqual([...mine.matchAll(/<b>(short|ready|away)<\/b>/g)].map((m) => m[1]), ['away', 'short', 'ready'], 'the most urgent first');
+  assert.ok(mine.includes('All 3 aboard') && mine.includes('1 of 4 aboard, 3 short') && mine.includes('7 of 9 aboard, 2 short'));
+  assert.deepEqual(buttons(mine), ['ready']);
+  s.contracts.active = [];
+  assert.equal(contractsUi.mine(api, NOW, false) + contractsUi.due(api, s.wagons[0], NOW, false), '');
 }
 
 // refresh drops expired active contracts

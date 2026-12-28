@@ -1,4 +1,5 @@
 import * as haul from "./haul.js";
+import * as herd from "./herd.js";
 import * as hats from "./hats.js";
 import { MARKET_VOLUME } from "./config.js";
 import { HOURS_PER_DAY } from "./clock.js";
@@ -14,6 +15,7 @@ let wagonsById = new Map();
 
 export function init(data) {
   world.init(data);
+  herd.init(data);
   goodsById = new Map();
   economyByTown = {};
   wagonsById = new Map();
@@ -418,12 +420,12 @@ export function wagonLimits(wagon) {
   return { weight: Number.isFinite(cap) && cap > 0 ? cap : 500, volume: Number.isFinite(vol) && vol > 0 ? vol : Infinity };
 }
 
-/** What a wagon is carrying: { weight, volume }. */
+/** What is on a wagon: { weight, volume }. Livestock running alongside (herd.js) is not on it. */
 export function cargoLoad(wagon) {
   let weight = 0, volume = 0;
   if (wagon?.cargo && typeof wagon.cargo === "object") {
     for (const [goodId, rawQty] of Object.entries(wagon.cargo)) {
-      const qty = Number(rawQty) || 0;
+      const qty = (Number(rawQty) || 0) - herd.walking(wagon, goodId);
       if (qty <= 0) continue;
       const g = goodsById.get(goodId);
       weight += qty * (Number(g?.weight) || 1);
@@ -431,6 +433,18 @@ export function cargoLoad(wagon) {
     }
   }
   return { weight, volume };
+}
+
+/** Is there room on the wagon for one more of this good? */
+function hasRoom(wagon, good) {
+  const lim = wagonLimits(wagon), load = cargoLoad(wagon);
+  return load.weight + (Number(good.weight) || 1) <= lim.weight + 1e-9 && load.volume + (Number(good.volume) || 0) <= lim.volume + 1e-9;
+}
+
+/** Animals running alongside go aboard as soon as there is room for them. */
+export function settleHerd(wagon) {
+  herd.tidy(wagon);
+  for (const goodId of Object.keys((wagon && wagon.herd) || {})) while (herd.walking(wagon, goodId) > 0 && hasRoom(wagon, goodsById.get(goodId) || {})) herd.less(wagon, goodId);
 }
 
 /** A town's warehouse room: { used, capacity } in cubic feet. Goods in stock fill it; it holds a good deal more than the shelves normally do. */
@@ -472,16 +486,20 @@ export function quoteLot(state, townId, goodId, qty, side, hat = null) {
 
 const roundCents = (x) => Math.round(x * 100) / 100;
 
-/** Buy one unit into the wagon at the current price, if it is at most `maxPrice`. { ok, price } or { ok:false, reason }. */
-export function buyUnit(state, wagon, townId, goodId, maxPrice = Infinity) {
+/**
+ * Buy one unit into the wagon at the current price, if it is at most `maxPrice`. { ok, price } or { ok:false, reason }.
+ * `alongside`: an animal there is no room for may run alongside the wagon (herd.js).
+ */
+export function buyUnit(state, wagon, townId, goodId, maxPrice = Infinity, alongside = false) {
   const good = goodsById.get(goodId);
   const town = state?.towns?.[townId];
   if (!good || !town || !wagon) return { ok: false, reason: "invalid" };
   if (!town.stock || typeof town.stock !== "object") town.stock = {};
   if (Math.floor(Number(town.stock[goodId]) || 0) < 1) return { ok: false, reason: "stock" };
   if (!haul.canBuy(wagon.type_id, goodId)) return { ok: false, reason: "wrong_wagon" };
-  const lim = wagonLimits(wagon), load = cargoLoad(wagon);
-  if (load.weight + (Number(good.weight) || 1) > lim.weight + 1e-9 || load.volume + (Number(good.volume) || 0) > lim.volume + 1e-9) return { ok: false, reason: "wagon_full" };
+  herd.tidy(wagon);
+  const walks = !hasRoom(wagon, good);
+  if (walks && !(alongside && herd.places(wagon, goodId) > 0)) return { ok: false, reason: "wagon_full" };
   const price = getPrice(state, townId, goodId, "buy", wagon.hat);
   if (price > maxPrice) return { ok: false, reason: "limit", price };
   if (cashOf(wagon) < price) return { ok: false, reason: "cash", price };
@@ -496,6 +514,7 @@ export function buyUnit(state, wagon, townId, goodId, maxPrice = Infinity) {
   if (!wagon.cost || typeof wagon.cost !== "object") wagon.cost = {};
   wagon.cost[goodId] = roundCents(avg);
   wagon.cargo[goodId] = heldBefore + 1;
+  if (walks) herd.add(wagon, goodId);
   return { ok: true, price };
 }
 
@@ -507,8 +526,8 @@ export function buyUnit(state, wagon, townId, goodId, maxPrice = Infinity) {
 export function grantUnit(wagon, goodId) {
   const good = goodsById.get(goodId);
   if (!good || !wagon) return { ok: false, reason: "invalid" };
-  const lim = wagonLimits(wagon), load = cargoLoad(wagon);
-  if (load.weight + (Number(good.weight) || 1) > lim.weight + 1e-9 || load.volume + (Number(good.volume) || 0) > lim.volume + 1e-9) return { ok: false, reason: "wagon_full" };
+  herd.tidy(wagon);
+  if (!hasRoom(wagon, good)) return { ok: false, reason: "wagon_full" };
   if (!wagon.cargo || typeof wagon.cargo !== "object") wagon.cargo = {};
   const heldBefore = Number(wagon.cargo[goodId]) || 0;
   const paidBefore = Number(wagon.cost && wagon.cost[goodId]) || 0;
@@ -542,8 +561,10 @@ export function sellUnit(state, wagon, townId, goodId, minPrice = 0) {
   if (!r.ok) return r;
   const price = r.price;
   wagon.hatSet = true;
+  if (herd.walking(wagon, goodId) > 0) herd.less(wagon, goodId); // the ones alongside are led off first
   if (wagon.cargo[goodId] <= 1) { delete wagon.cargo[goodId]; if (wagon.cost) delete wagon.cost[goodId]; }
   else wagon.cargo[goodId] -= 1;
+  settleHerd(wagon);
   earn(wagon, price); // what a wagon earns stays on it (and pays any wages it owes first)
   return { ok: true, price };
 }

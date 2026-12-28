@@ -8,7 +8,7 @@
 //   loaded      the crew has loaded a wagon, and it leaves {uid, since} (loading.js)
 //   arrive      a wagon reaches its destination {uid, depart}
 //
-// Notices are what the UI needs to hear about: {type:'arrival'|'event'|'mishap'|'combat'|'desertion', ...}.
+// Notices are what the UI needs to hear about: {type:'arrival'|'event'|'mishap'|'combat'|'desertion'|'stock_lost', ...}.
 import * as sched from './scheduler.js';
 import { rngFor, HOURS_PER_DAY } from './clock.js';
 import * as economy from './economy.js';
@@ -25,6 +25,7 @@ import * as world from './world.js';
 import * as jobs from './jobs.js';
 import * as upkeep from './upkeep.js';
 import * as loading from './loading.js';
+import * as herd from './herd.js';
 import * as press from './press.js';
 import * as rumors from './rumors.js';
 import * as happenings from './happenings.js';
@@ -121,6 +122,9 @@ sched.register('arrive', (state, ev, ctx) => {
   press.read(state);
   const changed = press.knownStatus(state, trip.to) !== expected; // the map was out of date about this town
   ctx.notice({ type: 'arrival', uid, from: trip.from, to: trip.to, ups, worn, changed });
+  const strayed = herd.rollLoss(w, ctx.rngFor('herd', uid, ev.at)); // animals that ran alongside
+  if (strayed) ctx.notice({ type: 'stock_lost', uid, ...strayed });
+  economy.settleHerd(w);
   const gone = guards.rollDesertion(state, uid, trip.to, ctx.rngFor('guards', uid, ev.at), ev.at);
   if (gone > 0) ctx.notice({ type: 'desertion', uid, town: trip.to, count: gone });
   observe(state);
@@ -154,6 +158,7 @@ export const advanceBy = (state, hours) => advance(state, state.clock.hour + hou
  */
 export function startTrip(state, uid, toId, kind = 'shortest') {
   observe(state); // the departure town's final prices, before the wagon leaves
+  economy.settleHerd(wagonOf(state, uid));
   const hadJobs = jobs.busy(wagonOf(state, uid));
   const hour = state.clock.hour;
   const r = travel.startTrip(state, uid, toId, hour, kind);
@@ -184,6 +189,7 @@ export function depart(state, uid, toId, kind = 'shortest', how = 'wait') {
   if (w && w.loading) return { ok: false, error: 'WAGON_LOADING' };
   const can = travel.canStart(state, uid, toId, hour, kind);
   if (!can.ok) return can;
+  economy.settleHerd(w);
   const q = loading.quote(state, uid), from = w.location;
   if (!q.needed) return startTrip(state, uid, toId, kind);
   if (how === 'wait') {

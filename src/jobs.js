@@ -8,7 +8,8 @@
 // move.
 //
 // job = { id, kind: 'buy'|'sell', good, qty (units left), total, limit, done, money, carry, status,
-//         hands (true if hired hands are speeding this order up) }
+//         hands (true if hired hands are speeding this order up),
+//         alongside (buying livestock: true if what does not fit on the wagon may run alongside it: herd.js) }
 //   limit: dollars. buy: the most you pay. sell: the least you take. 0 = none.
 // status: 'working' | 'queued' (no crew time or dock room left this hour) | 'limit' | 'cash' | 'stock' | 'wagon_full'
 //         | 'storage' (the town warehouse is full)
@@ -39,9 +40,9 @@ const loadRate = (w) => Math.max(1, Number(wagonsById.get(w.type_id)?.load_rate)
 export const queuedToSell = (w, good) => (w.jobs || []).filter((j) => j.kind === 'sell' && j.good === good).reduce((n, j) => n + j.qty, 0);
 
 /**
- * Queue a job. job = { kind, good, qty, limit? }. Returns { ok, job } or { ok:false, error }.
+ * Queue a job. job = { kind, good, qty, limit?, alongside? }. Returns { ok, job } or { ok:false, error }.
  */
-export function addJob(state, uid, { kind, good, qty, limit }) {
+export function addJob(state, uid, { kind, good, qty, limit, alongside }) {
   const w = wagonOf(state, uid);
   if (!w) return { ok: false, error: 'WAGON_NOT_FOUND' };
   if (w.trip || !w.location) return { ok: false, error: 'WAGON_IN_TRANSIT' };
@@ -58,6 +59,7 @@ export function addJob(state, uid, { kind, good, qty, limit }) {
     id: Number.isFinite(Number(state.nextJobId)) ? Math.floor(state.nextJobId) : 1,
     kind, good, qty: n, total: n, done: 0, money: 0, carry: 0, status: 'queued',
     limit: Number.isFinite(lim) && lim > 0 ? Math.round(lim) : 0, // 0 = no limit
+    ...(kind === 'buy' && alongside ? { alongside: true } : {}),
   };
   state.nextJobId = job.id + 1;
   if (!Array.isArray(w.jobs)) w.jobs = [];
@@ -154,7 +156,7 @@ function step(state, w, townId, job) {
   const gone = (r) => { if (r.ok) loading.removed(w, job.good); return r; };
   switch (job.kind) {
     case 'sell': return gone(economy.sellUnit(state, w, townId, job.good, job.limit > 0 ? job.limit : 0));
-    case 'buy': { const r = economy.buyUnit(state, w, townId, job.good, job.limit > 0 ? job.limit : Infinity); if (r.ok) loading.bought(w, job.good); return r; }
+    case 'buy': { const r = economy.buyUnit(state, w, townId, job.good, job.limit > 0 ? job.limit : Infinity, Boolean(job.alongside)); if (r.ok) loading.bought(w, job.good); return r; }
     default: return { ok: false, reason: 'invalid' };
   }
 }
