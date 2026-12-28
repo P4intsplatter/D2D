@@ -26,6 +26,7 @@ import * as ledgerUi from './ui/ledger_ui.js';
 import * as splashUi from './ui/splash_ui.js';
 import * as mishaps from './mishaps.js';
 import * as purse from './purse.js';
+import * as soap from './soap.js';
 import * as fleet from './fleet.js';
 import * as haul from './haul.js';
 import * as herd from './herd.js';
@@ -326,6 +327,18 @@ function buildApi() {
       news.add(state, state.clock.hour, 'trade', `${note} It is loaded on your ${wagonLabel(w)}.`);
       updateUi();
       return { ok: true, wagon: wagonLabel(w) };
+    },
+    // ---- Soapy Smith's soap (soap.js): the page asks through saloon_ui.js. what: 'take' dollars off the active wagon,
+    // 'change' by cents (a bar bought, and what was in it), or 'home' (walk away). {ok, error?, back?, purse, cash, wagon}
+    soap(what, amount) {
+      const w = activeWagonOf();
+      let r = { ok: false, error: 'That cannot be done.' };
+      if (what === 'home') r = soapHome();
+      else if (what === 'take' && w && w.trip) r.error = 'Your wagon has left town. Soapy only sells in town.';
+      else if (what === 'take') { r = soap.take(state, w && w.uid, amount); if (r.error === 'INSUFFICIENT_CASH') r.error = `Your ${wagonLabel(w)} carries only $${purse.cashOf(w).toLocaleString('en-US')}.`; else r = friendly(r); }
+      else if (what === 'change') r = friendly(soap.change(state, amount));
+      updateUi();
+      return { ...r, purse: soap.purseOf(state), cash: purse.cashOf(w), wagon: w ? wagonLabel(w) : 'wagon' };
     },
     cancelOrder(uid, jobId = null) { const r = sim.cancelOrder(state, uid, jobId); updateUi(); return r; },
     isWorking: (uid) => jobs.working(wagonByUid(uid)), // the crew is handling something now (buying and selling are switched off meanwhile)
@@ -889,6 +902,14 @@ function holdAtStart() {
   if (state.wagons.length && state.wagons.every((w) => w.trip || w.loading)) setOff();
 }
 
+// Whole dollars in the purse at the soap stand go back to their wagon: on walking away, when the game over the map is
+// closed, and when a save is opened that was made in the middle of a round.
+function soapHome() {
+  const r = soap.home(state, activeUid);
+  if (r.ok && r.out > 0) news.add(state, state.clock.hour, 'trade', `Put $${r.out} in Soapy Smith's soap and came away with ${r.back ? `$${r.back}` : 'nothing but soap'}.`);
+  return r;
+}
+
 function replaceState(next) {
   for (const k of Object.keys(state)) delete state[k];
   Object.assign(state, next);
@@ -899,6 +920,7 @@ function replaceState(next) {
   selectedTown = null;
   driver.reset();
   activeUid = state.wagons[0] ? state.wagons[0].uid : null;
+  soapHome();
   sim.start(state);
   save();
   tick();
@@ -983,6 +1005,7 @@ async function boot() {
   state = loaded || stateMod.newGame(now());
   holdAtStart();
   activeUid = state.wagons[0] ? state.wagons[0].uid : null;
+  soapHome();
 
   appEl = document.getElementById('app');
 

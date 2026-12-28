@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Soap with a Prize Inside!</title>
+<style>
+@font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Regular.woff2) format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Italic.woff2) format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Bold.woff2) format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1a130e; }
+body { font-family: 'EB Garamond', Georgia, serif; color: #f1e4c4; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+#stage { position: absolute; left: 0; top: 0; width: 900px; height: 1837px; transform-origin: 0 0; overflow: hidden; }
+#photo { position: absolute; left: 0; top: 0; width: 900px; height: 1702px; background: url(art/soapy.jpg) 0 0 / 900px 1702px no-repeat; }
+#bench { position: absolute; left: 0; top: 0; width: 900px; height: 1702px; }
+#stack { filter: brightness(.9); }
+
+/* Bars on the bench */
+.bar { transition: opacity .3s, transform .25s; outline: none; }
+.bar.gone { opacity: 0; pointer-events: none; }
+.bar.fresh { animation: laid .45s ease-out; }
+@keyframes laid { from { opacity: 0; transform: translate(-60px, -70px); } to { opacity: 1; transform: none; } }
+.turn .bar { cursor: pointer; }
+.turn .bar:hover, .turn .bar:focus-visible { transform: translateY(-9px); }
+.bar image, .bar .shade { pointer-events: none; }
+.bar .edge { fill: transparent; }
+.bar:focus-visible .edge { stroke: #cfa938; stroke-width: 14; }
+
+/* The bar held up to the light */
+#held { position: absolute; left: 0; top: 0; width: 500px; height: 286px; margin: -143px 0 0 -250px; pointer-events: none; opacity: 0; z-index: 20; }
+#held.move { transition: transform .5s cubic-bezier(.2,.7,.3,1), opacity .25s; }
+#held .glow { position: absolute; inset: -120px -80px; border-radius: 50%; opacity: 0; transition: opacity .45s;
+  background: radial-gradient(closest-side, rgba(255,238,190,.95), rgba(255,226,160,.5) 45%, rgba(255,226,160,0)); }
+#held.lit .glow { opacity: 1; }
+#held .soap { position: absolute; inset: 0; transition: opacity .4s; }
+#held .soap img, #held .soap svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#held .soap.round { inset: -36px 30px; }
+#held .soap.round ~ .bill.palmed.out, #held .bill.inBar.out:has(~ .round) { transform: translateY(-190px) rotate(-6deg); }
+#held.lit .soap { opacity: .82; }
+#held .inside { opacity: 0; transition: opacity .5s; }
+#held.lit .inside { opacity: 1; }
+#held.taken .inside { opacity: 0; transition-duration: .2s; }
+#held .bill { position: absolute; left: 100px; top: 70px; width: 300px; height: 130px; opacity: 0; }
+#held .bill.inBar { z-index: -1; transform: rotate(-10deg); }
+#held .bill.inBar.out { opacity: 1; transform: translateY(-150px) rotate(-9deg); transition: transform .5s ease-out, opacity .15s; }
+/* The shill's bill never was in the bar: it comes up from his side, in front of the soap. */
+#held .bill.palmed { transform: translate(var(--from), 190px) rotate(30deg); }
+#held .bill.palmed.out { opacity: 1; transform: translateY(-150px) rotate(4deg); transition: transform .42s ease-out, opacity .12s; }
+
+/* Speech */
+.bubble { position: absolute; opacity: 0; transform: scale(.94); transition: opacity .16s, transform .16s; pointer-events: none; z-index: 30; }
+.bubble.show { opacity: 1; transform: none; }
+.bubble svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bubble p { position: absolute; margin: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+  color: #14100c; font-style: italic; line-height: 1.12; }
+#soapy { left: 28px; top: 44px; width: 490px; height: 306px; }
+#soapy p { left: 38px; top: 26px; width: 400px; height: 176px; }
+#left { left: 0; top: 1428px; width: 420px; height: 256px; }
+#left p { left: 114px; top: 20px; width: 286px; height: 212px; }
+#right { left: 446px; top: 1428px; width: 454px; height: 256px; }
+#right p { left: 22px; top: 20px; width: 316px; height: 212px; }
+
+/* Under the picture */
+#hud { position: absolute; left: 0; right: 0; top: 1702px; height: 135px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 28px; box-sizing: border-box;
+  background: #1a130e; border-top: 3px solid #cfa938; z-index: 40; }
+#hud .stat { font-size: 27px; line-height: 1.05; color: #d9b98f; white-space: nowrap; }
+#hud .stat b { display: block; font-size: 48px; color: #cfa938; }
+#hud #status { flex: 1; text-align: center; font-size: 37px; line-height: 1.1; }
+#hud #status.go { color: #cfa938; font-weight: 700; }
+#hud button { font: 700 30px 'EB Garamond', Georgia, serif; color: #cfa938; background: transparent; border: 3px solid #cfa938; border-radius: 10px; padding: 14px 18px; cursor: pointer; white-space: nowrap; }
+#hud button[hidden] { display: none; }
+
+/* Cards */
+#card { position: absolute; z-index: 60; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(15,10,6,.62); }
+#card.hide { display: none; }
+#card .box { width: 820px; box-sizing: border-box; padding: 42px 46px 44px; text-align: center; background: #2b1e14; border: 4px solid #cfa938; border-radius: 14px; box-shadow: 0 0 0 8px rgba(43,30,20,.85), 0 20px 50px rgba(0,0,0,.6); }
+#card h1 { margin: 0 0 8px; font-size: 80px; line-height: 1; color: #cfa938; }
+#card h2 { margin: 0 0 14px; font-size: 60px; line-height: 1; color: #cfa938; }
+#card .sub { margin: 0 0 28px; font-style: italic; font-size: 34px; color: #d9b98f; }
+#card p { margin: 0 0 22px; font-size: 36px; line-height: 1.28; text-wrap: balance; }
+#card .whisper { font-style: italic; padding: 22px 26px; background: rgba(0,0,0,.25); border-left: 6px solid #ad7550; text-align: left; }
+#card .whisper small { display: block; margin-top: 8px; font-style: normal; font-size: 27px; color: #a8916e; }
+#card button { font: 700 42px 'EB Garamond', Georgia, serif; color: #1a130e; background: #cfa938; border: 0; border-radius: 10px; padding: 14px 44px; margin: 6px 8px; cursor: pointer; box-shadow: 0 4px 0 #7d6420; }
+#card button.plain { color: #cfa938; background: transparent; box-shadow: inset 0 0 0 3px #cfa938; }
+#card .label { font-size: 26px; letter-spacing: 3px; text-transform: uppercase; color: #a8916e; margin-bottom: 8px; }
+#card .tables { display: flex; gap: 18px; justify-content: center; margin: 0 0 22px; }
+#card .tables button { flex: 1; margin: 0; padding: 14px 10px 16px; color: #cfa938; background: transparent; box-shadow: inset 0 0 0 3px rgba(207,169,56,.4); }
+#card .tables button[aria-pressed="true"] { background: rgba(207,169,56,.16); box-shadow: inset 0 0 0 4px #cfa938; }
+#card .tables small { display: block; font-weight: 400; font-size: 29px; line-height: 1.2; color: #d9b98f; }
+#card .tables .soaps { display: flex; justify-content: center; gap: 4px; margin: 8px 0 4px; }
+#card .tables img { width: 78px; height: 42px; object-fit: contain; }
+#card .tables img.round { width: 56px; }
+#card button.small { margin: 24px 0 0; padding: 10px 24px; font-size: 30px; color: #d9b98f; background: transparent; box-shadow: inset 0 0 0 2px #ad7550; }
+#card .real { text-align: left; }
+#card .real::after { content: ''; display: block; clear: both; }
+#card .real figure { float: left; width: 300px; margin: 6px 28px 10px 0; }
+#card .real img { display: block; width: 300px; border: 3px solid #ad7550; box-sizing: border-box; filter: sepia(.45); }
+#card .real figcaption { margin-top: 6px; font-size: 24px; line-height: 1.15; color: #a8916e; }
+#card .real p { margin: 0 0 14px; font-size: 31px; line-height: 1.2; text-wrap: wrap; }
+#card .real b { color: #cfa938; }
+#card .real b.up { color: #8fbf86; }
+#card .real b.down { color: #d9805a; }
+#card a { color: #cfa938; font-size: 30px; }
+#card button:disabled { opacity: .45; cursor: default; }
+#card .note { margin: 22px 0 0; font-size: 26px; color: #a8916e; }
+#card .big { font-size: 42px; }
+#card .big b { color: #cfa938; }
+.pulls { text-align: left; margin: 0 0 14px; border-top: 1px solid rgba(207,169,56,.35); padding-top: 10px; }
+.pulls h3 { margin: 0 0 4px; font-size: 30px; color: #d9b98f; font-weight: 700; }
+.pulls .row { display: flex; flex-wrap: wrap; gap: 4px 6px; min-height: 30px; }
+.pulls img { display: block; width: 84px; height: 44px; object-fit: contain; }
+.pulls img.round { width: 58px; }
+.pulls figure { margin: 0; text-align: center; font-size: 25px; line-height: 1; color: #cfa938; }
+#debug { position: absolute; left: 10px; top: 8px; z-index: 70; font: 24px monospace; background: rgba(0,0,0,.7); color: #9f9; padding: 6px 10px; display: none; }
+@media (prefers-reduced-motion: reduce) { .bar.fresh { animation: none; } .bar { transition: opacity .2s; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="photo"></div>
+  <svg id="bench" viewBox="0 0 900 1702"><g id="stack"></g><g id="bars"></g></svg>
+  <div id="held"></div>
+  <div class="bubble" id="soapy" role="status"><svg viewBox="0 0 490 306"></svg><p></p></div>
+  <div class="bubble" id="left" role="status"><svg viewBox="0 0 420 256"></svg><p></p></div>
+  <div class="bubble" id="right" role="status"><svg viewBox="0 0 454 256"></svg><p></p></div>
+  <div id="hud">
+    <div class="stat">Purse<b id="purse">$0.00</b></div>
+    <div id="status"></div>
+    <button id="pass" hidden>Let it go by</button>
+    <div class="stat" id="soapStat" style="text-align:right">Bars<b id="soapN">0</b></div>
+  </div>
+  <div id="card"><div class="box" id="box"></div></div>
+  <div id="debug"></div>
+</div>
+<script>
+/* Soap with a Prize Inside! Soapy Smith's soap racket, on a bench outside the saloon. The photograph and the soap are
+   the owner's; the bills and the speech bubbles are still drawn in code.
+
+   A round is one suitcase of soap. Two of the crowd buy, then the player may buy or let it go by. In every round one
+   trait of the soap (its color, its wrapping or, on Hard, its shape) marks the bars that can hold money, and one value
+   of another trait marks the bars the shill takes. Those never hold anything: his $100, and his $5, come out of his
+   pocket. Soapy says one line, the same all round, only just before the shill steps up. On Hard there are two shills,
+   each with his own line and his own trait, so the trait neither of them goes by is the one that pays. */
+
+/* ---------- numbers to tune ---------- */
+const WRAPS = ['plain', 'paper', 'ribbon'];
+// The two tables. stake and price in cents. prizes: hidden in every suitcase, in all under the price of all the soap: the
+// shills take empty bars, which helps a player who only guesses. shills: one entry for each man of Soapy's, saying which of the crowd's buys may be his first; gap: how many
+// until his next. No more shills than there are traits to spare.
+const TABLES = {
+  easy: { name: 'Easy', stake: 1000, price: 25, colors: ['ivory', 'pink'], shapes: ['bar'], prizes: [500, 100, 100, 100, 100, 100], shills: [[3, 4]], gap: [5, 7],
+    each: '25¢ a bar', count: 'two colors, one shape', turn: 'Your turn. Two bits a bar.', paid: 'Two bits paid', sold: 'Two bits, thank you very much.', pitch: 'Two bits! That’s all, two bits!' },
+  hard: { name: 'Hard', stake: 5000, price: 100, colors: ['ivory', 'pink', 'cornflower', 'brown'], shapes: ['bar', 'round'], prizes: [1000, 500, 500, 500, 500, 500], shills: [[3, 4], [5, 7]], gap: [7, 10],
+    each: '$1 a bar', count: 'four colors, two shapes', turn: 'Your turn. A dollar a bar.', paid: 'One dollar paid', sold: 'One dollar, thank you very much.', pitch: 'One dollar! That’s all, one dollar!' },
+};
+const ON_BENCH = 8, IN_CASE = 36;                    // every bar in the case is in the picture of it
+const WAIT = 2;                                      // how many of the crowd buy before the player may buy again
+const CAN_PAY = 7;                                   // at least this many bars in a case that may hold money (more than there are prizes)
+const T = { spiel: 1500, heckle: 2200, rise: 650, look: 700, shout: 1900, gap: 350, nudge: 8000, patience: 13000 }; // milliseconds
+
+/* ---------- what they say ---------- */
+const SAY = {
+  spiel: ['Soap!', 'Soap with a prize!', 'I don’t know how I make money!', 'Clean up and clean me out!',
+    'Who’s next? Step right up!', 'Wash your hands, line your pockets!', 'Cleanest money in the territory!',
+    'One of ’ems got a hundred dollars, try yer luck!'], // and the table's own pitch
+  heckle: ['How dirty are you? Wait your turn, enough for everyone.', 'Wait a sec, hoss, this guy smells like he needs it more.', 'Easy, friend. The soap ain’t going nowhere.'],
+  nudge: 'Make up your mind, friend. Folks are waiting.',
+  last: 'That’s the last of the case, folks!',
+  done: 'All sold! Pleasure doing business.',
+  nothing: ['Aww, horseradish!', 'Well, at least I can take a bath now…', 'Just soap.', 'Dagnabbit!'],
+  100: ['Hey, a dollar!', 'A dollar! Look here!'],
+  500: ['Whoa, $5!'],                                // the shill says this too, word for word
+  1000: ['Ten dollars! Drinks on me!'],
+  10000: ['$100! Nice!'],
+};
+const NAMES = { ivory: 'ivory', pink: 'pink', cornflower: 'cornflower blue', brown: 'brown', plain: 'no wrapping', paper: 'paper wrapper', ribbon: 'ribbon', bar: 'square', round: 'round' };
+const nameOf = (b) => `${NAMES[b.shape]} ${NAMES[b.color]} soap, ${NAMES[b.wrap]}`;
+
+/* ---------- the round: rules only, nothing on screen ---------- */
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rint(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function newRound(tableId) {
+  const table = TABLES[tableId], traits = { color: table.colors, wrap: WRAPS }, spiel = [...SAY.spiel, table.pitch];
+  if (table.shapes.length > 1) traits.shape = table.shapes;
+  const [wt, ...others] = shuffle(Object.keys(traits)), codes = shuffle([...spiel]);
+  const r = { table, spiel, win: { trait: wt, value: pick(traits[wt]) },
+    shills: table.shills.map((first, i) => ({ trait: others[i], value: pick(traits[others[i]]), code: codes[i], next: rint(...first), seen: 0 })),
+    bench: Array(ON_BENCH).fill(null), pulls: 0, since: 0, log: [] };
+  const kinds = table.colors.flatMap((color) => WRAPS.flatMap((wrap) => table.shapes.map((shape) => ({ color, wrap, shape })))), deck = [];
+  while (deck.length < ON_BENCH + IN_CASE) deck.push(...shuffle([...kinds]));
+  const canPay = (b) => b[wt] === r.win.value && !isDecoy(r, b), paying = kinds.filter(canPay);
+  r.suitcase = shuffle(deck.slice(0, ON_BENCH + IN_CASE)).map((k, id) => ({ ...k, id, prize: 0 }));
+  // With two shills few kinds of soap can pay: swap in more of them if there are too few bars for the prizes.
+  for (let n = r.suitcase.filter(canPay).length; n < CAN_PAY; n++) Object.assign(pick(r.suitcase.filter((b) => !canPay(b))), pick(paying));
+  const good = shuffle(r.suitcase.filter(canPay));
+  table.prizes.forEach((p, i) => { good[i].prize = p; });
+  restock(r);
+  return r;
+}
+const isHis = (shill, b) => b[shill.trait] === shill.value;     // a bar this shill would take
+const isDecoy = (r, b) => r.shills.some((s) => isHis(s, b));
+const filled = (r) => r.bench.map((b, i) => (b ? i : -1)).filter((i) => i >= 0);
+function restock(r) {
+  const fresh = [];
+  for (let i = 0; i < ON_BENCH; i++) {
+    if (r.bench[i] || !r.suitcase.length) continue;
+    // A shill needs one of his bars on the bench when his time comes.
+    const due = r.shills.find((s) => s.next - r.pulls <= 2 && !r.bench.some((b) => b && isHis(s, b)) && r.suitcase.some((b) => isHis(s, b)));
+    const at = due ? r.suitcase.findIndex((b) => isHis(due, b)) : -1;
+    r.bench[i] = at >= 0 ? r.suitcase.splice(at, 1)[0] : r.suitcase.pop();
+    fresh.push(i);
+  }
+  return fresh;
+}
+// Who buys next, and which bar. Nothing is taken until take().
+function planCrowd(r) {
+  r.pulls++;
+  for (const s of r.shills.filter((k) => r.pulls >= k.next).sort((a, b) => a.next - b.next)) { // the one who has waited longest
+    const his = filled(r).filter((i) => isHis(s, r.bench[i]));
+    if (!his.length) continue;
+    s.next = r.pulls + rint(...r.table.gap);
+    return { who: 'shill', slot: pick(his), claim: s.seen++ === 0 || Math.random() < 0.5 ? 10000 : 500, code: s.code, shill: r.shills.indexOf(s) };
+  }
+  const slot = pick(filled(r));
+  return { who: 'rube', slot, claim: r.bench[slot].prize };
+}
+function take(r, who, slot, claim) {
+  const bar = r.bench[slot];
+  r.bench[slot] = null;
+  r.since = who === 'you' ? 0 : r.since + 1;
+  r.log.push({ who, bar, claim });
+  return bar;
+}
+
+/* ---------- the purse ----------
+   Cents, for this visit. The money is the active wagon's: the main game (src/soap.js, by way of saloon_ui.js) takes it off
+   the wagon in whole dollars, keeps the purse in its own save, and puts whole dollars back when the player walks away
+   or closes the game. Opened on its own, this page plays with pretend money. */
+const LINKED = window.parent !== window;
+let purse = 0, cash = null, wagon = '';              // cents in the purse; dollars left on the wagon, and its name
+const SAVE_KEY = 'd2d.soap.v1';
+const SAVE = { soap: 0, table: 'easy' };             // bars of soap ever bought, and the table last played
+try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; if (Number(s.soap) > 0) SAVE.soap = Math.floor(s.soap); if (TABLES[s.table]) SAVE.table = s.table; } catch (e) { /* storage blocked */ }
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* storage blocked */ } }
+const money = (c) => (c < 0 ? '−$' : '$') + (Math.abs(c) / 100).toFixed(2);
+const dollars = (n) => '$' + Number(n).toLocaleString('en-US');
+
+// what: 'home' (whole dollars back to the wagon), 'take' (amount: dollars off the wagon), 'change' (amount: cents, a bar bought and what was in it)
+let asks = 0;
+const waiting = new Map();
+function ask(what, amount) {
+  if (!LINKED) {
+    let back = 0;
+    if (what === 'take') purse += amount * 100;
+    else if (what === 'home') { back = Math.floor(purse / 100); purse %= 100; }
+    return Promise.resolve({ ok: true, back });
+  }
+  return new Promise((ok) => {
+    const id = ++asks;
+    waiting.set(id, ok);
+    setTimeout(() => { if (waiting.delete(id)) ok({ ok: false, error: 'No answer from the main game.' }); }, 4000);
+    window.parent.postMessage({ type: 'd2d-soap', id, what, amount }, location.origin);
+  });
+}
+window.addEventListener('message', (e) => {
+  const m = e.data;
+  if (!LINKED || e.source !== window.parent || e.origin !== location.origin || !m || m.type !== 'd2d-soap-result') return;
+  const ok = waiting.get(m.id);
+  if (Number.isFinite(m.purse) && m.id === asks) { purse = m.purse; cash = m.cash; wagon = m.wagon; }
+  if (ok) { waiting.delete(m.id); ok(m); }
+});
+// Buy the bar in this slot: the price goes out and any prize comes in, both at once, so closing the game loses nothing.
+function buy(r, slot) {
+  const bar = take(r, 'you', slot, r.bench[slot].prize), change = bar.prize - r.table.price;
+  purse += change; SAVE.soap++; save();
+  if (LINKED) ask('change', change);
+  return bar;
+}
+
+/* ---------- the soap: the owner's engravings, one picture for each shape, color and wrapping ---------- */
+const art = (b) => `art/${b.shape}_${b.color}_${b.wrap}.webp`;
+// w, h: the pictures' proportions; outline and inside (where a bill shows against the light) are in the same units.
+// size: next to a square bar. flat: how much to press the picture down, as the bench is seen lower than the soap was drawn.
+const SOAPS = {
+  bar: { w: 936, h: 536, size: 1, flat: 0.8, inside: '150,172 690,66 782,182 238,302',
+    outline: '8,170 20,150 60,133 690,8 735,12 765,30 920,205 928,225 928,330 905,352 200,528 170,522 145,500 15,295 8,270' },
+  round: { w: 838, h: 680, size: 1.117, flat: 0.72, inside: '232,196 508,120 620,246 344,322',
+    outline: '76,552 37,496 15,445 9,324 8,230 24,177 57,131 129,70 182,47 254,29 317,17 373,11 528,8 590,23 707,68 773,99 818,188 829,276 825,429 809,489 764,544 697,595 555,642 337,668 154,603' },
+};
+// Where the eight bars lie: the middle of each on the picture. The nearer, the bigger.
+const SPOTS = [[232, 1012], [446, 996], [656, 1010], [304, 1130], [530, 1120], [754, 1128], [492, 1264], [758, 1262]];
+const sizeAt = (y) => 0.224 * (1 + (y - 1120) / 700);
+function barArt(bar, [x, y]) {
+  const s = SOAPS[bar.shape], k = sizeAt(y) * s.size, put = `translate(${x - s.w * k / 2} ${y - s.h * k * s.flat / 2}) scale(${k} ${k * s.flat})`;
+  return `<polygon class="shade" points="${s.outline}" transform="translate(-9 13) ${put}" fill="rgba(38,22,10,.5)" filter="url(#soft)"/>
+    <image href="${art(bar)}" width="${s.w}" height="${s.h}" preserveAspectRatio="none" transform="${put}"/><polygon class="edge" points="${s.outline}" transform="${put}"/>`;
+}
+// The same bar held up to the light. bill: cents really inside it, seen as a shadow.
+const heldArt = (bar, bill) => `<div class="soap ${bar.shape}"><img src="${art(bar)}" alt="">${bill ? `<svg class="inside" viewBox="0 0 ${SOAPS[bar.shape].w} ${SOAPS[bar.shape].h}"><polygon points="${SOAPS[bar.shape].inside}" fill="#1f1408" opacity=".62" filter="url(#soft)"/></svg>` : ''}</div>`;
+const thumb = (b, alt = '') => `<img class="${b.shape}" src="${art(b)}" alt="${alt}">`; // in the cards
+function billArt(cents) {
+  const n = cents / 100;
+  return `<svg viewBox="0 0 300 130" width="300" height="130"><rect x="2" y="2" width="296" height="126" rx="3" fill="#c9c49c" stroke="#2f3a26" stroke-width="4"/>
+    <rect x="12" y="12" width="276" height="106" fill="none" stroke="#4d5f42" stroke-width="2" stroke-dasharray="5 3"/><ellipse cx="150" cy="65" rx="62" ry="44" fill="#aeb088" stroke="#4d5f42" stroke-width="3"/>
+    <g font-family="EB Garamond, Georgia, serif" font-weight="700" fill="#27331f" text-anchor="middle"><text x="150" y="83" font-size="56">$${n}</text><text x="50" y="50" font-size="34">${n}</text><text x="250" y="104" font-size="34">${n}</text></g></svg>`;
+}
+
+/* ---------- the suitcase: 2 across, 3 deep, 6 high, where the owner's wireframe has it. The top bar comes out next. ---------- */
+const CASE = { x: 100, y: 834, across: [81, -14], back: [-19, -21], up: -10.5, bar: [112, 48], round: [102, 56] };
+function drawStack(bars) {
+  $('stack').innerHTML = bars.map((b, i) => {
+    const h = Math.floor(i / 6), d = 2 - Math.floor((i % 6) / 2), s = 1 - (i % 2);
+    const x = CASE.x + CASE.across[0] * s + CASE.back[0] * d, y = CASE.y + CASE.across[1] * s + CASE.back[1] * d + CASE.up * h;
+    const [w, high] = CASE[b.shape];
+    return `<image href="${art(b)}" x="${x - w / 2}" y="${y - high / 2}" width="${w}" height="${high}" preserveAspectRatio="none"/>`;
+  }).join('');
+}
+
+/* ---------- small tools ---------- */
+const pts = (a) => a.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+const poly = (a, fill, more = '') => `<polygon points="${pts(a)}" fill="${fill}" ${more}/>`;
+const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+function seeded(n) { let s = (n + 1) * 2654435761 >>> 0; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+
+/* ---------- speech bubbles, after the owner's: a white card with an uneven ink border ---------- */
+function bubbleArt(id, x, y, w, h, tail) {
+  const r = seeded(id.length * 31 + w), j = (n) => (r() - 0.5) * n;
+  const side = (a, b, n) => Array.from({ length: n }, (_, i) => { const p = lerp(a, b, (i + 0.5) / n); return [p[0] + j(4), p[1] + j(4)]; });
+  const c = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+  const grow = (k) => { // k: how far outside the card
+    const q = [[c[0][0] - k, c[0][1] - k], [c[1][0] + k, c[1][1] - k], [c[2][0] + k, c[2][1] + k], [c[3][0] - k, c[3][1] + k]];
+    const m = tail.map((p, i) => (i === 1 ? [p[0] + Math.sign(p[0] - x - w / 2) * k * (tail.side ? 1.6 : .3), p[1] + (tail.side ? 0 : k * 1.8)] : [p[0] + (tail.side ? 0 : (i - 1) * k * .8), p[1] + (tail.side ? (i - 1) * k * .8 : 0)]));
+    const order = { right: 1, bottom: 2, left: 3 }[tail.on];
+    return q.flatMap((p, i) => [p, ...(i === order ? (tail.flip ? [...m].reverse() : m) : side(p, q[(i + 1) % 4], 4))]);
+  };
+  let specks = '';
+  for (let i = 0; i < 9; i++) specks += `<circle cx="${x + 14 + r() * (w - 28)}" cy="${y + 12 + r() * (h - 24)}" r="${0.6 + r() * 1.3}" fill="#777" opacity=".5"/>`;
+  $(id).querySelector('svg').innerHTML = poly(grow(10), '#0c0907', 'stroke="#0c0907" stroke-width="3" stroke-linejoin="round"') + poly(grow(0), '#fdfcf8') + specks;
+}
+const tailOf = (points, on, flip) => Object.assign(points, { on, flip, side: on !== 'bottom' });
+
+/* ---------- screen ---------- */
+const $ = (id) => document.getElementById(id);
+const stage = $('stage');
+const Q = new URLSearchParams(location.search), DEBUG = Q.has('debug'), SPEED = (DEBUG && Number(Q.get('speed'))) || 1;
+let sleep = (ms) => new Promise((ok) => setTimeout(ok, ms / SPEED));
+let R = null, turn = null, run = 0;                  // the round; the open turn's answer; which run of play() is the live one
+
+function fit() {
+  const v = window.visualViewport, w = v ? v.width : innerWidth, h = v ? v.height : innerHeight, k = Math.min(w / 900, h / 1837);
+  stage.style.transform = `translate(${(w - 900 * k) / 2}px, ${(h - 1837 * k) / 2}px) scale(${k})`;
+}
+addEventListener('resize', fit); if (window.visualViewport) visualViewport.addEventListener('resize', fit);
+
+function hud(cents = purse) { $('purse').textContent = money(cents); $('soapN').textContent = SAVE.soap; }
+function status(text, go) { $('status').textContent = text; $('status').classList.toggle('go', !!go); }
+function say(id, text) {
+  const el = $(id), p = el.querySelector('p');
+  p.textContent = text;
+  let size = 52;
+  do { p.style.fontSize = size + 'px'; size -= 2; } while (size > 28 && (p.scrollHeight > p.clientHeight || p.scrollWidth > p.clientWidth));
+  el.classList.add('show');
+}
+const hush = (id) => $(id).classList.remove('show');
+
+// Soapy's own line always gets its full time; a heckle waits for it, so it can never hide the line the shill is waiting for.
+// Once up, a heckle stays long enough to read (heckleUntil) before Soapy says anything else.
+let soapyBusy = 0, heckleTimer = 0, heckleUntil = 0, lastHeckle = -1;
+function soapy(text, ms = T.spiel) { clearTimeout(heckleTimer); heckleTimer = 0; soapyBusy = performance.now() + ms / SPEED; say('soapy', text); }
+function heckle() {
+  if (heckleTimer || performance.now() < heckleUntil) return;
+  heckleTimer = setTimeout(() => { heckleTimer = 0; if (!R || turn) return; lastHeckle = (lastHeckle + 1) % SAY.heckle.length; heckleUntil = performance.now() + T.heckle / SPEED; say('soapy', SAY.heckle[lastHeckle]); }, Math.max(0, soapyBusy - performance.now()));
+}
+
+function drawBench(fresh = []) {
+  $('bars').innerHTML = SPOTS.map((p, i) => {
+    const b = R && R.bench[i];
+    if (!b) return '';
+    const mark = DEBUG ? `<text x="${p[0]}" y="${p[1]}" font-size="34" font-weight="700" fill="${isDecoy(R, b) ? '#f33' : '#0f0'}">${isDecoy(R, b) ? R.shills.map((s, n) => (isHis(s, b) ? 'X' + (n + 1) : '')).join('') : b.prize ? '$' + b.prize / 100 : ''}</text>` : '';
+    return `<g class="bar${fresh.includes(i) ? ' fresh' : ''}" data-slot="${i}" role="button" tabindex="0" aria-label="${nameOf(b)}">${barArt(b, p)}${mark}</g>`;
+  }).join('');
+  if (R) drawStack(R.suitcase);
+}
+
+// Lift the bar out of its slot, hold it to the light, and show what comes out.
+async function holdUp(bar, slot, where, claim, palmed, onShout) {
+  const h = $('held'), a = SPOTS[slot];
+  const g = document.querySelector(`.bar[data-slot="${slot}"]`);
+  if (g) g.classList.add('gone');
+  h.className = '';
+  h.innerHTML = `<div class="glow"></div>${claim ? `<div class="bill ${palmed ? 'palmed' : 'inBar'}" style="--from:${where[0] < 450 ? -420 : 420}px">${billArt(claim)}</div>` : ''}${heldArt(bar, palmed ? 0 : bar.prize)}`;
+  if (palmed) h.append(h.querySelector('.bill'));
+  h.style.opacity = 0; h.style.transform = `translate(${a[0]}px, ${a[1]}px) scale(${sizeAt(a[1]) * SOAPS.bar.w / 500})`;
+  h.getBoundingClientRect();
+  h.classList.add('move');
+  h.style.opacity = 1; h.style.transform = `translate(${where[0]}px, ${where[1]}px) scale(1)`;
+  await sleep(T.rise);
+  h.classList.add('lit');
+  await sleep(T.look);
+  const bill = h.querySelector('.bill'); if (bill) { bill.classList.add('out'); h.classList.add('taken'); }
+  onShout();
+  await sleep(T.shout);
+  h.style.opacity = 0;
+}
+
+/* ---------- play ---------- */
+async function play(tableId) {
+  const me = ++run, live = () => me === run;
+  R = newRound(tableId);
+  const table = R.table;
+  let lastLine = '', toldLast = false;
+  $('card').classList.add('hide'); hush('soapy');
+  if (DEBUG) { $('debug').style.display = 'block'; $('debug').textContent = `pays: ${R.win.value}` + R.shills.map((s, i) => `  X${i + 1}: ${s.value} "${s.code}"`).join(''); }
+  drawBench(SPOTS.map((_, i) => i)); hud();
+  status('Two go before you');
+  await sleep(700);
+  while (live() && filled(R).length) {
+    if (R.since >= WAIT) {
+      if (purse < table.price && !(await askStake(table))) break;
+      if (!live()) return;
+      const slot = await yourTurn();
+      if (!live()) return;
+      if (slot != null) {
+        const bar = buy(R, slot);
+        hud(purse - bar.prize);                    // the prize shows in the purse when it comes out of the soap
+        soapy(table.sold);
+        status(table.paid);
+        await holdUp(bar, slot, [450, 1240], bar.prize, false, () => { hud(); status(bar.prize ? `${money(bar.prize)}! It’s yours.` : 'Just soap.', bar.prize); });
+        if (!live()) return;
+        hush('soapy');
+        drawBench(restock(R));
+        await sleep(T.gap);
+        continue;
+      }
+    }
+    const left = WAIT - R.since;
+    status(left >= 2 ? 'Two go before you' : left === 1 ? 'One more before you' : 'Somebody else steps up');
+    const p = planCrowd(R);
+    if (heckleUntil > performance.now()) await sleep((heckleUntil - performance.now()) * SPEED);
+    if (!R.suitcase.length && !toldLast && p.who === 'rube') { toldLast = true; soapy(SAY.last); await sleep(T.spiel); }
+    else if (p.who === 'shill') { lastLine = p.code; soapy(p.code); await sleep(T.spiel); }
+    else if (Math.random() < 0.65) { lastLine = pick(R.spiel.filter((s) => s !== lastLine && !R.shills.some((k) => k.code === s))); soapy(lastLine); await sleep(T.spiel); }
+    if (!live()) return;
+    const side = Math.random() < 0.5 ? 'left' : 'right';
+    const bar = take(R, p.who, p.slot, p.claim);
+    await holdUp(bar, p.slot, [side === 'left' ? 262 : 640, 1240], p.claim, p.who === 'shill', () => say(side, pick(SAY[p.claim || 'nothing'])));
+    if (!live()) return;
+    hush(side); if (!heckleTimer && performance.now() >= heckleUntil) hush('soapy');
+    drawBench(restock(R));
+    await sleep(T.gap);
+  }
+  if (!live()) return;
+  if (!filled(R).length) { soapy(SAY.done, 1800); await sleep(1800); }
+  if (live()) { status(''); endCard(); }
+}
+
+// The player's turn: the slot bought, or null when it is let go by (or thought over too long).
+function yourTurn() {
+  return new Promise((ok) => {
+    clearTimeout(heckleTimer); heckleTimer = 0;
+    let out;
+    const nudge = setTimeout(() => say('soapy', SAY.nudge), T.nudge / SPEED), late = () => { if (document.hidden) out = setTimeout(late, 2000); else turn(null); }; // nobody jumps in while the player is away
+    out = setTimeout(late, T.patience / SPEED);
+    turn = (slot) => { turn = null; clearTimeout(nudge); clearTimeout(out); stage.classList.remove('turn'); $('pass').hidden = true; $('soapStat').hidden = false; hush('soapy'); ok(slot); };
+    stage.classList.add('turn'); $('pass').hidden = false; $('soapStat').hidden = true;
+    status(R.table.turn, true);
+  });
+}
+$('pass').onclick = () => { if (turn) turn(null); };
+let boughtAt = -1000;
+function onBar(e) {
+  const g = e.target.closest('.bar');
+  if (!g || g.classList.contains('gone') || !$('card').classList.contains('hide')) return;
+  if (turn) { boughtAt = performance.now(); turn(Number(g.dataset.slot)); }
+  else if (performance.now() - boughtAt > 500) heckle(); // not for the second tap of a double tap
+}
+$('bars').addEventListener('click', onBar);
+$('bars').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onBar(e); } });
+
+/* ---------- cards ---------- */
+const PRETEND = LINKED ? '' : '<p class="note">Opened on its own, this page plays with pretend money.</p>';
+function card(html, answers) {
+  $('box').innerHTML = html; $('card').classList.remove('hide');
+  for (const [id, fn] of Object.entries(answers)) $(id).onclick = fn;
+}
+// Take the table's stake off the wagon. False, with the reason in the card, if that cannot be done.
+async function stakeFor(table, button) {
+  button.disabled = true;
+  const r = await ask('take', table.stake / 100);
+  if (r.ok) { hud(); return true; }
+  $('why').textContent = r.error || 'That did not work.'; button.disabled = false;
+  return false;
+}
+const short = (table) => cash != null && cash < table.stake / 100;
+const onWagon = () => (cash == null ? '' : `Your ${wagon} carries ${dollars(cash)}.`);
+
+// Walking away: whole dollars go back to the wagon, and any change stays in the purse for next time.
+async function titleCard() {
+  run++; R = null; status(''); for (const id of ['soapy', 'left', 'right']) hush(id);
+  const r = await ask('home');
+  hud(); showTitle(r.ok ? (r.back ? `${dollars(r.back)} back on your ${wagon || 'wagon'}.${purse ? ` The ${purse}¢ stays in your purse.` : ''}` : '') : r.error);
+}
+function showTitle(note = '') {
+  const table = TABLES[SAVE.table], stake = dollars(table.stake / 100);
+  card(`<h1>Soap with a<br>Prize Inside!</h1><p class="sub">Soapy Smith, proprietor</p>
+    ${note ? `<p class="big">${note}</p>` : ''}
+    <p class="whisper">“I saw these guys in Abilene! I think ${table.shills.length > 1 ? 'a couple of ’em get' : 'one of ’em gets'} paid to fake it…”<small>A stranger at your elbow</small></p>
+    <div class="tables">${Object.entries(TABLES).map(([id, t]) => `<button data-table="${id}" aria-pressed="${id === SAVE.table}">${t.name}
+      <span class="soaps">${t.colors.map((color, i) => thumb({ color, wrap: WRAPS[(i + 1) % 3], shape: t.shapes[i % t.shapes.length] })).join('')}</span><small>${dollars(t.stake / 100)} to start, ${t.each}<br>${t.count}</small></button>`).join('')}</div>
+    <button id="go" ${short(table) ? 'disabled' : ''}>Step up with ${stake}</button>
+    <p class="note" id="why">${short(table) ? `You need ${stake}. ` : ''}${onWagon()}</p>${PRETEND}
+    <button id="real" class="small">Wait, Soapy’s a real person?</button>`,
+  { real: () => realSoapy(note), go: async () => { if (await stakeFor(table, $('go'))) play(SAVE.table); } });
+  $('box').querySelectorAll('[data-table]').forEach((b) => { b.onclick = () => { SAVE.table = b.dataset.table; save(); showTitle(note); }; });
+}
+// The man himself. Facts from Wikipedia's article, in our own words; the photograph is the Library of Congress's (public domain).
+const LIFE = [
+  [0, '1876', 'Born in 1860 to a wealthy Georgia family. The Civil War ruins them, and they start over in Round Rock, Texas.'],
+  [1, 'The soap', 'He builds a gang and sells soap at $1 a bar, some “wrapped in money.” Only his own men ever win. A policeman forgets his first name and logs him as “Soapy.”'],
+  [1, '1888', 'Opens the Tivoli Club in Denver, a crooked gambling house, with police and politicians in his pocket.'],
+  [0, '1892', 'Denver cracks down on gambling. He sells the Tivoli and moves on.'],
+  [1, '1892', 'Runs the silver camp of Creede, Colorado, and charges 10¢ to see a “petrified man” named McGinty.'],
+  [0, 'Mid-1890s', 'Back in Denver, he is charged with attempted murder over a beating, and flees Colorado a wanted man.'],
+  [1, '1898', 'Takes over Skagway, Alaska. The wires of his telegraph office end at the wall. On July 4 he rides in the parade at the head of his own militia.'],
+  [0, 'July 8, 1898', 'His men take a miner’s gold and he won’t give it back. Four days after the parade he is shot dead on Juneau Wharf, aged 37.'],
+];
+function realSoapy(note) {
+  card(`<h2>The Real Soapy</h2><div class="real"><figure><img src="art/real_soapy.webp" alt="Soapy Smith in a wide hat, leaning on a crowded bar"><figcaption>Jefferson Randolph “Soapy” Smith in Skagway, 1898<br>Library of Congress</figcaption></figure>
+    ${LIFE.map(([up, when, what]) => `<p><b class="${up ? 'up' : 'down'}" role="img" aria-label="${up ? 'Up' : 'Down'}">${up ? '▲' : '▼'}</b> <b>${when}.</b> ${what}</p>`).join('')}</div>
+    <button id="back">Back to the soap</button><p class="note"><a href="https://en.wikipedia.org/wiki/Soapy_Smith" target="_blank" rel="noopener noreferrer">Read more on Wikipedia</a></p>`, { back: () => showTitle(note) });
+}
+function askStake(table) {
+  const stake = dollars(table.stake / 100);
+  return new Promise((ok) => card(`<h2>Cleaned out</h2><p>Your purse is down to ${money(purse)}. Soapy’s still selling.</p>
+    <button id="more" ${short(table) ? 'disabled' : ''}>Take out another ${stake}</button><button id="quit" class="plain">Walk away</button><p class="note" id="why">${onWagon()}</p>${PRETEND}`,
+  { more: async () => { if (await stakeFor(table, $('more'))) { $('card').classList.add('hide'); ok(true); } }, quit: () => ok(false) }));
+}
+function endCard() {
+  const mine = R.log.filter((l) => l.who === 'you'), net = mine.reduce((s, l) => s + l.bar.prize - R.table.price, 0), left = filled(R).length;
+  const crowd = R.log.filter((l) => l.who !== 'you'), row = (name, list, tag) => (list.length ? `<div class="pulls"><h3>${name}</h3><div class="row">${list.map((l) => `<figure>${thumb(l.bar, nameOf(l.bar))}${tag && l.bar.prize ? dollars(l.bar.prize / 100) : ''}</figure>`).join('')}</div></div>` : '');
+  const fooled = mine.filter((l) => isDecoy(R, l.bar)).length;
+  const hint = fooled >= 3 ? (R.shills.length > 1 ? '“Funny thing about them hundred-dollar fellas. They were both here yesterday, too.”' : '“Funny thing about that hundred-dollar fella. He was here yesterday, too.”') : net > 0 ? '“You’ve got a good eye, friend. Mind that Soapy don’t notice.”' : '“Plenty of soap in this town. Not so much money.”';
+  const claims = [[10000, '$100!'], [1000, 'Ten dollars!'], [500, '$5!'], [100, 'A dollar!']], tableId = SAVE.table;
+  card(`<h2>${left ? 'You walk away' : 'The case is empty'}</h2>
+    <p class="big">${mine.length} bar${mine.length === 1 ? '' : 's'} of soap, and you’re <b>${net >= 0 ? 'up' : 'down'} ${money(Math.abs(net))}</b></p>
+    ${claims.map(([c, name]) => row(`Shouted “${name}”`, crowd.filter((l) => l.claim === c))).join('')}${row('Got soap', crowd.filter((l) => !l.claim))}${row('You', mine, true)}
+    <p class="whisper" style="margin-top:18px">${hint}<small>The stranger at your elbow</small></p>
+    <p>Your purse: <b>${money(purse)}</b></p>
+    ${left ? '' : '<button id="again">Another suitcase</button>'}<button id="leave" class="plain">Walk away</button>`,
+  { ...(left ? {} : { again: async () => { if (purse >= TABLES[tableId].price || await askStake(TABLES[tableId])) play(tableId); else titleCard(); } }), leave: titleCard });
+}
+
+for (const color of TABLES.hard.colors) for (const wrap of WRAPS) for (const shape of TABLES.hard.shapes) new Image().src = art({ color, wrap, shape });
+$('bench').insertAdjacentHTML('afterbegin', '<defs><filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter><clipPath id="rim"><polygon points="0,560 520,560 520,797 140,823 130,816 92,817 86,827 0,834"/></clipPath></defs>');
+$('stack').setAttribute('clip-path', 'url(#rim)');
+bubbleArt('soapy', 14, 14, 448, 200, tailOf([[318, 214], [330, 290], [252, 214]], 'bottom'));
+bubbleArt('left', 100, 14, 306, 226, tailOf([[100, 118], [14, 52], [100, 64]], 'left'));
+bubbleArt('right', 14, 14, 330, 226, tailOf([[344, 64], [440, 52], [344, 118]], 'right'));
+// Behind the title card, a full case.
+drawStack(Array.from({ length: IN_CASE }, (_, i) => ({ color: TABLES.hard.colors[(i * 7 + (i >> 2)) % 4], wrap: WRAPS[(i * 5 + (i >> 3)) % 3], shape: i % 5 === 3 ? 'round' : 'bar' })));
+fit(); titleCard();
+</script>
+</body>
+</html>

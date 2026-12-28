@@ -21,6 +21,7 @@ const GAMES = [
   { id: 'weevil', title: 'Whack-a-Weevil' },
   { id: 'weaving', title: 'Atłʼóóh: the Weaver', titleHtml: 'At<span class="l-stroke">l</span>ʼóóh: the Weaver' }, // the bundled EB Garamond has no l with a stroke
   { id: 'checkers', title: 'Checkers' },
+  { id: 'soap', title: 'Soap with a Prize Inside!', townOnly: true }, // Soapy sells in town, not on the trail
 ];
 const titleOf = (g) => (g.titleHtml ? `<span role="text" aria-label="${g.title}">${g.titleHtml}</span>` : g.title);
 
@@ -52,6 +53,8 @@ function onMessage(e) {
   const m = e.data;
   if (m && m.type === 'd2d-packed') { if (onPacked) close(m.won === true); return; }
   if (m && m.type === 'd2d-leave') { close(); api.showTab('map'); return; } // Whack-a-Weevil: "Leave 'em be" goes back to the Map
+  // Soapy Smith's soap is played with the wagon's own money: { type: 'd2d-soap', id, what, amount } (main.js, api.soap)
+  if (m && m.type === 'd2d-soap') { if (openGame === 'soap') frame.contentWindow.postMessage({ type: 'd2d-soap-result', id: m.id, ...api.soap(m.what, m.amount) }, location.origin); return; }
   if (!m || m.type !== 'd2d-cashout') return;
   const p = Object.hasOwn(PRIZES, m.prize) && PRIZES[m.prize].game === openGame ? PRIZES[m.prize] : null;
   const r = p ? api.grantPrize(p.good, p.note || `Traded ${p.cost} ${p.unit} for ${p.label}.`) : { ok: false, error: 'No such prize.' };
@@ -66,7 +69,7 @@ export function mount(root, _state, gameApi) {
     <div class="card sl-idle"></div>
     <div class="card sl-talk"></div>
     ${GAMES.map((g) => `<div class="card">
-      <div class="card-h"><h3>${titleOf(g)}</h3><button class="btn" data-game="${g.id}">Play</button></div>
+      <div class="card-h"><h3>${titleOf(g)}</h3><button class="btn" data-game="${g.id}">Play</button></div>${g.townOnly ? '<small data-town-only hidden>Only in town.</small>' : ''}
     </div>`).join('')}`;
   panel = root;
   talk = root.querySelector('.sl-talk'); idle = root.querySelector('.sl-idle');
@@ -80,7 +83,8 @@ export function mount(root, _state, gameApi) {
       return;
     }
     const b = e.target.closest('[data-game]');
-    if (b) open(GAMES.find((g) => g.id === b.dataset.game));
+    const g = b && GAMES.find((x) => x.id === b.dataset.game);
+    if (g && !(g.townOnly && !inTown())) open(g);
   });
 }
 
@@ -94,11 +98,18 @@ function renderIdle() {
   if (html !== lastIdle) { lastIdle = html; idle.innerHTML = html; }
 }
 
+const inTown = () => { const w = api.activeWagon(); return Boolean(w && !w.trip); };
+function renderTownOnly() {
+  const here = inTown();
+  for (const g of GAMES) if (g.townOnly) panel.querySelector(`[data-game="${g.id}"]`).disabled = !here;
+  for (const s of panel.querySelectorAll('[data-town-only]')) s.hidden = here;
+}
+
 // The talk of the town: a round of drinks buys a rumor, which also goes in the Journal.
 let talkTown = null;
 export function update() {
   if (!talk || panel.hidden) return; // drawn when it is opened
-  renderIdle();
+  renderIdle(); renderTownOnly();
   const q = api.rumorRound();
   if (q.town !== talkTown) { talkTown = q.town; note = ''; } // what you heard in the last town is in the Journal
   const html = `<div class="card-h"><h3>Rumors</h3></div>${roundButton(q)}<div role="status">${note}</div>`;
@@ -153,6 +164,7 @@ function close(won = false) {
   document.removeEventListener('keydown', onKey, true);
   overlay.remove();
   overlay = null;
+  if (openGame === 'soap') api.soap('home'); // leaving in the middle of a round is walking away
   if (openGame !== PACKING.id) api.playing(false);
   openGame = null;
   if (tell) tell(won);
