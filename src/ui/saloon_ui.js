@@ -29,6 +29,11 @@ const GAMES = [
     titleHtml: 'At<span class="l-stroke">l</span>ʼóóh: the Weaver', // the bundled EB Garamond has no l with a stroke
     blurb: 'Weave twenty rugs on an upright Navajo loom. Lift thread groups, choose a yarn and send it across, one row at a time, to match each order in as few moves as you can. Every set of five earns a bale of Wool Blankets.',
   },
+  {
+    id: 'checkers',
+    title: 'Checkers',
+    blurb: 'A board painted on a barrel head, and somebody across it with time to spare. Take red or white, pick who you play, and settle the house rules before the first move. Leave whenever you like: the board will be as you left it.',
+  },
 ];
 const titleOf = (g) => (g.titleHtml ? `<span role="text" aria-label="${g.title}">${g.titleHtml}</span>` : g.title);
 

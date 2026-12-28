@@ -22,6 +22,7 @@
 
   header { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 12px 0; }
   h1 { flex: 1; margin: 0; font-size: 28px; line-height: 38px; font-weight: normal; white-space: nowrap; }
+  .in-game h1 { visibility: hidden; }        /* the game's bar above the frame has the title; the space keeps the buttons at the right */
   #msg { flex: none; min-height: 28px; padding: 0 12px; text-align: center; font-size: 20px; line-height: 28px; font-weight: 700; }
   #msg.nudge { animation: nudge .3s; }
   @keyframes nudge { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
@@ -146,6 +147,7 @@
    this where the player ticks them.
 
    This file holds everything but the fonts. The pictures are at the very end, in ART. */
+if (window.parent !== window) document.documentElement.classList.add('in-game'); // opened from Idle Pursuits, not on its own
 
 /*RULES*/
 /* ---------- the rules ----------
@@ -523,8 +525,8 @@ function mark() {
     pc.el.classList.toggle('held', !!held); pc.el.classList.toggle('can', !held && can.has(q));
   }
 }
-function keep() {
-  SAVE.game = phase === 'over' ? null : { b: [...S.b], turn: S.turn, quiet: S.quiet, seen: [...S.seen], last: S.last, who: S.who };
+function keep(g = S) {
+  SAVE.game = phase === 'over' ? null : { b: [...g.b], turn: g.turn, quiet: g.quiet, seen: [...g.seen], last: g.last, who: g.who };
   writeSave();
 }
 function showSide() {
@@ -571,6 +573,7 @@ async function computer() {
   await wait(350);                                              // also lets the message show before the thinking starts
   if (g !== run) return;
   const m = think(S.b, S.turn, SAVE.level, S.seen);
+  keep(after(m));                                               // saved before the pieces move, so leaving now loses nothing
   let q = m.from;
   for (const [i, to] of m.path.entries()) {
     await travel(q, to, m.caps[i], false); if (g !== run) return;
@@ -609,15 +612,20 @@ async function take(q, g, delay = 0) {
     if (g === run) play('pile');
   }));
 }
+/** The game as it stands after a move. */
+function after(m) {
+  const n = { ...S, b: S.b.slice(), turn: -S.turn, last: [m.from, m.path[m.path.length - 1]] };
+  const lasts = lasting(S.b, m);
+  make(n.b, m);
+  n.quiet = lasts ? 0 : S.quiet + 1; n.seen = new Map(lasts ? [] : S.seen);
+  const k = keyOf(n.b, n.turn); n.seen.set(k, (n.seen.get(k) || 0) + 1);
+  return n;
+}
 /** The move is finished on the table: enter it on the board and pass the turn. */
 async function settle(m, g) {
   if (house.slide) await Promise.all(m.caps.map((q, i) => take(q, g, i * 120)));
   if (g !== run) return;
-  const lasts = lasting(S.b, m);
-  make(S.b, m);
-  if (lasts) { S.quiet = 0; S.seen.clear(); } else S.quiet++;
-  S.turn = -S.turn; S.last = [m.from, m.path[m.path.length - 1]];
-  const k = keyOf(S.b, S.turn); S.seen.set(k, (S.seen.get(k) || 0) + 1);
+  S = after(m);
   for (const side of [1, -1]) while (pile[side].length > due(side)) drop(pile[side].pop());     // a spare used as a crown goes back
   keep(); nextTurn();
 }
@@ -637,9 +645,10 @@ async function step(to, dropped) {
   phase = 'busy';
   const best = legal.filter(follows).filter(m => m.path[done.length] === to);
   done.push(to); mark(); pc.el.classList.remove('held');
+  const whole = best.find(m => m.path.length === done.length);
+  if (whole) keep(after(whole));                                // saved before the piece moves, as above
   await travel(from, to, best[0].caps[done.length - 1], dropped);
   if (g !== run) return;
-  const whole = best.find(m => m.path.length === done.length);
   if (whole) return settle(whole, g);
   phase = 'you'; mark(); say('Jump again.');
 }

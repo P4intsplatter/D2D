@@ -66,6 +66,7 @@
 - **Whoever ordered the goods says thank you** in a short message: the government for relief, soldiers for guns and cartridges, miners, storekeepers, the opera house. Each kind of contract has its own line (`thanks` in `data/contracts.json` and `data/happenings.json`).
 - **The Player page fits a phone without scrolling.** Main menu and Close are at the top; the map credits have a page of their own behind Credits. The Save Game button is gone, because the game saves itself every few seconds. The save code shows only if the browser would not copy it.
 - **The title screen, tidied.** New words under the title, rounded buttons with a shadow, a gold Continue, New Game and Load Game side by side, level, money, wagons and the date of the save on one line (12/27/26 5:59 PM), and the version above the picture.
+- **New in Idle Pursuits: Checkers,** on a barrel head, from engravings by the owner. Three opponents (Greenhorn, Wood-pusher, Coyote), red or white pieces, and four house rules to tick: Backwards Captures, Mid-Jump Coronation, Sliding Kings and Corner Checkers, which turns the board to a diamond. A woman or a man stands across from you, and an unfinished game is kept. There is nothing to win but the game. (`minigames/checkers/`)
 
 ## 2.0-alpha.20 (24 Dec 2026: Town Locales and specialties, the Notebook, bulletin boards, Moving Up, hats, loading, Dev Tools, map fixes)
 - 20 goods have new engraved pictures by the owner (`docs/COMMODITY_ART.md`).
