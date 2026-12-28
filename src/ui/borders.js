@@ -1,7 +1,8 @@
 // borders.js: pure. Which of the atlas's border lines to draw. Where a border ran along the coast, the atlas (frozen, see
 // docs/MAP.md) kept hundreds of loose scraps of shoreline that read as stray paths, most of them round Puget Sound and the
 // Gulf. The real borders are one connected network, and the scraps touch nothing: a loose piece shorter than SCRAP_KM is
-// left out, unless it lies on the 49th parallel, where the border with Canada comes in short pieces.
+// left out, unless it lies on the 49th parallel, where the border with Canada comes in short pieces. (Since 28 Dec 2026
+// they are cut from the file too; this stays for the next freeze, which would bring them back.)
 const SCRAP_KM = 60, CANADA = 49, ON_LINE = 0.02; // degrees
 
 const km = (a, b) => Math.hypot((a[0] - b[0]) * 111.32 * Math.cos((a[1] * Math.PI) / 180), (a[1] - b[1]) * 110.57);

@@ -7,7 +7,7 @@
 - The atlas's own `index.html`, `atlas.js` and `atlas.css` are not used. `src/ui/map_view.js` loads the same style.
 - The build pipeline, its sources and its validation reports stay in the ZIP. Keep the ZIP: it is the only rebuild input. Source credits are in `map/attribution.json` and on the Settings screen (`src/ui/settings_ui.js`).
 
-**Do not edit files in `map/`.** If the map changes, a new freeze replaces the folder as a whole. Then run `node tools/build_roads.js`, `node tools/build_stream_tiles.js`, `node tools/build_route_tiles.js` and `npm test`.
+**Do not edit files in `map/`.** One exception, made by the owner: the border scraps cut from `political-boundaries.geojson` (see Border scraps below). If the map changes, a new freeze replaces the folder as a whole. Then run `node tools/build_roads.js`, `node tools/build_stream_tiles.js`, `node tools/build_route_tiles.js` and `npm test`.
 
 ## How the game uses it
 - **Base map:** MapLibre GL draws the atlas style. The atlas's own town layers are dropped, because the game draws its own towns, wagons and badges on a canvas above it. The base follows the game date:
@@ -95,7 +95,7 @@ What changed, all in `src/ui/map_view.js` unless named:
 
 ### Route tiles and failed squares (after 2.0-alpha.19)
 - **Route tiles.** `tools/build_route_tiles.js` does for `routes.geojson` (6.6 MB) what the stream tiles do: `tiles/routes/`, zoom 4–10, 3,447 tiles, 1.9 MB. The opening view on a phone loads about 100 KB of routes. Compared with the single file at five zooms in 1860 and 1885, at most 0.24% of pixels differ. Wagons do not use these; their roads are `data/roads.json`.
-- **Border scraps.** The atlas kept hundreds of loose bits of shoreline as borders, most round Puget Sound and the Gulf. `borders.js` leaves out any loose piece under 60 km, except along the 49th parallel. The atlas files are unchanged.
+- **Border scraps.** The atlas kept hundreds of loose bits of shoreline as borders, most round Puget Sound and the Gulf. `borders.js` leaves out any loose piece under 60 km, except along the 49th parallel. On 28 Dec 2026 the owner had the same pieces cut from `map/data/political-boundaries.geojson` itself: 349 of 496 lines, the other 147 renumbered, their coordinates unchanged. The clean-up in `borders.js` stays, because a new freeze would bring them back.
 - **Tinted borders** (owner, 27 Dec 2026, after hand-tinted maps of the period). The atlas has border lines but not which side is whose. `borders.js` closes them into a network (filling the gaps the atlas left on the 49th parallel), walks its faces and finds each territory by the atlas's own name label inside it. The map then draws a thin ink line and, just inside it, a band in the territory's color. Five colors, chosen so that no two neighbors share one in any of the 23 periods (`tests/borders.test.js`). The atlas files are unchanged.
 - **Failed squares.** A square that fails to download is shown blurred from the zoom above. MapLibre never asks for it again, so `map_view.js` does: after 2, 4, 8, 16, then every 30 seconds while it is on screen, and at once when the connection returns.
 - `tests/map_tiles.test.js` and `validate.js` guard both.

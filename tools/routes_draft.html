@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thinned roads draft (developer tool)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../vendor/maplibre-gl.css">
+<style>
+  html, body, #map { margin: 0; height: 100%; }
+  #legend { position: absolute; top: 8px; left: 8px; background: #fffbf0f2; padding: 10px 12px; font: 14px/1.5 Georgia, serif; color: #2b2118; border: 1px solid #8a6d3b; border-radius: 4px; width: 250px; box-sizing: border-box; }
+  #legend i { display: inline-block; width: 18px; height: 4px; margin-right: 8px; vertical-align: middle; }
+  #legend label { display: block; cursor: pointer; }
+  #legend .group { margin-top: 8px; }
+  #info { margin-top: 8px; padding-top: 8px; border-top: 1px solid #c9b48a; min-height: 3em; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="legend">
+  <strong>Wagon and cattle roads</strong>
+  <label><input type="radio" name="show" value="old"> Today's roads</label>
+  <label><input type="radio" name="show" value="new"> Thinned draft</label>
+  <label><input type="radio" name="show" value="both" checked> Draft over today's</label>
+  <div class="group">
+    <label><input type="checkbox" id="numbers" checked> Stretch numbers</label>
+    <label><input type="checkbox" id="unused"> Mark roads no shortest trip uses (45 game towns)</label>
+  </div>
+  <div class="group">
+    <div><i style="background:#8c1c13"></i>Main road</div>
+    <div><i style="background:#c0602a"></i>Wagon road</div>
+    <div><i style="background:#5b4bb5"></i>Cattle trail</div>
+    <div><i style="background:#1b6f8a"></i>Today's roads, underneath</div>
+  </div>
+  <div id="info">Click a road for its number, name, years and length.</div>
+</div>
+<script src="../vendor/maplibre-gl.js"></script>
+<script type="module">
+// Developer tool: today's roads (data/roads.json) beside a thinned draft (tools/routes_draft.geojson), for the owner to
+// judge by eye. Not part of the game, not cached by sw.js. Serve the repo root and open
+// http://127.0.0.1:8000/tools/routes_draft.html (not localhost: there the game's service worker keeps an old copy).
+const base = new URL('../', location.href).href;
+const get = async (p) => (await fetch(base + p, { cache: 'no-cache' })).json();
+const [style, roads, draft] = await Promise.all([get('map/styles/west-1860.json'), get('data/roads.json'), get('tools/routes_draft.geojson')]);
+style.glyphs = base + style.glyphs; style.sprite = base + style.sprite;
+const drop = new Set(['streams', 'stream-name-anchors', 'towns', 'routes']); // the atlas's own route lines would hide the difference
+style.layers = style.layers.filter((l) => !drop.has(l.source) && l.type !== 'symbol');
+for (const k of drop) delete style.sources[k];
+for (const src of Object.values(style.sources)) {
+  if (typeof src.data === 'string') src.data = base + src.data;
+  if (src.tiles) src.tiles = src.tiles.map((t) => base + t);
+}
+const MAIN = new Set(['oregon', 'california', 'santa_fe', 'camino_real', 'butterfield']);
+const cls = (sourceId, mode) => (mode === 'cattle' ? 'trail' : MAIN.has(sourceId) ? 'main' : 'wagon');
+const fc = (features) => ({ type: 'FeatureCollection', features });
+const old = fc(roads.edges.map((e, i) => {
+  const s = roads.shapes[i], c = []; for (let k = 0; k < s.length; k += 2) c.push([s[k], s[k + 1]]);
+  return { type: 'Feature', properties: { cls: cls(e[6], e[8]) }, geometry: { type: 'LineString', coordinates: c } };
+}));
+for (const f of draft.features) f.properties.cls = cls(f.properties.sourceId, f.properties.mode);
+const mid = (c) => { let t = 0; const L = c.map((p, i) => (i ? (t += Math.hypot(p[0] - c[i - 1][0], p[1] - c[i - 1][1])) : 0)); const i = Math.max(1, L.findIndex((x) => x >= t / 2)); const f = (t / 2 - L[i - 1]) / (L[i] - L[i - 1] || 1); return [c[i - 1][0] + (c[i][0] - c[i - 1][0]) * f, c[i - 1][1] + (c[i][1] - c[i - 1][1]) * f]; };
+const nums = fc(draft.features.map((f) => ({ type: 'Feature', properties: { n: String(f.properties.n), km: f.properties.km }, geometry: { type: 'Point', coordinates: mid(f.geometry.coordinates) } })));
+const places = fc(Object.values(roads.places).map((p) => ({ type: 'Feature', properties: { name: p.name }, geometry: { type: 'Point', coordinates: p.lonlat } })));
+const fontLayer = (await get('map/styles/west-1860.json')).layers.find((l) => l.layout && l.layout['text-font']);
+const font = fontLayer.layout['text-font'];
+const map = new maplibregl.Map({ container: 'map', style, bounds: [[-124.5, 25.5], [-93.5, 49]], renderWorldCopies: false, dragRotate: false });
+const $ = (id) => document.getElementById(id);
+map.on('load', () => {
+  for (const [id, data] of Object.entries({ old, draft, nums, places })) map.addSource(id, { type: 'geojson', data, tolerance: 0.2 });
+  const color = ['match', ['get', 'cls'], 'main', '#8c1c13', 'wagon', '#c0602a', '#5b4bb5'], width = (a, b) => ['interpolate', ['linear'], ['zoom'], 4, a, 8, b];
+  const line = { 'line-join': 'round', 'line-cap': 'round' };
+  map.addLayer({ id: 'old', type: 'line', source: 'old', layout: line, paint: { 'line-color': color, 'line-width': width(1.2, 2.2) } });
+  map.addLayer({ id: 'unused', type: 'line', source: 'draft', layout: line, filter: ['!', ['get', 'used']], paint: { 'line-color': '#ffd34d', 'line-width': width(6, 11) } });
+  map.addLayer({ id: 'draft', type: 'line', source: 'draft', layout: line, paint: { 'line-color': color, 'line-width': width(1.6, 3.4) } });
+  map.addLayer({ id: 'places', type: 'circle', source: 'places', paint: { 'circle-radius': 4, 'circle-color': '#222', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2 } });
+  map.addLayer({ id: 'place-names', type: 'symbol', source: 'places', layout: { 'text-field': ['get', 'name'], 'text-size': 13, 'text-offset': [0, 0.6], 'text-anchor': 'top', 'text-font': font }, paint: { 'text-color': '#1d1712', 'text-halo-color': '#fff', 'text-halo-width': 1.6 } });
+  map.addLayer({ id: 'nums', type: 'symbol', source: 'nums', layout: { 'text-field': ['get', 'n'], 'text-size': 13, 'text-font': font, 'symbol-sort-key': ['-', 0, ['get', 'km']] }, paint: { 'text-color': '#fff', 'text-halo-color': '#2b2118', 'text-halo-width': 2 } });
+  const show = () => {
+    const mode = document.querySelector('input[name=show]:checked').value, vis = (id, on) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+    vis('old', mode !== 'new'); vis('draft', mode !== 'old'); vis('nums', mode !== 'old' && $('numbers').checked); vis('unused', mode !== 'old' && $('unused').checked);
+    map.setPaintProperty('old', 'line-color', mode === 'both' ? '#1b6f8a' : color);
+  };
+  for (const el of document.querySelectorAll('#legend input')) el.addEventListener('input', show);
+  map.on('click', (ev) => {
+    const r = 6, f = map.queryRenderedFeatures([[ev.point.x - r, ev.point.y - r], [ev.point.x + r, ev.point.y + r]], { layers: ['draft'] });
+    const seen = new Set(), rows = f.filter((x) => !seen.has(x.properties.n) && seen.add(x.properties.n)).map(({ properties: p }) => `${p.n}: ${p.name}, ${p.fromYear} to ${p.toYear - 1}${p.documented ? ` (documented ${p.documented.split('-')[0]} to ${p.documented.split('-')[1] - 1}, then the invented road on the same line)` : ''}, ${Math.round(p.km / 1.609344)} mi${p.used ? '' : ', on no shortest trip'}`);
+    $('info').innerText = rows.length ? rows.join('\n') : 'No road there.';
+  });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+  show(); window.draftMap = map; window.draftReady = true;
+});
+</script>
+</body>
+</html>
