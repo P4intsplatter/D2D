@@ -1009,7 +1009,7 @@ async function boot() {
     mod.mount(el, state, api);
     modules.push({ mod, el });
   }
-  splashUi.show(); // title screen: Continue, New Game, Load Game
+  splashUi.show(); // title screen: Resume Trail, New Game, Load Game
 
   sim.start(state);
   lastSave = now();

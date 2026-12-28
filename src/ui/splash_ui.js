@@ -1,4 +1,5 @@
-// Title screen: shown when the game opens (and from Player > Main menu). Continue, New Game, Load Game.
+// Title screen: shown when the game opens (and from Player > Main menu). Resume Trail, New Game, Load Game.
+// With no saved game, New Game is the big button in Resume Trail's place.
 // api needs: hasSave() -> bool, summary() -> {level, cash, wagons, savedAt_ms}, newGame() -> {ok},
 //   openLoad() (opens the load screen of the Player tab above this one). Art hook: --splash-art in style.css.
 import { money } from './fmt.js';
@@ -35,21 +36,21 @@ function render() {
   if (key === lastKey) return; // only touch the DOM when something shown changed, so taps are never lost
   lastKey = key;
   const saved = s && s.savedAt_ms ? savedOn(s.savedAt_ms) : '';
-  const inner = step === 'confirm_new'
+  const ask = step === 'confirm_new';
+  const inner = ask
     ? `<h2 class="sp-sub">Start a new game?</h2>
        <p>Your current game is backed up first. You can bring it back under Player, with "Undo last load or reset".</p>
        <div class="sp-menu"><button class="btn" data-do="apply_new">Start new game</button>
          <button class="btn alt" data-do="back">Go back</button></div>`
-    : `<div class="sp-menu">
-        ${has ? `<button class="btn sp-go" data-do="continue">Continue</button>
-          <p class="sp-sum">Level ${s.level} | ${money(s.cash)} | ${s.wagons} wagon${s.wagons === 1 ? '' : 's'}${saved ? ` | Saved ${esc(saved)}` : ''}</p>` : ''}
-        <div class="sp-row"><button class="btn ${has ? 'alt' : 'sp-main'}" data-do="new">New Game</button><button class="btn alt" data-do="load">Load Game</button></div>
-      </div>`;
+    : has ? `<div class="sp-menu"><button class="btn sp-go" data-do="continue">Resume Trail</button>
+        <p class="sp-sum">Level ${s.level} | ${money(s.cash)} | ${s.wagons} wagon${s.wagons === 1 ? '' : 's'}${saved ? ` | Saved ${esc(saved)}` : ''}</p></div>`
+    : '<div class="sp-menu"><button class="btn sp-go" data-do="new">New Game</button></div>';
   el.innerHTML = `<div class="sp-card">
     <h1>Dust to Dollars</h1>
     <div class="sp-art"><img src="art/title.webp" alt="" width="1200" height="450" onerror="this.parentElement.hidden=true"></div>
     <p class="sp-tag">Buy low, sell high. Manifest <em>your</em> destiny.</p>
     <div class="sp-mid">${inner}</div>
+    ${ask ? '' : `<div class="sp-row">${has ? '<button class="btn alt" data-do="new">New Game</button>' : ''}<button class="btn alt" data-do="load">Load Game</button></div>`}
     <small class="sp-ver">Version ${GAME_VERSION}</small></div>`;
 }
 

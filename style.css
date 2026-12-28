@@ -430,11 +430,22 @@ h2,h3,h4{font-weight:700}
 .lg-head h2{font:700 21px var(--display);color:var(--leather)}
 .lg-close{width:48px;height:48px;border:0;background:none;font:30px/1 system-ui,sans-serif;color:var(--leather)}
 /* one line, in step with the table's columns below it */
-.lg-pick{display:grid;grid-template-columns:28% 36% 36%}
-.lg-pick select{min-width:0;width:100%;min-height:40px;font:700 18px Caveat,'Bradley Hand',cursive;color:var(--ledger-ink);
-  background:transparent;border:0;border-left:3px double var(--ledger-red);border-radius:0;padding:0 2px;text-overflow:ellipsis}
-.lg-pick select:first-child{border-left:0;padding-left:4px}
-.lg-pick select:disabled{opacity:.55}
+.lg-pick{position:relative;display:grid;grid-template-columns:28% 36% 36%}
+.lg-sel{position:relative;min-width:0;min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:18px;font-weight:700;text-align:left;
+  background:transparent;border:0;border-left:3px double var(--ledger-red);padding:0 8px 0 5px}
+.lg-sel:first-child{border-left:0}
+.lg-sel::after{content:'';flex:none;width:7px;height:7px;margin-top:-4px;border:solid var(--leather);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.lg-sel:disabled{opacity:.55}
+.lg-val{padding-right:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-sel:first-child .lg-val{white-space:normal;line-height:.9} /* "In my wagons" takes two lines on a narrow phone */
+/* the open list: names only, on the ledger's own paper, under the column it belongs to */
+.lg-menu{position:absolute;z-index:6;top:100%;left:0;width:36%;max-height:calc(100dvh - 110px);overflow:auto;overscroll-behavior:contain;background:var(--ledger-paper);border:1px solid var(--leather);box-shadow:0 5px 14px rgba(28,20,12,.45)}
+.lg-menu.at1{left:28%}.lg-menu.at2{left:64%}
+.lg-menu button{display:block;width:100%;min-height:31px;padding:2px 7px;border:0;border-bottom:1px solid var(--ledger-rule);background:none;font-size:17px;line-height:1.1;text-align:left}
+.lg-menu button:last-child{border-bottom:0}
+.lg-menu button[aria-selected=true]{background:#EBD79A;font-weight:700}
+.lg-menu button:hover{background:#EBD79A}
+.lg-menu button:focus-visible{outline:2px solid var(--leather);outline-offset:-2px}
 .lg-legend{display:flex;flex-wrap:wrap;gap:0 12px;padding:3px 12px;font-size:14px;border-top:1px solid var(--ledger-rule)}
 .lg-legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .lg-note{padding:0 12px;color:var(--ledger-red);font-size:16px}
@@ -480,11 +491,11 @@ h2,h3,h4{font-weight:700}
   background-color:var(--leather);background-image:var(--splash-art),radial-gradient(ellipse at 50% 30%,#7A5232 0%,#3E2615 75%);
   background-size:cover;background-position:center;padding:0 16px;color:var(--parch)}
 .splash[hidden]{display:none}
-.sp-card{width:100%;max-width:380px;min-height:100%;height:max-content;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:24px 0 10px} /* the name at the top of the screen, the version at the bottom, the buttons between */
-.sp-mid{width:100%;margin:auto 0;padding:14px 0}
+.sp-card{width:100%;max-width:380px;min-height:100%;height:max-content;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:max(16px,11.8vh) 0 10px} /* spacing from the owner's mock-up of 28 Dec 2026 (384 x 693): name, picture, words and Resume Trail together, New Game and Load Game low down, the version last */
+.sp-mid{width:100%;margin:7px 0 auto}
 .sp-art{flex:none;width:min(100vw - 32px,640px,80vh);padding:5px;background:var(--paper) var(--grain);border:1px solid var(--gold);border-radius:3px;box-shadow:0 4px 12px rgba(0,0,0,.45)} /* an engraving printed on the paper; on a wide screen it is wider than the buttons */
 .sp-art img{display:block;width:100%;height:auto;mix-blend-mode:multiply}
-.splash h1{font:700 46px/1.05 var(--display);color:var(--gold);text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.splash h1{margin-bottom:9px;font:700 46px/1.05 var(--display);color:var(--gold);text-shadow:0 3px 0 rgba(0,0,0,.35)}
 .sp-tag{font-size:18px;opacity:.9}
 .sp-tag em{font-style:italic;margin-right:.14em}
 .sp-sub{font:italic 400 24px var(--display);color:var(--gold)}
@@ -493,9 +504,11 @@ h2,h3,h4{font-weight:700}
 .sp-menu .btn{width:100%;min-height:52px;font-size:20px;border-radius:9px;box-shadow:0 4px 10px rgba(0,0,0,.5)}
 .splash .sp-go{background:var(--gold);color:var(--ink);border:3px solid var(--sign-ink)}
 .splash .sp-go:hover:not([disabled]){background:#C2A871}
-.sp-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* half the size of Resume Trail's row, with the same space beside and between them; ::after keeps them easy to tap */
+.sp-row{flex:none;width:calc(100% + 32px);display:flex;justify-content:space-evenly;margin:22px 0 28px}
+.sp-row .btn{position:relative;width:calc((100% - 44px)/4);min-height:26px;padding:0;font-size:14px;line-height:1;border-radius:6px;box-shadow:0 3px 7px rgba(0,0,0,.5)}
+.sp-row .btn::after{content:'';position:absolute;inset:-13px -20px}
 .splash .btn.alt{background:transparent;color:var(--parch);border:2px solid var(--parch)}
-.sp-main{font-weight:700}
 .sp-sum{margin:0 -8px 6px;font-size:min(15px,4vw);white-space:nowrap;opacity:.9}
 .sp-ver{line-height:1.2;opacity:.6}
 
