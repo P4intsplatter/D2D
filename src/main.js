@@ -443,7 +443,7 @@ function buildApi() {
     home() {
       const h = home.homeOf(state), w = activeWagonOf(), q = home.quote(state, w && w.uid);
       return {
-        open: home.canSettle(state), home: h, standing: home.standing(h, state.clock.hour), hasSafe: home.hasSafe(h), next: home.nextStep(state), quote: q,
+        open: home.canSettle(state), home: h, steps: home.steps(), standing: home.standing(h, state.clock.hour), hasSafe: home.hasSafe(h), next: home.nextStep(state), quote: q,
         farm: home.stepWith(h, 'grows'), bar: home.stepWith(h, 'earns'), stores: Boolean(home.stepWith(h, 'stores')),
         wagonsHome: h ? state.wagons.filter((x) => !x.trip && x.location === h.town).map((x) => x.uid) : [],
         // what the player's gifts have done for the town (status.js): 0 to 1, and how much higher its prices are, in %

@@ -21,29 +21,30 @@ import * as press from '../src/press.js';
 import * as transfer from '../src/transfer.js';
 import { hourOf } from '../src/clock.js';
 import { streetLayers } from '../src/ui/fmt.js';
+import { road } from '../src/ui/home_ui.js';
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`../data/${n}.json`, import.meta.url), 'utf8'));
 const data = {};
 for (const n of ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'home']) data[n] = load(n);
 for (const m of [stateMod, economy, travel, events, progression, contracts, repair, status, guards, mishaps, sim, world, jobs, upkeep, home]) m.init(data);
-const APRIL = hourOf(1860, 4, 1), copy = (x) => JSON.parse(JSON.stringify(x));
+const LETTER = hourOf(1860, 7, 1), APRIL = hourOf(1860, 4, 1), copy = (x) => JSON.parse(JSON.stringify(x));
 const fresh = () => { const s = stateMod.newGame(3); sim.start(s); return s; };
 const [shop, flat, farm, bar, barn, mansion, ...gifts] = data.home.steps;
 const priceTo = (step) => data.home.steps.slice(0, data.home.steps.indexOf(step) + 1).reduce((n, s) => n + s.price, 0);
 const wagon2 = (over = {}) => ({ uid: 'w2', type_id: 'buckboard', hp: 100, guards: 0, cargo: {}, cash: 0, location: 'denver', trip: null, ...over });
-const ready = (cash) => { const s = fresh(); s.wagons[0].cash = cash; home.mail(s, APRIL); return s; };
+const ready = (cash) => { const s = fresh(); s.wagons[0].cash = cash; home.mail(s, LETTER); return s; };
 
-// ---- the letter comes once, on 1 April 1860, and it opens settling ----
+// ---- the letter comes once, on 1 July 1860 (six months in; the owner, 28 Dec 2026), and it opens settling ----
 {
   const s = fresh(), w = s.wagons[0];
   w.cash = 20000;
-  const before = sim.advance(s, APRIL - 1).notices;
+  const before = sim.advance(s, LETTER - 1).notices;
   assert.equal(before.some((n) => n.type === 'letter'), false);
   assert.equal(home.canSettle(s), false);
   assert.equal(home.build(s, w.uid, s.clock.hour).error, 'NOT_YET', 'no settling before the letter');
-  const got = sim.advance(s, APRIL + 24 * 5).notices.filter((n) => n.type === 'letter');
+  const got = sim.advance(s, LETTER + 24 * 5).notices.filter((n) => n.type === 'letter');
   assert.deepEqual(got.map((n) => [n.id, n.town]), [['sister_settle', 'denver']], 'one letter, once');
-  assert.equal(s.letters[0].h, APRIL);
+  assert.equal(s.letters[0].h, LETTER);
   assert.equal(home.canSettle(s), true);
   assert.match(home.letters(s)[0].text.join(' '), /immediately/);
 }
@@ -51,12 +52,12 @@ const ready = (cash) => { const s = fresh(); s.wagons[0].cash = cash; home.mail(
 // ---- it waits for a wagon to be in a town ----
 {
   const s = fresh(); s.wagons[0].location = null; s.wagons[0].trip = { from: 'denver', to: 'pueblo' };
-  assert.deepEqual(home.mail(s, APRIL), []);
+  assert.deepEqual(home.mail(s, LETTER), []);
   s.wagons[0].trip = null; s.wagons[0].location = 'pueblo';
-  assert.equal(home.mail(s, APRIL + 30)[0].town, 'pueblo');
+  assert.equal(home.mail(s, LETTER + 30)[0].town, 'pueblo');
   // and is handed over on arrival, without waiting for midnight
   const t = fresh(), w = t.wagons[0];
-  sim.advance(t, APRIL - 1);
+  sim.advance(t, LETTER - 1);
   assert.ok(sim.startTrip(t, w.uid, 'pueblo').ok);
   const out = sim.advance(t, w.trip.eta_h + 24 * 30, { stopOnArrival: true });
   assert.deepEqual(out.notices.filter((n) => n.type === 'letter').map((n) => n.town), ['pueblo'], 'the midnight on the road brought nothing');
@@ -88,6 +89,26 @@ const ready = (cash) => { const s = fresh(); s.wagons[0].cash = cash; home.mail(
   assert.equal(w.cash, 0);
   assert.equal(home.nextStep(s), null);
   assert.equal(home.build(s, w.uid, APRIL + 9).error, 'ALL_BUILT');
+}
+
+// ---- the road on the Home page: built steps ticked, the next one with its price, the later ones only a hint ----
+{
+  const s = ready(shop.price + 100), w = s.wagons[0];
+  const look = () => {
+    const h = home.homeOf(s), html = road({ home: h, steps: home.steps(), standing: home.standing(h, APRIL), next: home.nextStep(s), quote: home.quote(s, w.uid) });
+    const rows = html.split('<li ').slice(1);
+    assert.equal(rows.length, data.home.steps.length);
+    return rows.map((r, i) => ({ kind: r.match(/^class="(\w+)"/)[1], price: r.includes('$'), told: r.includes(data.home.steps[i].text), hint: r.includes(data.home.steps[i].hint), off: /data-build disabled/.test(r), html: r }));
+  };
+  const later = { price: false, told: false, hint: true, off: false };
+  const plain = (rows) => rows.map(({ html, ...r }) => r);
+  assert.deepEqual(plain(look()), [{ kind: 'next', price: true, told: true, hint: false, off: false }, ...Array(9).fill({ kind: 'later', ...later })], 'before settling');
+  home.build(s, w.uid, APRIL);
+  assert.deepEqual(plain(look()).slice(0, 3), [{ kind: 'built', ...later }, { kind: 'next', price: true, told: true, hint: false, off: true }, { kind: 'later', ...later }], 'the next step opens; it cannot be paid yet');
+  w.cash = 1e6;
+  while (home.build(s, w.uid, APRIL).ok);
+  assert.ok(look().every((r) => r.kind === 'built' && !r.price));
+  assert.ok(look()[5].html.includes('Mansion, foundations laid'), 'the mansion says how far it is');
 }
 
 // ---- the safe is a bank: one wagon leaves money, another takes it out, and they never meet ----
@@ -134,7 +155,7 @@ const ready = (cash) => { const s = fresh(); s.wagons[0].cash = cash; home.mail(
   const old = copy(fresh()); delete old.homes; delete old.letters;
   const o = stateMod.migrate(old);
   assert.deepEqual([o.homes, o.letters], [[], []]);
-  sim.start(o); sim.advance(o, APRIL + 48);
+  sim.start(o); sim.advance(o, LETTER + 48);
   assert.equal(home.canSettle(o), true, 'an old save gets its letter');
   const bad = stateMod.migrate({ ...copy(s), homes: [null, { town: 4 }, { town: 'denver', built: ['shop', 'shop', 7], safe: -5 }], letters: [{}, { id: 'x' }, { id: 'x' }] });
   assert.deepEqual(bad.homes, [{ town: 'denver', built: ['shop'], made: {}, since_h: 0, safe: 0, crop: {}, last: null, store: {} }]);

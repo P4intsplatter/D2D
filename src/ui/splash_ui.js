@@ -46,11 +46,11 @@ function render() {
         <div class="sp-row"><button class="btn ${has ? 'alt' : 'sp-main'}" data-do="new">New Game</button><button class="btn alt" data-do="load">Load Game</button></div>
       </div>`;
   el.innerHTML = `<div class="sp-card">
-    <div class="sp-top"><small class="sp-ver">Version ${GAME_VERSION}</small>
-      <div class="sp-art"><img src="art/title.webp" alt="" width="1200" height="450" onerror="this.parentElement.hidden=true"></div></div>
     <h1>Dust to Dollars</h1>
+    <div class="sp-art"><img src="art/title.webp" alt="" width="1200" height="450" onerror="this.parentElement.hidden=true"></div>
     <p class="sp-tag">Buy low, sell high. Manifest <em>your</em> destiny.</p>
-    ${inner}</div>`;
+    <div class="sp-mid">${inner}</div>
+    <small class="sp-ver">Version ${GAME_VERSION}</small></div>`;
 }
 
 function onClick(e) {

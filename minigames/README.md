@@ -18,7 +18,7 @@ minigames/
 ## Adding a game
 
 1. Make `minigames/<id>/index.html` and its `art/` folder.
-2. Add an entry to `GAMES` in `src/ui/saloon_ui.js` (id, title, blurb).
+2. Add an entry to `GAMES` in `src/ui/saloon_ui.js` (id, title). The menu shows only the title, so what a player should know goes inside the game.
 3. Add the page and its art to `PRECACHE` in `sw.js` so it works offline, and bump `VERSION`.
 
 ## Games

@@ -133,7 +133,7 @@ for (const gid of goodIds) {
 {
   const h = load('home');
   uniqueIds(h.steps, 'home.steps'); uniqueIds(h.letters, 'home.letters');
-  for (const s of h.steps) if (!s.name || !s.buy || !s.done || !s.text || !(s.price > 0)) err(`home.steps.${s.id}: needs a name, buy, done, text and a price`);
+  for (const s of h.steps) if (!s.name || !s.buy || !s.done || !s.hint || !s.text || !(s.price > 0)) err(`home.steps.${s.id}: needs a name, buy, done, hint, text and a price`);
   for (const l of h.letters) if (!l.from || !Array.isArray(l.date) || l.date.length !== 3 || !Array.isArray(l.text) || !l.text.length) err(`home.letters.${l.id}: needs from, a date [year, month, day] and text`);
   for (const s of h.steps) {
     if (s.replaces && !h.steps.some((x) => x.id === s.replaces)) err(`home.steps.${s.id}: replaces unknown step ${s.replaces}`);

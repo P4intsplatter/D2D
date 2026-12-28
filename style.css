@@ -211,14 +211,14 @@ h2,h3,h4{font-weight:700}
   #hud .where{font-size:15px}#hud .where span{padding-left:8px}
   #hud .cash{font-size:19px}
   #hud .purse-btn{position:absolute;right:8px;top:calc(100% + 8px)} /* hangs over the map, under the money */
-  #app[data-tab="town"] #hud .purse-btn{position:relative;right:0;top:0;width:30px;height:30px} /* no map there: beside the money */
-  #app[data-tab="town"] #hud .purse-btn img{width:24px;height:24px}
+  #app:is([data-tab="town"],[data-page="home"]) #hud .purse-btn{position:relative;right:0;top:0;width:30px;height:30px} /* no map there: beside the money */
+  #app:is([data-tab="town"],[data-page="home"]) #hud .purse-btn img{width:24px;height:24px}
   #game{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto}
   #side{display:contents}
   #map-area{grid-row:1;grid-column:1}
   #panel{grid-row:2;grid-column:1;height:52dvh;border-top:3px double var(--leather)}
   #app[data-tab="map"] #panel{display:none}
-  #app[data-tab="town"] #panel{grid-row:1;z-index:1;height:auto;border-top:0} /* the whole page. The map stays as it is underneath */
+  #app:is([data-tab="town"],[data-page="home"]) #panel{grid-row:1;z-index:1;height:auto;border-top:0} /* the whole page. The map stays as it is underneath */
   #app:not([data-tab="map"]) #map-area .map-home{display:none} /* a panel is up: the map is small */
   #app:not([data-tab="map"]) .mp-strip{display:none}
   #app[data-tab="map"] .town-card:not([hidden]){display:block}
@@ -304,6 +304,7 @@ h2,h3,h4{font-weight:700}
 .place[disabled]{background:transparent;border-color:var(--rule);opacity:.6;cursor:default}
 .place img{flex:none;width:60px;height:60px}
 .place span{flex:1;min-width:0}
+.place[data-home] img{object-fit:contain}
 .place b{display:block;font:700 26px/1.1 var(--display)}
 .place small{display:block;font-size:15px;line-height:1.25}
 .place b+small{font-size:18px}
@@ -373,6 +374,18 @@ h2,h3,h4{font-weight:700}
 .hm-lots{display:flex;gap:6px}
 .hm-lots .tog{padding:0 12px}
 .card .hm-crop{grid-template-columns:40px minmax(0,1fr) auto}
+/* the road from a shop to an opera house: a line with a marker for each step */
+.hm-road{list-style:none;margin:6px 0 10px;padding:0}
+.hm-road li{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 12px;align-items:center;padding:5px 0}
+.hm-road li::before{content:'';position:absolute;left:14px;top:0;bottom:0;width:2px;background:var(--gold)}
+.hm-road li:first-child::before{top:50%}.hm-road li:last-child::before{bottom:50%}
+.hm-road i{position:relative;width:30px;height:30px;display:grid;place-items:center;border:2px solid var(--gold);border-radius:50%;background:var(--paper);font:700 15px/1 var(--ui);color:var(--leather)}
+.hm-road .built i{background:var(--gold);color:var(--ink)}
+.hm-road .next i{background:var(--sign-ink);border-color:var(--sign-ink);color:var(--paper)}
+.hm-road b{font:700 18px/1.15 var(--display)}
+.hm-road li>div>small{display:block;line-height:1.25;color:var(--leather)}
+#p-home .hm-road .card{margin:3px 0}
+.hm-road .card b{font:inherit;font-weight:700}
 .hm-build{flex:none;min-width:112px;padding:0 8px}
 .clog{list-style:none;padding:0;min-height:5.4em;font-size:15px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -467,15 +480,16 @@ h2,h3,h4{font-weight:700}
   background-color:var(--leather);background-image:var(--splash-art),radial-gradient(ellipse at 50% 30%,#7A5232 0%,#3E2615 75%);
   background-size:cover;background-position:center;padding:0 16px;color:var(--parch)}
 .splash[hidden]{display:none}
-.sp-card{width:100%;max-width:380px;margin:auto;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:24px 0}
-.sp-top{flex:none;width:min(100vw - 32px,640px,80vh);display:flex;flex-direction:column;gap:3px}
-.sp-art{padding:5px;background:var(--paper) var(--grain);border:1px solid var(--gold);border-radius:3px;box-shadow:0 4px 12px rgba(0,0,0,.45)} /* an engraving printed on the paper; on a wide screen it is wider than the buttons */
+.sp-card{width:100%;max-width:380px;min-height:100%;height:max-content;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:24px 0 10px} /* the name at the top of the screen, the version at the bottom, the buttons between */
+.sp-mid{width:100%;margin:auto 0;padding:14px 0}
+.sp-art{flex:none;width:min(100vw - 32px,640px,80vh);padding:5px;background:var(--paper) var(--grain);border:1px solid var(--gold);border-radius:3px;box-shadow:0 4px 12px rgba(0,0,0,.45)} /* an engraving printed on the paper; on a wide screen it is wider than the buttons */
 .sp-art img{display:block;width:100%;height:auto;mix-blend-mode:multiply}
 .splash h1{font:700 46px/1.05 var(--display);color:var(--gold);text-shadow:0 3px 0 rgba(0,0,0,.35)}
 .sp-tag{font-size:18px;opacity:.9}
 .sp-tag em{font-style:italic;margin-right:.14em}
 .sp-sub{font:italic 400 24px var(--display);color:var(--gold)}
-.sp-menu{width:100%;display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.sp-menu{width:100%;display:flex;flex-direction:column;gap:10px}
+.sp-mid p+.sp-menu{margin-top:14px}
 .sp-menu .btn{width:100%;min-height:52px;font-size:20px;border-radius:9px;box-shadow:0 4px 10px rgba(0,0,0,.5)}
 .splash .sp-go{background:var(--gold);color:var(--ink);border:3px solid var(--sign-ink)}
 .splash .sp-go:hover:not([disabled]){background:#C2A871}
@@ -483,7 +497,7 @@ h2,h3,h4{font-weight:700}
 .splash .btn.alt{background:transparent;color:var(--parch);border:2px solid var(--parch)}
 .sp-main{font-weight:700}
 .sp-sum{margin:0 -8px 6px;font-size:min(15px,4vw);white-space:nowrap;opacity:.9}
-.sp-ver{align-self:flex-end;line-height:1.2;opacity:.6}
+.sp-ver{line-height:1.2;opacity:.6}
 
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

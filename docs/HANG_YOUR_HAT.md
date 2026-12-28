@@ -54,12 +54,12 @@ At $3,500 the player chooses between the shop and the Farm Wagon ($2,200) in the
 1. **The safe is a bank.** It lets wagons share money without standing in the same town: one drops off $10,000 to $50,000 it does not need for trading, another picks it up later. Nothing new endangers cash on the road; outlaws work as before.
 2. **Hubs and boomtowns can be home.** They stay as they are: historically the player would not be the one gentrifying them. Settling there says once that the town prospers with or without you.
 3. **The line in trade:** each of the four patron steps gives a quarter of what a boom gives today (a boom raises every price 25% and fills the shelves of what the town makes). With the opera house the town booms for good.
-4. **The first step is a letter** from a younger sister back east, who has got herself into a scandal. The parents want the player to settle down, become a legitimate person of business, and tell them *immediately* when she can be sent safely out of town. The player picks the town. It comes on 1 April 1860. The owner writes the story and makes the graphics later; the words now are a stand-in, in `data/home.json`.
+4. **The first step is a letter** from a younger sister back east, who has got herself into a scandal. The parents want the player to settle down, become a legitimate person of business, and tell them *immediately* when she can be sent safely out of town. The player picks the town. It comes on 1 July 1860, six months in (first 1 April; changed by the owner on 28 Dec 2026). The owner writes the story and makes the graphics later; the words now are a stand-in, in `data/home.json`.
 5. **Pictures come later, from the owner. Main Street stays modular:** one street, with each building a separate piece laid over it. Until then the Town panel and the Home panel share one empty header space, drawn in one place (`picture` in `src/ui/town_ui.js`).
 
 ## How it works
 - **Settling is permanent.** The game asks once more before the shop is bought.
-- **The letter** is handed over in the first town where a wagon of yours stands on or after 1 April 1860. Until then there is no Home panel. Old saves past that date get it at the next midnight in town.
+- **The letter** is handed over in the first town where a wagon of yours stands on or after 1 July 1860. Until then there is no Home panel. Old saves past that date get it at the next midnight in town.
 - **Paying:** with a wagon parked in the home town, from the safe first and then from the wagon's cash, so the wagon keeps its trading money.
 - **The safe:** any wagon parked at home can put money in or take it out. The total at the top of the screen counts it. The saloon pays into it.
 - **The plot:** on the first of each month, all year round, 18 cornmeal, 14 dried beans and 8 canned peaches come in, which just fills a Farm Wagon. They wait in the barn without spoiling, up to three months of them; more is lost. Any wagon parked at home loads them for free and at once, as much as fits, the costliest first.
@@ -71,7 +71,8 @@ At $3,500 the player chooses between the shop and the Farm Wagon ($2,200) in the
   - With one to three steps, an ordinary boom can still come and go. With all four the town is a boom town for good, on the map too.
   - Guards do not desert there once the opera house stands; they still leave from gold rush towns.
   - **A boomtown as home** (Carson City, Silver City, Deadwood, Dodge City) already has a boom's prices, so the school only stops its busts and the rest is for show. The panel says so before each purchase. **A hub** (Denver and others) never went bust anyway, but its prices do rise.
-- **Where it lives on screen:** a "Home" panel in Freight (once Holdings), where Warehouses used to be. The Town panel says "Settle here", and "Your home" once you have one. The letter is in the Journal, under Letters.
+- **Where it lives on screen:** a "Home" panel in Freight (once Holdings), where Warehouses used to be. The very last line of a town's page is "Build a home here", and in the home town "Your home" (owner, 28 Dec 2026: the old button was in the way above the places). On an upright phone the panel is a whole page. The letter is in the Journal, under Letters.
+- **The road ahead** (owner, 28 Dec 2026): the Home panel lists all ten steps. Built ones are ticked, the next has its price and full text, the later ones only a hint and no price (`hint` in `data/home.json`). Until then only the next step was ever shown.
 - **In the code:** `lift` in `src/status.js` (how far the gifts have raised a town), `moodEffects` in `src/economy.js` (what that does to prices and shelves), `src/home.js` (rules), `src/ui/home_ui.js` (panel), `data/home.json` (steps, prices, letters). Saved as `state.homes` and `state.letters`.
 
 ## Main Street's pictures (for the owner)

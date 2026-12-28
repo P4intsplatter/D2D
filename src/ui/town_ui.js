@@ -170,17 +170,15 @@ export function update(state, now) {
       else if (q.options && q.options.length) { routes = routeList(q, w, Boolean(w.trip), N); can = true; }
       else { info = `${num(q.distanceMiles)} miles by road, about ${durH(q.etaH - Math.floor(N))} to arrive.`; can = true; }
     }
-    const hm = api.home(), mine = hm.home && hm.home.town === id;
-    const homeBtn = mine ? '<button class="btn alt" data-home>Your home</button>' : here && hm.open && !hm.home ? '<button class="btn alt" data-home>Settle here</button>' : '';
     const coming = w && (w.trip || w.loading || {}).to === id;
     const go = here || coming ? '' : held && held.wait ? '<button class="btn" data-wait>Idle Pursuits</button>'
       : `<button class="btn" data-go ${can ? '' : 'disabled'}>${w && w.trip ? 'Reroute' : 'Send'} ${w ? api.wagonName(w) : 'wagon'} here</button>`;
     h = `${picture(id)}
       <div class="tn-about">${wealthBox(id)}<div><h2 class="town-name sign">${t.name}</h2><p>${api.blurb(id)}</p></div>${facts(id)}</div>
       ${routes || (info ? `<p class="trip-info"><b>${info}</b></p>` : '')}
-      ${others.length || go || homeBtn ? `<div class="row-btns">${others.map(x => `<button class="btn alt" data-open="${x.uid}">Open ${api.wagonName(x)}</button>`).join('')}
-        ${go}${homeBtn}</div>` : ''}
-      ${note ? `<p class="note neg" role="status">${note}</p>` : ''}${here ? '' : `<div class="places">${marketUi.ledgerLine()}</div>`}`; // in town it is the last of the places
+      ${others.length || go ? `<div class="row-btns">${others.map(x => `<button class="btn alt" data-open="${x.uid}">Open ${api.wagonName(x)}</button>`).join('')}
+        ${go}</div>` : ''}
+      ${note ? `<p class="note neg" role="status">${note}</p>` : ''}${here ? '' : `<div class="places">${marketUi.ledgerLine()}${marketUi.homeLine(id, false)}</div>`}`; // in town they are the last of the places
     if (!here) {
       if (!e) {
         const heard = heardOf(id);

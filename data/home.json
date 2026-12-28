@@ -6,6 +6,7 @@
       "price": 3500,
       "buy": "Open a shop",
       "done": "Opened a shop in {town} and settled there for good.",
+      "hint": "Your name over a door, and a town to call home",
       "text": "Your name over a door on the main street. It makes this town your home, for good."
     },
     {
@@ -15,6 +16,7 @@
       "price": 5000,
       "buy": "Build it",
       "done": "Built an apartment over the shop in {town}, with a safe.",
+      "hint": "A safe for your money",
       "text": "Rooms of your own, with an iron safe. Any of your wagons can leave money there and take it out again.",
       "safe": true
     },
@@ -25,6 +27,7 @@
       "price": 7500,
       "buy": "Buy the land",
       "done": "Bought a homestead on the edge of {town}.",
+      "hint": "Food to haul, every month",
       "text": "A house and a plot on the edge of town. It grows about a Farm Wagon load of food every month, free for any of your wagons to collect.",
       "grows": { "canned_peaches": 8, "dried_beans": 14, "cornmeal": 18 },
       "keeps_months": 3
@@ -37,6 +40,7 @@
       "price": 15000,
       "buy": "Refit the shop",
       "done": "Turned the shop in {town} into a small saloon.",
+      "hint": "Money coming in, every month",
       "text": "Your shop becomes a saloon. Poker and whiskey bring in about $600 a month, paid into your safe.",
       "earns": [
         { "name": "at poker", "month": 300, "luck": 0.5 },
@@ -49,6 +53,7 @@
       "price": 35000,
       "buy": "Build it",
       "done": "Built a warehouse in {town}.",
+      "hint": "Room for goods, and nothing spoils",
       "text": "Room for any goods, for as long as you like. Nothing spoils in it, and any of your wagons can leave goods or pick them up.",
       "stores": true
     },
@@ -58,6 +63,7 @@
       "price": 60000,
       "buy": "Break ground",
       "done": "Broke ground on a mansion in {town}.",
+      "hint": "The grandest house in town",
       "text": "The grandest house in town, three months in the building. It is for show: it earns nothing.",
       "stages": [
         { "days": 0, "label": "Mansion, foundations laid", "art": "mansion_1" },
@@ -71,6 +77,7 @@
       "price": 60000,
       "buy": "Give the school",
       "done": "Gave {town} a school.",
+      "hint": "Hard times never come back",
       "text": "A schoolhouse, and wages for a teacher. Families stay, so the town never goes bust again, and it begins to prosper.",
       "patron": true
     },
@@ -80,6 +87,7 @@
       "price": 75000,
       "buy": "Found the bank",
       "done": "Founded a bank in {town}.",
+      "hint": "The town prospers",
       "text": "Loans for anyone with a sound idea and a clean collar. The town prospers further.",
       "patron": true
     },
@@ -89,6 +97,7 @@
       "price": 110000,
       "buy": "Build the theatre",
       "done": "Built a theatre in {town}.",
+      "hint": "The town prospers further",
       "text": "Shakespeare on Fridays, a dancing bear on Saturdays. The town prospers further.",
       "patron": true
     },
@@ -98,6 +107,7 @@
       "price": 190000,
       "buy": "Build the opera house",
       "done": "Built an opera house in {town}.",
+      "hint": "The town booms for good",
       "text": "Red velvet, gaslight, and a soprano from back east. The town booms for good.",
       "patron": true
     }
@@ -106,7 +116,7 @@
     {
       "id": "sister_settle",
       "from": "Your sister",
-      "date": [1860, 4, 1],
+      "date": [1860, 7, 1],
       "opens": "home",
       "text": [
         "My dear,",

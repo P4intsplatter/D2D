@@ -1,5 +1,5 @@
 // Status bar (top) and navigation (tabs). The status bar is one line: the date, where the current wagon is, and money.
-// The button by the money switches between the cash on this wagon and all you have. The tabs switch the panel beside the map (on a phone: the sheet under it, or the whole page for a town).
+// The button by the money switches between the cash on this wagon and all you have. The tabs switch the panel beside the map (on a phone: the sheet under it, or the whole page for a town and for Home).
 import { money, upright, ART } from './fmt.js';
 import { formatDate, dateOf } from '../clock.js';
 import { toast } from './dialog.js';
@@ -16,6 +16,7 @@ let api, el = {}, appRoot = null, purse = 'hand';
 function show(root, want) {
   const id = want === 'holdings' ? HOLDINGS[0][0] : want, tab = tabOf(id);
   root.dataset.tab = tab; // the stylesheet uses this: on a phone the 'map' tab hides the panel, and 'town' covers the map
+  root.dataset.page = id; // 'home' covers it too
   root.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== id; });
   root.querySelectorAll('[data-tab]').forEach(b => {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');

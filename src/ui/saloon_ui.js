@@ -1,6 +1,7 @@
 // Idle Pursuits panel (still `saloon` in the code; not the saloon you can buy, home.js): minigames to play while wagons travel.
 // Each game is its own page, minigames/<id>/index.html (see minigames/README.md). Playing one opens it
-// full screen over the game in a frame; the game keeps running underneath.
+// full screen over the game in a frame; the game keeps running underneath. The menu has only their names: what a game is
+// about is told inside it.
 import { roundButton } from './news_ui.js';
 
 const PACKING = { id: 'packing', title: 'Packing the Wagon' }; // not on the list: it comes up when a wagon leaves town (packWagon)
@@ -8,7 +9,6 @@ const GAMES = [
   {
     id: 'poker',
     title: 'Poker',
-    blurb: "Five-Card Stud, Five-Card Draw or Texas Hold'em: round the campfire with fellow travellers while your wagon is on the trail, or at the saloon table with the townsfolk while it is in town.",
     // The table follows the active wagon: on the road, the campfire game; in a town, that town's saloon.
     query: (api) => {
       const w = api && api.activeWagon();
@@ -18,22 +18,9 @@ const GAMES = [
       return `?where=${where}&place=${encodeURIComponent(place)}`;
     },
   },
-  {
-    id: 'weevil',
-    title: 'Whack-a-Weevil',
-    blurb: 'Varmints are into the storeroom flour. Whack the weevils and rats as they poke out from behind the sacks or dash across the floor, but leave the scorpions be. They come faster the longer you last; let ten get away and the storeroom is theirs.',
-  },
-  {
-    id: 'weaving',
-    title: 'Atłʼóóh: the Weaver',
-    titleHtml: 'At<span class="l-stroke">l</span>ʼóóh: the Weaver', // the bundled EB Garamond has no l with a stroke
-    blurb: 'Weave twenty rugs on an upright Navajo loom. Lift thread groups, choose a yarn and send it across, one row at a time, to match each order in as few moves as you can. Every set of five earns a bale of Wool Blankets.',
-  },
-  {
-    id: 'checkers',
-    title: 'Checkers',
-    blurb: 'A board painted on a barrel head, and somebody across it with time to spare. Take red or white, pick who you play, and settle the house rules before the first move. Leave whenever you like: the board will be as you left it.',
-  },
+  { id: 'weevil', title: 'Whack-a-Weevil' },
+  { id: 'weaving', title: 'Atłʼóóh: the Weaver', titleHtml: 'At<span class="l-stroke">l</span>ʼóóh: the Weaver' }, // the bundled EB Garamond has no l with a stroke
+  { id: 'checkers', title: 'Checkers' },
 ];
 const titleOf = (g) => (g.titleHtml ? `<span role="text" aria-label="${g.title}">${g.titleHtml}</span>` : g.title);
 
@@ -80,7 +67,6 @@ export function mount(root, _state, gameApi) {
     <div class="card sl-talk"></div>
     ${GAMES.map((g) => `<div class="card">
       <div class="card-h"><h3>${titleOf(g)}</h3><button class="btn" data-game="${g.id}">Play</button></div>
-      <p>${g.blurb}</p>
     </div>`).join('')}`;
   panel = root;
   talk = root.querySelector('.sl-talk'); idle = root.querySelector('.sl-idle');

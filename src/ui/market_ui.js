@@ -6,7 +6,7 @@
 // town_ui.js); a big sale needs dock time and asks whether to hire hands. While timed work is running, buying and selling are switched off so the queue stays short.
 // api needs: activeWagon, getPrice, quoteLot, quoteOrder, order, jobsOf, cancelOrder, moveOrder, produces, places, storage, dockRate,
 //            loadRate, capacityFor, volumeFor, cargoWeight, cargoVolume, alongside, workAt, wagonName, townName, openLedger, contracts,
-//            acceptContract, deliverContract, townIcon, canBuy, wagonFor, hats, hatEdge, hatsForSale, wearHat, buyHat, repairQuote, repair, data.goods
+//            acceptContract, deliverContract, home, dateOf, townIcon, canBuy, wagonFor, hats, hatEdge, hatsForSale, wearHat, buyHat, repairQuote, repair, data.goods
 // Goods the wagon may not buy (haul.js) are not listed, unless some are aboard: those can be sold.
 import { money, lbs, num, units, durH, ART } from './fmt.js';
 import { jobsHtml, jobsClick } from './jobs_view.js';
@@ -143,7 +143,15 @@ const sign = (src) => `<img src="${src}" alt="" width="60" height="60">`;
 /** The ledger's line, also on the page of a town you are not in (town_ui.js, which opens it). */
 export const ledgerLine = () => line('data-ledger', sign(ART.ledger), 'Mercantile Ledger', ['Compare the prices you have seen']);
 
-// The five places (what the town is known for first: locales.js), then the board, Current Freight and the ledger.
+/** The way to the Home page, last of all: where you could settle, and in the town where you have. Also on that town's page
+ *  when you are not there (town_ui.js, which opens it). */
+export function homeLine(id, here) {
+  const h = api.home(), mine = Boolean(h.home && h.home.town === id);
+  if (!mine && !(here && h.open && !h.home)) return '';
+  return line('data-home', sign(ART.sub('home')), mine ? 'Your home' : 'Build a home here', [mine ? `Settled ${api.dateOf(h.home.since_h)}` : `Settle down in ${api.townName(id)}`]);
+}
+
+// The five places (what the town is known for first: locales.js), then the board, Current Freight, the ledger and the home.
 function placeLines(w, places, stock, busy) {
   const { available: { length: posted }, active: { length: mine } } = api.contracts(N, w.location), worn = api.hats(w.uid).worn;
   const use = places.filter(p => p.goods.some(g => open(w, g) || (w.cargo[g] || 0) > 0)); // a place with nothing for this wagon is not shown
@@ -154,7 +162,7 @@ function placeLines(w, places, stock, busy) {
       own.length && (own.length === 1 ? goodName(own[0]) : `${own.length} goods`));
   }).join('')}${line(`data-place="${BOARD}" ${posted || mine ? '' : 'disabled'}`, sign(ART.board), 'Contracts', [posted ? `${posted} ${posted === 1 ? 'contract' : 'contracts'} posted` : 'Nothing posted', mine && `You have ${mine} to deliver`])}
     ${line(`data-place="${FREIGHT}"`, sign(ART.freight), 'Current Freight', [`${num(api.cargoWeight(w.uid))} of ${lbs(api.capacityFor(w.uid))}`])}
-    ${ledgerLine()}</div>`;
+    ${ledgerLine()}${homeLine(w.location, true)}</div>`;
 }
 
 // Current Freight: how full the wagon is, what the docks and the warehouse can take, sundries to sell, and repairs.

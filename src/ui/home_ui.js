@@ -1,6 +1,6 @@
-// Home panel (under the Freight tab, once the letter from the family has come): where to settle, what has been built,
-// the safe, and the next step. Only the next step is ever shown (docs/HANG_YOUR_HAT.md).
-// api needs: home() -> {open, home: {town, since_h, safe, crop, last, store} | null, standing: [{id, label, art}], hasSafe,
+// Home panel (under the Freight tab, once the letter from the family has come): where to settle, what the home does, and the
+// road from a shop to an opera house. Only the next step shows its price and all it does; the later ones only hint (docs/HANG_YOUR_HAT.md).
+// api needs: home() -> {open, home: {town, built, since_h, safe, crop, last, store} | null, steps, standing: [{id, label, art}], hasSafe,
 //                       farm: step | null, bar: step | null, stores,
 //                       lift: 0 to 1, booms, pricesUp: %, next: step | null, quote, wagonsHome: [uid], thrives},
 //            buildHome(uid), useSafe(uid, amount), collectHarvest(uid), moveGoods(uid, good, qty), data.goods, activeWagon, setActiveWagon, wagonName, townName, wagonCash, dateOf, openJournal
@@ -92,16 +92,24 @@ function townCard(h) {
   return `<section class="card"><div class="card-h"><h3>The town</h3></div>${prosperity(h.home.town)}<small>${text}</small></section>`;
 }
 
-function nextCard(h, w) {
+/** The road ahead: what is built is ticked, the next step has its price and what it brings, and the later ones a hint each. */
+export function road(h, why = '', show = '') {
+  return `<ol class="hm-road">${h.steps.map((s, i) => {
+    if (h.next && h.next.id === s.id) return `<li class="next" aria-current="step"><i>${i + 1}</i><section class="card"><div class="card-h"><h3>${s.name}</h3>
+      <button class="px hm-build" data-build ${h.quote.ok ? '' : 'disabled'}><span>${s.buy}</span><b>${money(s.price)}</b></button></div>
+      <small>${s.text}${show}</small>${why ? `<small><b>${why}</b></small>` : ''}</section></li>`;
+    const built = Boolean(h.home && h.home.built.includes(s.id)), now = built && s.stages && h.standing.find((x) => x.id === s.id); // the mansion, while it goes up
+    return `<li class="${built ? 'built' : 'later'}"><i ${built ? 'role="img" aria-label="Built"' : ''}>${built ? '\u2713' : i + 1}</i><div><b>${now ? now.label : s.name}</b><small>${s.hint}</small></div></li>`;
+  }).join('')}</ol>`;
+}
+
+function roadCard(h, w) {
   const s = h.next, q = h.quote;
-  if (!s) return '<p class="empty">You have built everything there is to build here.</p>';
-  const show = s.patron && h.booms ? ` ${api.townName(h.home.town)} already booms, so ${h.lift ? 'this is only for show.' : 'this only keeps the hard times away.'}` : '';
+  const show = s && s.patron && h.booms ? ` ${api.townName(h.home.town)} already booms, so ${h.lift ? 'this is only for show.' : 'this only keeps the hard times away.'}` : '';
   const why = q.reason === 'INSUFFICIENT_CASH' ? `You have ${money(q.have)} here${h.hasSafe ? ', with the safe' : ` on ${api.wagonName(w)}`}.`
     : q.reason === 'NOT_AT_HOME' ? `Paid by a wagon parked in ${api.townName(h.home.town)}.`
     : q.reason === 'NOT_IN_TOWN' ? 'Your wagon is on the road. You can settle in any town it stops in.' : '';
-  return `<section class="card"><div class="card-h"><h3>${s.name}${!h.home && q.town ? ` in ${api.townName(q.town)}` : ''}</h3>
-      <button class="px hm-build" data-build ${q.ok ? '' : 'disabled'}><span>${s.buy}</span><b>${money(s.price)}</b></button></div>
-    <small>${s.text}${show}</small>${why ? `<small><b>${why}</b></small>` : ''}</section>`;
+  return `<h3 class="sec">${s ? 'The road ahead' : 'What you have built'}</h3>${s ? '<p class="sub">Each step opens the next.</p>' : ''}${road(h, why, show)}${s ? '' : '<p class="empty">You have built everything there is to build here.</p>'}`;
 }
 
 export function update(state, now) {
@@ -113,15 +121,14 @@ export function update(state, now) {
     const town = h.home ? h.home.town : h.quote.town, atHome = Boolean(h.home && w && h.wagonsHome.includes(w.uid));
     const others = h.home && !atHome ? h.wagonsHome : [];
     html = `${picture(town)}
-      <h2 class="town-name">${h.home ? `Home in ${api.townName(town)}` : 'A place to settle'}</h2>
+      <h2 class="town-name">${h.home ? `Home in ${api.townName(town)}` : town ? `Build a home in ${api.townName(town)}` : 'Build a home'}</h2>
       ${h.home ? `<p class="sub">Settled ${api.dateOf(h.home.since_h)}</p>`
-        : `<p>Your family would like you settled, and the town is yours to choose. Once your shop is open, you stay for good.</p><div class="row-btns"><button class="btn alt" data-letter>Read your sister\u2019s letter</button></div>`}
-      <p class="note ${note.good ? 'pos' : 'neg'}" role="status">${note.text}</p>
-      ${h.standing.length ? `<ul class="plain hm-built">${h.standing.map((s) => `<li>${s.label}</li>`).join('')}</ul>` : ''}
+        : `<p>Settling usually happens only once in a game, and it is for good. It ties you to ${town ? api.townName(town) : 'the town you choose'}: its prices, its good times and its hard times become yours.</p><div class="row-btns"><button class="btn alt" data-letter>Read your sister\u2019s letter</button></div>`}
+      ${note.text ? `<p class="note ${note.good ? 'pos' : 'neg'}" role="status">${note.text}</p>` : ''}
       ${others.length ? `<div class="row-btns">${others.map((uid) => `<button class="btn alt" data-use="${uid}">Use ${api.wagonName(S.wagons.find((x) => x.uid === uid))}, which is at home</button>`).join('')}</div>` : ''}
       ${h.hasSafe ? safeCard(h, w, atHome) : ''}
       ${h.stores ? storeCard(h, w, atHome) : ''}${h.farm ? farmCard(h, w, atHome) : ''}${h.bar ? barCard(h) : ''}${h.lift ? townCard(h) : ''}
-      ${h.home && h.next ? '<h3 class="sec">Next</h3>' : ''}${nextCard(h, w)}`;
+      ${roadCard(h, w)}`;
   }
   if (html === last) return;
   last = html; root.innerHTML = html;
