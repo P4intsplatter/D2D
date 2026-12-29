@@ -27,17 +27,14 @@ const titleOf = (g) => (g.titleHtml ? `<span role="text" aria-label="${g.title}"
 
 // Minigame winnings cashed out for goods that go into the active wagon. Each game's page shows its own
 // prizes (PRIZES in minigames/<game>/index.html): keep them in step. A game can claim only its own.
-// A prize that is earned, not traded for, has a note for the news instead of a cost; its game gives it only once.
-const wovenSet = (set) => ({ game: 'weaving', good: 'wool_blankets', note: `Given a bale of Wool Blankets for weaving all five ${set} rugs.` });
+// A prize that is earned, not traded for, has a note for the news instead of a cost. One with `many` can be asked for
+// several at a time (n in the message); as many as fit are loaded.
 const PRIZES = {
   whiskey: { game: 'poker',  good: 'gateway_whiskey', cost: 150, unit: 'poker chips', label: 'a case of Frontier Whiskey' },
   watch:   { game: 'poker',  good: 'pocket_watches',  cost: 250, unit: 'poker chips', label: 'a Railroad Watch' },
   peaches: { game: 'weevil', good: 'canned_peaches',  cost: 400, unit: 'points of rat bounty', label: 'a case of Canned Peaches' },
   coffee:  { game: 'weevil', good: 'coffee_beans',    cost: 500, unit: 'points of rat bounty', label: 'a sack of Roasted Coffee' },
-  bands:       wovenSet('Bands'),
-  blankets:    wovenSet('Blankets'),
-  diamonds:    wovenSet('Diamonds'),
-  eyedazzlers: wovenSet('Eyedazzlers'),
+  blanket: { game: 'weaving', good: 'wool_blankets', many: true, note: (n) => (n > 1 ? `Wove ${n} Wool Blankets.` : 'Wove a Wool Blanket.') },
 };
 
 let overlay = null, panel = null, talk = null, idle = null, lastTalk = '', lastIdle = '', note = '';
@@ -45,8 +42,8 @@ let openGame = null;   // id of the game in the overlay
 let api = null;
 let onPacked = null;   // set while a real load is being packed: told once, true (packed well) or false
 
-// The open minigame asks to cash out: { type: 'd2d-cashout', id, prize }. We answer
-// { type: 'd2d-cashout-result', id, ok, error?, wagon? }; the game takes its chips or points only on ok.
+// The open minigame asks to cash out: { type: 'd2d-cashout', id, prize, n? }. We answer
+// { type: 'd2d-cashout-result', id, ok, error?, wagon?, moved? }; the game takes its chips or points only on ok.
 function onMessage(e) {
   const frame = overlay && overlay.querySelector('iframe');
   if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin) return;
@@ -57,7 +54,7 @@ function onMessage(e) {
   if (m && m.type === 'd2d-soap') { if (openGame === 'soap') frame.contentWindow.postMessage({ type: 'd2d-soap-result', id: m.id, ...api.soap(m.what, m.amount) }, location.origin); return; }
   if (!m || m.type !== 'd2d-cashout') return;
   const p = Object.hasOwn(PRIZES, m.prize) && PRIZES[m.prize].game === openGame ? PRIZES[m.prize] : null;
-  const r = p ? api.grantPrize(p.good, p.note || `Traded ${p.cost} ${p.unit} for ${p.label}.`) : { ok: false, error: 'No such prize.' };
+  const r = p ? api.grantPrize(p.good, p.note || `Traded ${p.cost} ${p.unit} for ${p.label}.`, p.many && Number.isInteger(m.n) ? Math.max(1, m.n) : 1) : { ok: false, error: 'No such prize.' };
   frame.contentWindow.postMessage({ type: 'd2d-cashout-result', id: m.id, ...r }, location.origin);
 }
 

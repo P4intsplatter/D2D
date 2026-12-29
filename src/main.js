@@ -319,14 +319,17 @@ function buildApi() {
     moveOrder(uid, jobId, delta) { const r = sim.moveOrder(state, uid, jobId, delta); updateUi(); return r; },
     // ---- Saloon prizes: minigame chips or points cashed out for goods (saloon_ui.js) ----
     // Put one unit of goodId into the active wagon for free, and note it in News. {ok, wagon} or {ok:false, error}
-    grantPrize(goodId, note) {
+    // Up to n units, as many as there is room for. note: words for the news, or a function of how many were loaded.
+    grantPrize(goodId, note, n = 1) {
       const w = activeWagonOf();
       if (!w) return { ok: false, error: 'You have no wagon to carry it.' };
       const r = economy.grantUnit(w, goodId);
       if (!r.ok) return { ok: false, error: r.reason === 'wagon_full' ? `Your ${wagonLabel(w)} has no room for it.` : 'That cannot be traded.' };
-      news.add(state, state.clock.hour, 'trade', `${note} It is loaded on your ${wagonLabel(w)}.`);
+      let moved = 1;
+      while (moved < n && economy.grantUnit(w, goodId).ok) moved++;
+      news.add(state, state.clock.hour, 'trade', `${typeof note === 'function' ? note(moved) : note} ${moved > 1 ? 'They are' : 'It is'} loaded on your ${wagonLabel(w)}.`);
       updateUi();
-      return { ok: true, wagon: wagonLabel(w) };
+      return { ok: true, wagon: wagonLabel(w), moved };
     },
     // ---- Soapy Smith's soap (soap.js): the page asks through saloon_ui.js. what: 'take' dollars off the active wagon,
     // 'change' by cents (a bar bought, and what was in it), or 'home' (walk away). {ok, error?, back?, purse, cash, wagon}

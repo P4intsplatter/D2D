@@ -1,6 +1,6 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v62";
+const VERSION = "dtd-v63";
 // The map's files (map/, tiles/) live in their own cache, which a game update keeps: they are frozen, so a tile
 // downloaded once never needs downloading again. Bump MAP_CACHE only when a new map freeze replaces map/ or
 // tiles/streams/ or tiles/routes/ is rebuilt (docs/MAP.md); every other release bumps VERSION alone.
@@ -216,7 +216,7 @@ const PRECACHE = [
   "minigames/soap/art/real_soapy.webp",
   ...["ivory", "pink", "cornflower", "brown"].flatMap((c) => ["plain", "paper", "ribbon"].flatMap((w) => [`minigames/soap/art/bar_${c}_${w}.webp`, `minigames/soap/art/round_${c}_${w}.webp`])),
   "minigames/weaving/index.html",
-  ...["loom.webp", "frame.webp", "button1.webp", "button2.webp", "yarn_ball.webp", "yarn_hank.webp", "yarn_skein.webp", "yarn_spool.webp"].map((f) => "minigames/weaving/art/" + f),
+  ...["grandmother.webp", "loom.webp", "frame.webp", "button1.webp", "button2.webp", "yarn_ball.webp", "yarn_hank.webp", "yarn_skein.webp", "yarn_spool.webp"].map((f) => "minigames/weaving/art/" + f),
   "minigames/weevil/index.html",
   ...["storeroom_sepia.jpg", "rat_sit.png", "rat_run.png", "rat_run2.png", "rat_dizzy.png", "rat_out.png",
     "weevil_sit.png", "weevil_run.png", "weevil_dizzy.png", "weevil_out.png",

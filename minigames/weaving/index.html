@@ -42,7 +42,7 @@
   #card { color: var(--ink); left: 10px; top: 10px; width: 280px; height: 178px; padding: 17px 22px 10px; }
   #card { isolation: isolate; }
   #card::before { content: ''; position: absolute; z-index: -1; inset: 6px 9px 8px; background: radial-gradient(ellipse at 50% 40%, #f1e6cb 0%, #e6d9b8 65%, #d5c49c 100%); box-shadow: 0 4px 12px rgba(0,0,0,.55); }
-  #card::after {                          /* the owner's pole frame, laid over the edges of the paper */
+  .framed::after {                        /* the owner's pole frame, laid over the edges of the paper */
     content: ''; position: absolute; inset: -9px; pointer-events: none; border: solid transparent; border-width: 25px 30px;
     border-image: url(art/frame.webp) 60 72 / 25px 30px stretch;
   }
@@ -132,9 +132,28 @@
   .sets h4 { margin: 0; font-size: 20px; font-style: italic; font-weight: normal; color: var(--ink-dim); }
   .panel .rug { display: block; width: 100%; margin-top: 8px; padding: 5px 4px 7px; line-height: 1.2; }
   .panel .rug span { display: block; }
-  .claim { margin-top: 10px; font-size: 16px; }
-  div.claim { font-style: italic; color: var(--ink-dim); line-height: 34px; }
-  .sets .claim { width: 100%; padding: 5px 4px; }
+  .claims { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: 18px; }
+  .claims span { flex-basis: 100%; }
+
+  /* her story, in the same poles as the title box but heavier */
+  .panel.story { width: 880px; max-width: 92%; padding: 34px 38px 30px; display: flex; gap: 28px; align-items: center; text-align: left; }
+  .panel.story { isolation: isolate; background: none; box-shadow: none; }
+  .panel.story::before { content: ''; position: absolute; z-index: -1; inset: 8px 6px; background: radial-gradient(ellipse at 50% 40%, #f1e6cb 0%, #e6d9b8 65%, #d5c49c 100%); box-shadow: 0 0 0 6px #18120d, 0 6px 22px 8px rgba(0,0,0,.6); }
+  .panel.story::after { inset: -14px -22px; border-width: 40px 48px; border-image-width: 40px 48px; }
+  .story img { display: block; width: 330px; flex: none; box-shadow: 0 3px 10px rgba(0,0,0,.5); }
+  .story h3 .lstroke::after { height: .07em; }
+  .story p { font-size: 19px; line-height: 1.34; }
+  .story .row { justify-content: flex-start; margin-top: 18px; }
+  body.portrait .panel.story { flex-direction: column; gap: 14px; }
+  body.portrait .story img { width: 400px; height: 330px; object-fit: cover; object-position: 50% 18%; }
+
+  /* what she says during the first rug: over the bare threads, above every row the lesson weaves */
+  #lesson { left: 372px; top: 146px; width: 510px; min-height: 96px; padding: 9px 40px 9px 98px; display: flex; align-items: center; color: var(--ink); font-size: 18px; line-height: 1.22; border-radius: 3px; }
+  body.portrait #lesson { left: 60px; top: 344px; width: 440px; font-size: 17px; }
+  #lesson[hidden] { display: none; }
+  #lesson::before { content: ''; position: absolute; left: 9px; top: 9px; bottom: 9px; width: 78px; background: url(art/grandmother.webp) -86px -32px / 260px auto; }
+  #lesson button { position: absolute; right: 4px; top: 4px; width: 32px; height: 32px; padding: 0; border: 0; background: none; color: var(--ink-dim); font-size: 24px; line-height: 1; }
+
   .panel .rug .locked { font-size: 15px; font-style: italic; line-height: 17px; }
   .panel .rug .stars { font-size: 17px; margin: 0; line-height: 1; color: #f0d078; }
 </style>
@@ -142,7 +161,7 @@
 <body>
 <canvas id="boards"></canvas>
 <div id="stage">
-  <div id="card"></div>
+  <div id="card" class="framed"></div>
   <div id="orderCap" class="cap">the order</div>
   <canvas id="order" role="img" aria-label="The rug to copy"></canvas>
   <div id="basketCap" class="cap">yarn basket</div>
@@ -155,6 +174,7 @@
   </div>
   <div id="msg" role="status"></div>
   <canvas id="loom" aria-label="The loom"></canvas>
+  <div id="lesson" class="paper" hidden><span role="status"></span><button title="End the lesson" aria-label="End the lesson">×</button></div>
   <div id="groups"></div>
   <div id="actions">
     <button id="undo" class="btn" title="Undo (Z)">Undo</button>
@@ -261,7 +281,7 @@ const RUGS = [
     text: 'Rings within rings, each brighter than the last. Look at it too long and it moves.',
     half: ['KYORK', 'YORKY', 'ORKYO', 'RKYOR', 'KYORK', 'YORKY'] },
   { name: "Weaver's Own", widths: [1, 1, 1, 1, 1, 1],
-    text: 'I have no order for this one. Weave it well and it is yours to keep.',
+    text: 'This is the one I love best. Weave it slowly, so I can see it one last time.',
     half: ['KKKKKK', 'WWWWKY', 'KWWWWK', 'RKWWWW', 'YRKWWW', 'EYRKWW', 'YEYRKW'] },
 ];
 for (const rug of RUGS) {
@@ -273,23 +293,27 @@ for (const rug of RUGS) {
   rug.cells = [...rug.cells, ...Array(rug.widths[0]).fill(0), ...rug.cells.slice().reverse()];
 }
 
-/* Prizes, only inside the game: each set woven through earns a good once, loaded on the active wagon.
-   The Saloon (src/ui/saloon_ui.js, PRIZES) decides which good it is and adds it; keep the ids in step. */
-const PRIZES = ['bands', 'blankets', 'diamonds', 'eyedazzlers'];    // in the order of SETS
-const PRIZE = { name: 'Wool Blankets', label: 'a bale of Wool Blankets' };
+/* Each rug makes a Wool Blanket the first time it is finished, and the last rug makes three. They wait here (SAVE.blankets) until the player
+   loads them on the active wagon, which only works inside the game: the Saloon (src/ui/saloon_ui.js, PRIZES) adds the
+   good and answers how many fitted. */
+const blanketsFor = r => r === RUGS[RUGS.length - 1] ? 3 : 1;
 const IN_GAME = window.parent !== window;
 
 /* ---------- saved progress ---------- */
 const SAVE_KEY = 'd2d.weaving.v1';
 // best: stars by rug name. work: half-woven rugs by name. now: the rug last on the loom.
-// prizes: ids of the set prizes already taken.
+// made: names of the rugs whose blanket has been given. blankets: given but not yet loaded on a wagon. told: her story has been read. lesson: she is still helping with the first rug.
 // mute: null until the player chooses here; until then the main game's own sound setting is followed.
 function loadSave() {
   const obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
   let d = {};
   try { d = obj(JSON.parse(localStorage.getItem(SAVE_KEY))); } catch (e) { /* storage blocked or damaged */ }
-  return { best: obj(d.best), work: obj(d.work), now: d.now,
-    prizes: Array.isArray(d.prizes) ? PRIZES.filter(id => d.prizes.includes(id)) : [], mute: typeof d.mute === 'boolean' ? d.mute : null };
+  const best = obj(d.best), work = obj(d.work), some = x => Object.keys(x).length > 0;
+  // before December 28 a whole set of five earned one blanket; one not yet taken is still owed
+  const old = Array.isArray(d.prizes) ? d.prizes : [];
+  const owed = ['bands', 'blankets', 'diamonds', 'eyedazzlers'].filter((id, s) => !old.includes(id) && RUGS.slice(s * 5, s * 5 + 5).every(r => best[r.name] > 0)).length;
+  return { best, work, now: d.now, made: Array.isArray(d.made) ? RUGS.map(r => r.name).filter(x => d.made.includes(x)) : [], blankets: Number.isInteger(d.blankets) && d.blankets >= 0 ? d.blankets : owed,
+    told: typeof d.told === 'boolean' ? d.told : some(best) || some(work), lesson: d.lesson === true, mute: typeof d.mute === 'boolean' ? d.mute : null };
 }
 const SAVE = loadSave();
 function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* storage blocked */ } }
@@ -462,23 +486,82 @@ function hint() {
   const cost = hintAt !== S;
   if (cost) penalty++;
   hintAt = S;
-  const what = first === 'weave' ? 'press Weave' : typeof first === 'number'
-    ? `${S.l >> first & 1 ? 'drop' : 'lift'} group ${first + 1}` : `take the ${YARNS[first].name} yarn`;
+  const what = stepWords(first);
   play('yarn');
   say(cost ? `Hint, for one move: ${what}.` : `Hint: ${what}.`);
   render(); keepWork();
+  pointAt(first);
+}
+const stepWords = first => first === 'weave' ? 'press Weave' : typeof first === 'number'
+  ? `${S.l >> first & 1 ? 'drop' : 'lift'} group ${first + 1}` : `take the ${YARNS[first].name} yarn`;
+const unpoint = () => document.querySelectorAll('.hinted').forEach(b => b.classList.remove('hinted'));
+function pointAt(first) {
+  unpoint();
   document.querySelector(first === 'weave' ? '#weave' : typeof first === 'number' ? `.group[data-g="${first}"]` : `.yarn[data-y="${first}"]`).classList.add('hinted');
+}
+
+/* ---------- the lesson ---------- */
+// What she says at each step of the shortest way through the first five rows of the first rug, in order. If First Bands
+// changes, change these with it. Off that path she still names the next step, in fewer words.
+const LESSON = [
+  'This is the loom. Its threads hang in groups, and each group has a number. Lift group 1, in the middle.',
+  'Now group 2. It has threads on both sides, because the rug is the same left and right.',
+  'We start at the bottom, and that row is all white. Take the white wool from the basket.',
+  'Now weave. The wool crosses every thread you have lifted.',
+  'The threads stay up, and the white is still in your hand. This row is black, so change only the wool.',
+  'Weave. The small arrows beside the picture show which row you are on.',
+  'White again.',
+  'And weave. You are getting the feel of it.',
+  'Two colors now: indigo in the middle, white at the sides. You are holding white, so drop group 1 and leave the middle bare.',
+  'Weave the sides. Wool in the wrong place has to be unpicked, and that costs you two moves.',
+  'The middle is still bare. Lift group 1.',
+  'Group 2 has its white, and the next row starts with the middle. Let group 2 down.',
+  'Take the indigo.',
+  'Weave. Wool only takes to bare threads, so the white is safe.',
+  'The same row again, and you are ready for it: indigo in your hand, the middle lifted. Weave.',
+  'Every lift, drop, change of wool and weave is a move, and a good weaver wastes none. Drop group 1.',
+  'Lift group 2 for the sides.',
+  'White for the sides.',
+  'Weave, and you have reached the middle of the rug.',
+];
+const LESSON_END = 'That is half. The rest is the same rows in reverse, so you can do it without me. If you get stuck, ask for a Hint.';
+const spot = s => [s.r, s.l, s.y, s.f].join();
+let script = null;                       // her words by the state of the loom
+function lessonScript() {
+  script = {};
+  let s = { r: 0, l: 0, y: null, f: 0 };
+  for (const words of LESSON) {
+    script[spot(s)] = words;
+    const { first } = solve(RUGS[0], s), f = s.f | s.l;
+    s = first === 'weave' ? (f === (1 << RUGS[0].n) - 1 ? { ...s, r: s.r + 1, f: 0 } : { ...s, f })
+      : typeof first === 'number' ? { ...s, l: s.l ^ 1 << first } : { ...s, y: first };
+  }
+}
+const teaching = () => SAVE.lesson && rug === RUGS[0] && !finished();
+function showLesson() {
+  if (teaching() && (S.r > rug.half.length || S.r === rug.half.length && S.f)) SAVE.lesson = false;     // past halfway: on your own
+  $('lesson').hidden = !teaching();
+  if (!teaching()) return;
+  if (S.r === rug.half.length) { $('lesson').firstChild.textContent = LESSON_END; return; }
+  if (!script) lessonScript();
+  const { first } = solve(rug, S);
+  const what = stepWords(first);
+  $('lesson').firstChild.textContent = script[spot(S)] || what[0].toUpperCase() + what.slice(1) + '.';
+  pointAt(first);
+}
+function endLesson() {
+  SAVE.lesson = false; unpoint(); render(); writeSave();
 }
 
 /* ---------- words and panels ---------- */
 let note = '', noteBad = false;
 function say(t, bad = false) {
   note = t; noteBad = bad; showMsg();
-  document.querySelectorAll('.hinted').forEach(b => b.classList.remove('hinted'));
+  unpoint(); showLesson();
 }
 function tip() {
   if (finished()) return 'Finished.';
-  if (rug === RUGS[0] && S.r === 0) {
+  if (rug === RUGS[0] && S.r === 0 && !teaching()) {
     if (!S.y) return 'Pick the white yarn from the basket.';
     if (S.l !== full()) return 'The bottom row is all white: lift groups 1 and 2.';
     return 'Now press Weave.';
@@ -494,44 +577,58 @@ const starText = k => '★'.repeat(k) + '☆'.repeat(3 - k);
 const starsFor = (m, par) => m <= par ? 3 : m <= Math.ceil(par * 1.25) ? 2 : 1;
 
 function done() {
-  const m = moves(), k = starsFor(m, rug.par), i = RUGS.indexOf(rug), s = Math.floor(i / 5);
+  const m = moves(), k = starsFor(m, rug.par), i = RUGS.indexOf(rug), first = !SAVE.made.includes(rug.name), last = i === RUGS.length - 1;
   rug.best = Math.max(rug.best, k);
   SAVE.best[rug.name] = rug.best;
+  if (first) { SAVE.made.push(rug.name); SAVE.blankets += blanketsFor(rug); }
   play('done');
-  $('overlay').innerHTML = `<div class="panel paper"><h3>${rug.name}</h3><div class="stars" aria-label="${k} of 3 stars">${starText(k)}</div>
+  view = news => panel(`<div class="panel paper"><h3>${rug.name}</h3><div class="stars" aria-label="${k} of 3 stars">${starText(k)}</div>
     <p>Woven in ${m} moves. ${m <= rug.par ? 'It cannot be done in fewer.' : `The fewest possible is ${rug.par}.`}</p>
-    ${owed(s) ? `<p>All five ${SETS[s]} rugs are woven, and your teacher has ${PRIZE.label} for you.</p>${prizeHtml(s)}` : ''}
+    <p>${last ? 'There it is. My eyes still know that one. Thank you. Now the pattern is yours to carry, and to teach.' : first ? 'A good Wool Blanket. You made it, so it is yours.' : 'You have your blanket from this one already. This time was for the practice.'}</p>
+    ${claimHtml(news)}
     <div class="row"><button class="btn" data-rug="${i}">Weave again</button>
-    ${RUGS[i + 1] ? `<button class="btn go" data-rug="${i + 1}">Next rug</button>` : '<button class="btn go" data-orders>Orders</button>'}</div></div>`;
-  $('overlay').classList.remove('hidden');
+    ${last ? '<button class="btn go" data-orders>Orders</button>' : `<button class="btn go" data-rug="${i + 1}">Next rug</button>`}</div></div>`);
+  view();
 }
-const earned = s => RUGS.slice(s * 5, s * 5 + 5).every(r => r.best > 0);
-const owed = s => IN_GAME && earned(s) && !SAVE.prizes.includes(PRIZES[s]);
-function prizeHtml(s) {
+let view = () => {};                     // draws the open panel again, with news about the blankets
+function panel(html) { $('overlay').innerHTML = html; $('overlay').classList.remove('hidden'); }
+
+function claimHtml(news = '') {
   if (!IN_GAME) return '';
-  if (owed(s)) return `<button class="btn go claim" data-prize="${s}" ${asking ? 'disabled' : ''}>Take the ${PRIZE.name}</button>`;
-  return `<div class="claim">${earned(s) ? `${PRIZE.name} taken` : `All five earn ${PRIZE.name}`}</div>`;
+  const n = SAVE.blankets, off = asking ? 'disabled' : '';
+  return `<div class="claims"><span role="status">${news ? news + ' ' : ''}${n ? `${n} Wool Blanket${n > 1 ? 's' : ''} folded here.` : ''}</span>
+    ${n ? `<button class="btn" data-load="1" ${off}>Load ${n > 1 ? 'one' : 'it'} on the wagon</button>` : ''}${n > 1 ? `<button class="btn" data-load="${n}" ${off}>Load all ${n}</button>` : ''}</div>`;
 }
-// Ask the Saloon to load the prize; it counts as taken only once the Saloon says it is on the wagon.
+// Ask the Saloon to load blankets; they leave the pile only when it says how many are on the wagon.
 let asking = null;
-function claim(s) {
-  if (asking || !owed(s)) return;
-  asking = { s, id: Math.random().toString(36).slice(2) };
-  asking.timer = setTimeout(() => { asking = null; showOrders('No answer from the main game. The prize is still yours to take.'); }, 4000);
-  window.parent.postMessage({ type: 'd2d-cashout', id: asking.id, prize: PRIZES[s] }, location.origin);
-  showOrders('Loading…');
+function claim(n) {
+  if (asking || !SAVE.blankets) return;
+  asking = { id: Math.random().toString(36).slice(2) };
+  asking.timer = setTimeout(() => { asking = null; view('No answer from the main game.'); }, 4000);
+  window.parent.postMessage({ type: 'd2d-cashout', id: asking.id, prize: 'blanket', n: Math.min(n, SAVE.blankets) }, location.origin);
+  view();
 }
 window.addEventListener('message', e => {
   const m = e.data;
   if (e.source !== window.parent || e.origin !== location.origin || !m || m.type !== 'd2d-cashout-result') return;
   if (!asking || m.id !== asking.id) return;
-  const { s } = asking;
   clearTimeout(asking.timer); asking = null;
-  if (m.ok) {
-    SAVE.prizes.push(PRIZES[s]); writeSave();
-    showOrders(`For the ${SETS[s]} rugs: ${PRIZE.label}, loaded on your ${m.wagon}.`);
-  } else showOrders(`${m.error || 'The prize could not be loaded.'} It will be kept for you here.`);
+  if (!m.ok) return view(m.error || 'That could not be loaded.');
+  const n = Math.min(SAVE.blankets, m.moved || 1);
+  SAVE.blankets -= n; writeSave();
+  view(`${n} loaded on your ${m.wagon}.`);
 });
+
+function showStory() {
+  view = showStory;
+  panel(`<div class="panel paper framed story"><img src="art/grandmother.webp" alt="An old woman with long braids, smiling over her loom">
+    <div><h3 aria-label="Atłʼóóh, the Weaver"><span aria-hidden="true">At<span class="lstroke">l</span>ʼóóh, the Weaver</span></h3>
+    <p>Come in and sit with me. My hands still know this work, but my eyes are going.</p>
+    <p>My mother taught me, and her mother taught her. Now there are new roads and new towns every year, and everyone is running, and no one can tell me where to. When you run that fast, remember where you come from. It is easy to drop.</p>
+    <p>There is one pattern I love best. It is the hardest, and I would like to see it one last time. So I will show you everything you need to get there.</p>
+    <div class="row"><button class="btn go" data-teach>Show me</button><button class="btn" data-skip>I know how to weave</button></div></div></div>`);
+}
+function told(lesson) { SAVE.told = true; SAVE.lesson = lesson; writeSave(); }
 
 function orderButton(r, i) {
   const foot = !isOpen(i) ? '<span class="locked">not yet open</span>'
@@ -539,19 +636,24 @@ function orderButton(r, i) {
   return `<button class="btn rug" data-rug="${i}" ${isOpen(i) ? '' : 'disabled'}><span>${i + 1}. ${r.name}</span>${foot}</button>`;
 }
 function showOrders(news = '') {
-  $('overlay').innerHTML = `<div class="panel paper wide"><h3>Orders</h3>${news ? `<p role="status">${news}</p>` : ''}
-    <div class="sets">${SETS.map((name, s) => `<div><h4>${name}</h4>${RUGS.slice(s * 5, s * 5 + 5).map((r, i) => orderButton(r, s * 5 + i)).join('')}${prizeHtml(s)}</div>`).join('')}</div>
-    <div class="row"><button class="btn" data-close>Back to the loom</button></div></div>`;
-  $('overlay').classList.remove('hidden');
+  view = showOrders;
+  panel(`<div class="panel paper wide"><h3>Orders</h3>
+    <div class="sets">${SETS.map((name, s) => `<div><h4>${name}</h4>${RUGS.slice(s * 5, s * 5 + 5).map((r, i) => orderButton(r, s * 5 + i)).join('')}</div>`).join('')}</div>
+    ${claimHtml(news)}
+    <div class="row"><button class="btn" data-story>How to weave</button><button class="btn" data-close>Back to the loom</button></div></div>`);
 }
 $('overlay').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.rug) start(+b.dataset.rug);
-  else if (b.dataset.prize) claim(+b.dataset.prize);
+  else if (b.dataset.load) claim(+b.dataset.load);
+  else if ('story' in b.dataset) showStory();
+  else if ('teach' in b.dataset) { told(true); start(0, true); }
   else if ('orders' in b.dataset) showOrders();
-  else if (finished()) start(RUGS.indexOf(rug));
-  else $('overlay').classList.add('hidden');
+  else {
+    if ('skip' in b.dataset) told(false);
+    if (finished()) start(RUGS.indexOf(rug)); else { $('overlay').classList.add('hidden'); render(); }
+  }
 });
 
 function yarnPicture(y) {
@@ -572,7 +674,7 @@ function render() {
   $('undo').disabled = !past.length || finished();
   $('clear').disabled = !past.length && !penalty;
   $('weave').disabled = $('hint').disabled = finished();
-  showMsg(); draw();
+  showMsg(); showLesson(); draw();
 }
 
 /* ---------- drawing ---------- */
@@ -813,6 +915,7 @@ $('hint').addEventListener('click', hint);
 $('sound').addEventListener('click', toggleSound);
 $('clear').addEventListener('click', () => start(RUGS.indexOf(rug), true));
 $('orders').addEventListener('click', () => showOrders());
+$('lesson').querySelector('button').addEventListener('click', endLesson);
 window.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || !$('overlay').classList.contains('hidden')) return;
   if (e.key >= '1' && e.key <= '6') toggle(e.key - 1);
@@ -831,6 +934,7 @@ window.addEventListener('resize', layout);
 showSound();
 layout();
 document.fonts.ready.then(draw);
+if (!SAVE.told) showStory();
 </script>
 </body>
 </html>
