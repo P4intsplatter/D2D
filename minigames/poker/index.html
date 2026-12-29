@@ -135,9 +135,11 @@
   #actions > button.go { font-size: 25px; padding: 0 30px; }
   body.tall #actions > button { height: 60px; font-size: 26px; }
   body.tall #actions > button.go { font-size: 28px; }
-  /* what you hold, and your chance of winning with it */
-  #read { position: absolute; right: 16px; top: 446px; text-align: right; font-size: 18px; line-height: 24px; font-style: italic; color: var(--gold); white-space: nowrap; pointer-events: none; }
-  body.tall #read { top: 566px; font-size: 19px; line-height: 23px; }
+  /* what you hold, and your chance of winning with it; at the left, on your turn, the last thing another player did */
+  #read, #last { position: absolute; top: 446px; font-size: 18px; line-height: 24px; font-style: italic; color: var(--gold); pointer-events: none; }
+  #read { right: 16px; text-align: right; white-space: nowrap; }
+  #last { left: 16px; width: 235px; }
+  body.tall #read, body.tall #last { top: 566px; font-size: 19px; line-height: 23px; }
   #read.folded { opacity: .45; }
   .waiting { font-size: 20px; font-style: italic; color: var(--paper-dim); }
   .raisebox { display: flex; align-items: center; gap: 6px; }
@@ -194,6 +196,16 @@
   .choices button small { display: block; font-size: 13px; color: var(--paper-dim); font-style: italic; }
   .choices button.on { background: linear-gradient(180deg, #b98460, var(--rust)); border-color: #6f472e; box-shadow: 0 0 0 2px var(--gold), 0 2px 6px rgba(0,0,0,.4); }
   .choices button.on small { color: var(--paper); }
+  .choices.games { flex-direction: column; gap: 6px; }
+  .choices.games button { flex: none; font-size: 18px; padding: 5px 12px 6px; }
+  .choices.games small { font-size: 15px; line-height: 1.25; }
+  /* lying down there is no height for one long column: a wider card, the table beside the cashing out */
+  .panel.menu .desc { min-height: 0; }
+  body:not(.tall) .panel.menu { width: 860px; }
+  body:not(.tall) .foot { display: flex; gap: 28px; }
+  body:not(.tall) .foot > div { flex: 1; }
+  .claims { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+  .claims button { font-size: 16px; padding: 4px 14px; }
   .panel .where { margin: 0; font-size: 20px; }
   .panel .where small { display: block; font-size: 14px; color: var(--paper-dim); font-style: italic; }
   .panel .desc { font-size: 16px; color: var(--paper-dim); font-style: italic; min-height: 44px; margin: 6px 0 0; }
@@ -225,6 +237,7 @@
   <canvas id="felt" aria-hidden="true"></canvas>
   <div id="seats"></div>
   <div id="center"><div id="pot"></div><div id="board"></div><div id="msg"></div></div>
+  <div id="last" role="status"></div>
   <div id="read"><div id="handName"></div><div id="odds"></div></div>
   <div id="actions"></div>
   <div id="overlay" class="hidden"></div>
@@ -273,8 +286,8 @@ const TABLES = {
 };
 const MIN_BUY = 20;            // fewer chips than this and the barkeep offers a stake
 const PARAMS = new URLSearchParams(location.search);
-// Cashing out: chips traded for goods loaded on the active wagon. The Saloon (src/ui/saloon_ui.js, PRIZES)
-// decides which good each prize is and adds it; keep the two lists in step. Only offered inside the game.
+// Cashing out: chips traded for goods, which wait here until the player loads them on the active wagon. The Saloon
+// (src/ui/saloon_ui.js, PRIZES) decides which good each prize is and adds it; keep the two lists in step. Only offered inside the game.
 const PRIZES = {
   whiskey: { chips: 150, name: 'Frontier Whiskey', label: 'a case of Frontier Whiskey' },
   watch:   { chips: 250, name: 'Railroad Watch',   label: 'a Railroad Watch' },
@@ -707,7 +720,10 @@ function drawBlanket(g, T, res, rnd, at, rise, y0) {
    ==================================================================== */
 function loadSave() {
   const base = { stack: START_STACK, hands: 0, biggest: 0, variant: 'holdem' };
-  try { return Object.assign(base, JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch (e) { return base; }
+  try { Object.assign(base, JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch (e) { /* storage blocked or damaged */ }
+  const had = base.goods || {};   // goods traded for, not yet loaded on a wagon
+  base.goods = Object.fromEntries(Object.keys(PRIZES).map(id => [id, Number.isInteger(had[id]) && had[id] > 0 ? had[id] : 0]));
+  return base;
 }
 function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* storage blocked */ } }
 const SAVE = loadSave();
@@ -718,7 +734,7 @@ const SAVE = loadSave();
 const G = {
   variant: SAVE.variant, table: WHERE, seats: [], dealer: 0, deck: [], board: [], pot: 0,
   msg: '', turn: -1, inHand: false, seated: false,
-  mode: 'none', opts: null, raiseTo: 0, sel: new Set(), waitText: '', dealt: new Set(),
+  mode: 'none', opts: null, raiseTo: 0, sel: new Set(), waitText: '', last: '', dealt: new Set(),
   humanResolve: null, discardResolve: null, drawDone: false,
 };
 const ME = () => G.seats[0];
@@ -824,7 +840,7 @@ async function playHand() {
   G.dealer = nextSeat(G.dealer);
   G.deck = newDeck(); G.board = []; G.pot = 0;
   for (const s of G.seats) Object.assign(s, { cards: [], up: [], bet: 0, contrib: 0, folded: false, allIn: false, acted: false, status: '', show: false, won: 0, drew: -1 });
-  G.mode = 'wait'; G.waitText = 'Dealing…'; G.turn = -1;
+  G.mode = 'wait'; G.waitText = 'Dealing…'; G.turn = -1; G.last = '';
   render();
   if (G.variant === 'stud') await playStud(t);
   else if (G.variant === 'draw') await playDraw(t);
@@ -897,6 +913,10 @@ async function playHoldem(t) {
   }
 }
 
+// "Raises to 6" on a player's plate is "Ezra raised to 6." on your turn. Your own moves are not told back to you.
+const PAST = { Folds: 'folded', Checks: 'checked', Calls: 'called', Bets: 'bet', Raises: 'raised', Draws: 'drew', Stands: 'stood' };
+function noteMove(s) { if (!s.human) G.last = `${s.char.short} ${s.status.replace(/^\w+/, w => PAST[w])}.`; }
+
 // One round of betting. rule: { limit: bet size } or { bb: big blind } for no limit.
 async function bettingRound(first, rule) {
   const S = G.seats;
@@ -939,7 +959,7 @@ async function bettingRound(first, rule) {
         }
         s.status = (opening ? `Bets ${to}` : `Raises to ${to}`) + (s.allIn ? ', all in' : '');
       }
-      s.acted = true;
+      s.acted = true; noteMove(s);
       render();
       await sleep(s.human ? 120 : 260);
     }
@@ -962,7 +982,7 @@ async function drawPhase() {
     }
     for (const j of idx) s.cards[j] = G.deck.pop();
     s.drew = idx.length;
-    s.status = idx.length ? `Draws ${idx.length}` : 'Stands pat';
+    s.status = idx.length ? `Draws ${idx.length}` : 'Stands pat'; noteMove(s);
     render(); await sleep(350);
   }
   G.turn = -1; G.drawDone = true;
@@ -1282,6 +1302,7 @@ function renderCenter() {
     $('board').innerHTML = h;
   } else $('board').innerHTML = '';
   $('msg').innerHTML = G.msg;
+  $('last').textContent = G.seated && (G.mode === 'act' || G.mode === 'draw') ? G.last : '';   // blank while the others are playing
   $('handName').textContent = G.seated ? myHandLabel() : '';
   $('read').classList.toggle('folded', G.seated && ME().folded);
 }
@@ -1341,14 +1362,16 @@ function showCard(html, buttons) {
 }
 function hideCard() { overlay.classList.add('hidden'); overlay.innerHTML = ''; overlayGo = null; }
 
-function showMenu(note = '') {
+// note: a word at the top. news: what became of a trade or a load, by Cash Out.
+function showMenu(note = '', news = '') {
   G.mode = 'none';
   $('info').textContent = '';
   drawTable();
   render();
   const broke = SAVE.stack < MIN_BUY;
   const vBtns = Object.entries(VARIANTS).map(([id, v]) =>
-    `<button class="${G.variant === id ? 'on' : ''}" data-v="${id}">${v.name}</button>`).join('');
+    `<button class="${G.variant === id ? 'on' : ''}" data-v="${id}">${v.name}<small>${v.blurb}</small></button>`).join('');
+  const held = Object.keys(PRIZES).filter(id => SAVE.goods[id] > 0);
   const t = TABLES[G.table];
   const buttons = broke
     ? [['Ask the Barkeep for a Stake', 'go', () => { SAVE.stack = START_STACK; writeSave(); showMenu('The barkeep slides you a stake of 100 chips. "Pay me back when your luck turns."'); }]]
@@ -1357,39 +1380,50 @@ function showMenu(note = '') {
     <h3>A Hand of Poker</h3><div class="rule"></div>
     ${note ? `<p class="note">${note}</p>` : ''}
     <p>Your chips: <span class="stake">${chipSVG()}${SAVE.stack}</span></p>
-    <div class="label">The Game</div><div class="choices">${vBtns}</div>
-    <p class="desc">${VARIANTS[G.variant].blurb}</p>
-    <div class="label">The Table</div>
+    <div class="label">The Game</div><div class="choices games">${vBtns}</div>
+    <div class="foot"><div><div class="label">The Table</div>
     <p class="where">${t.name(PLACE)} <small>${stakesText(t, G.variant)}</small></p>
-    <p class="desc">${t.blurb(PLACE)}</p>
-    ${IN_GAME ? `<div class="label">Cash Out</div><div class="choices">${Object.entries(PRIZES).map(([id, p]) =>
-      `<button data-prize="${id}"${SAVE.stack < p.chips || cashing ? ' disabled' : ''}>${p.name}<small>${p.chips} chips</small></button>`).join('')}</div>
-      <p class="desc">Trade chips for goods, loaded on your wagon to sell.</p>` : ''}`, buttons);
+    <p class="desc">${t.blurb(PLACE)}</p></div>
+    ${IN_GAME ? `<div><div class="label">Cash Out</div><div class="choices">${Object.entries(PRIZES).map(([id, p]) =>
+      `<button data-prize="${id}"${SAVE.stack < p.chips || asking ? ' disabled' : ''}>${p.name}<small>${p.chips} chips</small></button>`).join('')}</div>
+      <p class="desc" role="status">${news || (held.length ? 'Set aside for you:' : 'Trade chips for goods. They wait here until you load them on your wagon to sell.')}</p>
+      ${held.length ? `<div class="claims">${held.map(id => `<button data-load="${id}"${asking ? ' disabled' : ''}>Load ${SAVE.goods[id]} ${PRIZES[id].name}</button>`).join('')}</div>` : ''}</div>` : ''}</div>`, buttons);
+  overlay.firstElementChild.classList.add('menu');
   overlay.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { G.variant = b.dataset.v; showMenu(note); }));
-  overlay.querySelectorAll('[data-prize]').forEach(b => b.addEventListener('click', () => cashOut(b.dataset.prize)));
+  overlay.querySelectorAll('[data-prize]').forEach(b => b.addEventListener('click', () => trade(b.dataset.prize)));
+  overlay.querySelectorAll('[data-load]').forEach(b => b.addEventListener('click', () => load(b.dataset.load)));
 }
 
-// Ask the Saloon to load the prize; take the chips only once it says it did.
-let cashing = null;
-function cashOut(id) {
+// Chips for goods: the goods wait here (SAVE.goods), so a full wagon loses nothing.
+function trade(id) {
   const p = PRIZES[id];
-  if (!IN_GAME || cashing || !p || SAVE.stack < p.chips) return;
-  cashing = { id, ask: Math.random().toString(36).slice(2) };
-  cashing.timer = setTimeout(() => { cashing = null; showMenu('No answer from the main game. Your chips are as they were.'); }, 4000);
-  window.parent.postMessage({ type: 'd2d-cashout', id: cashing.ask, prize: id }, location.origin);
-  showMenu('Trading…');
+  if (!IN_GAME || asking || !p || SAVE.stack < p.chips) return;
+  SAVE.stack -= p.chips; SAVE.goods[id]++; writeSave();
+  showMenu('', `You trade ${p.chips} chips for ${p.label}. It is set aside for you.`);
+}
+// Ask the Saloon to load all of one good; they leave the pile only when it says how many are on the wagon.
+let asking = null;
+function load(id) {
+  if (!IN_GAME || asking || !SAVE.goods[id]) return;
+  asking = { id, ask: Math.random().toString(36).slice(2) };
+  asking.timer = setTimeout(() => { asking = null; if (!G.seated) showMenu('', 'No answer from the main game. Your goods are still here.'); }, 4000);
+  window.parent.postMessage({ type: 'd2d-cashout', id: asking.ask, prize: id, n: SAVE.goods[id] }, location.origin);
+  showMenu('', 'Loading…');
 }
 window.addEventListener('message', e => {
   const m = e.data;
   if (e.source !== window.parent || e.origin !== location.origin || !m || m.type !== 'd2d-cashout-result') return;
-  if (!cashing || m.id !== cashing.ask) return;
-  const p = PRIZES[cashing.id];
-  clearTimeout(cashing.timer);
-  cashing = null;
+  if (!asking || m.id !== asking.ask) return;
+  const { id } = asking;
+  clearTimeout(asking.timer);
+  asking = null;
+  let news = m.error || 'That could not be loaded.';
   if (m.ok) {
-    SAVE.stack -= p.chips; writeSave();
-    showMenu(`You trade ${p.chips} chips for ${p.label}. It's loaded on your ${m.wagon}.`);
-  } else showMenu(`${m.error || 'The trade fell through.'} Your chips are as they were.`);
+    const n = Math.min(SAVE.goods[id], m.moved || 1);
+    SAVE.goods[id] -= n; writeSave();
+    news = `${n} ${PRIZES[id].name} loaded on your ${m.wagon}.${SAVE.goods[id] ? ' There was no room for the rest.' : ''}`;
+  }
+  if (!G.seated) showMenu('', news);   // the player may have sat down meanwhile
 });
 
 function showRankings() {

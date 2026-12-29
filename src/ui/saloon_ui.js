@@ -27,11 +27,11 @@ const titleOf = (g) => (g.titleHtml ? `<span role="text" aria-label="${g.title}"
 
 // Minigame winnings cashed out for goods that go into the active wagon. Each game's page shows its own
 // prizes (PRIZES in minigames/<game>/index.html): keep them in step. A game can claim only its own.
-// A prize that waits in its game until it is loaded has a note for the news instead of a cost. One with `many` can be asked for
-// several at a time (n in the message); as many as fit are loaded.
+// Prizes wait in their game until the player loads them. note: words for the news. One with `many` can be asked for several
+// at a time (n in the message); as many as fit are loaded.
 const PRIZES = {
-  whiskey: { game: 'poker',  good: 'gateway_whiskey', cost: 150, unit: 'poker chips', label: 'a case of Frontier Whiskey' },
-  watch:   { game: 'poker',  good: 'pocket_watches',  cost: 250, unit: 'poker chips', label: 'a Railroad Watch' },
+  whiskey: { game: 'poker',  good: 'gateway_whiskey', many: true, note: (n) => `Traded poker chips for ${n > 1 ? `${n} cases` : 'a case'} of Frontier Whiskey.` },
+  watch:   { game: 'poker',  good: 'pocket_watches',  many: true, note: (n) => `Traded poker chips for ${n > 1 ? `${n} Railroad Watches` : 'a Railroad Watch'}.` },
   hardtack: { game: 'weevil', good: 'hard_tack',     many: true, note: (n) => `Rat bounty paid in Hard Tack${n > 1 ? `, ${n} boxes` : ', a box'}.` },
   peaches: { game: 'weevil', good: 'canned_peaches', many: true, note: (n) => `Rat bounty paid in Canned Peaches${n > 1 ? `, ${n} cases` : ', a case'}.` },
   coffee:  { game: 'weevil', good: 'coffee_beans',   many: true, note: (n) => `Rat bounty paid in Roasted Coffee${n > 1 ? `, ${n} sacks` : ', a sack'}.` },
@@ -44,7 +44,7 @@ let api = null;
 let onPacked = null;   // set while a real load is being packed: told once, true (packed well) or false
 
 // The open minigame asks to cash out: { type: 'd2d-cashout', id, prize, n? }. We answer
-// { type: 'd2d-cashout-result', id, ok, error?, wagon?, moved? }; the game takes its chips or points only on ok.
+// { type: 'd2d-cashout-result', id, ok, error?, wagon?, moved? }; the goods leave the game's own pile only on ok.
 function onMessage(e) {
   const frame = overlay && overlay.querySelector('iframe');
   if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin) return;
@@ -55,7 +55,7 @@ function onMessage(e) {
   if (m && m.type === 'd2d-soap') { if (openGame === 'soap') frame.contentWindow.postMessage({ type: 'd2d-soap-result', id: m.id, ...api.soap(m.what, m.amount) }, location.origin); return; }
   if (!m || m.type !== 'd2d-cashout') return;
   const p = Object.hasOwn(PRIZES, m.prize) && PRIZES[m.prize].game === openGame ? PRIZES[m.prize] : null;
-  const r = p ? api.grantPrize(p.good, p.note || `Traded ${p.cost} ${p.unit} for ${p.label}.`, p.many && Number.isInteger(m.n) ? Math.max(1, m.n) : 1) : { ok: false, error: 'No such prize.' };
+  const r = p ? api.grantPrize(p.good, p.note, p.many && Number.isInteger(m.n) ? Math.max(1, m.n) : 1) : { ok: false, error: 'No such prize.' };
   frame.contentWindow.postMessage({ type: 'd2d-cashout-result', id: m.id, ...r }, location.origin);
 }
 
