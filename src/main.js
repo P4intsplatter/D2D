@@ -183,7 +183,7 @@ function logLevels(ups) {
 // ---------- api for UI modules ----------
 function buildApi() {
   return {
-    data: { towns: data.towns, goods: data.goods, wagons: data.wagons, roadOverrides: (data.roads && data.roads.overrides) || [] },
+    data: { towns: data.towns, goods: data.goods, wagons: data.wagons },
     lonLatOf,
     town: townById,
     townName: (id) => (townById(id) ? townById(id).name : id),

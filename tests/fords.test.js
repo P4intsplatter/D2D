@@ -28,7 +28,7 @@ const HOURS = RULES.fords.hours;
 
 // ---- the data ----
 assert.deepEqual(SIZES, ['small', 'medium', 'large'], 'three ford sizes, by index');
-assert.deepEqual(A.ferries, [4276, 4328], 'the two ferries are the Galveston Bay and Columbia crossings');
+assert.deepEqual(A.ferries.map((e) => R.crossings[e]).sort(), ['Columbia River crossing', 'Galveston Bay narrow ferry approach'], 'the two ferries are the Galveston Bay and Columbia crossings');
 for (const [e, list] of Object.entries(A.fords)) {
   assert.ok(!A.ferries.includes(Number(e)), `edge ${e}: a ferry is not also a ford`);
   const km = R.edges[Number(e)][4];

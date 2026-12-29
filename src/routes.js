@@ -1,20 +1,20 @@
-// routes.js: pure. Finds the road a wagon takes between two towns in a given year (data/roads.json, built from the map
-// freeze by tools/build_roads.js). No DOM, no real time.
+// routes.js: pure. Finds the road a wagon takes between two towns in a given year (data/roads.json, built from the
+// owner's drawn roads by tools/build_roads.js). No DOM, no real time.
 //
 // Rules (docs/MAP.md):
 // - Only wagon roads (historical and the fictional freight trails) and cattle trails; edges are usable in
 //   fromYear <= year < toYearExclusive.
-// - Lines join where the map graph says they do (a shared node of the same mode, or a town), and, since 2.0-alpha.15,
-//   where two of these roads cross or a dead end meets another road: tools/build_roads.js adds a junction node there
-//   (wagon roads and cattle trails alike; never near a settlement, never on a ferry). Rail, river and coast never join.
+// - Roads join where they cross or an end of one meets another (tools/road_join.js), wagon roads and cattle trails alike.
+//   Rail, river and coast never join.
 // - A town is a junction (the wagon may pass through it, and change between a wagon road and a cattle trail there) once
 //   its road access opens, which is its founding/reference year. That holds for all 75 map settlements, including the
 //   30 the game does not trade at yet; whether you can trade somewhere is world.isActive's business, not this module's.
-// - Distances are the map's own km. Water crossings (crossingRequirement) are reported, not yet priced (Milestone 4.2).
+// - Distances are measured along the drawn roads. Water crossings (crossingRequirement) are reported, not yet priced (Milestone 4.2).
 //
 // A road ("road" object, stored on trips) is { km, pts: [lon, lat, lon, lat, ...], marks: [[ptIndex, kmAlong, vertex]],
 // crossings: [text], mix: { "terrain|class": km } }. Marks are the graph vertices the road passes ("n<node>" or
-// "t:<townId>"), so a reroute can leave the road at any of them. The mix (2.0-alpha.16, from data/road_attrs.json) is how
+// "t:<townId>"), so a reroute can leave the road at any of them. net says which road
+// network those numbers belong to: a road saved on an older one is read by its towns and by where its junctions lay. The mix (2.0-alpha.16, from data/road_attrs.json) is how
 // many km of the road run through each terrain on each class of road; travel.js turns it into time and wear. Roads
 // saved before alpha.16 have no mix. The zones (2.0-alpha.17) are its km inside each danger area of road_dangers.json,
 // { "areaId|class": km }, whatever the year: travel.js applies the years. Roads saved before alpha.17 have no zones.
@@ -202,6 +202,7 @@ function assemble(startV, hops, prefix = null) {
     marks.push([pts.length / 2 - 1, km, vKey(h.v)]);
   }
   const road = { km: Math.round(km * 1000) / 1000, pts, marks, crossings };
+  if (R.net) road.net = R.net;
   if (mix) { for (const k of Object.keys(mix)) mix[k] = Math.round(mix[k] * 1000) / 1000; road.mix = mix; }
   if (zones) { for (const k of Object.keys(zones)) zones[k] = Math.round(zones[k] * 1000) / 1000; road.zones = zones; }
   if (passes) road.passes = passes; // where the road crosses a pass that can close, from the road's start
@@ -276,6 +277,17 @@ function slice(road, kmA, kmB) {
   return kmB < kmA ? out.reverse() : out;
 }
 
+// The vertex a mark of `road` stands for now, or -1. A junction of a road saved on another network has another number
+// here: take the one within SAME_KM of where it lay.
+const SAME_KM = 1;
+function markVertex(road, [i, , key]) {
+  if (!key) return -1;
+  if (key.startsWith('t:') || road.net === R.net) return vIndex(key);
+  const at = [road.pts[2 * i], road.pts[2 * i + 1]]; let best = -1, near = SAME_KM;
+  R.nodes.forEach((p, v) => { if (Math.abs(p[1] - at[1]) > 0.02) return; const d = greatCircleKm(at, p); if (d < near) { near = d; best = v; } });
+  return best;
+}
+
 /**
  * The road from a point part-way along `road` (at `kmAlong`) to a town: the wagon may carry on or turn back to any
  * junction it has passed or is heading for, then take the shortest open road (or the cheapest by `weight`; the stretch
@@ -285,7 +297,7 @@ export function fromRoad(year, road, kmAlong, toId, weight = null, prefixRate = 
   if (!R || !townIx.has(toId) || !road || !road.marks) return null;
   const here = Math.max(0, Math.min(road.km, kmAlong));
   const seeds = [];
-  for (const [, k, key] of road.marks) { const v = key ? vIndex(key) : -1; if (v >= 0) seeds.push({ v, km: Math.abs(k - here), cost: Math.abs(k - here) * (weight ? prefixRate : 1), k }); }
+  for (const mark of road.marks) { const k = mark[1], v = markVertex(road, mark); if (v >= 0) seeds.push({ v, km: Math.abs(k - here), cost: Math.abs(k - here) * (weight ? prefixRate : 1), k }); }
   const goal = townIx.get(toId);
   const r = shortest(year, seeds, goal, weight, blocked);
   if (!r) return null;

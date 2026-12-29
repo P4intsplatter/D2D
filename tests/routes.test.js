@@ -1,9 +1,10 @@
-// routes.js: the road network from the map freeze (data/roads.json). Checks the handoff's connectivity figures, the
-// junction rules (towns only, and only once founded), shapes, symmetry and rerouting from mid-road.
+// routes.js: the road network built from the owner's drawing (data/roads.json). Checks that it is the drawing, that every
+// town is on it, that a town is a junction only once founded, shapes, symmetry and rerouting from mid-road.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as routes from '../src/routes.js';
-import { build } from '../tools/build_roads.js';
+import { build, drawnRoads } from '../tools/build_roads.js';
+import { lengthKm } from '../tools/road_join.js';
 
 const load = (p) => JSON.parse(fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
 const roads = load('data/roads.json');
@@ -21,74 +22,49 @@ function groups(year, ids) {
   }
   return out.sort((a, b) => b.length - a.length);
 }
-const activeMap = (y) => mapTowns.filter((t) => t.founded <= y).map((t) => t.id);
 const activeGame = (y) => gameTowns.filter((t) => t.founded <= y).map((t) => t.id);
 
-// The handoff's figures for all 75 markets, on the map's own dates (no game overrides): 35 of 44 together in 1860 (a seven-town
-// Texas/northern Mexico cluster, Pueblo and Yankton alone), then every active market connected from 1861 to 1890.
-routes.init(build({ useOverrides: false, junctions: false }));
+// The built files agree with the drawing, and every road in it is there with its years, its kind and its length.
 {
-  const g = groups(1860, activeMap(1860));
-  assert.equal(activeMap(1860).length, 44);
-  assert.equal(g[0].length, 35);
-  assert.deepEqual(g.slice(1).map((x) => x.length).sort(), [1, 1, 7]);
-  assert.ok(g.some((x) => x.length === 1 && x[0] === 'pueblo') && g.some((x) => x.length === 1 && x[0] === 'yankton'));
-  assert.ok(g.find((x) => x.length === 7).includes('galveston'));
-  for (let y = 1861; y <= 1890; y++) assert.equal(groups(y, activeMap(y)).length, 1, `all map markets connected in ${y}`);
-  assert.equal(routes.find(1860, 'denver', 'pueblo'), null, 'on the map dates Pueblo has no wagon road in 1860');
-}
-routes.init(roads);
-
-// The game's overrides (data/road_overrides.json): Denver-Pueblo and Pueblo-Las Vegas open in 1860, so Pueblo joins the
-// main network and Denver reaches Santa Fe directly; City of Kansas-Dallas opens in 1860, so Texas joins too. Only fictional trails may be moved.
-{
-  assert.ok(roads.overrides.length >= 1);
-  const g = groups(1860, activeMap(1860));
-  assert.equal(g[0].length, 43, 'Pueblo and the Texas/northern Mexico cluster join the main network in 1860');
-  assert.ok(g[0].includes('pueblo') && g[0].includes('galveston'));
-  assert.ok(routes.find(1860, 'omaha', 'galveston'), 'Omaha reaches Galveston in 1860 by City of Kansas-Dallas');
-  assert.ok(g.some((x) => x.length === 1 && x[0] === 'yankton'), 'Yankton still has no road in 1860');
-  assert.ok(Math.abs(routes.km(1860, 'denver', 'pueblo') / routes.KM_PER_MILE - 118) < 2, 'Denver-Pueblo is 118 miles');
-  assert.ok(routes.km(1860, 'denver', 'santa_fe') / routes.KM_PER_MILE < 450, 'Denver-Santa Fe goes by Pueblo');
-  const feats = load('map/data/routes.geojson').features;
-  for (const o of roads.overrides) assert.ok(feats.some((f) => f.properties.sourceId === o.sourceId && f.properties.sourceKey === o.sourceKey && f.properties.basis === 'gameplay-corridor'), `override ${o.sourceKey} is a fictional trail`);
+  const built = build(), drawn = drawnRoads();
+  assert.deepEqual(built.roads, roads, 'data/roads.json is up to date (node tools/build_roads.js)');
+  const km = new Map(); for (const e of roads.edges) km.set(e[5], (km.get(e[5]) || 0) + e[4]);
+  for (const r of drawn) {
+    const own = roads.edges.filter((e) => e[5] === r.n);
+    if (!own.length) { assert.ok(lengthKm(r.pts) < 1, `road ${r.n} is only a scrap between two roads that meet`); continue; }
+    assert.ok(own.every((e) => e[2] === r.from && e[3] === r.to + 1 && e[6] === r.kind && e[8] === (r.kind === 'trail' ? 'cattle' : 'wagon')), `road ${r.n} keeps its years and its kind`);
+    assert.ok(Math.abs(km.get(r.n) - lengthKm(r.pts)) < 2.5, `road ${r.n} keeps its length (${km.get(r.n)} of ${lengthKm(r.pts)})`);
+  }
 }
 
-// Junctions where roads cross (2.0-alpha.15): the map's nodes keep their numbers (saved trips name them), every map
-// edge keeps its km in total, ferries are never split, no junction sits near a settlement, and no road gets longer.
+// Every town founded by then is on one network, from the first year to the last (Abilene, KS, is not a game town and has
+// its first road in 1860 from the south).
 {
-  const plain = build({ junctions: false });
-  assert.ok(roads.firstJunction === plain.nodes.length && roads.nodes.length > roads.firstJunction, 'junctions come after the map nodes');
-  for (let i = 0; i < plain.nodes.length; i++) assert.deepEqual(roads.nodes[i], plain.nodes[i], `map node ${i} keeps its number`);
-  const kmBy = (r) => { const m = new Map(); for (const e of r.edges) m.set(e[5], (m.get(e[5]) || 0) + e[4]); return m; };
-  const a = kmBy(plain), b = kmBy(roads);
-  for (const [fid, km] of a) assert.ok(Math.abs(b.get(fid) - km) < 0.01, `map edge ${fid} keeps its km (${km} vs ${b.get(fid)})`);
-  for (const i of Object.keys(roads.crossings)) {
-    const e = roads.edges[i];
-    assert.ok(e[0] < roads.firstJunction && e[1] < roads.firstJunction, 'a ferry crossing is never split');
+  for (let y = 1860; y <= 1890; y++) assert.equal(groups(y, activeGame(y)).length, 1, `all game towns connected in ${y}`);
+  assert.ok(routes.find(1860, 'omaha', 'galveston') && routes.find(1860, 'denver', 'santa_fe') && routes.find(1860, 'denver', 'yankton'));
+}
+
+// A trip saved on another network (its junction numbers mean nothing here) still goes on, turns back and turns off.
+{
+  const old = load('tools/roads_old.json');
+  for (const [a, b, c] of [['denver', 'santa_fe', 'albuquerque'], ['omaha', 'san_francisco', 'denver'], ['portland', 'boise', 'seattle'], ['galveston', 'omaha', 'fort_worth']]) {
+    routes.init(old); const r = routes.find(1875, a, b); routes.init(roads);
+    assert.ok(r && !r.net);
+    for (const share of [0.05, 0.4, 0.9]) for (const to of [a, b, c]) {
+      const here = r.km * share, p = routes.pointAt(r, here), on = routes.fromRoad(1875, r, here, to);
+      assert.ok(on && on.net === roads.net && on.marks.at(-1)[2] === 't:' + to, `${a}-${b} at ${share}: on to ${to}`);
+      assert.ok(routes.greatCircleKm(p, [on.pts[0], on.pts[1]]) < 0.01, 'from where the wagon is');
+      let far = 0; for (let i = 0; i + 3 < on.pts.length; i += 2) far = Math.max(far, routes.greatCircleKm([on.pts[i], on.pts[i + 1]], [on.pts[i + 2], on.pts[i + 3]]));
+      assert.ok(far < 160 && on.km >= routes.greatCircleKm(p, routes.placeOf(to)) * 0.98, `${a}-${b} at ${share} to ${to}: no jump across the map (${far} km)`);
+    }
   }
-  const places = Object.values(roads.places).map((p) => p.lonlat);
-  for (let n = roads.firstJunction; n < roads.nodes.length; n++) {
-    const p = roads.nodes[n];
-    assert.ok(places.every((t) => routes.greatCircleKm(p, t) > 4.5), `junction ${n} is not at a settlement`);
-  }
-  const before = (y, x, z) => { routes.init(plain); const k = routes.km(y, x, z); routes.init(roads); return k; };
-  for (const [x, z] of [['denver', 'fort_laramie'], ['denver', 'salt_lake_city'], ['denver', 'santa_fe'], ['omaha', 'galveston'], ['santa_fe', 'el_paso']]) {
-    const k0 = before(1860, x, z), k1 = routes.km(1860, x, z);
-    assert.ok(k1 <= k0 + 1e-6, `${x}-${z} is no longer with junctions (${k0} -> ${k1})`);
-  }
-  // the case that asked for them: Denver to Fort Laramie crossed the Overland Trail near Julesburg without joining it
-  assert.ok(Math.abs(routes.km(1860, 'denver', 'fort_laramie') / routes.KM_PER_MILE - 328) < 3, 'Denver-Fort Laramie is about 328 mi in 1860 (678 without junctions)');
 }
 
 // The game's 45 towns: roads may pass through the 30 towns the game does not trade at yet, so every founded game town
-// is reachable from every other from 1861 on (Virginia City MT and Elko depend on that).
+// is reachable from every other from 1861 on.
 {
-  for (let y = 1861; y <= 1890; y++) assert.equal(groups(y, activeGame(y)).length, 1, `all game towns connected in ${y}`);
   assert.ok(routes.find(1870, 'denver', 'virginia_city_mt'), 'Virginia City MT has a road');
   assert.ok(routes.find(1870, 'denver', 'elko'), 'Elko has a road');
-  assert.equal(routes.find(1860, 'denver', 'yankton'), null, 'no wagon road to Yankton in 1860');
-  assert.ok(routes.find(1861, 'denver', 'yankton'), 'it opens in 1861');
 }
 
 // A town is a junction only once it is founded: before that no road may pass through it.

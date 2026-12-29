@@ -15,34 +15,28 @@
   - Snow: the month's winter weight.
   - Roads, rail, rivers and coastal lines: those open in the game year.
 - **Towns:** the game's 45 towns use the map's ids, positions and founding years (`validate.js` checks this). The map's other 30 settlements are not markets yet.
-- **Roads:** `tools/build_roads.js` builds `data/roads.json` from `map/data/route-graph.json`, `routes.geojson` and `towns.geojson`. `validate.js` fails if it is out of date. `src/routes.js` finds the shortest open road for a given year.
-  - **Modes:** wagon roads (historical, plus the fictional freight trails and connectivity corridors) and cattle trails. Rail, river and coastal routes are drawn but not used.
-  - **Junctions:** lines join where the graph says so (a shared node of the same mode, or a town), and, since 2.0-alpha.15, where two roads cross. A town is a junction from its founding/reference year, including the 30 the game does not trade at. Virginia City MT and Elko depend on that.
-  - **Crossroads (2.0-alpha.15):** where two wagon roads or cattle trails cross on the map, or a road's dead end stops within 1 km of another road, `tools/build_roads.js` joins them at a new node. Wagon roads and cattle trails join each other there too. Rules:
-    - Never within 5 km of a settlement: towns are junctions on their own terms, from their founding.
-    - Never on a ferry crossing.
-    - Crossings closer than 300 m become one junction.
-    - Each road is split at the junction, and each piece gets its share of the map's km by its length along the line, so the map's total km per road is unchanged.
-    - The new nodes are numbered after the map's own (`roads.firstJunction`), so saved trips keep their junction names.
-    - Rail, river and coastal lines are not used by wagons and never join.
-    - 333 junctions. No route between game towns got longer. Of 946 town pairs in 1875, 825 got shorter, by a median 5%. Denver–Fort Laramie in 1860 went from 678 to 328 mi (the Denver trail crossed the emigrant road near Julesburg without joining it); Denver–Salt Lake City from 1,463 to 1,112 mi; Denver–Virginia City MT in 1865 from 1,738 to 1,006 mi.
-    - Where the Oregon and California trail variants braid along the Platte they cross each other about twenty times, and each crossing is a junction: wagons may switch between parallel ruts.
-  - **Years:** an edge is open in `fromYear <= year < toYearExclusive`. A trip keeps the road it started on.
-  - **Distance:** the map's km, shown as miles. Shapes in `roads.json` are thinned to about 200 m to keep saves small; distances are not re-measured.
+- **Roads (drawn by the owner, 28 Dec 2026):** `tools/roads_drawn.geojson`, made on the drawing page `tools/route_editor.html`, takes the place of the atlas's wagon roads and cattle trails, on the map and in travel. `tools/build_roads.js` builds `data/roads.json` from it and from the towns in `map/data/towns.geojson`. `validate.js` fails if it is out of date. `src/routes.js` finds the shortest open road for a given year.
+  - **To change a road:** open the file on the drawing page, save, put the saved file at `tools/roads_drawn.geojson`, then run `node tools/build_roads.js`, `node tools/build_road_attrs.js`, `node tools/build_route_tiles.js` and `npm test`, and bump `MAP_CACHE` in `sw.js`.
+  - **Kinds:** main road, wagon road and cattle trail. 224 roads, 19,624 miles, 294 edges. Rail, river and coastal routes still come from the atlas; they are drawn but not used.
+  - **Junctions:** roads join where they cross and where an end of one meets another (`tools/road_join.js`, the same rules as on the drawing page). A town is a junction from its founding year, including the 30 the game does not trade at.
+  - **Years:** each road has its own; an edge is open in `fromYear <= year < toYearExclusive`. A trip keeps the road it started on.
+  - **Distance:** measured along the drawn road, shown as miles.
   - **Reroute:** the wagon carries on, or turns back to a junction on its road, then takes the road the player picked (the shortest unless they pick another).
+  - **Saved trips:** a trip in a save keeps its whole road, so it arrives on it. `roads.net` names the network its junction numbers belong to; on another one, `routes.fromRoad` finds the junctions by where they lay, within 1 km.
+  - **Not in the game yet:** the danger and weather the owner set for each road. They are in the drawing, and `build_roads.js` leaves them out.
+  - The atlas's roads as the game had them are in `tools/roads_old.json`, for the drawing page to compare with and follow.
 - **Speed, time and wear** (2.0-alpha.16, `docs/ROADS.md`): each stretch of road is timed at the wagon's speed for the terrain it crosses, slowed on wagon roads and trails for heavier wagons, plus skills and trail events. Every road wears the wagon a little, by road class and terrain. The map's terrain, snow and water depth are pictures, not measured slopes, so terrain comes from hand-drawn areas:
   - `data/road_regions.json` (37 areas, reviewed by the owner in `tools/regions_preview.html`): mountain, desert or forest; everywhere else is plains. Where areas overlap, the first terrain in `order` wins.
-  - `data/road_rules.json`: road classes (main road: the five National Historic Trails; trail: cattle trails; wagon road: everything else), their slowdown and wear, and wear by terrain.
+  - `data/road_rules.json`: road classes (main road, wagon road and trail, as each road was drawn), their slowdown and wear, and wear by terrain.
   - `data/road_dangers.json` (2.0-alpha.17, 25 areas by period, approved by the owner, shown in `tools/regions_preview.html`, Dangers): outlaw country and war-year unrest; see `docs/ROADS.md`.
   - `data/road_attrs.json`, built by `node tools/build_road_attrs.js` from `roads.json`, the areas, the rules and the danger areas: each edge's class, km in each terrain, and km inside each danger area (`zones`; the years apply in play). **Rebuild it after `tools/build_roads.js`.** `validate.js` checks it is up to date.
-  - Totals: plains 14,606 mi, desert 3,896, mountain 1,438, forest 456; main roads 9,173 mi, wagon roads 9,722, trails 1,501.
+  - Totals: plains 13,026 mi, desert 4,172, mountain 1,923, forest 502; main roads 6,908 mi, wagon roads 9,470, cattle trails 3,246.
   - There is no river terrain along the road: river towns are slow to reach only through fords and ferries, which come in alpha.19.
 
 ## Connectivity (game towns)
 | Year | Wagon-connected |
 |---|---|
-| 1860 | 26 of 27 together (Texas joins by City of Kansas–Dallas, 2.0-alpha.15); Yankton with no road |
-| 1861 onward | every founded game town |
+| 1860 onward | every founded game town (Yankton too, which had no road in 1860 until 28 Dec 2026) |
 
 ## Town icons (27 Dec 2026)
 The owner's engravings, `art/town_<name>.webp`, three times their size on the map, with a thin pale edge so that they stand out. `iconOf` in `src/status.js` picks one, by what the player knows of the town:
@@ -54,7 +48,7 @@ The owner's engravings, `art/town_<name>.webp`, three times their size on the ma
 | `city` | booming for good: the hubs, and the home town with every gift. A hub's own booms show only on its Town page |
 | `hub` | nothing yet: a city of the Gilded Age, for Milestone 9 |
 
-The map leaves out the game's own trails that lead only to a camp (`trailsOnlyTo` in `src/routes.js`): Cheyenne-Denver before 1867, Fort Benton-Helena before 1864, and Abilene-Wichita before 1863, when it goes on to Fort Worth. Trails that go on to somewhere else stay, and so do documented roads. One branch of the Oregon Trail ends at Boise before Boise is founded.
+The map leaves out invented roads and cattle trails that lead only to a camp (`trailsOnlyTo` in `src/routes.js`), such as Cheyenne-Denver before 1867, Fort Benton-Helena before 1864, and Abilene-Wichita before 1863, when it goes on to Fort Worth. Roads that go on to somewhere else stay, and so do documented ones.
 
 ## Wagons on the map (27 Dec 2026)
 The owner's engravings, seven frames in one picture: `art/wagon.webp`, each frame 180 x 111, three times its size on the map. From the side, heading right: standing, a short step, a long step. Then two from the front and two from behind. `src/ui/wagon_sprite.js` picks the frame, `map_view.js` draws it (`onRoad`):
@@ -63,16 +57,10 @@ The owner's engravings, seven frames in one picture: `art/wagon.webp`, each fram
 - **Glide:** the clock still moves twice a second. `mapHour` in `src/main.js` adds the real time since then, for the map only.
 - **Parked,** a wagon stands to the right of its town, seen from the side.
 
-## Game overrides (`data/road_overrides.json`)
-The game may open a **fictional gameplay trail** (basis `gameplay-corridor`) in another year than the map gives. `tools/build_roads.js` applies the change when it builds `data/roads.json`, moves the town access that opened with the trail, never earlier than the town's founding, and refuses any road that is not a fictional trail. The map view shows the trail from the same year. Documented historical dates are never moved, and `map/` is never edited.
+## Opening years
+Each road's years are in the drawing. Documented historical dates are never moved, except where the owner chose to keep a road open longer; its true years are then in `documented` in the drawing. `data/road_overrides.json`, which moved three invented trails to 1860, is no longer read: the drawing has their years.
 
-| Trail | Map | Game | Why |
-|---|---|---|---|
-| Denver–Pueblo | 1861 | 1860 | balance, 2.0-alpha.11 |
-| Pueblo–Las Vegas NM | 1862 | 1860 | balance, 2.0-alpha.11 |
-| City of Kansas–Dallas | 1861 | 1860 | joins Texas to the 1860 network, 2.0-alpha.15 |
-
-With these, Denver in 1860 reaches Pueblo at 118 mi, Santa Fe at 439 mi and Fort Laramie at 328 mi (678 before the crossroads), and Omaha reaches Fort Worth at 970 mi and Galveston at 1,220 mi. On the map's own dates Denver's only 1860 roads run northeast and Santa Fe is a 3,584-mi detour; `tests/routes.test.js` checks both.
+In 1860 Denver reaches Pueblo at 116 mi, Santa Fe at 325 mi and Fort Laramie at 333 mi, and Omaha reaches Fort Worth at 1,012 mi and Galveston at 1,261 mi.
 
 ## Performance (2.0-alpha.12)
 Phones lagged. Measured in the desktop app's browser at 375×812 and 2× (a mid-range Android is several times slower):
@@ -94,7 +82,7 @@ What changed, all in `src/ui/map_view.js` unless named:
 `validate.js` checks that `tiles/streams/` was built from the current streams; `node tools/build_stream_tiles.js --check` compares every tile (about 15 s). `.gitattributes` marks `*.pbf` as binary so git never changes them. `tests/stream_tiles.test.js` reads tiles back with its own decoder.
 
 ### Route tiles and failed squares (after 2.0-alpha.19)
-- **Route tiles.** `tools/build_route_tiles.js` does for `routes.geojson` (6.6 MB) what the stream tiles do: `tiles/routes/`, zoom 4–10, 3,447 tiles, 1.9 MB. The opening view on a phone loads about 100 KB of routes. Compared with the single file at five zooms in 1860 and 1885, at most 0.24% of pixels differ. Wagons do not use these; their roads are `data/roads.json`.
+- **Route tiles.** `tools/build_route_tiles.js` does for `routes.geojson` (6.6 MB) what the stream tiles do: `tiles/routes/`, zoom 4–10. Since 28 Dec 2026 the wagon roads and cattle trails in them are the owner's drawn ones, in the same line styles: 3,834 tiles, 1.7 MB. Before that: The opening view on a phone loads about 100 KB of routes. Compared with the single file at five zooms in 1860 and 1885, at most 0.24% of pixels differ. Wagons do not use these; their roads are `data/roads.json`.
 - **Border scraps.** The atlas kept hundreds of loose bits of shoreline as borders, most round Puget Sound and the Gulf. `borders.js` leaves out any loose piece under 60 km, except along the 49th parallel. On 28 Dec 2026 the owner had the same pieces cut from `map/data/political-boundaries.geojson` itself: 349 of 496 lines, the other 147 renumbered, their coordinates unchanged. The clean-up in `borders.js` stays, because a new freeze would bring them back.
 - **Tinted borders** (owner, 27 Dec 2026, after hand-tinted maps of the period). The atlas has border lines but not which side is whose. `borders.js` closes them into a network (filling the gaps the atlas left on the 49th parallel), walks its faces and finds each territory by the atlas's own name label inside it. The map then draws a thin ink line and, just inside it, a band in the territory's color. Five colors, chosen so that no two neighbors share one in any of the 23 periods (`tests/borders.test.js`). The atlas files are unchanged.
 - **Failed squares.** A square that fails to download is shown blurred from the zoom above. MapLibre never asks for it again, so `map_view.js` does: after 2, 4, 8, 16, then every 30 seconds while it is on screen, and at once when the connection returns.
@@ -108,7 +96,7 @@ Terrain is about 20,000 small image files, each its own download, so on a phone 
 
 ## Not done (Milestone 4.2 and later)
 - Passes that close for the season (2.0-alpha.18, `data/road_passes.json`): each lists its road edges and summit; a closed pass is marked with a red bar at each way in (`waysIn` in `src/routes.js`) and small red x's along the road between them.
-- Fords (alpha.19, `data/road_attrs.json`): 184 river crossings on 98 roads. They are timed but not drawn on the map yet. Ferries charge a fee per crossing, shown in the route list (`docs/ROADS.md`).
+- Fords (alpha.19, `data/road_attrs.json`): 169 river crossings on 86 stretches of road. They are timed but not drawn on the map yet. Ferries charge a fee per crossing, shown in the route list (`docs/ROADS.md`).
 - The Galveston Bay ferry and the Columbia River crossing (`roads.crossings`): priced per cwt of cargo and waited at (alpha.19).
 - Rail, river and coastal shipping as paid services; player-built or upgraded roads; closures.
 - Railroad source redistribution rights are unverified for commercial release.

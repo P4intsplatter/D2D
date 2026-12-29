@@ -46,11 +46,11 @@ s.clock.hour = 0;
 
 // 3. the game's own trails to a place that is not a town yet are left off the map until it is founded
 const camps = (y) => data.towns.filter((t) => t.founded > y).map((t) => t.id), hidden = (y) => routes.trailsOnlyTo(y, camps(y));
-for (const [key, year] of [['gameplay-trails:cheyenne-denver', 1867], ['gameplay-trails:fort-benton-helena', 1864],
-  ['gameplay-trails:abilene-wichita', 1863]]) { // from 1863 it goes on to Fort Worth, so it no longer leads only to Wichita (1868)
+for (const [key, year] of [['wagon:153', 1867], ['wagon:82', 1864], ['trail:281', 1868], // Cheyenne-Denver, Fort Benton-Helena, Laramie
+  ['wagon:228', 1863]]) { // from 1863 it goes on to Fort Worth, so it no longer leads only to Wichita (1868)
   assert.ok(hidden(year - 1).includes(key), `${key} is hidden before ${year}`);
   assert.ok(!hidden(year).includes(key), `${key} shows from ${year}`);
 }
-assert.ok(!hidden(1860).some((k) => /kettle_falls/.test(k)), 'Kettle Falls has its trail from the start');
+assert.ok(!hidden(1860).some((k) => ['wagon:55', 'wagon:291'].includes(k)), 'Kettle Falls has its trail from the start');
 assert.deepEqual(hidden(1876), []);
 console.log('Town icons and the trails to camps verified.');

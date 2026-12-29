@@ -1,20 +1,22 @@
 {
-  "note": "Mountain passes that close for the season (docs/ROADS.md, 2.0-alpha.18). Drafted from the road network and the owner's answers of 21 Dec 2026: a pass that cuts a region off closes January and February only; a pass with a detour keeps the drafted winter months; South Pass never closes. Each pass lists the road edges that cross it (index in data/roads.json, with that edge's source key as a check). A closure shuts the whole edge, which is the map's own road segment, so a long edge (e.g. Pueblo to Las Vegas, 443 km) is shut as a whole. summit is [lon, lat], approximate, for the map mark only; to be checked in tools/regions_preview.html. Months are 1-12. Reviewed by the owner: pending.",
+  "note": "Mountain passes that close for the season (docs/ROADS.md, 2.0-alpha.18). Drafted from the road network and the owner's answers of 21 Dec 2026: a pass that cuts a region off closes January and February only; a pass with a detour keeps the drafted winter months; South Pass never closes. 'sources' names the roads a pass lies on, by the source keys the drawn roads carry; 'edges' is filled in by tools/build_roads.js (index in data/roads.json, with the road's number as a check). About 5 km of road each way of the summit is shut. summit is [lon, lat], approximate, for the map mark only; to be checked in tools/regions_preview.html. Months are 1-12. Reviewed by the owner: pending.",
   "passes": [
     {
       "id": "raton",
       "name": "Raton Pass",
       "closed": [1, 2],
       "summit": [-104.48, 36.99],
-      "edges": [{ "i": 4220, "key": "pueblo-las-vegas" }],
-      "note": "Cuts New Mexico off from the north: the only road from Pueblo to Las Vegas, Santa Fe and Albuquerque."
+      "sources": ["gameplay-trails:pueblo-las-vegas"],
+      "edges": [{ "i": 172, "key": "160" }],
+      "note": "The road from Pueblo to Las Vegas. Another road goes round it to Santa Fe."
     },
     {
       "id": "sierra_carson",
       "name": "Carson Pass",
       "closed": [11, 12, 1, 2, 3, 4],
       "summit": [-119.99, 38.69],
-      "edges": [{ "i": 1237, "key": "4" }],
+      "sources": ["california:4"],
+      "edges": [{ "i": 32, "key": "24" }],
       "note": "Sierra Nevada crossing on the Carson route. Has a detour north (much longer), so keeps the drafted November to April."
     },
     {
@@ -22,7 +24,8 @@
       "name": "Lookout Pass",
       "closed": [1, 2],
       "summit": [-115.7, 47.46],
-      "edges": [{ "i": 4340, "key": "spokane--missoula" }],
+      "sources": ["connectivity-corridors:spokane--missoula"],
+      "edges": [{ "i": 78, "key": "61" }],
       "note": "Bitterroots, Spokane to Missoula. Cuts Fort Benton and the Montana towns off from the Columbia."
     },
     {
@@ -30,7 +33,8 @@
       "name": "Mullan Pass",
       "closed": [1, 2],
       "summit": [-112.31, 46.66],
-      "edges": [{ "i": 4341, "key": "missoula--fort_benton" }, { "i": 4342, "key": "missoula--fort_benton" }],
+      "sources": ["connectivity-corridors:missoula--fort_benton"],
+      "edges": [{ "i": 86, "key": "71" }],
       "note": "Mullan Road, Missoula to Fort Benton. Cuts Helena and Fort Benton off from Missoula. Summit approximate."
     },
     {
@@ -38,7 +42,8 @@
       "name": "Blue Mountains",
       "closed": [1, 2],
       "summit": [-118.45, 45.58],
-      "edges": [{ "i": 1224, "key": "2" }],
+      "sources": ["oregon:2"],
+      "edges": [{ "i": 60, "key": "51" }],
       "note": "Deadman Pass on the Oregon road. Cuts Boise, Silver City and Baker City off from the west."
     },
     {
@@ -46,7 +51,8 @@
       "name": "Monida Pass",
       "closed": [1, 2],
       "summit": [-112.3, 44.56],
-      "edges": [{ "i": 4347, "key": "virginia_city_mt--ogden" }],
+      "sources": ["connectivity-corridors:virginia_city_mt--ogden"],
+      "edges": [{ "i": 94, "key": "79" }],
       "note": "Virginia City, Montana, to Ogden. Cuts Virginia City off from Utah."
     },
     {
@@ -54,12 +60,8 @@
       "name": "Bear River Divide",
       "closed": [1, 2],
       "summit": [-110.75, 41.2],
-      "edges": [
-        { "i": 1647, "key": "4" }, { "i": 1648, "key": "4" }, { "i": 1652, "key": "4" }, { "i": 1653, "key": "4" },
-        { "i": 1654, "key": "4" }, { "i": 1655, "key": "4" }, { "i": 1656, "key": "4" }, { "i": 1657, "key": "4" },
-        { "i": 1658, "key": "4" }, { "i": 1659, "key": "4" }, { "i": 1660, "key": "4" }, { "i": 1661, "key": "4" },
-        { "i": 1663, "key": "4" }, { "i": 1664, "key": "4" }
-      ],
+      "sources": ["california:4"],
+      "edges": [{ "i": 123, "key": "108" }, { "i": 126, "key": "109" }],
       "note": "Wagon road over the Divide near Evanston. Cuts Evanston off from the east. Edges taken where the crossing runs; check in the preview."
     },
     {
@@ -67,7 +69,8 @@
       "name": "Trinity Summit",
       "closed": [1, 2],
       "summit": [-123.0, 40.75],
-      "edges": [{ "i": 4324, "key": "redding--eureka" }],
+      "sources": ["connectivity-corridors:redding--eureka"],
+      "edges": [{ "i": 1, "key": "1" }],
       "note": "Redding to Eureka. Cuts Eureka off from the interior. Summit approximate."
     },
     {
@@ -75,7 +78,8 @@
       "name": "Siskiyou Summit",
       "closed": [1, 2],
       "summit": [-122.6, 42.07],
-      "edges": [{ "i": 4325, "key": "redding--portland" }],
+      "sources": ["connectivity-corridors:redding--portland"],
+      "edges": [{ "i": 5, "key": "276" }],
       "note": "Redding to Portland over the Siskiyous. Cuts the Northwest off from California."
     }
   ]

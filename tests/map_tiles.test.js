@@ -1,7 +1,7 @@
 // The map's tiles: route tiles keep exactly what the map's filters read, and the summer terrain is never switched off.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { propsOf, MIN_ZOOM, MAX_ZOOM } from '../tools/build_route_tiles.js';
+import { propsOf, drawnFeatures, MIN_ZOOM, MAX_ZOOM } from '../tools/build_route_tiles.js';
 
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const view = read('src/ui/map_view.js');
@@ -10,6 +10,11 @@ const view = read('src/ui/map_view.js');
   const road = { mode: 'wagon', basis: 'historic-corridor-reference', fromYear: 1860, toYear: 1891, name: 'x', distanceKm: 3, sourceId: 'oregon', sourceKey: 5 };
   assert.deepEqual(propsOf(road), { mode: 'wagon', basis: 'historic-corridor-reference', fromYear: 1860, toYear: 1891 });
   assert.deepEqual(propsOf({ ...road, basis: 'gameplay-corridor' }), { mode: 'wagon', basis: 'gameplay-corridor', fromYear: 1860, toYear: 1891, sourceId: 'oregon', sourceKey: '5' });
+  // the owner's roads: documented ones carry no key, invented ones do (so that a trail to a camp can be hidden)
+  const [doc, own, trail] = drawnFeatures([['main', 'documented'], ['wagon', 'invented'], ['trail', 'invented']].map(([kind, basis]) => ({ properties: { n: 7, kind, basis, fromYear: 1860, toYear: 1891 }, geometry: null }))).map((f) => propsOf(f.properties));
+  assert.ok(doc.mode === 'wagon' && !('sourceKey' in doc));
+  assert.equal(`${own.basis} ${own.sourceId}:${own.sourceKey}`, 'gameplay-corridor wagon:7');
+  assert.equal(`${trail.mode} ${trail.sourceId}:${trail.sourceKey}`, 'cattle trail:7');
   const filters = view.slice(view.indexOf('const routeFilter'), view.indexOf('function applyDate'));
   const used = new Set([...filters.matchAll(/\['get', '(\w+)'\]/g)].map((m) => m[1]));
   assert.deepEqual([...used].sort(), Object.keys(propsOf({ basis: 'gameplay-corridor' })).sort());

@@ -114,7 +114,7 @@
     </div>
   </section>
   <section>
-    <label class="check"><input type="checkbox" id="showOld" checked> Today's roads underneath</label>
+    <label class="check"><input type="checkbox" id="showOld" checked> The old roads underneath</label>
     <label class="check"><input type="checkbox" id="showNums" checked> Road numbers</label>
     <label class="field">Color roads by<select id="color"><option value="kind">Kind</option><option value="danger">Danger</option><option value="weather">Weather</option></select></label>
     <div class="key" id="key" style="margin-top:8px"></div>
@@ -131,8 +131,8 @@
 <script src="../vendor/maplibre-gl.js"></script>
 <script type="module">
 // Developer tool: the owner draws the game's wagon and cattle roads here, over the frozen map, starting from the thinned
-// draft (tools/routes_draft.geojson). It never writes to the game: Save makes a road file, and turning that file into
-// data/roads.json is a separate step. Work is also kept in this browser (localStorage) after every change.
+// draft (tools/routes_draft.geojson). It never writes to the game: Save makes a road file, which goes into the
+// game as tools/roads_drawn.geojson (docs/MAP.md, Roads). "The old roads" are the game's until 28 Dec 2026. Work is also kept in this browser (localStorage) after every change.
 // Serve the repo root and open http://127.0.0.1:8000/tools/route_editor.html.
 import { joins, networks, wayBack, breakLine, nearestOn, kmBetween, lengthKm, JOIN_KM, TOWN_KM, FAR_TOWN_KM } from './road_join.js';
 import { network, detours } from './road_trips.js';
@@ -143,7 +143,7 @@ import { withoutScraps } from '../src/ui/borders.js';
 const $ = (id) => document.getElementById(id), KEY = 'd2d-route-editor-1', HIDDEN = 'd2d-route-editor-hidden', FIRST = 1860, LAST = 1890, MILE = 1.609344;
 const base = new URL('../', location.href).href;
 const get = async (p) => (await fetch(base + p, { cache: 'no-cache' })).json();
-const [style, today, draft, townData, regions, dangers, passes, rules, wagons, rivers] = await Promise.all(['map/styles/west-1860.json', 'data/roads.json', 'tools/routes_draft.geojson', 'data/towns.json', 'data/road_regions.json', 'data/road_dangers.json', 'data/road_passes.json', 'data/road_rules.json', 'data/wagons.json', 'map/data/rivers.geojson'].map(get));
+const [style, today, draft, townData, regions, dangers, passes, rules, wagons, rivers] = await Promise.all(['map/styles/west-1860.json', 'tools/roads_old.json', 'tools/routes_draft.geojson', 'data/towns.json', 'data/road_regions.json', 'data/road_dangers.json', 'data/road_passes.json', 'data/road_rules.json', 'data/wagons.json', 'map/data/rivers.geojson'].map(get));
 const places = today.places, gameTowns = (Array.isArray(townData) ? townData : townData.towns || Object.values(townData)).map((t) => t.id);
 const YEARS = Array.from({ length: LAST - FIRST + 1 }, (_, i) => FIRST + i);
 const MAIN = new Set(['oregon', 'california', 'santa_fe', 'camino_real', 'butterfield']);
@@ -282,7 +282,7 @@ function colored(r) {
   return parts.map(({ kind, a, b }) => lineF(parts.length === 1 ? r.pts : cutOut(r.pts, a, b), { color: COLORS.weather[kind][0], w })).filter((f) => f.geometry.coordinates.length > 1);
 }
 function legend() {
-  const by = $('color').value, rows = [...Object.values(COLORS[by]), ...(by === 'kind' ? [['#1b6f8a', 'Today’s roads']] : [])];
+  const by = $('color').value, rows = [...Object.values(COLORS[by]), ...(by === 'kind' ? [['#1b6f8a', 'The old roads']] : [])];
   $('key').replaceChildren(...rows.map(([color, label]) => { const d = document.createElement('div'), i = document.createElement('i'); i.style.background = color; d.append(i, label); return d; }));
   $('keyNote').hidden = by === 'kind'; $('keyNote').textContent = by === 'weather' ? 'Thick lines are severe, thin ones mild.' : 'War and outlaw years come on top of this.';
 }
@@ -344,14 +344,14 @@ function detourRow({ town, trips }, roads) {
   const named = (h ? h.shut || h.near : []).map((i) => roads[i]).sort((x, y) => x.n - y.n), one = named.length === 1, off = h && h.near && Math.round(h.km / MILE);
   return { long: true, roads: named.map((r) => r.n), go: () => map.fitBounds(ends.reduce((box, p) => box.extend(p.lonlat), new maplibregl.LngLatBounds()), { padding: 90, maxZoom: 8 }),
     text: `${name(town)}: a long way round to ${name(t.to)}${start === FIRST && b === LAST ? '' : ` ${when(start, b)}`}, ${miles(t.km)} miles instead of ${miles(t.was)}.${others.length ? ` Also to ${listed(others)}.` : ''}`,
-    why: !h ? 'Your roads have no shorter way. Today’s, in blue, have one.' : h.shut ? wayInWords(named, t.y, 'Shorter by') : `Road${one ? '' : 's'} ${listed(named.map((r) => r.n))} pass${one ? 'es' : ''} ${off > 1 ? `${off} miles` : 'a mile'} from ${name(h.town)} without joining it.` };
+    why: !h ? 'Your roads have no shorter way. The old ones, in blue, have one.' : h.shut ? wayInWords(named, t.y, 'Shorter by') : `Road${one ? '' : 's'} ${listed(named.map((r) => r.n))} pass${one ? 'es' : ''} ${off > 1 ? `${off} miles` : 'a mile'} from ${name(h.town)} without joining it.` };
 }
 function pickRoad(n) { // from a warning's button: the road, and its years in the form above
   const r = roadOf(n); if (!r) return; if (S.tool !== 'reshape') setTool('pick'); S.sel = n; held = null; showDetails(); mark(); showKnots(); goTo(middle(r.pts)); $('details').scrollIntoView({ block: 'nearest' });
 }
 function showIssues() {
   const rows = [...S.rows, ...S.detours], texts = rows.map((r) => `${r.text} ${r.why}`);
-  $('fine').textContent = rows.length ? 'Click a warning to go there, or a road to see its years.' : S.measuring ? `All ${gameTowns.length} game towns keep their roads, and no road ends loose. Measuring the trips…` : `All ${gameTowns.length} game towns keep their roads, no road ends loose, and no trip is much longer than in today’s game.`;
+  $('fine').textContent = rows.length ? 'Click a warning to go there, or a road to see its years.' : S.measuring ? `All ${gameTowns.length} game towns keep their roads, and no road ends loose. Measuring the trips…` : `All ${gameTowns.length} game towns keep their roads, no road ends loose, and no trip is much longer than on the old roads.`;
   if (texts.join('\n') === S.issues.join('\n')) return; S.issues = texts;
   $('issues').replaceChildren(...rows.map((r) => item(r)));
 }
@@ -394,7 +394,6 @@ function showIdeas() {
 
 // ---------------------------------------------------------------- try a trip
 // The routes the game would offer between two towns on these roads (road_plan.js), planned anew after every change.
-const sourceKey = (i) => `${today.edges[i][6]}:${today.edges[i][7]}`, passKeys = Object.fromEntries(passes.passes.map((p) => [p.id, [...new Set(p.edges.map((e) => sourceKey(e.i)))]])), ferryKeys = Object.keys(today.crossings).map(sourceKey);
 const fill = (id, rows) => $(id).replaceChildren(...rows.map(([value, label]) => new Option(label, value)));
 for (const id of ['tFrom', 'tTo']) { // every town on the map: a road may lead to one the game does not have yet
   const group = (label, ids) => { const g = document.createElement('optgroup'); g.label = label; g.append(...ids.map((t) => [t, places[t].name]).sort((a, b) => a[1].localeCompare(b[1])).map(([v, name]) => new Option(name, v))); return g; };
@@ -414,7 +413,7 @@ function tryTrip(fit = false) {
   else if (late) note = `${places[late].name} is founded in ${places[late].founded}.`;
   else {
     if (S.foundFor !== S.roads) return; // the check is on its way, and comes here when it is done
-    if (planned?.roads !== S.roads) planned = { roads: S.roads, net: gameNetwork({ roads: S.roads, towns: places, found: S.found, survey, dangers, passes, passKeys, ferryKeys }) };
+    if (planned?.roads !== S.roads) planned = { roads: S.roads, net: gameNetwork({ roads: S.roads, towns: places, found: S.found, survey, dangers, passes }) };
     const plan = planTrip({ net: planned.net, from, to, year, month, wagon: wagons.find((w) => w.id === $('tWagon').value), rules, dangers }); options = plan.options;
     note = options.length ? `${plan.shut ? `${plan.shut.pass} is shut until ${plan.shut.reopens}, so ${options.length === 1 ? 'this is the way' : 'these are the ways'} round. ` : options.length === 1 ? 'There is only one way to go. ' : ''}The words go by the mile, the percentages are the chance of trouble on the whole trip.` : plan.shut ? `${plan.shut.pass} is shut. The road opens again in ${plan.shut.reopens}.` : `No road joins them in ${year}.`;
   }
@@ -579,7 +578,7 @@ function renumber(roads) { // the longest piece of a cut road keeps its number
 }
 
 // ---------------------------------------------------------------- the hand
-const HINT = { pick: 'Click a road to see or change its details. Drag to move the map.', draw: 'Drag to draw freehand, or click from point to point (Esc to stop). Ends catch on towns and roads; hold Shift to stop that.', follow: 'Click two places on today’s roads (blue) to copy the way between them.', reshape: 'Click a road to show its points. Drag a point, or drag the line to add one. Double-click a point to remove it. Forks move together; hold Shift to move one road alone. Zoom in for more points.', erase: 'Click a road to remove it up to the next fork, or drag to rub out part of it.', paint: 'Click a road to paint it, or drag along several.', break: 'Click a road where it should break in two. It catches on towns and forks; hold Shift to stop that. Drag to move the map.' };
+const HINT = { pick: 'Click a road to see or change its details. Drag to move the map.', draw: 'Drag to draw freehand, or click from point to point (Esc to stop). Ends catch on towns and roads; hold Shift to stop that.', follow: 'Click two places on the old roads (blue) to copy the way between them.', reshape: 'Click a road to show its points. Drag a point, or drag the line to add one. Double-click a point to remove it. Forks move together; hold Shift to move one road alone. Zoom in for more points.', erase: 'Click a road to remove it up to the next fork, or drag to rub out part of it.', paint: 'Click a road to paint it, or drag along several.', break: 'Click a road where it should break in two. It catches on towns and forks; hold Shift to stop that. Drag to move the map.' };
 const mapMoves = () => S.tool === 'pick' || S.tool === 'break'; // tools under which a drag is the map's
 const canvas = map.getCanvas(); let space = false, pan = null, last = null;
 function setTool(t) {
@@ -689,7 +688,7 @@ function tap(p, free, grip) { // a click
   if (S.tool === 'erase') { const n = roadUnder(p); if (n !== null) { hover = null; removeRoad(n); } }
   else if (S.tool === 'paint') { const n = roadUnder(p), roads = n === null ? S.roads : paintIn(S.roads, (r) => r.n === n); if (roads !== S.roads) { commit(roads); say(`Road ${n} is now ${brushWord()}.`); } else if (n !== null) say(`Road ${n} is already ${brushWord().replace('back to', 'on')}.`); }
   else if (S.tool === 'draw') { const s = snapAt(p, { free }); if (!S.pen) { S.pen = s.pt; ring(s.pt, s.type === 'town' ? 15 : 9); return; } const from = S.pen; S.pen = s.type === 'free' ? s.pt : null; put('wip', []); ring(S.pen); addLine([from, s.pt], { ...next }); }
-  else if (S.tool === 'follow') { const q = oldSpot(p, free); if (!q) return say('Click on one of today’s roads, the blue lines.'); if (!S.followA) { S.followA = q; if (q.town) ring(places[q.town].lonlat, 15); else ring(q.pt); return; } const way = oldWay(S.followA, q); S.followA = null; put('wip', []); ring(null); if (way) followed(way); else say('Today’s roads do not join those two places.'); }
+  else if (S.tool === 'follow') { const q = oldSpot(p, free); if (!q) return say('Click on one of the old roads, the blue lines.'); if (!S.followA) { S.followA = q; if (q.town) ring(places[q.town].lonlat, 15); else ring(q.pt); return; } const way = oldWay(S.followA, q); S.followA = null; put('wip', []); ring(null); if (way) followed(way); else say('The old roads do not join those two places.'); }
   else if (S.tool === 'reshape') {
     if (grip && grip.k !== undefined) { const again = tapped && tapped.k === grip.k && tapped.n === grip.n && performance.now() - tapped.t < 400; tapped = again ? null : { ...grip, t: performance.now() }; if (again) return dropPoint(grip.k); held = grip.k; return showKnots(); }
     if (grip) return; S.sel = roadUnder(p); held = tapped = hover = null; showDetails(); mark(); showKnots();

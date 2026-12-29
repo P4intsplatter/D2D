@@ -156,25 +156,18 @@ function boundaryOn(data, labels, day) {
 
 const routeFilter = (mode, year) => ['all', ['==', ['get', 'mode'], mode], ['!=', ['get', 'basis'], 'schematic-rail-reference'], ['!=', ['get', 'basis'], 'gameplay-corridor'], ['<=', ['get', 'fromYear'], year], ['>', ['get', 'toYear'], year]];
 const basisFilter = (basis, year) => ['all', ['==', ['get', 'basis'], basis], ['<=', ['get', 'fromYear'], year], ['>', ['get', 'toYear'], year]];
-// The fictional trails, with the game's own opening years (data/road_overrides.json) taking the place of the map's, and
-// without the ones that lead only to a camp.
-function gameplayFilter(year, camps) {
-  const early = (api.data.roadOverrides || []).filter((o) => o.fromYear <= year).map((o) => o.sourceId + ':' + o.sourceKey);
-  const key = ['concat', ['get', 'sourceId'], ':', ['to-string', ['get', 'sourceKey']]];
-  const opened = early.length
-    ? ['any', ['<=', ['get', 'fromYear'], year], ['in', key, ['literal', early]]]
-    : ['<=', ['get', 'fromYear'], year];
-  return ['all', ['==', ['get', 'basis'], 'gameplay-corridor'], opened, ['>', ['get', 'toYear'], year], ['!', ['in', key, ['literal', api.trailsOnlyTo(year, camps)]]]];
-}
+// Invented roads and cattle trails (tools/build_route_tiles.js) that lead only to a camp are left out; documented ones, which
+// carry no key in the tiles, never are.
+const notToCamp = (year, camps) => ['!', ['in', ['concat', ['get', 'sourceId'], ':', ['to-string', ['get', 'sourceKey']]], ['literal', api.trailsOnlyTo(year, camps)]]];
 
 function applyDate(force = false) {
   if (!map || !ready) return;
   const d = api.mapDate(), day = dayNum(d);
   const camps = pts.map((p) => p.t.id).filter((id) => !api.isActive(id)), routes = d.year + camps.join();
   if (force || routes !== shownRoutes) {
-    for (const m of ROUTE_MODES) map.setFilter('route-' + m, routeFilter(m, d.year));
+    for (const m of ROUTE_MODES) map.setFilter('route-' + m, m === 'cattle' ? [...routeFilter(m, d.year), notToCamp(d.year, camps)] : routeFilter(m, d.year));
     map.setFilter('route-rail-reference', basisFilter('schematic-rail-reference', d.year));
-    map.setFilter('route-gameplay', gameplayFilter(d.year, camps));
+    map.setFilter('route-gameplay', [...basisFilter('gameplay-corridor', d.year), notToCamp(d.year, camps)]);
     shownRoutes = routes;
   }
   if (force || d.month !== shownMonth) {

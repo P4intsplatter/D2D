@@ -104,7 +104,7 @@ for (const t of data.towns.filter((x) => x.founded <= 1860)) {
     for (const t of first) if (s.contracts.available.some((c) => c.fromId === t.id && c.minLevel === 1 && haul.canTake('buckboard', c.goodId, c.qty))) days[t.id]++;
   }
   const without = Object.keys(days).filter((id) => !days[id]);
-  assert.deepEqual(without, ['yankton'], 'only Yankton, which has no road yet, never has any');
+  assert.deepEqual(without, [], 'every town of 1860 has a road, and work');
   assert.ok(days.denver > 365 * 0.4, `Denver, where the game starts: ${days.denver} days`);
   assert.ok(Object.values(days).reduce((a, b) => a + b, 0) / first.length > 365 * 0.5, 'more than half the days in the average town');
 }

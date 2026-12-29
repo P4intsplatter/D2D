@@ -140,8 +140,8 @@ for (const hour of [hourOf(1870, 1, 15), hourOf(1870, 2, 20), hourOf(1870, 12, 1
   // the ways in, where the map draws a bar: both ends of a pass that shuts one piece of road
   const ways = (id) => jan.filter((m) => m.pass === idxOf(id)).map((m) => m.ways);
   for (const id of ['raton', 'sierra_carson', 'trinity_summit', 'siskiyou']) assert.deepEqual(ways(id), [[true, true]], `${id}: a way in at each end, also where two shut roads meet an open one`);
-  assert.ok(ways('bear_river_divide').some((w) => !w[0] && !w[1]), 'Bear River Divide: pieces inside the closed stretch have no way in');
-  assert.equal([...ways('lookout'), ...ways('mullan')].flat().filter(Boolean).length, 2, 'Lookout and Mullan join into one closed stretch in 1860: two ways in, not four');
+  assert.equal(ways('bear_river_divide').length, 2, 'Bear River Divide shuts both roads over it');
+  for (const p of P.passes) for (const e of p.edges) assert.ok(R.edges[e.i][4] <= 11, `${p.id}: only the road over the summit is shut, not the whole road`);
   const oct = hourOf(1860, 10, 31) + 12, s = mk('san_francisco', oct);
   assert.equal(travel.passMarksAt(oct).length, 0, '31 October: the Carson route is still open');
   assert.deepEqual(travel.shutOnWay(s, 'w1', 'carson_city', oct), [sierra], 'but shut when a wagon gets there');

@@ -1,10 +1,10 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v64";
+const VERSION = "dtd-v65";
 // The map's files (map/, tiles/) live in their own cache, which a game update keeps: they are frozen, so a tile
 // downloaded once never needs downloading again. Bump MAP_CACHE only when a new map freeze replaces map/ or
 // tiles/streams/ or tiles/routes/ is rebuilt (docs/MAP.md); every other release bumps VERSION alone.
-const MAP_CACHE = "dtd-map-m41r1-s1";
+const MAP_CACHE = "dtd-map-m41r1-s2";
 const MAP_FILE = /^(map|tiles)\//; // path inside the app's scope
 // Overview terrain (zooms 4-7 of the four relief layers, about 850 files, 1.7 MB) is fetched at install, so anything
 // still loading always has a blurred square under it, never bare parchment. Same bounds as the map style's sources.

@@ -61,13 +61,15 @@ export function surveyor({ regions, dangers, rivers = null }) {
 }
 
 // ---- the drawing as the game's own road data ----
-const PASS_KM = 5, NEAR_SUMMIT = 25, ON_SUMMIT = 8; // a pass shuts this much each way of its summit, on roads this near it
+/** Roads with a ferry, by the source key of the road they were copied from, and where it crosses. */
+export const FERRIES = [{ key: 'connectivity-corridors:houston--galveston', text: 'Galveston Bay narrow ferry approach', at: [-94.88, 29.29] }, { key: 'connectivity-corridors:portland--olympia', text: 'Columbia River crossing', at: [-122.65, 45.61] }];
+const PASS_KM = 5, NEAR_SUMMIT = 30, ON_SUMMIT = 8; // a pass shuts this much each way of its summit, on roads this near it
 /**
  * { roads, attrs, passes, label } as src/routes.js wants them (label: each edge's road number). `found` is what joins()
- * returned. `ferryKeys`: source keys of the map's roads with a ferry, whose large river is no ford. A pass belongs to the
- * roads copied from those it shuts in the game (`passKeys`: pass id -> source keys), and to any other right on its summit.
+ * returned. A large river on a road with a ferry is no ford. A pass belongs to the roads copied from its `sources`
+ * (data/road_passes.json), and to any other right on its summit.
  */
-export function gameNetwork({ roads, towns, found, survey, dangers, passes, passKeys = {}, ferryKeys = [] }) {
+export function gameNetwork({ roads, towns, found, survey, dangers, passes }) {
   const along = roads.map((r) => { let s = 0; return r.pts.map((p, i) => (s += i ? kmBetween(r.pts[i - 1], p) : 0)); }), stops = roads.map(() => []), nodes = [], edges = [], shapes = [], label = [], access = [], rows = [], zones = {}, fords = {}, classes = [];
   const stop = (i, km, pt) => { const have = stops[i].find((s) => Math.abs(s.km - km) < 0.05); if (have) return have.node; nodes.push(pt); stops[i].push({ km, node: nodes.length - 1 }); return nodes.length - 1; };
   const kmOf = (i, q) => along[i][q.i] + q.t * (along[i][q.i + 1] - along[i][q.i]), place = (i, p) => { const q = nearestOn(roads[i].pts, p); return stop(i, kmOf(i, q), q.pt); };
@@ -77,10 +79,10 @@ export function gameNetwork({ roads, towns, found, survey, dangers, passes, pass
   const joined = new Set(); for (const [a, b, pt] of found.pairs) { const u = place(a, pt), v = place(b, pt), from = Math.max(roads[a].from, roads[b].from), to = Math.min(roads[a].to, roads[b].to), key = u < v ? `${u}|${v}` : `${v}|${u}`; if (from > to || joined.has(key)) continue; joined.add(key); add(u, v, from, to, 0, 0, 'wagon', [nodes[u], nodes[v]], [classOf('main'), 0, 0, 0, 0]); }
   for (const [id, list] of found.served) for (const i of list) { const q = nearestOn(roads[i].pts, towns[id].lonlat), from = Math.max(roads[i].from, towns[id].founded || 0); if (from <= roads[i].to) access.push([id, stop(i, kmOf(i, q), q.pt), from, roads[i].to + 1, q.km]); }
   // a road that only leads up to one that crosses the pass is not shut with it (a road broken in two near a summit)
-  const onPass = (p, k) => { const near = roads.flatMap((r, i) => { const q = nearestOn(r.pts, p.summit), own = (passKeys[p.id] || []).some((key) => ` ${r.sourceKeys || ''} `.includes(` ${key} `)); return q.km > (own ? NEAR_SUMMIT : ON_SUMMIT) ? [] : [{ i, q, end: q.i + q.t < 1e-9 || q.i + q.t > r.pts.length - 1 - 1e-9 }]; }); return near.filter((x) => !(x.end && near.some((o) => o.q.km < x.q.km - 0.05 && nearestOn(roads[o.i].pts, x.q.pt).km <= JOIN_KM))); };
+  const onPass = (p, k) => { const near = roads.flatMap((r, i) => { const q = nearestOn(r.pts, p.summit), own = (p.sources || []).some((key) => ` ${r.sourceKeys || ''} `.includes(` ${key} `)); return q.km > (own ? NEAR_SUMMIT : ON_SUMMIT) ? [] : [{ i, q, end: q.i + q.t < 1e-9 || q.i + q.t > r.pts.length - 1 - 1e-9 }]; }); return near.filter((x) => !(x.end && near.some((o) => o.q.km < x.q.km - 0.05 && nearestOn(roads[o.i].pts, x.q.pt).km <= JOIN_KM))); };
   const shut = passes.passes.flatMap((p, k) => onPass(p).flatMap(({ i, q }) => { const km = kmOf(i, q), a = Math.max(0, km - PASS_KM), b = Math.min(along[i].at(-1), km + PASS_KM); if (b - a < 1) return []; stop(i, a, ptAt(i, a)); stop(i, b, ptAt(i, b)); return [{ k, i, a, b, edges: [] }]; }));
   roads.forEach((r, i) => {
-    stop(i, 0, r.pts[0]); stop(i, along[i].at(-1), r.pts.at(-1)); const l = stops[i].sort((x, y) => x.km - y.km), land = survey.land(r.pts), ferry = ferryKeys.some((key) => ` ${r.sourceKeys || ''} `.includes(` ${key} `)), wet = survey.fords(r.pts).filter((f) => !(ferry && f.size === 2)), cls = classOf([r.kind, r.danger || 'usual', r.weather || 'land', r.hard || 'usual'].join('|'));
+    stop(i, 0, r.pts[0]); stop(i, along[i].at(-1), r.pts.at(-1)); const l = stops[i].sort((x, y) => x.km - y.km), land = survey.land(r.pts), ferry = FERRIES.some(({ key }) => ` ${r.sourceKeys || ''} `.includes(` ${key} `)), wet = survey.fords(r.pts).filter((f) => !(ferry && f.size === 2)), cls = classOf([r.kind, r.danger || 'usual', r.weather || 'land', r.hard || 'usual'].join('|'));
     for (let j = 1; j < l.length; j++) { const [a, b] = [l[j - 1], l[j]], km = { plains: 0, mountain: 0, desert: 0, forest: 0 }, inside = new Map();
       for (const s of land) { const x = Math.min(s.b, b.km) - Math.max(s.a, a.km); if (x <= 0) continue; km[s.terrain] += x; for (const k of s.areas) inside.set(k, (inside.get(k) || 0) + x); }
       const e = add(a.node, b.node, r.from, r.to, b.km - a.km, r.n, r.kind === 'trail' ? 'cattle' : 'wagon', [nodes[a.node], ...r.pts.filter((_, k) => along[i][k] > a.km + 1e-6 && along[i][k] < b.km - 1e-6), nodes[b.node]], [cls, km.plains, km.mountain, km.desert, km.forest]);

@@ -41,8 +41,9 @@ Checked against the code at 2.0-alpha.20, 24 Dec 2026. Detail lives in `docs/`; 
 
 **Roads and map.** `docs/ROADS.md`, `docs/MAP.md`
 - `map/` is the frozen Western Atlas, drawn by MapLibre (`vendor/`). `src/ui/map_view.js` draws towns, wagons and routes on a canvas above it.
-- Built by tools, never by hand: `data/roads.json` (`build_roads.js`), then `data/road_attrs.json` (`build_road_attrs.js`), `tiles/streams/` (`build_stream_tiles.js`) and `tiles/routes/` (`build_route_tiles.js`).
-- Edited by hand: `data/road_overrides.json`, `road_regions.json`, `road_rules.json`, `road_dangers.json`, `road_passes.json`.
+- The wagon roads and cattle trails are the owner's drawing, `tools/roads_drawn.geojson`, made on `tools/route_editor.html`.
+- Built by tools, never by hand: `data/roads.json` and the edges in `road_passes.json` (`build_roads.js`), then `data/road_attrs.json` (`build_road_attrs.js`), `tiles/streams/` (`build_stream_tiles.js`) and `tiles/routes/` (`build_route_tiles.js`).
+- Edited by hand: `data/road_regions.json`, `road_rules.json`, `road_dangers.json`, `road_passes.json`.
 - Routes offered: Shortest (default), Fastest, Easiest, Safest, and Another way when a road over different ground is at most 40% longer. Look-alike routes are listed once. Hired hands and the bot take the shortest.
 
 **Interface.** Six tabs: Map, Town, Holdings (Fleet, Inventory, and Home once the sister's letter has come), Notebook ("Due Diligence"; still `news` in the code), Idle Pursuits (the minigames; still `saloon` in the code, and not the saloon you can buy), Settings. Contracts are posted in each town under Contracts (in the Town panel; the bulletin board, `board` in the code), and the ones you have taken are listed there and at the top of the Notebook; the Town page also has a Deliver button above its places for each one due there. `contracts_ui.js` draws them all. Who says thank you on delivery is `thanks` in `data/contracts.json` and `data/happenings.json`. Three layouts: desktop, phone portrait, phone landscape. File names that mislead: `inventory_ui.js` draws the wagon cards in Fleet, `cargo_ui.js` draws Inventory, and `news_ui.js` draws the Notebook. `map_panel.js` is the popup and route strip on the map.

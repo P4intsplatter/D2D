@@ -67,19 +67,18 @@ const mkState = (typeId = 'buckboard', location = 'denver') => ({
   assert.ok(travel.roadHours(m, 'w1', road, 'santa_fe') > Math.ceil(plain), 'a mule team is slowed on wagon roads and trails');
 }
 
-// another way (Dev Tools note, 23 Dec 2026): Portland to The Dalles goes up the river, or round the south of Mount Hood
+// another way (Dev Tools note, 23 Dec 2026): Fort Laramie to San Antonio by the plains, or by a road well apart from it
 {
-  const s = mkState('buckboard', 'portland'), q = travel.quote(s, 'w1', 'the_dalles', T0), rows = q.options.filter((o) => !o.dup);
-  assert.deepEqual(rows.map((o) => o.kind), ['shortest', 'other'], 'the best roads all go up the river: one choice, and another way');
+  const s = mkState('buckboard', 'fort_laramie'), T1 = T0 + 24 * 180, q = travel.quote(s, 'w1', 'san_antonio', T1), rows = q.options.filter((o) => !o.dup);
+  assert.deepEqual(rows.map((o) => o.kind), ['shortest', 'other'], 'the best roads are all one road: one choice, and another way');
   assert.deepEqual(rows[0].same, ['fastest', 'easiest', 'safest']);
-  const south = (road) => { for (let i = 0; i < road.pts.length; i += 2) if (road.pts[i] > -121.9 && road.pts[i] < -121.6 && road.pts[i + 1] < 45.4) return true; return false; };
-  assert.ok(south(rows[1].road) && !south(rows[0].road));
+  assert.ok(routes.covers([rows[0].road]).road(rows[1].road) <= 1 - travel.OTHER_WAY.newGround, 'over ground of its own');
   assert.ok(rows[1].distanceMiles <= rows[0].distanceMiles * travel.OTHER_WAY.maxLonger);
-  const r = travel.startTrip(s, 'w1', 'the_dalles', T0, 'other');
-  assert.ok(r.ok && Math.abs(r.miles - rows[1].distanceMiles) < 1e-6 && south(s.wagons[0].trip.road), 'the wagon takes the road the list showed');
+  const r = travel.startTrip(s, 'w1', 'san_antonio', T1, 'other');
+  assert.ok(r.ok && Math.abs(r.miles - rows[1].distanceMiles) < 1e-6, 'the wagon takes the road the list showed');
   // from the road it is still offered, or not, without upsetting anything; and where there is no other way, the shortest is taken
-  assert.ok(travel.quote(s, 'w1', 'olympia', T0 + 5).options.length >= 4);
-  assert.ok(travel.reroute(s, 'w1', 'olympia', T0 + 5, 'other').ok);
+  assert.ok(travel.quote(s, 'w1', 'denver', T1 + 5).options.length >= 4);
+  assert.ok(travel.reroute(s, 'w1', 'denver', T1 + 5, 'other').ok);
   // two games with the same wagon at the same hour on different roads never see each other's answer
   const fresh = (from) => { const g = mkState('buckboard', from); travel.startTrip(g, 'w1', 'the_dalles', T0); return travel.quote(g, 'w1', 'portland', T0 + 3).options.map((o) => o.distanceMiles); };
   const alone = fresh('olympia'); fresh('walla_walla');
@@ -105,10 +104,10 @@ for (const type of ['buckboard', 'freight_wagon', 'mule_team']) {
   }
 }
 {
-  const s = mkState('freight_wagon', 'santa_fe');
-  const q = travel.quote(s, 'w1', 'tucson', T0, 'easiest');
+  const s = mkState('freight_wagon', 'denver');
+  const q = travel.quote(s, 'w1', 'fort_laramie', T0, 'easiest');
   assert.equal(q.kind, 'easiest');
-  assert.ok(q.distanceMiles > travel.quote(s, 'w1', 'tucson', T0).distanceMiles, 'Santa Fe-Tucson: the easiest road keeps to the main road and is longer');
+  assert.ok(q.distanceMiles > travel.quote(s, 'w1', 'fort_laramie', T0).distanceMiles, 'Denver-Fort Laramie: the easiest road keeps to the main road and is longer');
 }
 
 // a trip by a chosen route uses that road; wear is charged on arrival, never below 1 HP

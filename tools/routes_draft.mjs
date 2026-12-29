@@ -1,4 +1,4 @@
-// tools/routes_draft.mjs: thins data/roads.json to one line per trail, as a draft for the owner to judge in
+// tools/routes_draft.mjs: thins tools/roads_old.json to one line per trail, as a draft for the owner to judge in
 // tools/routes_draft.html. Not part of the game or its build: it reads the repo and writes only the file named.
 //   node tools/routes_draft.mjs 10 tools/routes_draft.geojson     (10 = roads within 10 km on the same course are one road)
 import fs from 'node:fs';
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const R = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..') + path.sep;
 const rd = (p) => JSON.parse(fs.readFileSync(R + p, 'utf8'));
 const D = Number(process.argv[2] || 8), OUT = process.argv[3];
-const roads = rd('data/roads.json'), T = rd('data/towns.json'), passes = rd('data/road_passes.json').passes;
+const roads = rd('tools/roads_old.json'), T = rd('data/towns.json'), passes = rd('data/road_passes.json').passes;
 const gameTowns = (Array.isArray(T) ? T : T.towns || Object.values(T)).map((t) => t.id).filter(Boolean);
 const routes = rd('map/data/routes.geojson').features;
 const RANK = { oregon: 0, santa_fe: 1, california: 2, butterfield: 3, camino_real: 4, 'connectivity-corridors': 5, 'gameplay-trails': 6, cattle: 7 };

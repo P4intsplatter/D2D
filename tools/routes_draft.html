@@ -35,12 +35,12 @@
 </div>
 <script src="../vendor/maplibre-gl.js"></script>
 <script type="module">
-// Developer tool: today's roads (data/roads.json) beside a thinned draft (tools/routes_draft.geojson), for the owner to
+// Developer tool: the game's roads until 28 Dec 2026 (tools/roads_old.json) beside a thinned draft (tools/routes_draft.geojson), for the owner to
 // judge by eye. Not part of the game, not cached by sw.js. Serve the repo root and open
 // http://127.0.0.1:8000/tools/routes_draft.html (not localhost: there the game's service worker keeps an old copy).
 const base = new URL('../', location.href).href;
 const get = async (p) => (await fetch(base + p, { cache: 'no-cache' })).json();
-const [style, roads, draft] = await Promise.all([get('map/styles/west-1860.json'), get('data/roads.json'), get('tools/routes_draft.geojson')]);
+const [style, roads, draft] = await Promise.all([get('map/styles/west-1860.json'), get('tools/roads_old.json'), get('tools/routes_draft.geojson')]);
 style.glyphs = base + style.glyphs; style.sprite = base + style.sprite;
 const drop = new Set(['streams', 'stream-name-anchors', 'towns', 'routes']); // the atlas's own route lines would hide the difference
 style.layers = style.layers.filter((l) => !drop.has(l.source) && l.type !== 'symbol');

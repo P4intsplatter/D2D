@@ -4,7 +4,7 @@
 //   node tools/build_road_attrs.js            write data/road_attrs.json
 //   node tools/build_road_attrs.js --check    fail if it is out of date
 //
-// Inputs: data/roads.json (built from the map freeze), data/road_regions.json (hand-drawn terrain areas, reviewed by
+// Inputs: data/roads.json (built from the owner's drawn roads), data/road_regions.json (hand-drawn terrain areas, reviewed by
 // the owner), data/road_rules.json (which road sources and modes make each class), data/road_dangers.json (danger
 // areas: each edge's km inside each, whatever the year; the years are applied in play). Run it after either road build.
 // Terrain: each piece of a road's shape is sampled about every SAMPLE_KM at its middle; the edge's map km is shared

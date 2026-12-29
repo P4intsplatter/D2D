@@ -97,7 +97,6 @@ function bigSale(hands) {
   assert.equal(sim.reroute(s, w.uid, 'santa_fe').error, 'SAME_DESTINATION');
   assert.equal(sim.reroute(s, w.uid, 'nowhere').ok, false);
   assert.equal(sim.reroute(s, w.uid, 'deadwood').error, 'TOWN_NOT_FOUNDED');
-  assert.equal(sim.reroute(s, w.uid, 'yankton').error, 'NO_ROAD', 'Yankton has no wagon road in 1860 (it opens in 1861)');
   const q = sim.quoteTrip(s, w.uid, 'omaha');
   const r = sim.reroute(s, w.uid, 'omaha');
   assert.equal(r.ok, true);

@@ -1,5 +1,18 @@
 # Balance measurements
 
+## The drawn roads (28 Dec 2026)
+One game year (12 h), the same seeds on the old roads and the new.
+
+| | Old roads | New roads |
+|---|---|---|
+| Trader (5 games) | $95k median, mean $97k | $104k median, mean $105k |
+| Casual (10 games) | $16.7k median, mean $17.6k | $14.1k median, mean $14.2k |
+
+- Single games vary by half or more, so the casual figure is "perhaps somewhat less", no finer.
+- 6,924 trips compared, at five dates. No trip in July is over 25% longer; by 1882 465 of 990 are over 25% shorter. Trips of up to 500 miles are about as long as before (median).
+- A second way to go is rarer on those short trips: 26 of 112 in July 1882, where the old parallel lines gave 44. Danger and weather by road, which should bring real choices, are not in yet.
+- January 1889: 44 of 990 trips have no road (all of them Eureka's); it was 614.
+
 ## Hats (24 Dec 2026)
 One game year (12 h), the same games with and without the bot buying hats. It buys each helpful hat when it costs at most a tenth of a wagon's money, and picks one for what it carries.
 

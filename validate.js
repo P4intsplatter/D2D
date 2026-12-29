@@ -264,8 +264,9 @@ if (exists('data/roads.json') && exists('map/data/towns.geojson')) {
     if (f.properties.founded !== t.founded) err(`towns.${t.id}: founded ${t.founded} but the map says ${f.properties.founded}`);
     if (!roads.access.some((a) => a[0] === t.id)) err(`roads: no road reaches ${t.id}`);
   }
-  const { build } = await import('./tools/build_roads.js');
-  if (JSON.stringify(build()) !== JSON.stringify(roads)) err('data/roads.json is out of date with map/data: run node tools/build_roads.js');
+  const { build } = await import('./tools/build_roads.js'), built = build();
+  if (JSON.stringify(built.roads) !== JSON.stringify(roads)) err('data/roads.json is out of date with tools/roads_drawn.geojson: run node tools/build_roads.js');
+  for (const p of load('road_passes').passes) if (JSON.stringify(p.edges) !== JSON.stringify(built.passEdges[p.id])) err(`road_passes.${p.id}: edges are out of date: run node tools/build_roads.js`);
   // road attributes (docs/ROADS.md): built from roads, the terrain areas and the road rules
   if (!exists('data/road_attrs.json') || !exists('data/road_rules.json') || !exists('data/road_regions.json') || !exists('data/road_dangers.json')) err('missing data/road_attrs.json, road_rules.json, road_regions.json or road_dangers.json');
   else {
@@ -330,7 +331,7 @@ if (!exists('tiles/routes/meta.json')) err('missing tiles/routes/meta.json: run 
 else {
   const meta = JSON.parse(fs.readFileSync(new URL('./tiles/routes/meta.json', import.meta.url), 'utf8'));
   const { createHash } = await import('node:crypto');
-  if (createHash('sha256').update(fs.readFileSync(new URL('./' + meta.source, import.meta.url))).digest('hex') !== meta.sourceSha256) err(`tiles/routes: built from another ${meta.source}: run node tools/build_route_tiles.js`);
+  for (const [p, h] of [[meta.source, meta.sourceSha256], [meta.roads, meta.roadsSha256]]) if (!p || createHash('sha256').update(fs.readFileSync(new URL('./' + p, import.meta.url))).digest('hex') !== h) err(`tiles/routes: built from another ${p}: run node tools/build_route_tiles.js`);
   const n = fs.readdirSync(new URL('./tiles/routes/', import.meta.url), { recursive: true }).filter((f) => String(f).endsWith('.pbf')).length;
   if (n !== meta.tiles) err(`tiles/routes: ${n} tiles on disk, meta.json lists ${meta.tiles}: run node tools/build_route_tiles.js`);
 }

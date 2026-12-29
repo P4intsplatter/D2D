@@ -73,6 +73,7 @@
 - **Idle Pursuits is shorter:** the menu has only the names of the games. What each is about is told inside it.
 - **New in Idle Pursuits: Checkers,** on a barrel head, from engravings by the owner. Three opponents (Greenhorn, Wood-pusher, Coyote), red or white pieces, and four house rules to tick: Backwards Captures, Mid-Jump Coronation, Sliding Kings and Corner Checkers, which turns the board to a diamond. A woman or a man stands across from you, and an unfinished game is kept. There is nothing to win but the game. (`minigames/checkers/`)
 - **Checkers fills an upright phone.** The whole barrel, from a second drawing by the owner, stands under the board and sinks into shadow at the bottom of the screen, where there was empty paper before.
+- **New roads.** The owner drew the wagon roads and cattle trails afresh: 224 roads in place of the atlas's tangle of parallel lines, on the map and for travel. Many long ways round are gone, above all in the Southwest and Montana, and every town has a road from the first day. A wagon already on the road finishes its trip on the old one. A snowed-in pass now shuts only the road over the summit. (`tools/roads_drawn.geojson`, `docs/MAP.md`)
 
 ## 2.0-alpha.20 (24 Dec 2026: Town Locales and specialties, the Notebook, bulletin boards, Moving Up, hats, loading, Dev Tools, map fixes)
 - 20 goods have new engraved pictures by the owner (`docs/COMMODITY_ART.md`).

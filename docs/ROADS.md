@@ -8,6 +8,8 @@ Status: **release 1 (alpha.16) built**, 21 Dec 2026: terrain areas, road classes
 
 **Release 4 (alpha.19) built**: fords where roads cross mapped rivers (184 on 98 edges, sized by river rank: 1-3 large, 4-6 medium, 7-10 small; `fords` in data/road_attrs.json), two ferries (edges 4276 Galveston Bay and 4328 Columbia, `ferries`), each priced per cwt of cargo. Ford hours, snowmelt and the ferry rate are in data/road_rules.json (approved by the owner, 22 Dec 2026). A closure-forced detour wears half (`wear.detour`). Waits at fords and passes count in the quote and in planned times. Fords are not yet drawn on the map.
 
+**New roads (28 Dec 2026):** the owner's drawn roads replaced the atlas's (`docs/MAP.md`, Roads). Classes come from the drawing. Now 169 fords on 86 edges, and the same two ferries, found by name. `tools/build_roads.js` fills in the edges of each pass from its `sources` and its summit, and a pass now shuts about 5 km of road each way of the summit, not the whole stretch between junctions. Monida Pass shuts road 79, which crosses the divide about 26 km from the listed summit. Raton Pass no longer cuts New Mexico off: another road goes round it. The danger and weather drawn for each road, and the cattle trails' advantage with livestock, are not built yet.
+
 Owner's decisions for release 2 (21 Dec 2026):
 - The Indian Wars appear as **unrest**: in documented war years, roads through contested country bring delays (Army road closures, escort waits, wagons gathering to go on together), **never fights**. Fights stay outlaws only.
 - **Fewer fights** (owner, 21 Dec 2026): all outlaw danger was halved after the first measurement (fights rose about 45%), so a trip meets outlaws about as often as in alpha.16.
@@ -40,7 +42,7 @@ Owner's decisions (20 Dec 2026):
 4. The **Buckboard pays no transportation costs**, and costs scale up with the wagon. That includes daily wages and feed, which are $0 from 2.0-alpha.15 (21 Dec 2026).
 
 ## What the map gives, and what it doesn't
-- Each of the 3,631 road edges in `data/roads.json` has: mode (wagon or cattle), basis (historic or fictional), years, km, a source key.
+- (Before the drawn roads.) Each of the 3,631 road edges in `data/roads.json` has: mode (wagon or cattle), basis (historic or fictional), years, km, a source key.
 - Two edges carry a crossing: the Galveston Bay ferry and the Columbia River crossing.
 - **No elevation, slope or surface.** Terrain, snow and water depth in `map/` are images. `map/data/rivers.geojson` holds river lines that can be intersected with roads.
 - Today a trip's speed uses the **destination town's** terrain for the whole road (`travel.js speedFor`).
