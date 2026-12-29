@@ -8,7 +8,7 @@
 //            loadRate, capacityFor, volumeFor, cargoWeight, cargoVolume, alongside, workAt, wagonName, townName, openLedger, contracts,
 //            acceptContract, deliverContract, home, dateOf, townIcon, canBuy, wagonFor, gender, hats, hatEdge, hatsForSale, wearHat, buyHat, repairQuote, repair, data.goods
 // Goods the wagon may not buy (haul.js) are not listed, unless some are aboard: those can be sold.
-import { money, lbs, num, units, durH, ART } from './fmt.js';
+import { money, lbs, num, units, durH, ART, playerLayers } from './fmt.js';
 import { jobsHtml, jobsClick } from './jobs_view.js';
 import { ask, toast } from './dialog.js';
 import * as contractsUi from './contracts_ui.js';
@@ -101,15 +101,15 @@ function hatDoes(h) {
   return !h.pct ? 'Only for looks' : `${name(h.better)} prices ${h.pct}% better${h.worse ? `, ${name(h.worse)} ${h.pct}% worse` : ''}`;
 }
 // The player, above the places: the shop for hats, the hat this wagon's driver has on, room for clothes, and the
-// Character Profile: the base figure, man or woman (Player page). It is to show the hat and clothes too, once they are drawn on it.
+// Character Profile: the base figure, man or woman (Player page). The hat they have on is laid over it once it is drawn; clothes will go under the hat.
 function playerRow(w) {
-  const { owned, worn, settled } = api.hats(w.uid), me = ART.player(api.gender());
+  const { owned, worn, settled } = api.hats(w.uid), me = playerLayers(api.gender(), worn ? [worn.id] : []);
   return `<div class="player"><div class="tiles">
       <button class="tile" data-place="${TOGS}"><img src="${ART.hat('top_hat')}" alt="" width="64" height="64"><span>Tailor's Togs</span></button>
       <button class="tile" data-hats aria-label="Your hat: ${worn ? worn.name : 'none'}"><i>${worn ? `<img src="${ART.hat(worn.id)}" alt="" width="56" height="56">` : ''}</i><span>Current</span></button>
       <button class="tile" disabled aria-label="Your clothes: not here yet"><i></i><span>Current</span></button></div>
     <p class="hat-line">${worn ? `<b>${worn.name}:</b> ${hatDoes(worn)}. ` : ''}${settled ? 'You have traded here, so it is settled until you leave.' : owned.length ? 'Change as you like until your first trade here.' : 'The right hat brings better prices.'}</p>
-    <div class="figure profile">${me ? `<img src="${me}" alt="Character Profile">` : '<b>Character Profile</b>'}</div>${wagonBar(w)}</div>`;
+    <div class="figure profile">${me.length ? `<div role="img" aria-label="Character Profile">${me.map(src => `<img src="${src}" alt="">`).join('')}</div>` : '<b>Character Profile</b>'}</div>${wagonBar(w)}</div>`;
 }
 // How full the wagon is, right above the places (the owner's sketch, 27 Dec 2026). The bar goes by weight.
 function wagonBar(w) {

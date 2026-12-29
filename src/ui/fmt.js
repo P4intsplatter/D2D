@@ -12,11 +12,14 @@ export const ART = {
   freight: 'art/current_freight.webp',
   ledger: 'art/ledger.webp', // the Mercantile Ledger's line
   hat: id => `art/hats/${id}.png`,
-  player: gender => (PLAYER_ART.includes(gender) ? `art/player/${gender}.webp` : null), // the Character Profile on the Town page, 270 x 540 on white
   townPicture: id => (TOWN_PICTURES.includes(id) ? `art/towns/${id}.webp` : null),
 };
-// The player's base figures that are drawn: 'female' goes here (and in sw.js) once art/player/female.webp is there. Until then her box is empty.
-const PLAYER_ART = ['male'];
+// The Character Profile on the Town page: a base figure, art/player/<male or female>.webp, and what they wear laid over it, each
+// piece its own art/player/<male or female>_<id>.webp of the same size (270 x 540) with a clear background, cut with
+// tools/cut_player.py. List a name here (and in sw.js PRECACHE) once its picture is there; a piece without one is left out.
+export const PLAYER_ART = ['male', 'male_knit_hat', 'male_racoon_hat', 'male_top_hat'];
+/** The pictures to lay over each other, bottom first ([] if the figure is not drawn yet). worn: ids, clothes before the hat. */
+export const playerLayers = (gender, worn, have = PLAYER_ART) => (have.includes(gender) ? [gender, ...worn.map(id => `${gender}_${id}`).filter(n => have.includes(n))].map(n => `art/player/${n}.webp`) : []);
 // Towns with a picture of their own in art/towns/<id>.webp (about 800 x 300, under 60 KB). A town not listed shows a placeholder.
 // A picture is loaded only when its town is opened.
 const TOWN_PICTURES = ['albuquerque', 'baker_city', 'bismarck', 'boise', 'carson_city', 'cheyenne', 'deadwood', 'denver', 'dodge_city', 'el_paso', 'elko', 'eureka', 'evanston', 'fargo', 'fort_benton', 'fort_kearny', 'fort_laramie', 'fort_worth', 'galveston', 'helena', 'kettle_falls', 'laramie', 'los_angeles', 'north_platte', 'olympia', 'omaha', 'portland', 'prescott', 'pueblo', 'redding', 'sacramento', 'salt_lake_city', 'san_antonio', 'san_francisco', 'santa_fe', 'seattle', 'silver_city', 'silver_city_nm', 'the_dalles', 'tucson', 'virginia_city_mt', 'walla_walla', 'wichita', 'yankton', 'yuma'];

@@ -1,7 +1,7 @@
 // Hats (data/hats.json, src/hats.js): better prices in one place, sometimes worse in another, one hat per town visit.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { ART } from '../src/ui/fmt.js';
+import { PLAYER_ART, playerLayers } from '../src/ui/fmt.js';
 import { loadData, initEngine } from '../tools/playtest.js';
 import * as stateMod from '../src/state.js';
 import * as sim from '../src/sim.js';
@@ -113,10 +113,12 @@ const goodsOf = (place) => { const p = data.locales.places.find((x) => x.id === 
   const old = copy(fresh()); delete old.gender;
   assert.deepEqual([fresh().gender, stateMod.migrate(old).gender, stateMod.migrate({ ...old, gender: 'x' }).gender], ['male', 'male', 'male']);
   assert.equal(stateMod.migrate({ ...old, gender: 'female' }).gender, 'female');
-  assert.equal(ART.player('male'), 'art/player/male.webp');
+  const have = ['male', 'male_top_hat'], file = (n) => `art/player/${n}.webp`;
+  assert.deepEqual(playerLayers('male', ['top_hat'], have), [file('male'), file('male_top_hat')], 'the hat over the figure');
+  assert.deepEqual(playerLayers('male', ['felt_hat'], have), [file('male')], 'a piece that is not drawn is left out');
+  assert.deepEqual(playerLayers('female', ['top_hat'], have), [], 'no figure, no pieces');
+  assert.deepEqual(fs.readdirSync(new URL('../art/player/', import.meta.url)).sort(), PLAYER_ART.map((n) => `${n}.webp`).sort(), 'files in art/player and PLAYER_ART differ');
   const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  for (const p of ['male', 'female'].map(ART.player).filter(Boolean)) {
-    assert.ok(fs.existsSync(new URL(`../${p}`, import.meta.url)) && sw.includes(`"${p}"`), p);
-  }
+  for (const n of PLAYER_ART) assert.ok(sw.includes(`"${file(n)}"`), n);
 }
 console.log('hats.test.js OK');
