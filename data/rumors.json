@@ -1,6 +1,6 @@
 {
   "note": "Who tells the player a rumor in town, and idle gossip that means nothing (Bible, Newspapers and Rumors). src/rumors.js",
-  "sources": ["A teamster", "The barkeep", "A drummer selling buttons", "An off-duty clerk", "The blacksmith", "A card player", "The undertaker", "A stage driver", "A laundress", "A prospector"],
+  "sources": ["A ne'er-do-well", "The barkeep", "A drummer selling buttons", "An off-duty clerk", "The blacksmith", "A card player", "The undertaker", "A stage driver", "A laundress", "A prospector"],
   "gossip": [
     "Local man found drunk in tree. Timber prices are down.",
     "A wealthy widow has married the preacher, and they have disappeared into the hills.",
