@@ -117,7 +117,7 @@ The Bib Overalls (first called Teamster's Overalls; renamed by the owner, becaus
 
 The Threadbare Coat is one drawing each, with its own shirt. His: `--at 291,207,491 --hide 556,205,800,612 --hide 330,225,440,320`. Hers: `--at 281,293,482 --hide 601,329,800,700 --hide 540,420,800,700 --hide 350,520,400,660`.
 
-The Leather Duster shows an empty frame in the shop and no change on the figure until it is drawn.
+The Leather Duster is one drawing each, open at the front over the figure's own shirt and trousers. His: `--at 242,180,550 --hide 556,205,800,612`. Hers: `--at 241,290,526 --hide 601,329,800,700 --hide 540,420,800,700`.
 
 **Measured** with the bot, 13 games of 12 hours each in every outfit, casual play: fights per 100 trips 8.4 in plain clothes, 10.9 in the Gentleman's Coat, 3.5 in the Threadbare Coat; fights won 33%, 40% in Buckskins; rumors that could be checked and proved true 65%, 77% in the Gentleman's Coat, 29% in overalls. No outfit made the bot clearly richer or poorer, but differences under about 20% would not show, and the bot never takes the fastest road, so the Drover's Outfit may be worth more to a player.
 
