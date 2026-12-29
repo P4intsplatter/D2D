@@ -1,11 +1,11 @@
 // Player tab (`settings` in the code), a screen over the game, laid out to fit a phone without scrolling (the owner's sketch,
-// 27 Dec 2026): main menu, sound, back up and move a game between devices, protect the saves, Load Game, Reset Game, credits, undo.
+// 27 Dec 2026): main menu, sound, male or female, back up and move a game between devices, protect the saves, Load Game, Reset Game, credits, undo.
 // The game saves itself, so there is no Save button.
 // api needs: exportCode() -> Promise<string>, exportFile() -> {filename, text},
 //   previewImport(text) -> Promise<{ok:false,error} | {ok:true, compact, relation, current, incoming}>,
 //   applyImport() -> {ok, error?}, hasBackup() -> bool, undoImport() -> {ok, error?}, newGame() -> {ok},
 //   showSplash(), hideSplash(),
-//   soundOn() -> bool, setSound(bool), storagePersisted() -> Promise<boolean|null>, requestPersist() -> Promise<boolean>
+//   soundOn() -> bool, setSound(bool), gender() -> 'male' | 'female', setGender(gender), storagePersisted() -> Promise<boolean|null>, requestPersist() -> Promise<boolean>
 import { money } from './fmt.js';
 
 let root, api, box = null;
@@ -98,6 +98,7 @@ function render() {
 
   box.innerHTML = `<div class="acts st-top"><button class="btn alt" data-do="main_menu">Main menu</button><button class="btn" data-do="close">Close</button></div>
     <label class="pref st-sound"><span>Sound on</span><input type="checkbox" data-pref="sound" ${api.soundOn() ? 'checked' : ''}></label>
+    <div class="st-gender" role="group" aria-label="Your character"><span>Your character</span>${['male', 'female'].map((g) => `<button class="btn alt" data-do="gender" data-gender="${g}" aria-pressed="${api.gender() === g}">${g === 'male' ? 'Male' : 'Female'}</button>`).join('')}</div>
     <h4>Back up or move your game</h4>
     <div class="acts"><button class="btn alt" data-do="copy">Copy Code</button><button class="btn alt" data-do="download">Download Save File</button></div>
     ${view.persisted === null ? '' : `<label class="pref"><span>Your browser may clear this game\u2019s data if the phone runs low on space. Protect?</span><input type="checkbox" data-pref="persist" ${view.persisted ? 'checked' : ''} ${view.persisted === false ? '' : 'disabled'}></label>`}
@@ -131,6 +132,11 @@ async function onClick(e) {
 
   if (act === 'close') return close();
 
+  if (act === 'gender') {
+    api.setGender(b.dataset.gender); render();
+    box.querySelector(`[data-gender="${b.dataset.gender}"]`).focus();
+    return;
+  }
   if (act === 'credits') { view.step = 'credits'; return render(); }
   if (act === 'load_menu') { view.step = 'load'; view.from = 'main'; return render(); }
   if (act === 'back') { if (view.from === 'load') return close(); view.step = 'main'; return render(); }

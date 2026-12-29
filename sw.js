@@ -200,6 +200,7 @@ const PRECACHE = [
   "art/folk/normal.webp",
   "art/folk/boom.webp",
   "art/folk/miner.webp",
+  "art/player/male.webp",
   "art/title.webp",
   "art/ledger.webp",
   "art/wagon.webp",

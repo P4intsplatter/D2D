@@ -12,8 +12,11 @@ export const ART = {
   freight: 'art/current_freight.webp',
   ledger: 'art/ledger.webp', // the Mercantile Ledger's line
   hat: id => `art/hats/${id}.png`,
+  player: gender => (PLAYER_ART.includes(gender) ? `art/player/${gender}.webp` : null), // the Character Profile on the Town page, 270 x 540 on white
   townPicture: id => (TOWN_PICTURES.includes(id) ? `art/towns/${id}.webp` : null),
 };
+// The player's base figures that are drawn: 'female' goes here (and in sw.js) once art/player/female.webp is there. Until then her box is empty.
+const PLAYER_ART = ['male'];
 // Towns with a picture of their own in art/towns/<id>.webp (about 800 x 300, under 60 KB). A town not listed shows a placeholder.
 // A picture is loaded only when its town is opened.
 const TOWN_PICTURES = ['albuquerque', 'baker_city', 'bismarck', 'boise', 'carson_city', 'cheyenne', 'deadwood', 'denver', 'dodge_city', 'el_paso', 'elko', 'eureka', 'evanston', 'fargo', 'fort_benton', 'fort_kearny', 'fort_laramie', 'fort_worth', 'galveston', 'helena', 'kettle_falls', 'laramie', 'los_angeles', 'north_platte', 'olympia', 'omaha', 'portland', 'prescott', 'pueblo', 'redding', 'sacramento', 'salt_lake_city', 'san_antonio', 'san_francisco', 'santa_fe', 'seattle', 'silver_city', 'silver_city_nm', 'the_dalles', 'tucson', 'virginia_city_mt', 'walla_walla', 'wichita', 'yankton', 'yuma'];

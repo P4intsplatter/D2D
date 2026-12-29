@@ -111,6 +111,7 @@ export function newGame(seed) {
     rumors: rumors.fresh(),
     happenings: [],
     sights: [],
+    gender: "male", // the player's figure in the Character Profile: male or female, chosen on the Player page
     hats: [],
     letters: [],
     homes: [],
@@ -282,6 +283,7 @@ export function migrate(state) {
     rumors: rumors.sanitize(state.rumors),
     happenings: sanitizeHappenings(state.happenings),
     sights: Array.isArray(state.sights) ? state.sights.filter((x) => typeof x === "string") : [],
+    gender: state.gender === "female" ? "female" : "male",
     hats: sanitizeHats(state.hats),
     letters: sanitizeLetters(state.letters),
     ...soap.sanitize(state.soap), // the purse at Soapy Smith's stand, only while there is something in it

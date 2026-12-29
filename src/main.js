@@ -211,6 +211,8 @@ function buildApi() {
     waitFor(uid, toId) { const h = holdUp(wagonByUid(uid), toId); if (h && h.wait) waiting = { uid, to: toId }; },
     soundOn: () => !audio.isMuted(),
     setSound: (on) => audio.setMuted(!on),
+    gender: () => state.gender,
+    setGender(g) { state.gender = g === 'female' ? 'female' : 'male'; save(); updateUi(); },
 
     activeWagon: () => activeWagonOf(),
     cycleWagon() {
@@ -369,13 +371,13 @@ function buildApi() {
     routeKind: (uid, toId) => routeKindFor(uid, toId),
     setRouteKind(uid, toId, kind) { routeChoice = { key: `${uid}|${toId}`, kind }; updateUi(); },
     quoteTrip: (uid, toId, kind = routeKindFor(uid, toId)) => sim.quoteTrip(state, uid, toId, kind),
-    // Send a wagon that is already on the road somewhere else, from where it is now.
-    reroute(uid, toId, kind = routeKindFor(uid, toId)) {
     // the same with the two roads the map offers (map_panel.js): { ...quote, count, two, at } (travel.topTwo)
     topRoutes(uid, toId) {
       const q = sim.quoteTrip(state, uid, toId), key = `${uid}|${toId}`;
       return { ...q, ...travel.topTwo(q.options || [], state.clock.hour, routeChoice && routeChoice.key === key ? routeChoice.kind : null) };
     },
+    // Send a wagon that is already on the road somewhere else, from where it is now.
+    reroute(uid, toId, kind = routeKindFor(uid, toId)) {
       const r = sim.reroute(state, uid, toId, kind);
       if (r.ok) { routeChoice = null; setOff(); }
       if (r.ok) news.add(state, state.clock.hour, 'trail', `${wagonLabel(wagonByUid(uid))} turned toward ${townById(toId).name}.`);

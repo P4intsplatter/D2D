@@ -1,12 +1,12 @@
 // The market inside the Town panel (shown when the active wagon is parked in the town). It opens on the player (Tailor's Togs,
-// the hat they have on, and room for clothes and a portrait), then a line for each of the town's places (data/locales.json),
+// the hat they have on, room for clothes, and their portrait), then a line for each of the town's places (data/locales.json),
 // Contracts (the bulletin board), Current Freight and the ledger; picking a place shows its goods, or the notices. Current Freight
 // is about the wagon: its load, the docks, repairs, and one of two lists of goods from every place at once (what is aboard, or what is made here).
 // Quantities: each good has a small − n + stepper. Buying is instant (the goods are loaded when the wagon leaves:
 // town_ui.js); a big sale needs dock time and asks whether to hire hands. While timed work is running, buying and selling are switched off so the queue stays short.
 // api needs: activeWagon, getPrice, quoteLot, quoteOrder, order, jobsOf, cancelOrder, moveOrder, produces, places, storage, dockRate,
 //            loadRate, capacityFor, volumeFor, cargoWeight, cargoVolume, alongside, workAt, wagonName, townName, openLedger, contracts,
-//            acceptContract, deliverContract, home, dateOf, townIcon, canBuy, wagonFor, hats, hatEdge, hatsForSale, wearHat, buyHat, repairQuote, repair, data.goods
+//            acceptContract, deliverContract, home, dateOf, townIcon, canBuy, wagonFor, gender, hats, hatEdge, hatsForSale, wearHat, buyHat, repairQuote, repair, data.goods
 // Goods the wagon may not buy (haul.js) are not listed, unless some are aboard: those can be sold.
 import { money, lbs, num, units, durH, ART } from './fmt.js';
 import { jobsHtml, jobsClick } from './jobs_view.js';
@@ -100,16 +100,16 @@ function hatDoes(h) {
   const name = (id) => (api.places(api.activeWagon().location).find(p => p.id === id) || {}).name;
   return !h.pct ? 'Only for looks' : `${name(h.better)} prices ${h.pct}% better${h.worse ? `, ${name(h.worse)} ${h.pct}% worse` : ''}`;
 }
-// The player, above the places: the shop for hats, the hat this wagon's driver has on, and room for clothes and for a portrait
-// that shows both (the owner's plan, 27 Dec 2026; neither does anything yet).
+// The player, above the places: the shop for hats, the hat this wagon's driver has on, room for clothes, and the
+// Character Profile: the base figure, man or woman (Player page). It is to show the hat and clothes too, once they are drawn on it.
 function playerRow(w) {
-  const { owned, worn, settled } = api.hats(w.uid);
+  const { owned, worn, settled } = api.hats(w.uid), me = ART.player(api.gender());
   return `<div class="player"><div class="tiles">
       <button class="tile" data-place="${TOGS}"><img src="${ART.hat('top_hat')}" alt="" width="64" height="64"><span>Tailor's Togs</span></button>
       <button class="tile" data-hats aria-label="Your hat: ${worn ? worn.name : 'none'}"><i>${worn ? `<img src="${ART.hat(worn.id)}" alt="" width="56" height="56">` : ''}</i><span>Current</span></button>
       <button class="tile" disabled aria-label="Your clothes: not here yet"><i></i><span>Current</span></button></div>
     <p class="hat-line">${worn ? `<b>${worn.name}:</b> ${hatDoes(worn)}. ` : ''}${settled ? 'You have traded here, so it is settled until you leave.' : owned.length ? 'Change as you like until your first trade here.' : 'The right hat brings better prices.'}</p>
-    <div class="figure profile"><b>Character Profile</b></div>${wagonBar(w)}</div>`;
+    <div class="figure profile">${me ? `<img src="${me}" alt="Character Profile">` : '<b>Character Profile</b>'}</div>${wagonBar(w)}</div>`;
 }
 // How full the wagon is, right above the places (the owner's sketch, 27 Dec 2026). The bar goes by weight.
 function wagonBar(w) {

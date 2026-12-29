@@ -299,8 +299,9 @@ h2,h3,h4{font-weight:700}
 .figure{aspect-ratio:1/2;align-self:start;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;border:1px solid var(--leather);border-radius:3px;background:var(--card) var(--grain);color:var(--leather);text-align:center;font-size:13px;line-height:1.15}
 .figure span::first-letter{text-transform:uppercase}
 .figure.wealth{width:96px;aspect-ratio:3/4;padding:0;overflow:hidden;align-self:center}
-.figure.wealth img{display:block;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.figure.wealth img,.figure.profile img{display:block;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
 .figure.profile{width:90px}
+.figure.profile:has(img){padding:0;overflow:hidden}
 /* the town's places, one to a line */
 .places{display:flex;flex-direction:column;gap:7px;padding:4px 14px}
 .place{min-height:82px;padding:8px 12px;display:flex;align-items:center;gap:14px;text-align:left;border:1px solid var(--leather);border-left:5px solid var(--gold);border-radius:3px;background:var(--card);color:var(--ink)}
@@ -412,6 +413,9 @@ h2,h3,h4{font-weight:700}
 .modal .pref input:focus-visible{outline:3px solid var(--paper);outline-offset:2px}
 .settings .st-top{padding-bottom:12px;border-bottom:1px solid var(--oxide)}
 .settings .st-sound span{text-align:right}
+.settings .st-gender{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px}
+.settings .st-gender .btn{min-width:92px}
+.settings .st-gender .btn[aria-pressed=true]{background:var(--gold);color:var(--ink)}
 .settings .st-three{grid-template-columns:repeat(3,1fr);margin-top:6px}
 .settings .st-three .btn,.settings .acts .btn{padding:0 6px}
 .modal .row-btns{display:flex;flex-wrap:wrap;gap:8px}

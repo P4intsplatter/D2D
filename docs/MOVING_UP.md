@@ -82,7 +82,7 @@ Yes. From every sale and purchase of 16 casual and 4 trader games of one year, b
 
 ### Next (owner, 27 Dec 2026)
 - **Clothes,** also from Tailor's Togs. Their tile is on the Town page, empty.
-- **A Character Profile:** a portrait that shows the hat and the clothes together. Its box is on the Town page.
+- **A Character Profile:** a portrait that shows the hat and the clothes together. Its box is on the Town page. The male base figure is in (29 Dec 2026, `art/player/male.webp`), without hat or clothes to change yet. Male or female is chosen on the Player page (`state.gender`, male by default); the female box stays empty until `art/player/female.webp` is there and listed in `PLAYER_ART` (`src/ui/fmt.js`) and `sw.js`. The figure is cut from the owner's 1086 x 1448 drawing: put at (-103, 150) on white, 800 x 1600, then made 270 x 540. The room above the head is for tall hats; cut later drawings the same way and they line up.
 - **Town wealth:** engravings of townspeople, poor to rich, in a box at the top of the Town page, so that a player can dress to match the town. Four are in (29 Dec 2026, `art/folk/`): hard times, ordinary times, booming, and a miner for mining towns under 2,000 people except in hard times (`folkOf` in `src/status.js`). There may be up to ten. The game tells six steps apart today: hard times, ordinary times, three steps between for a home town with gifts, and booming. Ten pictures need a finer measure.
 - **The boxes** (`.figure` in `style.css`): the town's is 3:4, 96 x 128 on screen, with pictures of 288 x 384 on white. The player's is twice as tall as it is wide, 90 x 180; a drawing of 270 x 540 is sharp in it.
 

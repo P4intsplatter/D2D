@@ -1,6 +1,7 @@
 // Hats (data/hats.json, src/hats.js): better prices in one place, sometimes worse in another, one hat per town visit.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { ART } from '../src/ui/fmt.js';
 import { loadData, initEngine } from '../tools/playtest.js';
 import * as stateMod from '../src/state.js';
 import * as sim from '../src/sim.js';
@@ -105,5 +106,17 @@ const goodsOf = (place) => { const p = data.locales.places.find((x) => x.id === 
     assert.ok(sw.includes(`"art/hats/${h.id}.png"`), h.id);
   }
   assert.ok(sim.advance(fresh(), 3 * DAY));
+}
+
+// 7. the player's figure: male unless they chose female, kept in the save; its picture is there and kept for offline play
+{
+  const old = copy(fresh()); delete old.gender;
+  assert.deepEqual([fresh().gender, stateMod.migrate(old).gender, stateMod.migrate({ ...old, gender: 'x' }).gender], ['male', 'male', 'male']);
+  assert.equal(stateMod.migrate({ ...old, gender: 'female' }).gender, 'female');
+  assert.equal(ART.player('male'), 'art/player/male.webp');
+  const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  for (const p of ['male', 'female'].map(ART.player).filter(Boolean)) {
+    assert.ok(fs.existsSync(new URL(`../${p}`, import.meta.url)) && sw.includes(`"${p}"`), p);
+  }
 }
 console.log('hats.test.js OK');
