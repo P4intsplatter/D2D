@@ -1,0 +1,169 @@
+# EVERYTHING ANYONE SAYS IN "SOAP WITH A PRIZE INSIDE!"
+#
+# The game reads this file as it is: edit, save, reload the page, and the new lines are in.
+#
+#   - One line of speech to each line of this file. Add, change or remove as many as you like.
+#   - The headings in [brackets] say who is talking and when. Leave them exactly as they are.
+#   - Lines that start with # are notes, and never shown.
+#   - Plain ' and " and ... are fine. The game turns them into curly ones.
+#   - Bubbles fit themselves to the words. Up to about 90 letters reads well.
+#   - The game picks a line at random, and does not say the same one twice running if there is another.
+
+
+# ---------------------------------------------------------------- SOAPY
+
+# At least 6 here. Each suitcase uses eight of them, plus the one or more for its table below. In every suitcase
+# one line (two on Hard) is secretly the signal to his own man, and ANY of these can be it. So no line should give it away.
+[Soapy: calling to the crowd]
+Soap! Git yer soap here! Soap with a prize inside!
+I'm Soapy Smith, fortune favors the bold!
+Lucky money soap, clean up and clean me out!
+Every bar’s a gamble, but a gamble beats a dry creek!
+Clean hands, fat wallets. That’s a Soapy Smith guarantee!
+Next! Step up, step right up, sir!
+Jest wrapped a fresh hundred in this crate! Where'd it go?
+Wash your hands, line your pockets here!
+I don't know how I make a dime, folks, I truly don't!
+Cleanest money in the territory! I'll be as honest as Abe!
+One bar's got a hunnerd dollars, try yer luck!
+Get yer soap afore the sheriff runs me off agin!
+Can’t win a hundred if you keep yer coin purse shut!
+You’re watching other folks walk off with my money, friends!
+Don't let grass grow under yer boots, money waits for no man!
+Try your luck, buy my soap! Worse ways to spend in this town.
+Step up! My granny could pick a winning bar faster'n you!
+I’m practically handing out greenbacks here, pick a winner!
+
+[Soapy: calling to the crowd, Easy only]
+Two bits! That's all, two bits!
+
+[Soapy: calling to the crowd, Hard only]
+One dollar! That's all, one dollar!
+Ahoy fancypants! You can afford it!
+
+[Soapy: you buy a bar, Easy]
+Two bits, thank you very much.
+Much obliged, much obliged.
+Pleasure doing business.
+Tell yer friends if you strike it rich!
+
+[Soapy: you buy a bar, Hard]
+One dollar! Thank you very much.
+Ah, you don't even want the soap, do ye?
+Smart investment! Compliments to your fine business sense.
+
+[Soapy: you reach for a bar before your turn]
+How dirty are you? Wait your turn, enough for everyone.
+Hold your horses, hoss, this guy smells like he needs it more.
+Easy, friend. The soap ain't going nowhere.
+
+[Soapy: you take too long to choose]
+Make up your mind, friend. Folks are waiting.
+Too rich for your blood? Let the real gamblers go.
+You got lucky eyes... too bad your wallet’s asleep!
+If you don’t grab it, the fella behind you sure will!
+Hesitation’s the most expensive habit in town, friend.
+Not a single real prospector among you, eh?
+
+[Soapy: the suitcase is empty, only the bench is left]
+That's the last of the case, folks!
+
+[Soapy: every bar is sold]
+All sold! Pleasure doing business.
+All gone, ya hear? Go take a bath now...
+That’s all she wrote, folks! Barrel’s dry and I’m moving on.
+Sold out! Didn't win today? Blame that slow trigger finger.
+Pack it up, boys! The lucky bars are gone and so am I.
+I'm empty, pockets are full. Thank you kindly, good people!
+Show’s over, friends! Better be quicker at the next town.
+
+# ---------------------------------------------------------------- THE CROWD
+
+[Crowd: just soap]
+Aww, horseradish!
+Well, guess I'll just take a bath now...
+Nothin'. Just... soap.
+Dagnabbit! Fell for it agin!
+Smells like pine tar and broken dreams.
+Aww, it's not even good soap!
+Swore this one felt heavier...
+Plain as Kansas. Just like me.
+Grease for axles, all that it's good for.
+I'm going to smell so nice for Miss Darlene!
+
+[Crowd: finds $1]
+Hey, a dollar! I won! I won!
+A dollar! Lookey here! It's real!
+Made my money back and then some.
+Lucky strike!
+Hot diggity! 
+Hah! Paid for soap and got my supper too.
+
+# Honest folk and Soapy's own men both use these, so the words never tell which is which.
+[Crowd: finds $5]
+Well, butter my biscuit. $5!
+$5?! I'm richer'n Croesus!
+I can finally afford that stovepipe hat!
+Would you look at that, $5! I never win!
+Gottem! Saves me a whole mornin' pannin'!
+Keep 'em coming, Soapy!
+
+[Crowd: finds $10]
+Ten dollars! Drinks on me!
+A tenner! I can finally pay my tab!
+
+# Only Soapy's own men ever "find" this one.
+[Crowd: finds $100]
+$100! I'm off to the poker tables!
+Look at that, folks, a crisp hundred-dollar bill!
+Bless me! A hundred bucks, plain as day!
+Sweet mother of mule. A hundred! Best money I ever spent!
+Shoot, my lucky stars finally lined up!
+
+
+# ---------------------------------------------------------------- YOU
+
+[You: just soap]
+Well, shoot.
+I already own soap.
+At least I'll smell nice going broke.
+Next one's the winner. I can feel it.
+Should've stuck to flour and nails.
+Fool's gold, again.
+Nothing but suds in this one.
+Well, at least I got soap now...
+
+# If this one is empty, you say nothing when you win.
+[You: find money]
+Too easy, Soapy! 
+I’ll take that greenback, thank you!
+That’s some clean money right there!
+
+
+
+# ---------------------------------------------------------------- THE STRANGER AT YOUR ELBOW
+# On the cards before and after a suitcase, not in a bubble, so these can run longer.
+
+[Stranger: before you start, Easy]
+I seen these guys in Abilene! I swear one of 'em gets paid to fake it...
+
+[Stranger: before you start, Hard]
+I seen these guys in Abilene! They arrested two guys for faking it...
+
+[Stranger: afterwards, you kept copying Soapy's man, Easy]
+Funny thing about that hundred-dollar fella. He won yesterday, too.
+
+[Stranger: afterwards, you kept copying Soapy's men, Hard]
+Funny thing about them hundred-dollar fellas. Both of 'em won every day in Abilene, too.
+
+[Stranger: afterwards, you came out ahead]
+You've got a keen eye, friend. Mind that Soapy don't notice, he's got a mean streak.
+That's some luck. Or was it?
+Don't see many win like you. Don't know what that says about Soapy.
+Take those winnings and walk, looks like a marshal headed our way!
+
+[Stranger: afterwards, you came out behind]
+Plenty of soap in this town. Not so much money. 
+Don't beat yourself up, there's worse ways to go broke in this town.
+Least you got some soap now. Sometimes Soapy buys back your duds for the next crowd.
+Better luck next time.

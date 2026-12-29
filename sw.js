@@ -1,6 +1,6 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v60";
+const VERSION = "dtd-v61";
 // The map's files (map/, tiles/) live in their own cache, which a game update keeps: they are frozen, so a tile
 // downloaded once never needs downloading again. Bump MAP_CACHE only when a new map freeze replaces map/ or
 // tiles/streams/ or tiles/routes/ is rebuilt (docs/MAP.md); every other release bumps VERSION alone.
@@ -211,6 +211,7 @@ const PRECACHE = [
   "minigames/poker/index.html",
   ...["tom", "ezra", "mateo", "hollis", "emmett", "silas", "kate", "sam", "jane", "jack"].map((f) => `minigames/poker/art/${f}.webp`),
   "minigames/soap/index.html",
+  "minigames/soap/lines.txt",
   "minigames/soap/art/soapy.jpg",
   "minigames/soap/art/real_soapy.webp",
   ...["ivory", "pink", "cornflower", "brown"].flatMap((c) => ["plain", "paper", "ribbon"].flatMap((w) => [`minigames/soap/art/bar_${c}_${w}.webp`, `minigames/soap/art/round_${c}_${w}.webp`])),
@@ -270,9 +271,9 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Code (html, js, css, json) is network-first so editing one file never leaves old and new files mixed;
+// Code (html, js, css, json, and txt, for a game's spoken lines) is network-first so editing one file never leaves old and new files mixed;
 // the cache is only the offline fallback. Art, fonts and audio are cache-first.
-const CODE = /\.(html|js|css|json|webmanifest)$/;
+const CODE = /\.(html|js|css|json|txt|webmanifest)$/;
 
 function fallback(req) {
   return caches.match(req, { ignoreSearch: true }).then(

@@ -48,18 +48,11 @@ body { font-family: 'EB Garamond', Georgia, serif; color: #f1e4c4; touch-action:
 #held .bill.palmed { transform: translate(var(--from), 190px) rotate(30deg); }
 #held .bill.palmed.out { opacity: 1; transform: translateY(-150px) rotate(4deg); transition: transform .42s ease-out, opacity .12s; }
 
-/* Speech */
-.bubble { position: absolute; opacity: 0; transform: scale(.94); transition: opacity .16s, transform .16s; pointer-events: none; z-index: 30; }
+/* Speech. Each bubble covers the whole stage; say() draws it round its words. */
+.bubble { position: absolute; inset: 0; opacity: 0; transform: scale(.9); transition: opacity .16s, transform .2s cubic-bezier(.3,1.5,.6,1); pointer-events: none; z-index: 30; }
 .bubble.show { opacity: 1; transform: none; }
 .bubble svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.bubble p { position: absolute; margin: 0; display: flex; align-items: center; justify-content: center; text-align: center;
-  color: #14100c; font-style: italic; line-height: 1.12; }
-#soapy { left: 28px; top: 44px; width: 490px; height: 306px; }
-#soapy p { left: 38px; top: 26px; width: 400px; height: 176px; }
-#left { left: 0; top: 1428px; width: 420px; height: 256px; }
-#left p { left: 114px; top: 20px; width: 286px; height: 212px; }
-#right { left: 446px; top: 1428px; width: 454px; height: 256px; }
-#right p { left: 22px; top: 20px; width: 316px; height: 212px; }
+.bubble p { position: absolute; margin: 0; transform: translate(-50%, -50%); text-align: center; white-space: pre; color: #14100c; font-style: italic; line-height: 1.08; }
 
 /* Under the picture */
 #hud { position: absolute; left: 0; right: 0; top: 1702px; height: 135px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 28px; box-sizing: border-box;
@@ -101,6 +94,19 @@ body { font-family: 'EB Garamond', Georgia, serif; color: #f1e4c4; touch-action:
 #card .real b { color: #cfa938; }
 #card .real b.up { color: #8fbf86; }
 #card .real b.down { color: #d9805a; }
+#card .smalls { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+#card .odds { display: flex; gap: 34px; margin: 0 0 26px; }
+#card .odds > div { flex: 1; }
+#card .odds h3 { margin: 0 0 8px; font-size: 38px; line-height: 1; color: #cfa938; }
+#card .odds p { margin: 10px 0 0; font-size: 30px; line-height: 1.15; }
+#card .odds b { color: #cfa938; }
+#card .case { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; }
+#card .case i { height: 30px; border-radius: 5px; background: rgba(217,185,143,.2); font: 700 19px/30px 'EB Garamond', Georgia, serif; }
+#card .case i.pays { background: #cfa938; color: #1a130e; }
+#card .why { text-align: left; border-top: 1px solid rgba(207,169,56,.35); padding-top: 18px; }
+#card .why h3 { margin: 0 0 12px; font-size: 36px; line-height: 1.1; color: #cfa938; }
+#card .why p { margin: 0 0 13px; font-size: 31px; line-height: 1.2; text-wrap: wrap; }
+#card .why b { color: #cfa938; }
 #card a { color: #cfa938; font-size: 30px; }
 #card button:disabled { opacity: .45; cursor: default; }
 #card .note { margin: 22px 0 0; font-size: 26px; color: #a8916e; }
@@ -121,9 +127,10 @@ body { font-family: 'EB Garamond', Georgia, serif; color: #f1e4c4; touch-action:
   <div id="photo"></div>
   <svg id="bench" viewBox="0 0 900 1702"><g id="stack"></g><g id="bars"></g></svg>
   <div id="held"></div>
-  <div class="bubble" id="soapy" role="status"><svg viewBox="0 0 490 306"></svg><p></p></div>
-  <div class="bubble" id="left" role="status"><svg viewBox="0 0 420 256"></svg><p></p></div>
-  <div class="bubble" id="right" role="status"><svg viewBox="0 0 454 256"></svg><p></p></div>
+  <div class="bubble" id="soapy" role="status"><svg viewBox="0 0 900 1837"></svg><p></p></div>
+  <div class="bubble" id="left" role="status"><svg viewBox="0 0 900 1837"></svg><p></p></div>
+  <div class="bubble" id="right" role="status"><svg viewBox="0 0 900 1837"></svg><p></p></div>
+  <div class="bubble" id="you" role="status"><svg viewBox="0 0 900 1837"></svg><p></p></div>
   <div id="hud">
     <div class="stat">Purse<b id="purse">$0.00</b></div>
     <div id="status"></div>
@@ -135,7 +142,7 @@ body { font-family: 'EB Garamond', Georgia, serif; color: #f1e4c4; touch-action:
 </div>
 <script>
 /* Soap with a Prize Inside! Soapy Smith's soap racket, on a bench outside the saloon. The photograph and the soap are
-   the owner's; the bills and the speech bubbles are still drawn in code.
+   the owner's; the bills and the speech bubbles are drawn in code. Every spoken line is in lines.txt.
 
    A round is one suitcase of soap. Two of the crowd buy, then the player may buy or let it go by. In every round one
    trait of the soap (its color, its wrapping or, on Hard, its shape) marks the bars that can hold money, and one value
@@ -145,35 +152,58 @@ body { font-family: 'EB Garamond', Georgia, serif; color: #f1e4c4; touch-action:
 
 /* ---------- numbers to tune ---------- */
 const WRAPS = ['plain', 'paper', 'ribbon'];
-// The two tables. stake and price in cents. prizes: hidden in every suitcase, in all under the price of all the soap: the
-// shills take empty bars, which helps a player who only guesses. shills: one entry for each man of Soapy's, saying which of the crowd's buys may be his first; gap: how many
+// The two tables. stake and price in cents. prizes: hidden in every suitcase. canPay: at least this many
+// bars in a case that may hold money, always a few more than there are prizes. On Easy the prizes come to more than half
+// again the price of all the soap, so even guessing pays a little; on Hard to less than its price. shills: one entry for each man of Soapy's, saying which of the crowd's buys may be his first; gap: how many
 // until his next. No more shills than there are traits to spare.
 const TABLES = {
-  easy: { name: 'Easy', stake: 1000, price: 25, colors: ['ivory', 'pink'], shapes: ['bar'], prizes: [500, 100, 100, 100, 100, 100], shills: [[3, 4]], gap: [5, 7],
-    each: '25¢ a bar', count: 'two colors, one shape', turn: 'Your turn. Two bits a bar.', paid: 'Two bits paid', sold: 'Two bits, thank you very much.', pitch: 'Two bits! That’s all, two bits!' },
-  hard: { name: 'Hard', stake: 5000, price: 100, colors: ['ivory', 'pink', 'cornflower', 'brown'], shapes: ['bar', 'round'], prizes: [1000, 500, 500, 500, 500, 500], shills: [[3, 4], [5, 7]], gap: [7, 10],
-    each: '$1 a bar', count: 'four colors, two shapes', turn: 'Your turn. A dollar a bar.', paid: 'One dollar paid', sold: 'One dollar, thank you very much.', pitch: 'One dollar! That’s all, one dollar!' },
+  easy: { name: 'Easy', stake: 1000, price: 25, colors: ['ivory', 'pink'], shapes: ['bar'], prizes: [500, 500, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100], canPay: 14, shills: [[3, 4]], gap: [5, 7],
+    each: '25¢ a bar', count: 'two colors, one shape', turn: 'Your turn. Two bits a bar.', paid: 'Two bits paid' },
+  hard: { name: 'Hard', stake: 5000, price: 100, colors: ['ivory', 'pink', 'cornflower', 'brown'], shapes: ['bar', 'round'], prizes: [1000, 500, 500, 500, 500, 500], canPay: 7, shills: [[3, 4], [5, 7]], gap: [7, 10],
+    each: '$1 a bar', count: 'four colors, two shapes', turn: 'Your turn. A dollar a bar.', paid: 'One dollar paid' },
 };
 const ON_BENCH = 8, IN_CASE = 36;                    // every bar in the case is in the picture of it
 const WAIT = 2;                                      // how many of the crowd buy before the player may buy again
-const CAN_PAY = 7;                                   // at least this many bars in a case that may hold money (more than there are prizes)
 const T = { spiel: 1500, heckle: 2200, rise: 650, look: 700, shout: 1900, gap: 350, nudge: 8000, patience: 13000 }; // milliseconds
+const READ = 50;                                     // milliseconds a letter: a long line stays up longer than the times above
+const timeFor = (text, least, more = 0) => Math.max(least, (text || '').length * READ - more); // more: how long it stays up after that anyway
 
-/* ---------- what they say ---------- */
-const SAY = {
-  spiel: ['Soap!', 'Soap with a prize!', 'I don’t know how I make money!', 'Clean up and clean me out!',
-    'Who’s next? Step right up!', 'Wash your hands, line your pockets!', 'Cleanest money in the territory!',
-    'One of ’ems got a hundred dollars, try yer luck!'], // and the table's own pitch
-  heckle: ['How dirty are you? Wait your turn, enough for everyone.', 'Wait a sec, hoss, this guy smells like he needs it more.', 'Easy, friend. The soap ain’t going nowhere.'],
-  nudge: 'Make up your mind, friend. Folks are waiting.',
-  last: 'That’s the last of the case, folks!',
-  done: 'All sold! Pleasure doing business.',
-  nothing: ['Aww, horseradish!', 'Well, at least I can take a bath now…', 'Just soap.', 'Dagnabbit!'],
-  100: ['Hey, a dollar!', 'A dollar! Look here!'],
-  500: ['Whoa, $5!'],                                // the shill says this too, word for word
-  1000: ['Ten dollars! Drinks on me!'],
-  10000: ['$100! Nice!'],
+/* ---------- what they say: lines.txt, which the owner edits. Its headings, and what they are called here. ---------- */
+/* lines:start (tests/soap.test.js runs this part) */
+const HEADINGS = {
+  spiel: 'Soapy: calling to the crowd', spiel_easy: 'Soapy: calling to the crowd, Easy only', spiel_hard: 'Soapy: calling to the crowd, Hard only',
+  sold_easy: 'Soapy: you buy a bar, Easy', sold_hard: 'Soapy: you buy a bar, Hard', heckle: 'Soapy: you reach for a bar before your turn',
+  nudge: 'Soapy: you take too long to choose', last: 'Soapy: the suitcase is empty, only the bench is left', done: 'Soapy: every bar is sold',
+  0: 'Crowd: just soap', 100: 'Crowd: finds $1', 500: 'Crowd: finds $5', 1000: 'Crowd: finds $10', 10000: 'Crowd: finds $100',
+  you_0: 'You: just soap', you_won: 'You: find money',
+  tip_easy: 'Stranger: before you start, Easy', tip_hard: 'Stranger: before you start, Hard',
+  fooled_easy: 'Stranger: afterwards, you kept copying Soapy\'s man, Easy', fooled_hard: 'Stranger: afterwards, you kept copying Soapy\'s men, Hard',
+  ahead: 'Stranger: afterwards, you came out ahead', behind: 'Stranger: afterwards, you came out behind',
 };
+// { say: { key: [lines] }, wrong: [what is the matter with the file] }
+function parseLines(text) {
+  const plain = (h) => h.toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
+  const keys = new Map(Object.entries(HEADINGS).map(([k, h]) => [plain(h), k])), say = {}, wrong = [];
+  for (const k of Object.keys(HEADINGS)) say[k] = [];
+  let at = null;
+  text.replace(/^\uFEFF/, '').split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trim(), head = /^\[(.*)\]$/.exec(line);
+    if (!line || line[0] === '#') return;
+    if (head) { at = keys.get(plain(head[1])) || null; if (!at) wrong.push(`line ${i + 1}: no such heading as ${line}`); }
+    else if (at) say[at].push(line.replace(/\.\.\./g, '…').replace(/(^|[\s(])"/g, '$1“').replace(/"/g, '”').replace(/'/g, '’'));
+    else wrong.push(`line ${i + 1}: not under a heading`);
+  });
+  for (const k of Object.keys(HEADINGS)) if (!say[k].length && k !== 'you_won') wrong.push(`nothing under [${HEADINGS[k]}]`);
+  return { say, wrong };
+}
+/* lines:end */
+let SAY = parseLines('').say;
+const SPIELS = 8;                                    // how many of his calls Soapy uses in one suitcase: with more, the signal would be the only one heard twice
+const lastSaid = {};
+function line(key) {                                 // one of the lines for this occasion, and not the one said last time
+  const all = SAY[key], other = all.filter((s) => s !== lastSaid[key]);
+  return (lastSaid[key] = pick(other.length ? other : all));
+}
 const NAMES = { ivory: 'ivory', pink: 'pink', cornflower: 'cornflower blue', brown: 'brown', plain: 'no wrapping', paper: 'paper wrapper', ribbon: 'ribbon', bar: 'square', round: 'round' };
 const nameOf = (b) => `${NAMES[b.shape]} ${NAMES[b.color]} soap, ${NAMES[b.wrap]}`;
 
@@ -183,18 +213,18 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rint(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 function newRound(tableId) {
-  const table = TABLES[tableId], traits = { color: table.colors, wrap: WRAPS }, spiel = [...SAY.spiel, table.pitch];
+  const table = TABLES[tableId], traits = { color: table.colors, wrap: WRAPS }, spiel = [...shuffle([...SAY.spiel]).slice(0, SPIELS), ...SAY['spiel_' + tableId]];
   if (table.shapes.length > 1) traits.shape = table.shapes;
   const [wt, ...others] = shuffle(Object.keys(traits)), codes = shuffle([...spiel]);
-  const r = { table, spiel, win: { trait: wt, value: pick(traits[wt]) },
+  const r = { table, tableId, spiel, win: { trait: wt, value: pick(traits[wt]) },
     shills: table.shills.map((first, i) => ({ trait: others[i], value: pick(traits[others[i]]), code: codes[i], next: rint(...first), seen: 0 })),
     bench: Array(ON_BENCH).fill(null), pulls: 0, since: 0, log: [] };
   const kinds = table.colors.flatMap((color) => WRAPS.flatMap((wrap) => table.shapes.map((shape) => ({ color, wrap, shape })))), deck = [];
   while (deck.length < ON_BENCH + IN_CASE) deck.push(...shuffle([...kinds]));
   const canPay = (b) => b[wt] === r.win.value && !isDecoy(r, b), paying = kinds.filter(canPay);
   r.suitcase = shuffle(deck.slice(0, ON_BENCH + IN_CASE)).map((k, id) => ({ ...k, id, prize: 0 }));
-  // With two shills few kinds of soap can pay: swap in more of them if there are too few bars for the prizes.
-  for (let n = r.suitcase.filter(canPay).length; n < CAN_PAY; n++) Object.assign(pick(r.suitcase.filter((b) => !canPay(b))), pick(paying));
+  // Sometimes only one or two kinds of soap can pay: swap in more of them if there are too few bars for the prizes.
+  for (let n = r.suitcase.filter(canPay).length; n < table.canPay; n++) Object.assign(pick(r.suitcase.filter((b) => !canPay(b))), pick(paying));
   const good = shuffle(r.suitcase.filter(canPay));
   table.prizes.forEach((p, i) => { good[i].prize = p; });
   restock(r);
@@ -320,27 +350,60 @@ function drawStack(bars) {
 }
 
 /* ---------- small tools ---------- */
-const pts = (a) => a.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
-const poly = (a, fill, more = '') => `<polygon points="${pts(a)}" fill="${fill}" ${more}/>`;
-const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 function seeded(n) { let s = (n + 1) * 2654435761 >>> 0; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 
-/* ---------- speech bubbles, after the owner's: a white card with an uneven ink border ---------- */
-function bubbleArt(id, x, y, w, h, tail) {
-  const r = seeded(id.length * 31 + w), j = (n) => (r() - 0.5) * n;
-  const side = (a, b, n) => Array.from({ length: n }, (_, i) => { const p = lerp(a, b, (i + 0.5) / n); return [p[0] + j(4), p[1] + j(4)]; });
-  const c = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
-  const grow = (k) => { // k: how far outside the card
-    const q = [[c[0][0] - k, c[0][1] - k], [c[1][0] + k, c[1][1] - k], [c[2][0] + k, c[2][1] + k], [c[3][0] - k, c[3][1] + k]];
-    const m = tail.map((p, i) => (i === 1 ? [p[0] + Math.sign(p[0] - x - w / 2) * k * (tail.side ? 1.6 : .3), p[1] + (tail.side ? 0 : k * 1.8)] : [p[0] + (tail.side ? 0 : (i - 1) * k * .8), p[1] + (tail.side ? (i - 1) * k * .8 : 0)]));
-    const order = { right: 1, bottom: 2, left: 3 }[tail.on];
-    return q.flatMap((p, i) => [p, ...(i === order ? (tail.flip ? [...m].reverse() : m) : side(p, q[(i + 1) % 4], 4))]);
-  };
-  let specks = '';
-  for (let i = 0; i < 9; i++) specks += `<circle cx="${x + 14 + r() * (w - 28)}" cy="${y + 12 + r() * (h - 24)}" r="${0.6 + r() * 1.3}" fill="#777" opacity=".5"/>`;
-  $(id).querySelector('svg').innerHTML = poly(grow(10), '#0c0907', 'stroke="#0c0907" stroke-width="3" stroke-linejoin="round"') + poly(grow(0), '#fdfcf8') + specks;
+/* ---------- speech bubbles: an inked balloon drawn round its words ----------
+   tip: where the tail points. at(a, b): the middle of a balloon a wide and b high (both from the middle). wide, high: the most
+   a and b may be. All in stage pixels. */
+const BUBBLES = {
+  soapy: { tip: [548, 326], at: (a, b) => [Math.max(20 + a, 474 - a), Math.max(30 + b, 292 - b)], wide: 236, high: 150 },
+  left: { tip: [8, 1672], at: (a, b) => [50 + a, 1532], wide: 270, high: 128 },
+  right: { tip: [892, 1672], at: (a, b) => [850 - a, 1532], wide: 270, high: 128 },
+  you: { tip: [450, 1696], at: (a, b) => [450, 1640 - b], wide: 350, high: 118 },
+};
+const ROUND = 2.7;                                   // 2 is an ellipse; more is squarer, and holds more words
+const pen = document.createElement('canvas').getContext('2d');
+// The words in n lines, as even as they go.
+function breakUp(words, n, width) {
+  const fill = (max) => words.reduce((out, w) => { const last = out[out.length - 1]; if (last != null && width(last + ' ' + w) <= max) out[out.length - 1] += ' ' + w; else out.push(w); return out; }, []);
+  let lo = Math.max(...words.map(width)), hi = width(words.join(' ')) + 1;
+  while (hi - lo > 2) { const m = (lo + hi) / 2; if (fill(m).length <= n) hi = m; else lo = m; }
+  return fill(hi);
 }
-const tailOf = (points, on, flip) => Object.assign(points, { on, flip, side: on !== 'bottom' });
+// The biggest lettering that fits, in the lines that give the best shaped balloon.
+function fitWords(text, spot) {
+  const words = text.split(/\s+/);
+  for (let size = 54; ; size -= 2) {
+    pen.font = `italic ${size}px 'EB Garamond', Georgia, serif`;
+    let best = null;
+    for (let n = 1; n <= Math.min(6, words.length); n++) {
+      const lines = breakUp(words, n, (s) => pen.measureText(s).width), high = lines.length * size * 1.08, b = high * 0.56 + 20;
+      const a = Math.max(b * 1.2, ...lines.map((s, i) => {
+        const edge = Math.max(Math.abs(i * size * 1.08 - high / 2 + size * 0.2), Math.abs((i + 1) * size * 1.08 - high / 2 - size * 0.2)); // the far side of its letters
+        return (pen.measureText(s).width / 2 + 20) / (1 - Math.min(0.98, edge / b) ** ROUND) ** (1 / ROUND);
+      }));
+      const off = Math.abs(Math.log(a / b / 1.9));
+      if (a <= spot.wide && b <= spot.high && (!best || off < best.off)) best = { size, lines, a, b, off };
+      else if (size <= 26 && !best) best = { size, lines, a: Math.min(a, spot.wide), b: Math.min(b, spot.high), off };
+    }
+    if (best) return best;
+  }
+}
+function balloon(text, a, b, [x, y], tip) {
+  const r = seeded([...text].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7)), f1 = r() * 6.3, f2 = r() * 6.3, f3 = r() * 6.3, N = 120;
+  const at = (t) => { // slightly out of true, as if drawn by hand
+    const k = 1 + 0.010 * Math.sin(2 * t + f1) + 0.008 * Math.sin(3 * t + f2) + 0.004 * Math.sin(7 * t + f3), c = Math.cos(t), s = Math.sin(t);
+    return [x + a * k * Math.sign(c) * Math.abs(c) ** (2 / ROUND), y + b * k * Math.sign(s) * Math.abs(s) ** (2 / ROUND)];
+  };
+  // The tail leaves where a line from the middle to the speaker crosses the edge.
+  const ring = Array.from({ length: N }, (_, i) => at(i / N * 2 * Math.PI)), way = Math.atan2(tip[1] - y, tip[0] - x);
+  const off = (p) => Math.abs(Math.atan2(Math.sin(Math.atan2(p[1] - y, p[0] - x) - way), Math.cos(Math.atan2(p[1] - y, p[0] - x) - way)));
+  const root = ring.reduce((m, p) => (off(p) < off(m) ? p : m)), half = Math.min(26, b * 0.36), from = ring.indexOf(root);
+  const body = [...ring.slice(from), ...ring.slice(0, from)].filter((p) => Math.hypot(p[0] - root[0], p[1] - root[1]) > half);
+  const one = body[body.length - 1], two = body[0], dx = tip[0] - root[0], dy = tip[1] - root[1], bend = tip[0] < x ? -0.16 : 0.16;
+  const mid = (p) => [p[0] * 0.5 + tip[0] * 0.5 + dy * bend, p[1] * 0.5 + tip[1] * 0.5 - dx * bend], xy = (p) => p.map((v) => v.toFixed(1)).join(' ');
+  return `M${body.map(xy).join('L')}Q${xy(mid(one))} ${xy(tip)}Q${xy(mid(two))} ${xy(two)}Z`;
+}
 
 /* ---------- screen ---------- */
 const $ = (id) => document.getElementById(id);
@@ -358,21 +421,24 @@ addEventListener('resize', fit); if (window.visualViewport) visualViewport.addEv
 function hud(cents = purse) { $('purse').textContent = money(cents); $('soapN').textContent = SAVE.soap; }
 function status(text, go) { $('status').textContent = text; $('status').classList.toggle('go', !!go); }
 function say(id, text) {
-  const el = $(id), p = el.querySelector('p');
-  p.textContent = text;
-  let size = 52;
-  do { p.style.fontSize = size + 'px'; size -= 2; } while (size > 28 && (p.scrollHeight > p.clientHeight || p.scrollWidth > p.clientWidth));
+  if (!text) return '';
+  const el = $(id), p = el.querySelector('p'), spot = BUBBLES[id], { size, lines, a, b } = fitWords(text, spot), mid = spot.at(a, b), d = balloon(text, a, b, mid, spot.tip);
+  // Two outlines, the darker a little low and to the right: a pen line that swells on the shadow side.
+  el.querySelector('svg').innerHTML = `<path d="${d}" transform="translate(2.5 4)" fill="#1a110a" stroke="#1a110a" stroke-width="6" stroke-linejoin="round"/><path d="${d}" fill="#f8f0dd" stroke="#1a110a" stroke-width="4.5" stroke-linejoin="round"/>`;
+  p.textContent = lines.join('\n'); p.style.fontSize = size + 'px'; p.style.left = mid[0] + 'px'; p.style.top = mid[1] - size * 0.03 + 'px';
+  el.style.transformOrigin = `${spot.tip[0]}px ${spot.tip[1]}px`;
   el.classList.add('show');
+  return text;
 }
 const hush = (id) => $(id).classList.remove('show');
 
 // Soapy's own line always gets its full time; a heckle waits for it, so it can never hide the line the shill is waiting for.
 // Once up, a heckle stays long enough to read (heckleUntil) before Soapy says anything else.
-let soapyBusy = 0, heckleTimer = 0, heckleUntil = 0, lastHeckle = -1;
-function soapy(text, ms = T.spiel) { clearTimeout(heckleTimer); heckleTimer = 0; soapyBusy = performance.now() + ms / SPEED; say('soapy', text); }
+let soapyBusy = 0, heckleTimer = 0, heckleUntil = 0;
+function soapy(text, ms = timeFor(text, T.spiel, T.rise + T.look)) { if (!text) return 0; clearTimeout(heckleTimer); heckleTimer = 0; soapyBusy = performance.now() + ms / SPEED; say('soapy', text); return ms; }
 function heckle() {
   if (heckleTimer || performance.now() < heckleUntil) return;
-  heckleTimer = setTimeout(() => { heckleTimer = 0; if (!R || turn) return; lastHeckle = (lastHeckle + 1) % SAY.heckle.length; heckleUntil = performance.now() + T.heckle / SPEED; say('soapy', SAY.heckle[lastHeckle]); }, Math.max(0, soapyBusy - performance.now()));
+  heckleTimer = setTimeout(() => { heckleTimer = 0; if (!R || turn) return; const text = line('heckle'); heckleUntil = performance.now() + timeFor(text, T.heckle) / SPEED; say('soapy', text); }, Math.max(0, soapyBusy - performance.now()));
 }
 
 function drawBench(fresh = []) {
@@ -401,8 +467,7 @@ async function holdUp(bar, slot, where, claim, palmed, onShout) {
   h.classList.add('lit');
   await sleep(T.look);
   const bill = h.querySelector('.bill'); if (bill) { bill.classList.add('out'); h.classList.add('taken'); }
-  onShout();
-  await sleep(T.shout);
+  await sleep(timeFor(onShout(), T.shout));
   h.style.opacity = 0;
 }
 
@@ -426,11 +491,11 @@ async function play(tableId) {
       if (slot != null) {
         const bar = buy(R, slot);
         hud(purse - bar.prize);                    // the prize shows in the purse when it comes out of the soap
-        soapy(table.sold);
+        soapy(line('sold_' + tableId));
         status(table.paid);
-        await holdUp(bar, slot, [450, 1240], bar.prize, false, () => { hud(); status(bar.prize ? `${money(bar.prize)}! It’s yours.` : 'Just soap.', bar.prize); });
+        await holdUp(bar, slot, [450, 1240], bar.prize, false, () => { hud(); status(bar.prize ? `${money(bar.prize)}! It’s yours.` : 'Just soap.', bar.prize); return say('you', line(bar.prize ? 'you_won' : 'you_0')); });
         if (!live()) return;
-        hush('soapy');
+        hush('soapy'); hush('you');
         drawBench(restock(R));
         await sleep(T.gap);
         continue;
@@ -440,20 +505,20 @@ async function play(tableId) {
     status(left >= 2 ? 'Two go before you' : left === 1 ? 'One more before you' : 'Somebody else steps up');
     const p = planCrowd(R);
     if (heckleUntil > performance.now()) await sleep((heckleUntil - performance.now()) * SPEED);
-    if (!R.suitcase.length && !toldLast && p.who === 'rube') { toldLast = true; soapy(SAY.last); await sleep(T.spiel); }
-    else if (p.who === 'shill') { lastLine = p.code; soapy(p.code); await sleep(T.spiel); }
-    else if (Math.random() < 0.65) { lastLine = pick(R.spiel.filter((s) => s !== lastLine && !R.shills.some((k) => k.code === s))); soapy(lastLine); await sleep(T.spiel); }
+    if (!R.suitcase.length && !toldLast && p.who === 'rube') { toldLast = true; await sleep(soapy(line('last'))); }
+    else if (p.who === 'shill') { lastLine = p.code; await sleep(soapy(p.code)); }
+    else if (Math.random() < 0.65) { lastLine = pick(R.spiel.filter((s) => s !== lastLine && !R.shills.some((k) => k.code === s))); await sleep(soapy(lastLine)); }
     if (!live()) return;
     const side = Math.random() < 0.5 ? 'left' : 'right';
     const bar = take(R, p.who, p.slot, p.claim);
-    await holdUp(bar, p.slot, [side === 'left' ? 262 : 640, 1240], p.claim, p.who === 'shill', () => say(side, pick(SAY[p.claim || 'nothing'])));
+    await holdUp(bar, p.slot, [side === 'left' ? 262 : 640, 1240], p.claim, p.who === 'shill', () => say(side, line(p.claim)));
     if (!live()) return;
     hush(side); if (!heckleTimer && performance.now() >= heckleUntil) hush('soapy');
     drawBench(restock(R));
     await sleep(T.gap);
   }
   if (!live()) return;
-  if (!filled(R).length) { soapy(SAY.done, 1800); await sleep(1800); }
+  if (!filled(R).length) { const bye = line('done'); await sleep(soapy(bye, timeFor(bye, 1800))); }
   if (live()) { status(''); endCard(); }
 }
 
@@ -462,7 +527,7 @@ function yourTurn() {
   return new Promise((ok) => {
     clearTimeout(heckleTimer); heckleTimer = 0;
     let out;
-    const nudge = setTimeout(() => say('soapy', SAY.nudge), T.nudge / SPEED), late = () => { if (document.hidden) out = setTimeout(late, 2000); else turn(null); }; // nobody jumps in while the player is away
+    const nudge = setTimeout(() => say('soapy', line('nudge')), T.nudge / SPEED), late = () => { if (document.hidden) out = setTimeout(late, 2000); else turn(null); }; // nobody jumps in while the player is away
     out = setTimeout(late, T.patience / SPEED);
     turn = (slot) => { turn = null; clearTimeout(nudge); clearTimeout(out); stage.classList.remove('turn'); $('pass').hidden = true; $('soapStat').hidden = false; hush('soapy'); ok(slot); };
     stage.classList.add('turn'); $('pass').hidden = false; $('soapStat').hidden = true;
@@ -499,7 +564,7 @@ const onWagon = () => (cash == null ? '' : `Your ${wagon} carries ${dollars(cash
 
 // Walking away: whole dollars go back to the wagon, and any change stays in the purse for next time.
 async function titleCard() {
-  run++; R = null; status(''); for (const id of ['soapy', 'left', 'right']) hush(id);
+  run++; R = null; status(''); for (const id of Object.keys(BUBBLES)) hush(id);
   const r = await ask('home');
   hud(); showTitle(r.ok ? (r.back ? `${dollars(r.back)} back on your ${wagon || 'wagon'}.${purse ? ` The ${purse}¢ stays in your purse.` : ''}` : '') : r.error);
 }
@@ -507,14 +572,32 @@ function showTitle(note = '') {
   const table = TABLES[SAVE.table], stake = dollars(table.stake / 100);
   card(`<h1>Soap with a<br>Prize Inside!</h1><p class="sub">Soapy Smith, proprietor</p>
     ${note ? `<p class="big">${note}</p>` : ''}
-    <p class="whisper">“I saw these guys in Abilene! I think ${table.shills.length > 1 ? 'a couple of ’em get' : 'one of ’em gets'} paid to fake it…”<small>A stranger at your elbow</small></p>
+    <p class="whisper">“${line('tip_' + SAVE.table)}”<small>A stranger at your elbow</small></p>
     <div class="tables">${Object.entries(TABLES).map(([id, t]) => `<button data-table="${id}" aria-pressed="${id === SAVE.table}">${t.name}
       <span class="soaps">${t.colors.map((color, i) => thumb({ color, wrap: WRAPS[(i + 1) % 3], shape: t.shapes[i % t.shapes.length] })).join('')}</span><small>${dollars(t.stake / 100)} to start, ${t.each}<br>${t.count}</small></button>`).join('')}</div>
     <button id="go" ${short(table) ? 'disabled' : ''}>Step up with ${stake}</button>
     <p class="note" id="why">${short(table) ? `You need ${stake}. ` : ''}${onWagon()}</p>${PRETEND}
-    <button id="real" class="small">Wait, Soapy’s a real person?</button>`,
-  { real: () => realSoapy(note), go: async () => { if (await stakeFor(table, $('go'))) play(SAVE.table); } });
+    <div class="smalls"><button id="odds" class="small">The odds</button><button id="real" class="small">Wait, Soapy’s a real person?</button></div>`,
+  { odds: () => oddsCard(() => showTitle(note)), real: () => realSoapy(note), go: async () => { if (await stakeFor(table, $('go'))) play(SAVE.table); } });
   $('box').querySelectorAll('[data-table]').forEach((b) => { b.onclick = () => { SAVE.table = b.dataset.table; save(); showTitle(note); }; });
+}
+// What a player may expect, and why a bar just like the last winner can be empty. The numbers come from TABLES.
+const FEW = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+function oddsCard(back) {
+  const bars = ON_BENCH + IN_CASE, each = (t) => { // the case laid out, winners first
+    const kinds = [...new Set(t.prizes)], many = (c) => t.prizes.filter((p) => p === c).length;
+    return `<div><h3>${t.name}</h3><div class="case" aria-hidden="true">${Array.from({ length: bars }, (_, i) => (t.prizes[i] ? `<i class="pays">$${t.prizes[i] / 100}</i>` : '<i></i>')).join('')}</div>
+      <p><b>${t.prizes.length} of ${bars} bars</b> hold money, about 1 in ${Math.round(bars / t.prizes.length)}: ${kinds.map((c) => `${FEW[many(c)]} with ${dollars(c / 100)}`).join(', ')}.</p></div>`;
+  };
+  card(`<h2>The Odds</h2><p class="sub">What’s in a suitcase of soap</p><div class="odds">${Object.values(TABLES).map(each).join('')}</div>
+    <div class="why"><h3>“It looked just like the last winner! Why was it empty?”</h3>
+    <p><b>He may work for Soapy.</b> Some winners in the crowd had the money up their sleeve. Soap like theirs never pays.</p>
+    <p><b>You may have matched the wrong thing.</b> In each suitcase just one thing marks the soap with money in it: its color or its wrapping or, on Hard, maybe its shape. The rest of its looks mean nothing. The right look isn’t a promise.</p>
+    <p><b>Somebody may have beat you to it.</b> The money goes in before the first sale. Every prize found, by you or the crowd, is one less in the case.</p>
+    <p><b>New suitcase, new soap.</b> What paid in the last one means nothing in the next.</p>
+    <p>Nothing on the bench look right? <b>Let it go by.</b> It’s free, and new bars come out as the crowd buys.</p>
+    <p><b>Wait, there’s no hundred dollar bill?</b> Nope, never was. That was just to get more rubes to the table. You can still outsmart Soapy for a smaller profit though!</p></div>
+    <button id="back">Back</button>`, { back });
 }
 // The man himself. Facts from Wikipedia's article, in our own words; the photograph is the Library of Congress's (public domain).
 const LIFE = [
@@ -542,26 +625,34 @@ function endCard() {
   const mine = R.log.filter((l) => l.who === 'you'), net = mine.reduce((s, l) => s + l.bar.prize - R.table.price, 0), left = filled(R).length;
   const crowd = R.log.filter((l) => l.who !== 'you'), row = (name, list, tag) => (list.length ? `<div class="pulls"><h3>${name}</h3><div class="row">${list.map((l) => `<figure>${thumb(l.bar, nameOf(l.bar))}${tag && l.bar.prize ? dollars(l.bar.prize / 100) : ''}</figure>`).join('')}</div></div>` : '');
   const fooled = mine.filter((l) => isDecoy(R, l.bar)).length;
-  const hint = fooled >= 3 ? (R.shills.length > 1 ? '“Funny thing about them hundred-dollar fellas. They were both here yesterday, too.”' : '“Funny thing about that hundred-dollar fella. He was here yesterday, too.”') : net > 0 ? '“You’ve got a good eye, friend. Mind that Soapy don’t notice.”' : '“Plenty of soap in this town. Not so much money.”';
+  const hint = R.hint = R.hint || line(fooled >= 3 ? 'fooled_' + R.tableId : net > 0 ? 'ahead' : 'behind'); // the same one after a look at the odds
   const claims = [[10000, '$100!'], [1000, 'Ten dollars!'], [500, '$5!'], [100, 'A dollar!']], tableId = SAVE.table;
   card(`<h2>${left ? 'You walk away' : 'The case is empty'}</h2>
     <p class="big">${mine.length} bar${mine.length === 1 ? '' : 's'} of soap, and you’re <b>${net >= 0 ? 'up' : 'down'} ${money(Math.abs(net))}</b></p>
     ${claims.map(([c, name]) => row(`Shouted “${name}”`, crowd.filter((l) => l.claim === c))).join('')}${row('Got soap', crowd.filter((l) => !l.claim))}${row('You', mine, true)}
-    <p class="whisper" style="margin-top:18px">${hint}<small>The stranger at your elbow</small></p>
+    <p class="whisper" style="margin-top:18px">“${hint}”<small>The stranger at your elbow</small></p>
     <p>Your purse: <b>${money(purse)}</b></p>
-    ${left ? '' : '<button id="again">Another suitcase</button>'}<button id="leave" class="plain">Walk away</button>`,
-  { ...(left ? {} : { again: async () => { if (purse >= TABLES[tableId].price || await askStake(TABLES[tableId])) play(tableId); else titleCard(); } }), leave: titleCard });
+    ${left ? '' : '<button id="again">Another suitcase</button>'}<button id="leave" class="plain">Walk away</button><div><button id="odds" class="small">The odds</button></div>`,
+  { odds: () => oddsCard(endCard), ...(left ? {} : { again: async () => { if (purse >= TABLES[tableId].price || await askStake(TABLES[tableId])) play(tableId); else titleCard(); } }), leave: titleCard });
 }
 
 for (const color of TABLES.hard.colors) for (const wrap of WRAPS) for (const shape of TABLES.hard.shapes) new Image().src = art({ color, wrap, shape });
 $('bench').insertAdjacentHTML('afterbegin', '<defs><filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter><clipPath id="rim"><polygon points="0,560 520,560 520,797 140,823 130,816 92,817 86,827 0,834"/></clipPath></defs>');
 $('stack').setAttribute('clip-path', 'url(#rim)');
-bubbleArt('soapy', 14, 14, 448, 200, tailOf([[318, 214], [330, 290], [252, 214]], 'bottom'));
-bubbleArt('left', 100, 14, 306, 226, tailOf([[100, 118], [14, 52], [100, 64]], 'left'));
-bubbleArt('right', 14, 14, 330, 226, tailOf([[344, 64], [440, 52], [344, 118]], 'right'));
 // Behind the title card, a full case.
 drawStack(Array.from({ length: IN_CASE }, (_, i) => ({ color: TABLES.hard.colors[(i * 7 + (i >> 2)) % 4], wrap: WRAPS[(i * 5 + (i >> 3)) % 3], shape: i % 5 === 3 ? 'round' : 'bar' })));
-fit(); titleCard();
+fit();
+(async function start() {
+  try {
+    const [res] = await Promise.all([fetch('lines.txt', { cache: 'no-cache' }), document.fonts.load("italic 40px 'EB Garamond'").catch(() => {})]);
+    if (!res.ok) throw new Error(res.status);
+    const { say: said, wrong } = parseLines(await res.text());
+    SAY = said; if (wrong.length) console.warn('lines.txt: ' + wrong.join('; '));
+    titleCard();
+  } catch (e) {
+    card('<h2>Soapy has lost his voice</h2><p>What he says (lines.txt) did not load.</p><button id="retry">Try again</button>', { retry: start });
+  }
+})();
 </script>
 </body>
 </html>

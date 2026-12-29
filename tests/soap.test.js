@@ -58,8 +58,19 @@ assert.deepEqual(soap.sanitize({ cents: 75.9, out: 10, uid: "a", junk: 1 }), { s
   const page = fs.readFileSync(new URL("../minigames/soap/index.html", import.meta.url), "utf8"), sw = fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8");
   const stakes = [...page.matchAll(/stake: (\d+), price: (\d+)/g)];
   assert.deepEqual(stakes.map((m) => Number(m[1]) / 100), soap.STAKES); assert.ok(stakes.every((m) => Number(m[2]) <= 100));
-  for (const [, list] of page.matchAll(/prizes: \[([\d, ]+)\]/g)) { const p = list.split(",").map(Number); assert.ok(p.length <= 6 && Math.max(...p) <= 1000, list); }
+  for (const [, list] of page.matchAll(/prizes: \[([\d, ]+)\]/g)) { const p = list.split(",").map(Number); assert.ok(p.length <= 12 && Math.max(...p) <= 1000, list); }
+  for (const [, list, can] of page.matchAll(/prizes: \[([\d, ]+)\], canPay: (\d+)/g)) assert.ok(list.split(",").length < Number(can), "more bars that can pay than prizes");
   for (const c of ["ivory", "pink", "cornflower", "brown"]) for (const w of ["plain", "paper", "ribbon"]) for (const s of ["bar", "round"]) assert.ok(fs.existsSync(new URL(`../minigames/soap/art/${s}_${c}_${w}.webp`, import.meta.url)), `${s} ${c} ${w}`);
-  assert.ok(sw.includes("minigames/soap/index.html") && sw.includes("minigames/soap/art/soapy.jpg") && sw.includes("minigames/soap/art/real_soapy.webp") && sw.includes('"src/soap.js"'));
+  assert.ok(sw.includes("minigames/soap/index.html") && sw.includes("minigames/soap/lines.txt") && sw.includes("minigames/soap/art/soapy.jpg") && sw.includes("minigames/soap/art/real_soapy.webp") && sw.includes('"src/soap.js"'));
+}
+// lines.txt, which the owner edits: every heading known and filled, enough calls to hide the signals among, and none too long for a bubble.
+{
+  const page = fs.readFileSync(new URL("../minigames/soap/index.html", import.meta.url), "utf8"), text = fs.readFileSync(new URL("../minigames/soap/lines.txt", import.meta.url), "utf8");
+  const parse = new Function(page.slice(page.indexOf("/* lines:start"), page.indexOf("/* lines:end */")) + "return parseLines;")(), { say, wrong } = parse(text);
+  if (text.includes("\uFFFD")) wrong.push("some letters were lost: save it as UTF-8");
+  if (say.spiel.length < 6) wrong.push("fewer than 6 lines for [Soapy: calling to the crowd]");
+  for (const [k, list] of Object.entries(say)) if (!/^(tip|fooled|ahead|behind)/.test(k)) for (const s of list) if (s.length > 110) wrong.push(`too long for a bubble (${s.length} letters, 110 at most): ${s}`);
+  assert.deepEqual(wrong, [], "minigames/soap/lines.txt");
+  assert.equal(parse("[Crowd: just soap]\n'Tis \"soap\"...\n").say[0][0], "’Tis “soap”…"); assert.ok(parse("[Crowd: nobody]\nHello").wrong[0].startsWith("line 1:"));
 }
 console.log("soap: ok");
