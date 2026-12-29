@@ -95,7 +95,7 @@ Hats are for trading, clothes for the road. The outfits, strengths and prices (t
 | Gentleman's Coat | 90% of rumors are true (usually 65%), but 50% more outlaws | $1,500 |
 | Furs | a quarter less weather trouble from November to March, and in cold country also in spring and fall | $750 |
 | Drover's Outfit | 15% faster on cattle trails, half the risk of losing animals alongside | $1,200 |
-| Teamster's Overalls | the crew loads at once, but half as many rumors are true (about a third) | $900 |
+| Bib Overalls | the crew loads at once, but half as many rumors are true (about a third) | $900 |
 | Threadbare Coat | half as many outlaws | $600 |
 | Leather Duster | only for looks, for now | $300 |
 | Gaucho (secret) | the same as the Drover's Outfit | never sold |
@@ -113,7 +113,11 @@ The Buckskins are two drawings each, a shirt laid over trousers. His: `--at 296,
 
 Furs: his `--at 255,216,531 --hide 556,205,800,640 --hide 330,225,440,320 --hide 350,480,400,600`, hers `--at 245,300,530 --hide 601,329,800,700 --hide 560,420,800,700 --hide 355,540,410,680`. Drover's Outfit: his `--at 190,212,592 --hide 548,205,800,600 --hide 330,225,445,320 --hide 280,470,420,606 --hide 280,600,366,650 --hide 200,640,352,830`, hers `--at 149,284,610 --hide 601,329,800,674 --hide 545,420,800,674 --hide 270,540,400,660 --hide 270,650,370,716 --hide 270,700,358,900`. Gaucho: his `--at 295,222,481 --under trousers --under-at 351,564,338 --hide 556,205,800,612 --hide 330,225,440,360 --hide 270,480,312,560 --hide 346,600,700,815 --hide 300,815,700,1240`, hers `--at 283,310,479 --under trousers --under-at 358,650,334 --hide 601,329,800,700 --hide 540,420,800,700 --hide 352,560,420,700 --hide 350,600,700,895 --hide 300,895,700,1250`. The Gaucho is two drawings each, a poncho laid over trousers. In the Drover's Outfit the drawing has both hands, so the base figure's own hanging hand is hidden.
 
-The other three (Overalls, Threadbare Coat, Leather Duster) show an empty frame in the shop and no change on the figure until they are drawn.
+The Bib Overalls (first called Teamster's Overalls; renamed by the owner, because that word carries other meanings today) are one drawing each. His: `--at 297,214,487 --clear 440,190,455,240,464,253,491,253,527,240,558,224,560,190 --hide 556,205,800,612 --hide 330,225,440,320 --hide 280,470,330,680 --hide 346,600,700,1280`. Hers: `--at 285,295,479 --hem 700,1300,38 --clear 430,285,445,314,475,318,509,309,531,298,533,285 --hide 601,329,800,700 --hide 540,420,800,700 --hide 350,600,700,1290`. Her legs were drawn longer than the figure's, so `--hem` draws them in below the hip and slants them to meet her boots.
+
+The Threadbare Coat is one drawing each, with its own shirt. His: `--at 291,207,491 --hide 556,205,800,612 --hide 330,225,440,320`. Hers: `--at 281,293,482 --hide 601,329,800,700 --hide 540,420,800,700 --hide 350,520,400,660`.
+
+The Leather Duster shows an empty frame in the shop and no change on the figure until it is drawn.
 
 **Measured** with the bot, 13 games of 12 hours each in every outfit, casual play: fights per 100 trips 8.4 in plain clothes, 10.9 in the Gentleman's Coat, 3.5 in the Threadbare Coat; fights won 33%, 40% in Buckskins; rumors that could be checked and proved true 65%, 77% in the Gentleman's Coat, 29% in overalls. No outfit made the bot clearly richer or poorer, but differences under about 20% would not show, and the bot never takes the fastest road, so the Drover's Outfit may be worth more to a player.
 

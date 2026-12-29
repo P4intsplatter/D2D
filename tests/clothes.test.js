@@ -23,12 +23,12 @@ const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}
 // 1. the owner's seven, and the Gaucho, which is a secret (29 Dec 2026)
 {
   const by = Object.fromEntries(clothes.all().map((c) => [c.id, c]));
-  assert.deepEqual(Object.keys(by), ['buckskins', 'gentlemans_coat', 'furs', 'drovers_outfit', 'teamsters_overalls', 'threadbare_coat', 'leather_duster', 'gaucho']);
-  assert.deepEqual([by.buckskins.hit, by.gentlemans_coat.truth, by.gentlemans_coat.outlaws, by.furs.cold, by.drovers_outfit.trail, by.drovers_outfit.strays, by.teamsters_overalls.loads, by.teamsters_overalls.truth_times, by.threadbare_coat.outlaws], [0.75, 0.9, 1.5, 0.75, 1.15, 0.5, true, 0.5, 0.5]);
+  assert.deepEqual(Object.keys(by), ['buckskins', 'gentlemans_coat', 'furs', 'drovers_outfit', 'bib_overalls', 'threadbare_coat', 'leather_duster', 'gaucho']);
+  assert.deepEqual([by.buckskins.hit, by.gentlemans_coat.truth, by.gentlemans_coat.outlaws, by.furs.cold, by.drovers_outfit.trail, by.drovers_outfit.strays, by.bib_overalls.loads, by.bib_overalls.truth_times, by.threadbare_coat.outlaws], [0.75, 0.9, 1.5, 0.75, 1.15, 0.5, true, 0.5, 0.5]);
   for (const id of ['leather_duster', undefined, null, 'nonsense']) {
     assert.deepEqual([clothes.aim(id, 0.51), clothes.truth(id, 0.65), clothes.outlaws(id), clothes.weather(id, 'cold', 1), clothes.trail(id), clothes.strays(id), clothes.loadsAtOnce(id)], [0.51, 0.65, 1, 1, 1, 1, false], `${id} does nothing`);
   }
-  near(clothes.truth('teamsters_overalls', 0.65), 1 / 3, 0.01, 'about one rumor in three is so');
+  near(clothes.truth('bib_overalls', 0.65), 1 / 3, 0.01, 'about one rumor in three is so');
 }
 
 // 2. bought once with the wagon's money and put on; changed in town as often as you like, also after a trade; never on the road
@@ -103,7 +103,7 @@ const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}
   for (let i = 0; i < 6; i++) sim.placeOrder(s, w.uid, { kind: 'buy', good: g.id, qty: 1, limit: 0 });
   const usual = loading.quote(s, w.uid); assert.ok(usual.needed && usual.hours >= 1);
   const slow = copy(s); assert.ok(sim.depart(slow, w.uid, 'pueblo').loading, 'plain clothes: it takes time');
-  w.clothes = 'teamsters_overalls';
+  w.clothes = 'bib_overalls';
   const q = loading.quote(s, w.uid); assert.deepEqual([q.hours, q.bundles, q.canPack], [0, usual.bundles, true]);
   const r = sim.depart(s, w.uid, 'pueblo'); assert.ok(r.ok && !r.loading && w.trip && !w.fresh, 'off at once');
 }
@@ -119,7 +119,7 @@ const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}
     return yes / all;
   };
   const start = fresh(); start.rumors = rumors.fresh(); const base = () => { start.rumors = rumors.fresh(); return start; };
-  const plain = share(null), fine = share('gentlemans_coat'), odd = share('teamsters_overalls');
+  const plain = share(null), fine = share('gentlemans_coat'), odd = share('bib_overalls');
   near(plain, 0.65, 0.12, 'plain clothes'); near(fine, 0.9, 0.09, 'a fine coat'); near(odd, 0.325, 0.12, 'overalls');
   // a round of drinks: the coat you rode in with counts, not the one put on at the bar
   const told = (cameIn, worn) => { const s = fresh(); s.wagons[0].cameIn = cameIn; s.wagons[0].clothes = worn; return [1, 2, 3].map(() => sim.buyRound(s, s.wagons[0].uid).item?.t); };

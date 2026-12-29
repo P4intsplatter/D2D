@@ -13,6 +13,8 @@
 # --under trousers.webp --under-at 337,427,357 lays a second drawing under the first, as one piece: trousers under a shirt.
 # --under-clear takes corners like --clear, for the second drawing: what is inside them is left out, such as a waistband.
 # --clear 440,190,470,260,520,200 opens the first drawing inside those corners (x,y,x,y,...), so that the neck shows in a collar.
+# --hem 700,1300,35 is for legs drawn too long, with --at: below the first height the drawing is drawn in so that it ends at the
+# second, slanting sideways by the third (to the right) on the way, to meet the boots. What is above stays as it was drawn.
 # A clear background is kept. On white paper, the white around the piece is cleared and the white inside its outline stays.
 # Then list the name in PLAYER_ART (src/ui/fmt.js) and the picture in sw.js.
 import argparse
@@ -32,6 +34,18 @@ def clear_paper(grey):
     return m.crop((1, 1, w + 1, h + 1)).point(lambda v: 0 if v == 128 else 255)
 
 
+def draw_in(im, start, end, shift, empty):
+    """The drawing with everything below start squeezed to end at `end`, slanting sideways by `shift` on the way."""
+    w, h = im.size
+    wide = Image.new('L', (w + 2 * abs(shift), h), empty)  # room for the slant on both sides
+    wide.paste(im, (abs(shift), 0))
+    legs = wide.crop((0, start, wide.width, h)).transform((wide.width, end - start), Image.AFFINE, (1, -shift / (end - start), 0, 0, (h - start) / (end - start), 0), Image.BICUBIC, fillcolor=empty)
+    out = Image.new('L', (wide.width, end), empty)
+    out.paste(wide.crop((0, 0, wide.width, start)), (0, 0))
+    out.paste(legs, (0, start))
+    return out
+
+
 def tuck(mask, sides=None):
     """White over whatever stands above the piece, column by column, so that no curl shows over a brim."""
     px = mask.load()
@@ -47,7 +61,7 @@ def tuck(mask, sides=None):
                     px[edge + step * i, y] = 255
 
 
-def cut(src, name, out_dir, at=None, tucked=False, sides=None, hide=(), under=None, under_at=None, clear=None, under_clear=None):
+def cut(src, name, out_dir, at=None, tucked=False, sides=None, hide=(), under=None, under_at=None, clear=None, under_clear=None, hem=None):
     im = Image.open(src).convert('RGBA')
     if not at and im.width != 1086:
         sys.exit(f'{src} is {im.width} wide, not 1086: it would not line up with the base figure without --at')
@@ -67,6 +81,10 @@ def cut(src, name, out_dir, at=None, tucked=False, sides=None, hide=(), under=No
         size = (at[2], round(at[2] * (box[3] - box[1]) / (box[2] - box[0])))
         grey, alpha = (p.crop(box).resize(size, Image.LANCZOS) for p in (grey, alpha))
         x, y = LEFT + at[0], 150 + at[1]
+        if hem:
+            start, end, shift = hem[0] - at[1], hem[1] - at[1], hem[2]
+            grey, alpha = draw_in(grey, start, end, shift, 255), draw_in(alpha, start, end, shift, 0)
+            x -= abs(shift)
     if not base and y < 0 and alpha.crop((0, 0, alpha.width, -y)).getbbox():
         sys.exit(f'{src} reaches above the box: the piece is too tall')
     sheet, mask = Image.new('L', (W, H), 255), Image.new('L', (W, H), 255 if base else 0)
@@ -118,14 +136,17 @@ if __name__ == '__main__':
     p.add_argument('--under-at', type=lambda s: [int(v) for v in s.split(',')], help='its left,top,width')
     p.add_argument('--under-clear', type=lambda s: [int(v) for v in s.split(',')], help='x,y,x,y,...: leave out the second drawing inside these corners')
     p.add_argument('--clear', type=lambda s: [int(v) for v in s.split(',')], help='x,y,x,y,...: open the drawing inside these corners')
+    p.add_argument('--hem', type=lambda s: [int(v) for v in s.split(',')], help='from,to,sideways: draw in legs that are too long, below the first height, to end at the second')
     p.add_argument('--out', default=os.path.join(here, 'art', 'player'))
     a = p.parse_args(['--at=' + v if i and sys.argv[i] == '--at' else v for i, v in enumerate(sys.argv[1:]) if v != '--at'])
     if a.at and len(a.at) != 3:
         p.error('--at takes three numbers: left,top,width')
+    if a.hem and (not a.at or len(a.hem) != 3 or not a.at[1] < a.hem[0] < a.hem[1]):
+        p.error('--hem needs --at, and three numbers: from,to,sideways')
     if a.under and (not a.under_at or len(a.under_at) != 3):
         p.error('--under needs --under-at with three numbers: left,top,width')
     if any(c and (len(c) < 6 or len(c) % 2) for c in (a.clear, a.under_clear)):
         p.error('--clear and --under-clear take at least three corners: x,y,x,y,x,y')
     if any(len(h) != 4 for h in a.hide):
         p.error('--hide takes four numbers: left,top,right,bottom')
-    cut(a.drawing, a.name, a.out, a.at, a.tuck, a.sides, a.hide, a.under, a.under_at, a.clear, a.under_clear)
+    cut(a.drawing, a.name, a.out, a.at, a.tuck, a.sides, a.hide, a.under, a.under_at, a.clear, a.under_clear, a.hem)
