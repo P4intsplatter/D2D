@@ -55,6 +55,9 @@
 - **Give back to your town:** a school ($60,000), a bank ($75,000), a theatre ($110,000) and an opera house ($190,000). The school keeps the town from ever going bust, each step raises its prices and fills its shelves a little more, and with the opera house it booms for good.
 - **Local agents are gone,** and so is the Warehouses panel. A sale that cannot reach its price waits, and the goods stay on the wagon.
 - Old saves: whatever an agent still held is paid to your first wagon when the save is loaded (the money, plus what the goods cost you), with a line in the Daybook.
+- **Whack-a-Weevil** is played in town only, like Soap with a Prize Inside! Its bounty also buys a box of Hard Tack, for 300 points, and what you buy stays in the game until you load it on your wagon.
+- Packing the Wagon: two quick presses of the down arrow drop an item in place, as a double tap does on a phone.
+- New opening words in Whack-a-Weevil, Atłʼóóh and Packing the Wagon.
 - **Atłʼóóh has a teacher.** A first visit opens with a grandmother's story, and she then shows you how to weave on the first rug. "How to weave" on the Orders screen brings her back.
 - **Every rug earns a Wool Blanket,** the first time you weave it for three stars, and the last rug, her favorite, makes three. They stay in the game until you load them on your wagon, one at a time or all together. This takes the place of one blanket for each set of five.
 - The weaving game has a woodcut loom, frames and four yarn pictures by the owner. Each color always uses the same picture. The Mirror button is gone: every row is woven by hand and counts toward the stars.

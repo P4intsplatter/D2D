@@ -59,13 +59,16 @@ body {
   padding: 12px 56px; cursor: pointer; box-shadow: 0 4px 0 #7d6420; }
 #card button:active { transform: translateY(3px); box-shadow: 0 1px 0 #7d6420; }
 #card .keys { margin-top: 18px; font-size: 22px; color: #a8916e; }
-#card .note { font-style: italic; color: #d9b98f; }
+@media (pointer: coarse), (max-width: 719px) { #card .keys { display: none; } } /* no P key on a phone */
 #card .cash { margin: 0 0 28px; }
 #card .label { font-size: 22px; letter-spacing: 3px; text-transform: uppercase; color: #a8916e; margin-bottom: 10px; }
-#card .prizes { display: flex; gap: 16px; justify-content: center; }
-#card .prizes button { font-size: 28px; padding: 8px 22px; color: #cfa938; background: transparent; border: 3px solid #cfa938; box-shadow: none; }
+#card .prizes { display: flex; gap: 10px; justify-content: center; }
+#card .prizes button { flex: 1; font-size: 23px; padding: 8px 0; white-space: nowrap; color: #cfa938; background: transparent; border: 3px solid #cfa938; box-shadow: none; }
 #card .prizes button small { display: block; font-size: 22px; font-weight: 400; color: #d9b98f; }
 #card .prizes button:disabled { opacity: .4; cursor: default; transform: none; }
+#card .claims { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+#card .claims button { font-size: 24px; padding: 8px 18px; }
+#card .claims button:disabled { opacity: .4; cursor: default; transform: none; }
 #card .leave { margin-top: 18px; }
 #card .leave small { display: block; margin-top: 2px; font-size: 22px; font-weight: 400; font-style: italic; }
 #card .desc { margin-top: 10px; font-size: 22px; font-style: italic; color: #a8916e; }
@@ -93,10 +96,11 @@ const W = 864, H = 1152;
 const SAVE_KEY = 'd2d.weevil.v1';
 const LIVES = 10;
 const DEBUG = /[?&]debug\b/.test(location.search);
-// Cashing out: every point scored goes into a saved bounty, traded for goods loaded on the active
-// wagon. The Saloon (src/ui/saloon_ui.js, PRIZES) decides which good each prize is and adds it;
-// keep the two lists in step. Only offered inside the game.
+// Cashing out: every point scored goes into a saved bounty, traded for goods that wait here until the
+// player loads them on the active wagon. The Saloon (src/ui/saloon_ui.js, PRIZES) decides which good
+// each prize is and adds it; keep the two lists in step. Only offered inside the game.
 const PRIZES = {
+  hardtack: { cost: 300, name: 'Hard Tack', label: 'a box of Hard Tack' },
   peaches: { cost: 400, name: 'Canned Peaches', label: 'a case of Canned Peaches' },
   coffee:  { cost: 500, name: 'Roasted Coffee', label: 'a sack of Roasted Coffee' },
 };
@@ -223,10 +227,13 @@ const runScale = (y) => 0.32 + Math.max(0, Math.min(1, (y - 870) / 260)) * 0.14;
 const stage = document.getElementById('stage');
 const $ = (id) => document.getElementById(id);
 
-/* ---------- saved best score ---------- */
+/* ---------- saved best score, bounty and goods not yet loaded ---------- */
 function readSave() {
   const base = { best: 0, bounty: 0 };
-  try { return Object.assign(base, JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch (e) { return base; }
+  try { Object.assign(base, JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch (e) { /* storage blocked or damaged */ }
+  const had = base.goods || {};
+  base.goods = Object.fromEntries(Object.keys(PRIZES).map((id) => [id, Number.isInteger(had[id]) && had[id] > 0 ? had[id] : 0]));
+  return base;
 }
 function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (e) { /* storage blocked */ } }
 const SAVE = readSave();
@@ -510,15 +517,15 @@ function drawHud() {
 function card(html) { $('cardBox').innerHTML = html; $('card').classList.remove('hide'); }
 function hideCard() { $('card').classList.add('hide'); }
 
-function titleCard(note) {
+let redraw = () => {};   // draws the open card again, with news about the goods set aside
+function titleCard(news) {
+  redraw = titleCard;
   card(`<h1>Whack-a-Weevil</h1>
     <div class="sub">The storeroom has varmints</div>
-    ${note ? `<p class="note">${note}</p>` : `
-    <p>Weevils and rats are into the flour. Tap them as they poke out from behind the sacks or dash across the floor.</p>
-    <p>Leave the scorpions be: a sting costs ${PESTS.scorpion.points} points.</p>
-    <p>They come faster the longer you last. Let ${LIVES} get away and the storeroom is theirs.</p>`}
+    <p>Weevils and rats are in the flour! Catch them as they poke out from their hiding places in the storeroom, but leave the scorpions be: each sting will cost you ${PESTS.scorpion.points} points!</p>
+    <p>If you catch enough, the storekeeper will give you something for your troubles. They come faster the longer you last, but let ${LIVES} get away and the storeroom is theirs.</p>
     <div class="scores">Best: <b>${SAVE.best}</b> &nbsp; Bounty: <b>${SAVE.bounty}</b></div>
-    ${cashHtml()}
+    ${cashHtml(news)}
     <button id="go">Start</button>
     <div class="keys">P pauses</div>`);
   $('go').onclick = start;
@@ -526,36 +533,56 @@ function titleCard(note) {
 }
 
 /* ---------- cashing out the bounty ---------- */
-// The storekeeper pays the bounty in goods off the shelves (only inside the game).
-function cashHtml() {
+// The storekeeper pays the bounty in goods, set aside here (SAVE.goods) until the player loads them on the active wagon
+// (both only inside the game).
+const goodsText = (id, n) => `${n} ${PRIZES[id].name}`;
+function cashHtml(news = '') {
   if (!IN_GAME) return '';
+  const held = Object.keys(PRIZES).filter((id) => SAVE.goods[id] > 0);
   return `<div class="cash"><div class="label">Cash Out</div><div class="prizes">${Object.entries(PRIZES).map(([id, p]) =>
-    `<button data-prize="${id}"${SAVE.bounty < p.cost || cashing ? ' disabled' : ''}>${p.name}<small>${p.cost} points</small></button>`).join('')}</div>
-    <div class="desc">The storekeeper pays the bounty in goods, loaded on your wagon to sell.</div></div>`;
+    `<button data-prize="${id}"${SAVE.bounty < p.cost || asking ? ' disabled' : ''}>${p.name}<small>${p.cost} points</small></button>`).join('')}</div>
+    ${news || held.length ? `<div class="desc" role="status">${news || 'Set aside for you:'}</div>` : ''}
+    ${held.length ? `<div class="claims">${held.map((id) => `<button data-load="${id}"${asking ? ' disabled' : ''}>Load ${goodsText(id, SAVE.goods[id])}</button>`).join('')}</div>` : ''}</div>`;
 }
-function wireCash() { document.querySelectorAll('[data-prize]').forEach((b) => b.addEventListener('click', () => cashOut(b.dataset.prize))); }
+function wireCash() {
+  document.querySelectorAll('[data-prize]').forEach((b) => b.addEventListener('click', () => trade(b.dataset.prize)));
+  document.querySelectorAll('[data-load]').forEach((b) => b.addEventListener('click', () => load(b.dataset.load)));
+}
 
-// Ask the Saloon to load the prize; take the points only once it says it did.
-let cashing = null;
-function cashOut(id) {
+// Points for goods: the goods wait here, so a full wagon loses nothing.
+function trade(id) {
   const p = PRIZES[id];
-  if (!IN_GAME || cashing || !p || SAVE.bounty < p.cost) return;
-  cashing = { id, ask: Math.random().toString(36).slice(2) };
-  cashing.timer = setTimeout(() => { cashing = null; titleCard('No answer from the main game. Your bounty is as it was.'); }, 4000);
-  window.parent.postMessage({ type: 'd2d-cashout', id: cashing.ask, prize: id }, location.origin);
-  titleCard('Trading…');
+  if (!IN_GAME || asking || !p || SAVE.bounty < p.cost) return;
+  SAVE.bounty -= p.cost;
+  SAVE.goods[id]++;
+  writeSave();
+  redraw(`The storekeeper sets aside ${p.label} for you.`);
+}
+
+// Ask the Saloon to load all of one good; they leave the pile only when it says how many are on the wagon.
+let asking = null;
+function load(id) {
+  if (!IN_GAME || asking || !SAVE.goods[id]) return;
+  asking = { id, ask: Math.random().toString(36).slice(2) };
+  asking.timer = setTimeout(() => { asking = null; if (!S || S.over) redraw('No answer from the main game. Your goods are still here.'); }, 4000);
+  window.parent.postMessage({ type: 'd2d-cashout', id: asking.ask, prize: id, n: SAVE.goods[id] }, location.origin);
+  redraw('Loading…');
 }
 window.addEventListener('message', (e) => {
   const m = e.data;
   if (e.source !== window.parent || e.origin !== location.origin || !m || m.type !== 'd2d-cashout-result') return;
-  if (!cashing || m.id !== cashing.ask) return;
-  const p = PRIZES[cashing.id];
-  clearTimeout(cashing.timer);
-  cashing = null;
+  if (!asking || m.id !== asking.ask) return;
+  const { id } = asking;
+  clearTimeout(asking.timer);
+  asking = null;
+  let news = m.error || 'That could not be loaded.';
   if (m.ok) {
-    SAVE.bounty -= p.cost; writeSave();
-    titleCard(`You trade ${p.cost} points of bounty for ${p.label}. It's loaded on your ${m.wagon}.`);
-  } else titleCard(`${m.error || 'The trade fell through.'} Your bounty is as it was.`);
+    const n = Math.min(SAVE.goods[id], m.moved || 1);
+    SAVE.goods[id] -= n; writeSave();
+    news = `${goodsText(id, n)} loaded on your ${m.wagon}.${SAVE.goods[id] ? ' There was no room for the rest.' : ''}`;
+  }
+  // The answer can come after a new round has begun: then the card stays away.
+  if (!S || S.over) redraw(news);
 });
 
 function start() {
@@ -575,15 +602,18 @@ function gameOver() {
   if (record) { SAVE.best = S.score; writeSave(); }
   drawHud();
   setTimeout(() => {
-    card(`<h1>Overrun!</h1>
-      <div class="sub">${record ? 'A new best' : 'The rats have the run of the storeroom'}</div>
-      <div class="scores">Score: <b>${S.score}</b> &nbsp; Best: <b>${SAVE.best}</b> &nbsp; Bounty: <b>${SAVE.bounty}</b></div>
-      ${cashHtml()}
-      <button id="go">Again!</button>
-      ${IN_GAME ? `<button id="leave" class="leave">Leave 'em be<small>(I don't mind lil' weevily wheat)</small></button>` : ''}`);
-    $('go').onclick = start;
-    if (IN_GAME) $('leave').onclick = () => window.parent.postMessage({ type: 'd2d-leave' }, location.origin);
-    wireCash();
+    redraw = (news) => {
+      card(`<h1>Overrun!</h1>
+        <div class="sub">${record ? 'A new best' : 'The rats have the run of the storeroom'}</div>
+        <div class="scores">Score: <b>${S.score}</b> &nbsp; Best: <b>${SAVE.best}</b> &nbsp; Bounty: <b>${SAVE.bounty}</b></div>
+        ${cashHtml(news)}
+        <button id="go">Again!</button>
+        ${IN_GAME ? `<button id="leave" class="leave">Leave 'em be<small>(I don't mind lil' weevily wheat)</small></button>` : ''}`);
+      $('go').onclick = start;
+      if (IN_GAME) $('leave').onclick = () => window.parent.postMessage({ type: 'd2d-leave' }, location.origin);
+      wireCash();
+    };
+    redraw();
   }, 500);
 }
 
