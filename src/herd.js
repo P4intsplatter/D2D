@@ -26,6 +26,9 @@ export const total = (w) => Object.keys((w && w.herd) || {}).reduce((n, good) =>
 /** How many more of a good could run alongside: none unless it is livestock and there is livestock aboard already. */
 export const places = (w, good) => (stock.has(good) && [...stock].some((id) => held(w, id) > 0) ? Math.max(0, TUNING.max - total(w)) : 0);
 
+/** Is there any livestock with this wagon, aboard or alongside? */
+export const any = (w) => [...stock].some((id) => held(w, id) > 0);
+
 /** Forget animals that are gone. Call before the cargo grows. */
 export function tidy(w) {
   if (!w || !w.herd) return;

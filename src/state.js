@@ -115,6 +115,7 @@ export function newGame(seed) {
     gender: "male", // the player's figure in the Character Profile: male or female, chosen on the Player page
     hats: [],
     clothes: [],
+    drives: 0, // times livestock was brought in dressed for it (clothes.js)
     letters: [],
     homes: [],
     log: [],
@@ -289,6 +290,7 @@ export function migrate(state) {
     gender: state.gender === "female" ? "female" : "male",
     hats: sanitizeHats(state.hats),
     clothes: sanitizeHats(state.clothes), // a list of ids too
+    drives: Math.max(0, Math.floor(Number(state.drives) || 0)),
     letters: sanitizeLetters(state.letters),
     ...soap.sanitize(state.soap), // the purse at Soapy Smith's stand, only while there is something in it
     homes: sanitizeHomes(state.homes),

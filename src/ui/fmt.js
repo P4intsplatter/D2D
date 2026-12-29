@@ -16,12 +16,13 @@ export const ART = {
   townPicture: id => (TOWN_PICTURES.includes(id) ? `art/towns/${id}.webp` : null),
 };
 /** The outfits (data/clothes.json) whose shop pictures are there: art/clothes/<male or female>_<id>.webp, 200 x 200. */
-export const CLOTHES_ART = ['buckskins', 'gentlemans_coat'];
+export const CLOTHES_ART = ['buckskins', 'drovers_outfit', 'furs', 'gaucho', 'gentlemans_coat'];
 // The Character Profile on the Town page: a base figure, art/player/<male or female>.webp, and what they wear laid over it, each
 // piece its own art/player/<male or female>_<id>.webp of the same size (270 x 540) with a clear background, cut with
 // tools/cut_player.py. List a name here (and in sw.js PRECACHE) once its picture is there; a piece without one is left out.
 export const PLAYER_ART = ['male', 'male_10_gallon_hat', 'male_felt_hat', 'male_knit_hat', 'male_racoon_hat', 'male_railroad_hat', 'male_straw_hat', 'male_top_hat',
-  'male_buckskins', 'male_gentlemans_coat', 'female', 'female_buckskins', 'female_gentlemans_coat', 'female_10_gallon_hat', 'female_felt_hat', 'female_knit_hat', 'female_racoon_hat', 'female_railroad_hat', 'female_straw_hat', 'female_top_hat'];
+  'male_buckskins', 'male_drovers_outfit', 'male_furs', 'male_gaucho', 'male_gentlemans_coat',
+  'female', 'female_buckskins', 'female_drovers_outfit', 'female_furs', 'female_gaucho', 'female_gentlemans_coat', 'female_10_gallon_hat', 'female_felt_hat', 'female_knit_hat', 'female_racoon_hat', 'female_railroad_hat', 'female_straw_hat', 'female_top_hat'];
 /** The pictures to lay over each other, bottom first ([] if the figure is not drawn yet). worn: ids, clothes before the hat. */
 export const playerLayers = (gender, worn, have = PLAYER_ART) => (have.includes(gender) ? [gender, ...worn.map(id => `${gender}_${id}`).filter(n => have.includes(n))].map(n => `art/player/${n}.webp`) : []);
 // Towns with a picture of their own in art/towns/<id>.webp (about 800 x 300, under 60 KB). A town not listed shows a placeholder.

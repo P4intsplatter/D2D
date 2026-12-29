@@ -135,8 +135,9 @@ for (const gid of goodIds) {
   for (const c of load('clothes').clothes) {
     const w = `clothes.${c.id}`;
     if (!c.id || seen.has(c.id)) err(`${w}: missing or repeated id`); seen.add(c.id);
-    if (!c.name || !c.about || !c.does || !(c.price > 0)) err(`${w}: needs a name, an about line, a does line and a price`);
-    for (const [k, v] of Object.entries(c)) if (!['id', 'name', 'price', 'about', 'does'].includes(k) && !(known[k] && Number(v) >= known[k][0] && Number(v) <= known[k][1])) err(`${w}: ${k} ${v} is unknown or out of range`);
+    if (!c.name || !c.about || !c.does || !(c.secret || c.price > 0)) err(`${w}: needs a name, an about line, a does line and a price`);
+    if (c.secret && !(c.gift && !c.price && c.after && c.after.drives > 0 && load('clothes').clothes.some((x) => x.id === c.after.wearing && !x.secret))) err(`${w}: a secret outfit needs a gift line, no price, and after: { wearing, drives }`);
+    for (const [k, v] of Object.entries(c)) if (!['id', 'name', 'price', 'about', 'does', 'secret', 'after', 'gift'].includes(k) && !(known[k] && Number(v) >= known[k][0] && Number(v) <= known[k][1])) err(`${w}: ${k} ${v} is unknown or out of range`);
   }
 }
 

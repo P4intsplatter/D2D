@@ -98,18 +98,22 @@ Hats are for trading, clothes for the road. The outfits, strengths and prices (t
 | Teamster's Overalls | the crew loads at once, but half as many rumors are true (about a third) | $900 |
 | Threadbare Coat | half as many outlaws | $600 |
 | Leather Duster | only for looks, for now | $300 |
+| Gaucho (secret) | the same as the Drover's Outfit | never sold |
 
 1. **You leave in what you have on.** It can be changed at any time in a town, also after a trade, and never on the road. Leaving in a fine coat by mistake is the player's own fault (owner).
 2. **The next town sees you arrive.** What people tell you there follows what you rode in wearing (`wagon.cameIn`), whatever you put on afterwards, so nobody dresses up just to buy a round. A camp met on the road is as reliable as ever.
 3. **Bought once, worn by any wagon,** like the hats.
 4. **Half the outlaws means half as many fights.** A trip has one trouble or two, so the chance of trouble itself goes down; the storms stay as they were. The danger words on the roads to choose from count what you have on.
 5. **Overalls still let you pack the wagon yourself** for sundries. Hired hands are not offered, since the crew is as fast.
+6. **The Gaucho is a secret** (owner). It is never for sale and nothing hints at it. Claude's rule: bring livestock to a town ten times wearing the Drover's Outfit, losing none of the animals running alongside on that trip, and an old gaucho gives it to you (`after` in `data/clothes.json`, `drove` in `src/clothes.js`, counted in `state.drives`). A message says to look at your clothes, and the Daybook tells the story.
 
 **Pictures.** The Gentleman's Coat is in for both. For him it is put at 289,203,486 with `--hide 564,222,800,612 --hide 360,225,446,300`; for her at 282,290,493 with `--hide 601,329,800,700 --hide 560,420,800,700 --hide 335,660,364,735`. The hand on the hip is part of the drawing; the other hand is the base figure's. Its shop pictures are `art/clothes/<male or female>_<id>.webp` (200 x 200), listed in `CLOTHES_ART`. 
 
 The Buckskins are two drawings each, a shirt laid over trousers. His: `--at 296,205,479 --under trousers --under-at 337,427,357 --under-clear 250,0,800,0,800,830,690,800,655,715,632,670,625,645,250,645 --clear 455,195,457,232,475,256,495,245,520,228,541,212,541,195 --hide 564,222,800,612 --hide 370,440,410,600 --hide 346,600,700,815 --hide 300,815,700,1240`. Hers: `--at 286,293,486 --under trousers --under-at 334,470,333 --under-clear 250,0,800,0,800,900,655,880,632,800,615,755,606,735,250,735 --clear 462,285,466,322,472,335,488,333,515,318,538,300,540,285 --hide 601,329,800,700 --hide 540,420,800,700 --hide 370,520,420,640 --hide 350,600,700,895 --hide 300,895,700,1250`. `--clear` opens the back of the collar for the neck, `--under-clear` drops the waistband and tapers the fringe at the hip, and the cuffs come down over the tops of the boots. The shop shows the shirt.
 
-The other five show an empty frame in the shop and no change on the figure until they are drawn.
+Furs: his `--at 255,216,531 --hide 556,205,800,640 --hide 330,225,440,320 --hide 350,480,400,600`, hers `--at 245,300,530 --hide 601,329,800,700 --hide 560,420,800,700 --hide 355,540,410,680`. Drover's Outfit: his `--at 190,212,592 --hide 548,205,800,600 --hide 330,225,445,320 --hide 280,470,420,606 --hide 280,600,366,650 --hide 200,640,352,830`, hers `--at 149,284,610 --hide 601,329,800,674 --hide 545,420,800,674 --hide 270,540,400,660 --hide 270,650,370,716 --hide 270,700,358,900`. Gaucho: his `--at 295,222,481 --under trousers --under-at 351,564,338 --hide 556,205,800,612 --hide 330,225,440,360 --hide 270,480,312,560 --hide 346,600,700,815 --hide 300,815,700,1240`, hers `--at 283,310,479 --under trousers --under-at 358,650,334 --hide 601,329,800,700 --hide 540,420,800,700 --hide 352,560,420,700 --hide 350,600,700,895 --hide 300,895,700,1250`. The Gaucho is two drawings each, a poncho laid over trousers. In the Drover's Outfit the drawing has both hands, so the base figure's own hanging hand is hidden.
+
+The other three (Overalls, Threadbare Coat, Leather Duster) show an empty frame in the shop and no change on the figure until they are drawn.
 
 **Measured** with the bot, 13 games of 12 hours each in every outfit, casual play: fights per 100 trips 8.4 in plain clothes, 10.9 in the Gentleman's Coat, 3.5 in the Threadbare Coat; fights won 33%, 40% in Buckskins; rumors that could be checked and proved true 65%, 77% in the Gentleman's Coat, 29% in overalls. No outfit made the bot clearly richer or poorer, but differences under about 20% would not show, and the bot never takes the fastest road, so the Drover's Outfit may be worth more to a player.
 

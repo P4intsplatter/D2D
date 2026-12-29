@@ -20,10 +20,10 @@ const copy = (x) => JSON.parse(JSON.stringify(x));
 const fresh = (cash = 3000) => { const s = stateMod.newGame(5); sim.start(s); s.wagons[0].cash = cash; return s; };
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}, expected about ${b}`);
 
-// 1. the owner's seven (29 Dec 2026)
+// 1. the owner's seven, and the Gaucho, which is a secret (29 Dec 2026)
 {
   const by = Object.fromEntries(clothes.all().map((c) => [c.id, c]));
-  assert.deepEqual(Object.keys(by), ['buckskins', 'gentlemans_coat', 'furs', 'drovers_outfit', 'teamsters_overalls', 'threadbare_coat', 'leather_duster']);
+  assert.deepEqual(Object.keys(by), ['buckskins', 'gentlemans_coat', 'furs', 'drovers_outfit', 'teamsters_overalls', 'threadbare_coat', 'leather_duster', 'gaucho']);
   assert.deepEqual([by.buckskins.hit, by.gentlemans_coat.truth, by.gentlemans_coat.outlaws, by.furs.cold, by.drovers_outfit.trail, by.drovers_outfit.strays, by.teamsters_overalls.loads, by.teamsters_overalls.truth_times, by.threadbare_coat.outlaws], [0.75, 0.9, 1.5, 0.75, 1.15, 0.5, true, 0.5, 0.5]);
   for (const id of ['leather_duster', undefined, null, 'nonsense']) {
     assert.deepEqual([clothes.aim(id, 0.51), clothes.truth(id, 0.65), clothes.outlaws(id), clothes.weather(id, 'cold', 1), clothes.trail(id), clothes.strays(id), clothes.loadsAtOnce(id)], [0.51, 0.65, 1, 1, 1, 1, false], `${id} does nothing`);
@@ -126,7 +126,32 @@ const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}
   assert.deepEqual(told(undefined, 'gentlemans_coat'), told(undefined, undefined));
 }
 
-// 8. shop pictures: there, and kept for offline play
+// 8. the Gaucho: never for sale; a gift for the tenth time livestock is brought in, none lost, in the Drover's Outfit
+{
+  const s = fresh(9000), w = s.wagons[0], drives = clothes.def('gaucho').after.drives;
+  assert.equal(drives, 10);
+  assert.ok(!clothes.forSale(s).some((c) => c.secret)); assert.equal(clothes.buy(s, w.uid, 'gaucho').error, 'CLOTHES_UNKNOWN'); assert.equal(clothes.wear(s, w.uid, 'gaucho').error, 'CLOTHES_NOT_YOURS');
+  assert.ok(clothes.buy(s, w.uid, 'drovers_outfit').ok);
+  const go = (animals, id, beside = 0) => { // to the other town with these animals; returns what the road brought
+    const to = w.location === 'denver' ? 'pueblo' : 'denver', before = s.drives, notices = [];
+    w.cargo = animals ? { range_cattle: animals } : {}; if (beside) w.herd = { range_cattle: beside }; else delete w.herd;
+    w.hp = 80; clothes.wear(s, w.uid, id);
+    assert.ok(sim.startTrip(s, w.uid, to).ok);
+    for (const e of w.trip.events) e.resolved = true; // a quiet road
+    while (w.trip) notices.push(...sim.advance(s, w.trip.eta_h).notices);
+    return { more: s.drives - before, gift: notices.find((n) => n.type === 'gift'), lost: notices.some((n) => n.type === 'stock_lost') };
+  };
+  assert.equal(go(1, null).more, 0, 'in plain clothes'); assert.equal(go(0, 'drovers_outfit').more, 0, 'no animals');
+  let lost = false; for (let i = 0; i < 60 && !lost && s.drives < 9; i++) { const r = go(3, 'drovers_outfit', 2); lost = r.lost; assert.equal(r.more, r.lost ? 0 : 1, 'a lost animal does not count'); }
+  assert.equal(stateMod.migrate(copy(s)).drives, s.drives, 'kept in the save');
+  s.drives = 8; assert.deepEqual([go(1, 'drovers_outfit').gift, s.clothes.includes('gaucho')], [undefined, false]);
+  assert.equal(go(1, 'drovers_outfit').gift.id, 'gaucho'); assert.ok(s.clothes.includes('gaucho'));
+  assert.deepEqual([go(1, 'gaucho').more, go(1, 'drovers_outfit').gift], [0, undefined], 'once');
+  assert.deepEqual([clothes.trail('gaucho'), clothes.strays('gaucho')], [clothes.trail('drovers_outfit'), clothes.strays('drovers_outfit')], 'as good as the outfit that earned it');
+  assert.equal(stateMod.migrate({ ...copy(s), drives: 'x' }).drives, 0);
+}
+
+// 9. shop pictures: there, and kept for offline play
 {
   const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), want = CLOTHES_ART.flatMap((id) => ['female', 'male'].map((g) => `${g}_${id}.webp`)).sort();
   assert.deepEqual(fs.readdirSync(new URL('../art/clothes/', import.meta.url)).sort(), want);

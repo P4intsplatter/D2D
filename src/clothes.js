@@ -3,6 +3,7 @@
 // and any wagon's driver can wear it: wagon.clothes = id (none: the shirt and trousers everyone starts in).
 // It can be changed whenever the wagon stands in a town, so it is always the one it leaves in. The town it comes to has seen it
 // arrive: wagon.cameIn = id decides what people there tell you, whatever is put on afterwards.
+// A secret outfit is never for sale: it is a gift for bringing in livestock (drove). state.drives = how often that was done.
 let ALL = [], BY_ID = new Map();
 
 export function init(data) {
@@ -33,7 +34,7 @@ export const loadsAtOnce = (id) => Boolean((BY_ID.get(id) || {}).loads);
 // ---- owning and wearing ----
 export const owned = (state) => (Array.isArray(state.clothes) ? state.clothes : []).map(def).filter(Boolean);
 /** What Tailor's Togs has for the player: every outfit they do not own yet. */
-export const forSale = (state) => ALL.filter((c) => !(state.clothes || []).includes(c.id));
+export const forSale = (state) => ALL.filter((c) => !c.secret && !(state.clothes || []).includes(c.id));
 
 const wagonOf = (state, uid) => (state.wagons || []).find((x) => x.uid === uid);
 const inTown = (w) => Boolean(w && !w.trip && w.location);
@@ -50,7 +51,7 @@ export function wear(state, uid, id) {
 /** Buy an outfit with the wagon's money and put it on. { ok, price } or { ok:false, error }. */
 export function buy(state, uid, id) {
   const w = wagonOf(state, uid), c = def(id);
-  if (!c) return { ok: false, error: 'CLOTHES_UNKNOWN' };
+  if (!c || c.secret) return { ok: false, error: 'CLOTHES_UNKNOWN' };
   if (!inTown(w)) return { ok: false, error: 'CLOTHES_NOT_IN_TOWN' };
   if ((state.clothes || []).includes(id)) return { ok: false, error: 'CLOTHES_OWNED' };
   if ((Number(w.cash) || 0) < c.price) return { ok: false, error: 'NO_MONEY_FOR_CLOTHES' };
@@ -62,6 +63,16 @@ export function buy(state, uid, id) {
 
 /** The wagon has come to a town: people there have seen what its driver has on. */
 export function arrive(w) { if (w.clothes) w.cameIn = w.clothes; else delete w.cameIn; }
+
+/** A wagon has brought livestock to a town and lost none on the way. Returns the secret outfit that earns the player, or null. */
+export function drove(state, w) {
+  const c = ALL.find((x) => x.secret && x.after.wearing === w.clothes && !(state.clothes || []).includes(x.id));
+  if (!c) return null;
+  state.drives = (Number(state.drives) || 0) + 1;
+  if (state.drives < c.after.drives) return null;
+  state.clothes = [...(state.clothes || []), c.id];
+  return c;
+}
 
 /** The saved fields of a wagon, checked (state.js migrate). */
 export const sanitize = (w) => Object.fromEntries(['clothes', 'cameIn'].filter((k) => typeof w?.[k] === 'string').map((k) => [k, w[k]]));

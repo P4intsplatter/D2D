@@ -126,6 +126,8 @@ sched.register('arrive', (state, ev, ctx) => {
   ctx.notice({ type: 'arrival', uid, from: trip.from, to: trip.to, ups, worn, changed });
   const strayed = herd.rollLoss(w, ctx.rngFor('herd', uid, ev.at), travel.trailShare(trip), clothes.strays(w.clothes)); // animals that ran alongside
   if (strayed) ctx.notice({ type: 'stock_lost', uid, ...strayed });
+  const gift = !strayed && herd.any(w) ? clothes.drove(state, w) : null;
+  if (gift) ctx.notice({ type: 'gift', uid, id: gift.id, town: trip.to });
   economy.settleHerd(w);
   const gone = guards.rollDesertion(state, uid, trip.to, ctx.rngFor('guards', uid, ev.at), ev.at);
   if (gone > 0) ctx.notice({ type: 'desertion', uid, town: trip.to, count: gone });

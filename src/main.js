@@ -781,6 +781,10 @@ function handleNotices(notices) {
     } else if (n.type === 'stock_lost') {
       log('trail', n.text);
       setTimeout(() => tell(n.text), NEXT_TOAST_MS);
+    } else if (n.type === 'gift') { // a secret outfit (clothes.js)
+      log('trail', clothes.def(n.id).gift);
+      const came = notices.find((x) => x.type === 'arrival'); // after the arrival's own messages, and a letter's
+      setTimeout(() => tell('An old gaucho gave you a gift. Look at your clothes.'), (1 + Boolean(came && came.changed) + notices.filter((x) => x.type === 'letter').length) * NEXT_TOAST_MS);
     } else if (n.type === 'letter') {
       const l = home.letterDef(n.id);
       log('letter', `A letter from ${l.from.toLowerCase()} was waiting in ${townById(n.town).name}.`);

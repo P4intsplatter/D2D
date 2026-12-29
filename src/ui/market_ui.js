@@ -159,7 +159,7 @@ async function pickClothes() {
 // Tailor's Togs: every outfit you do not own yet, then the hats.
 const clothesShop = (w) => api.clothesForSale().map(c => `<div class="row hat-row">${outfit(c, 48) || '<i class="undrawn"></i>'}
     <div class="nm"><b>${c.name}</b><small>${c.about}</small><small>${c.does}</small></div>
-    <button class="px" data-act="buy" data-buyclothes="${c.id}" ${(w.cash || 0) < c.price ? 'disabled' : ''}><span>Buy</span><b>${money(c.price)}</b></button></div>`).join('') || '<p class="empty">You own every outfit there is.</p>';
+    <button class="px" data-act="buy" data-buyclothes="${c.id}" ${(w.cash || 0) < c.price ? 'disabled' : ''}><span>Buy</span><b>${money(c.price)}</b></button></div>`).join('') || '<p class="empty">The tailor has no more clothes to sell you.</p>';
 // Every hat you do not own yet, the ones that help first.
 const hatShop = (w) => api.hatsForSale().map(h => `<div class="row hat-row"><img src="${ART.hat(h.id)}" alt="" width="48" height="48">
     <div class="nm"><b>${h.name}</b><small>${h.about}</small><small>${hatDoes(h)}</small></div>
