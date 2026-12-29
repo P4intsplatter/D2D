@@ -77,7 +77,7 @@ h2,h3,h4{font-weight:700}
 #map-area .map-home[hidden]{display:none}
 /* the picked town, along the bottom of the map: only on a phone held upright (the Town panel is beside the map otherwise) */
 .town-card{display:none}
-/* a town was tapped: a small popup beside it, and the strip of routes along the bottom (src/ui/map_panel.js) */
+/* a town was tapped: a small popup below it, and the strip of routes along the bottom (src/ui/map_panel.js) */
 .mp-pop{position:absolute;z-index:4;width:120px;padding:5px 6px 6px;display:flex;flex-direction:column;gap:4px;background:var(--paper) var(--grain);border:2px solid var(--leather);border-radius:4px;box-shadow:0 3px 9px rgba(0,0,0,.35)}
 .mp-pop h3{font:700 13px/1.1 var(--display)}
 .mp-pop .btn{min-height:26px;padding:0 6px;font-size:11px}
@@ -88,11 +88,14 @@ h2,h3,h4{font-weight:700}
 .mp-head .btn{min-height:40px}
 .mp-x{width:40px;height:40px;border:0;background:none;font:26px/1 system-ui,sans-serif;color:var(--leather)}
 .snow-note{margin:4px 0;padding-left:8px;border-left:4px solid var(--neg);font-size:15px;line-height:1.25} /* the wagon would be snowed in where it is going: on the strip and in the Town panel's routes */
-.mp-routes{display:flex;gap:6px;margin-top:4px;overflow-x:auto}
-.mp-route{flex:1 0 auto;min-height:48px;padding:4px 10px;text-align:left;border:1px solid var(--rule);border-radius:3px;background:transparent;font-size:14px;line-height:1.2}
-.mp-route b{display:block;font:700 16px/1.15 var(--display)}
-.mp-route span{display:block;white-space:nowrap}
-.mp-route[aria-pressed=true]{border-color:var(--leather);background:var(--card);box-shadow:inset 0 -3px 0 var(--gold)}
+/* the top two roads, side by side: with Send above them they fill the bottom third of the screen (--below: the tabs under the map on a phone held upright) */
+.mp-strip.pick{display:flex;flex-direction:column;min-height:calc(33.4dvh - var(--below,0px))}
+.mp-routes{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:6px}
+.mp-route{display:flex;flex-direction:column;justify-content:center;min-height:48px;padding:3px 6px;text-align:center;border:2px solid var(--rule);border-radius:4px;background:transparent;font-size:14px;line-height:1.2}
+.mp-route b{font:700 17px/1.15 var(--display)}
+.mp-route small{font-size:12px;line-height:1.15;color:var(--leather)}
+.mp-route strong{font:700 22px/1.1 var(--display)}
+.mp-route[aria-pressed=true]{border-color:#9B4A38;background:var(--card);box-shadow:inset 0 0 0 1px #9B4A38} /* the color of its road on the map */
 #map-area .map-error{position:absolute;left:8px;right:8px;bottom:8px;margin:0;padding:6px 10px;background:var(--paper);border:1px solid var(--leather);font-size:14px}
 #side{display:flex;flex-direction:column;min-height:0;background:var(--paper);border-left:3px double var(--leather)}
 #tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px;background:var(--card);border-bottom:1px solid var(--leather)}
@@ -221,6 +224,7 @@ h2,h3,h4{font-weight:700}
   #app:is([data-tab="town"],[data-page="home"]) #panel{grid-row:1;z-index:1;height:auto;border-top:0} /* the whole page. The map stays as it is underneath */
   #app:not([data-tab="map"]) #map-area .map-home{display:none} /* a panel is up: the map is small */
   #app:not([data-tab="map"]) .mp-strip{display:none}
+  .mp-strip{--below:56px}
   #app[data-tab="map"] .town-card:not([hidden]){display:block}
   .town-card{opacity:.999;position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--paper) var(--grain);border-top:2px solid var(--leather)}
   .town-card .town-pic{height:93px;object-position:50% 75%;margin:0;border-width:0 0 1px;border-radius:0} /* a strip of the picture, low enough to keep the people whole: the Town page has all of it */

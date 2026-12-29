@@ -32,20 +32,22 @@ const middle = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(h
 
 const worldSize = (w, h, a, b, minZoom) => Math.max(512 * 2 ** minZoom, w / (b.x - a.x), h / (a.y - b.y)); // in px, with the whole map in view
 
-/** The px between the map's edge and the end of the farthest view, on each side, in a view `w` by `h`: { l, t, r, b }. */
-export function margins(w, h, edge, outer, minZoom) {
-  const [a, b] = edge.map(mercator), [oa, ob] = outer.map(mercator), far = worldSize(w, h, oa, ob, minZoom);
+/** The zoom at which the sheet of paper just fills a view `w` by `h`: any farther out, and its end would show. */
+export const sheetZoom = (w, h, outer) => { const [a, b] = outer.map(mercator); return Math.log2(worldSize(w, h, a, b, -Infinity) / 512); };
+
+/** The px between the map's edge and the end of the farthest view, on each side, in a view `w` by `h`: { l, t, r, b }.
+ *  `zoom`: the view's own. Out past `minZoom` (map_view.js, two roads to choose from) they shrink with the map. */
+export function margins(w, h, edge, outer, minZoom, zoom = Infinity) {
+  const [a, b] = edge.map(mercator), [oa, ob] = outer.map(mercator), far = Math.min(worldSize(w, h, oa, ob, minZoom), 512 * 2 ** zoom);
   return { l: (a.x - oa.x) * far, t: (b.y - ob.y) * far, r: (ob.x - b.x) * far, b: (oa.y - a.y) * far };
 }
 
 /** Keeps the view by the frame: the center [lon, lat] nearest to `center` that shows no more parchment past the map's edge,
- *  in px, than the farthest zoom does. `edge` and `outer` = [[west, south], [east, north]]: the map's edge, and as far as
+ *  in px, than the farthest zoom does, nor the end of the sheet of paper. `edge` and `outer` = [[west, south], [east, north]]: the map's edge, and as far as
  *  the farthest zoom shows. `low` = px at the bottom of the view that a card covers. */
 export function holdView(center, zoom, w, h, edge, outer, minZoom, low = 0) {
   const c = mercator(center), [a, b] = edge.map(mercator), [oa, ob] = outer.map(mercator), size = 512 * 2 ** zoom;
-  const far = worldSize(w, h, oa, ob, minZoom);
-  if (size <= far) return center;
-  const k = far / size, hw = w / 2 / size, hh = h / 2 / size;
+  const k = Math.min(1, worldSize(w, h, oa, ob, minZoom) / size), hw = w / 2 / size, hh = h / 2 / size;
   const x = middle(c.x, a.x - (a.x - oa.x) * k + hw, b.x + (ob.x - b.x) * k - hw);
   const y = middle(c.y, b.y - (b.y - ob.y) * k + hh, a.y + (oa.y - a.y) * k + low / size - hh);
   return [x === c.x ? center[0] : x * 360 - 180, y === c.y ? center[1] : (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI];

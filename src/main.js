@@ -227,7 +227,7 @@ function buildApi() {
       if (selectedTown && open) hud.showTab('town');
       updateUi();
     },
-    // A town tapped on the map: a popup beside it (map_panel.js). null: open map was tapped; true if that closed the popup.
+    // A town tapped on the map: a popup below it (map_panel.js). null: open map was tapped; true if that closed the popup.
     pickTown(id) {
       if (!id) return mapPanel.pick(null);
       if (upright()) hud.showTab('map'); // phone held upright: the popup needs the whole map
@@ -371,6 +371,11 @@ function buildApi() {
     quoteTrip: (uid, toId, kind = routeKindFor(uid, toId)) => sim.quoteTrip(state, uid, toId, kind),
     // Send a wagon that is already on the road somewhere else, from where it is now.
     reroute(uid, toId, kind = routeKindFor(uid, toId)) {
+    // the same with the two roads the map offers (map_panel.js): { ...quote, count, two, at } (travel.topTwo)
+    topRoutes(uid, toId) {
+      const q = sim.quoteTrip(state, uid, toId), key = `${uid}|${toId}`;
+      return { ...q, ...travel.topTwo(q.options || [], state.clock.hour, routeChoice && routeChoice.key === key ? routeChoice.kind : null) };
+    },
       const r = sim.reroute(state, uid, toId, kind);
       if (r.ok) { routeChoice = null; setOff(); }
       if (r.ok) news.add(state, state.clock.hour, 'trail', `${wagonLabel(wagonByUid(uid))} turned toward ${townById(toId).name}.`);

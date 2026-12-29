@@ -1,7 +1,7 @@
 // The frame around the map (src/ui/map_frame.js): how wide it is, and repeats that fill each side exactly.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { frameWidth, repeats, holdView, margins, plain } from '../src/ui/map_frame.js';
+import { frameWidth, repeats, holdView, margins, sheetZoom, plain } from '../src/ui/map_frame.js';
 import { ART } from '../src/ui/fmt.js';
 
 const thin = frameWidth(4, 4, 10);
@@ -29,7 +29,21 @@ const edge = [[-125, 25], [-93.5, 49.13]], outer = [[-129, 22], [-89.5, 52]];
 const hold = (c, z, w = 375, h = 720, low = 0) => holdView(c, z, w, h, edge, outer, 4, low);
 const pxEast = (lon, z) => ((lon + 180) / 360) * 512 * 2 ** z;
 assert.deepEqual(hold([-105, 39.7], 8), [-105, 39.7], 'inland, nothing changes');
-assert.deepEqual(hold([-128, 51], 4), [-128, 51], 'nor with the whole map in view');
+const pxNorth = (lat, z) => (0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI)) * 512 * 2 ** z;
+{ // at the farthest zoom too, the view stops where the sheet of paper ends
+  const [lon, lat] = hold([-128, 51], 4);
+  assert.ok(Math.abs(pxEast(lon, 4) - 375 / 2 - pxEast(-129, 4)) < 0.01, 'at its west end');
+  assert.ok(Math.abs(pxNorth(lat, 4) - 720 / 2 - pxNorth(52, 4)) < 0.01, 'and at its north end');
+}
+{ // farther out than that, the paper's edge shrinks with the map
+  const at4 = margins(375, 720, edge, outer, 4, 4), at3 = margins(375, 720, edge, outer, 4, 3);
+  assert.deepEqual(at4, margins(375, 720, edge, outer, 4), 'up to there it does not');
+  for (const side of Object.keys(at4)) assert.ok(Math.abs(at3[side] - at4[side] / 2) < 1e-6);
+}
+for (const [w, h] of [[375, 720], [1600, 900]]) { // zoomed out until the sheet just fills the view, to show two roads
+  const z = sheetZoom(w, h, outer), wide = pxEast(-89.5, z) - pxEast(-129, z), tall = pxNorth(22, z) - pxNorth(52, z);
+  assert.ok(wide > w - 0.01 && tall > h - 0.01 && Math.min(wide - w, tall - h) < 0.01, 'the sheet fills the view, and no more');
+}
 for (const [w, h] of [[375, 720], [686, 724], [1600, 900]]) {
   let first = 0;
   for (const z of [6, 7.5, 9, 10]) {

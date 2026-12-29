@@ -2,7 +2,7 @@
 
 ## Next version (Milestone 8, Hang Your Hat)
 - **More map on phones.** The status bar is one line: the date, where the wagon is, and money. With a town picked, about 520 of the screen's 815 points are map (was 240); with none, about 720 (was 660).
-- **A town's card.** On a phone held upright, a town picked on the map shows along the bottom: a strip of its picture, its name, people, founding and a line about it. The strip of routes takes its place while you choose a road. A tap on open map puts it away (the first tap closes the popup, if it is open).
+- **A town's card.** On a phone held upright, a town picked on the map shows along the bottom: a strip of its picture, its name, people, founding and a line about it. The two routes to choose from take its place while you choose. A tap on open map puts it away (the first tap closes the popup, if it is open).
 - **The Town tab is a whole page** on a phone held upright, with everything the panel had.
 - **The Town page, laid out again.** Under the picture, all of it centred: a box for the town's wealth, the town's name and a line about it, then founding and population. The box has an engraving by the owner of the people you meet there (`art/folk/*.webp`): a barefoot couple in hard times, a working couple in ordinary times and a couple in fine clothes in a boom. A mining town with fewer than 2,000 people shows a miner instead, except in hard times. The line from "Destitute Sharecroppers" to "Gilded Gentry" is now only on the Home page. The line with the size of the town, its region and terrain is gone.
 - **One line for each place in town,** with a larger picture and what you carry for it at the right. The place the town is known for is still first. Contracts, Current Freight and the Mercantile Ledger are lines too, and the ledger's button by the town's name is gone. Everything on the page scrolls.
@@ -26,8 +26,9 @@
 - An ambush while you play one of the games is announced in the bar above it. The fight used to wait unseen behind the game, with time stopped.
 - A wagon that was loaded but could not leave, because a pass closed meanwhile, now says so on screen as well as in the Daybook.
 - **Snowed-in passes** have a red bar at each way in and small red x's along the trail between them.
+- **Choosing a road, as in a map app.** Route Here sends the wagon at once if there is only one road. If there is a choice, the top two stand side by side in the bottom third of the screen, with Send above them: the fastest and the safest or, if those are one road, the fastest and the next best. The map zooms until both are whole in view, with the picked one in bold red. A trail right beside a road counts as the same road, and the safer of the two is taken. The Town page still lists every route.
 - **A warning before you get snowed in.** If snow will leave a wagon no way out of the town you are sending it to, within two weeks of arriving, the routes say so before you press Send: the last day to leave, and the day the road opens again.
-- **The popup on a town** is 65% of its old size and has two buttons, Route Here and Prices. Prices opens the Town page at the prices last seen there or, if there are none yet, at everything the papers and rumors have said about the town, with dates. Due Diligence is no longer in the popup, and the Journal no longer narrows to one town.
+- **The popup on a town** opens below the town, is 65% of its old size and has two buttons, Route Here and Prices. Prices opens the Town page at the prices last seen there or, if there are none yet, at everything the papers and rumors have said about the town, with dates. Due Diligence is no longer in the popup, and the Journal no longer narrows to one town.
 - **New names for tabs:** Holdings is now **Freight**, the Notebook is the **Journal**, and Settings is **Player**.
 - Long town names are set in smaller type to stay on one line.
 - The button that brings back the wagon is now a crosshair.

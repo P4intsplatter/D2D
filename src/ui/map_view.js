@@ -6,7 +6,7 @@ import { ART, upright } from './fmt.js';
 import { tinted } from './borders.js';
 import { tintLayer } from './tint_layer.js';
 import { toast } from './dialog.js';
-import { frameWidth, holdView, margins, drawPaper, drawFrame } from './map_frame.js';
+import { frameWidth, holdView, margins, sheetZoom, drawPaper, drawFrame } from './map_frame.js';
 import { FRAME, viewOf, turn, frameOf, sideways } from './wagon_sprite.js';
 
 const INK = '#2E2A22', PAPER = '#F0E4C6', LABEL = '700 15px "EB Garamond", Garamond, Georgia, serif';
@@ -32,6 +32,7 @@ const TILE_CACHE_ZOOMS = 7;
 // the map is a little below the middle of its icon, where its streets would be.
 const ICON_W = { camp: 32, bust: 40, normal: 42, boom: 50, city: 64, hub: 74 }, ICON_AT = 0.6;
 const MOVE_PX = 0.5, MAX_FPS = 30, REFRESH_MS = 500; // overlay: redraw when a wagon moves half a pixel or takes a step, at most 30 times a second
+const ROADS_ZOOM = 8.5; // the closest the map comes to show two roads to choose from
 const LOOK_PX = 14; // a wagon faces the way its trail runs from this far behind it to this far ahead, on screen
 const STILL = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -39,7 +40,11 @@ let api, S, N = 0, wrap, cv, ctx, map = null, ready = false, styled = false, fai
 let cw = 0, ch = 0, dpr = 1, dirty = true, lastSel = null, lastFocus = null, lastRoute = '', lastHome = '', lastDay = -1, opened = false;
 let lastDraw = 0, drawnWagons = [], creekNames = null, creeks = null; // creekNames: { zoom, url }; creeks: the same until they are loaded
 const walks = new Map(); // wagons on the road: uid -> { shown: its view (wagon_sprite.js), lon, lat, moved: when it last moved, ms, phase: ms, so that they do not step in time }
-let afterDraw = null; // map_panel.js keeps its popup beside the town
+let afterDraw = null; // map_panel.js keeps its popup by the town
+let choice = null; // the roads offered in the panel below (map_panel.js): { key, to, roads: [road, road], at: which one is picked }
+let roomFor = 0; // the height of the panel when the roads to choose from were last brought into view
+let slack = 0; // px of the bottom that a card has just stopped covering: the view may stand that much too low while it comes back
+export let sliding = false; // the map is moving to make room for the popup of a town just tapped
 let reveal = null, homeBtn = null; // reveal: { id, until } a town just tapped, kept in view if the panel then covers it
 const tintBands = tintLayer('border-tints');
 let pts = [], byId = new Map(), political = null, shownRoutes = '', shownMonth = 0, shownSnapshot = null;
@@ -106,8 +111,9 @@ function resize() {
   if (!r.width || !r.height) return;
   cw = r.width; ch = r.height; dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
-  if (map) map.resize();
+  if (map) { map.resize(); docked(); }
   if (ready && !opened) openOnWagon();
+  if (choice && dock()) showRoads(true);
   if (reveal && performance.now() < reveal.until) { ensureVisible(reveal.id); reveal = null; }
   dirty = true;
 }
@@ -118,13 +124,66 @@ function openOnWagon() {
   opened = true;
 }
 
-// The map never moves by itself after it opens (the player pans it). Two exceptions, both answers to a tap:
-// a town just tapped is kept in view when the phone's panel slides up over the map, and the wagon button.
+// The map never moves by itself after it opens (the player pans it). Three exceptions, all answers to a tap: a town just
+// tapped is kept in view, with room for its popup below it, when a card or a panel comes up; the wagon button; and two
+// roads to choose from are shown whole.
 function ensureVisible(id) {
-  const ll = id && api.lonLatOf(id);
-  if (!ll || !cw || !map || !ready) return;
-  const { x, y } = project(ll), low = dock();
-  if (x < 24 || y < 24 || x > cw - 24 || y > ch - low - 24) map.easeTo({ center: ll, offset: [0, -low / 2], duration: 300 });
+  const p = byId.get(id);
+  if (!p || !cw || !map || !ready) return;
+  const { x, y } = project(p.ll), b = iconBox(p), low = dock(), duration = STILL.matches ? 0 : 300;
+  const pop = wrap.querySelector('.mp-pop'), over = pop && !pop.hidden ? b.y + b.h + pop.offsetHeight + 12 - (ch - low) : 0;
+  if (x < 24 || y < 24 || x > cw - 24 || y > ch - low - 24) map.easeTo({ center: p.ll, offset: [0, -low / 2], duration });
+  else if (over > 0) map.panBy([0, over], { duration });
+  else return;
+  sliding = map.isMoving(); // until it is at rest (atRest)
+}
+
+/** Sets how far out the player may zoom, and returns the farthest zoom there is now. With two roads to choose from it is farther
+ *  than usual: until the sheet of paper just fills the view above the panel. A view that far out may stay there until the
+ *  player zooms in again. */
+function limitZoom() {
+  const far = Math.max(MIN_ZOOM, sheetZoom(cw, ch, outer)), out = Math.min(far, sheetZoom(cw, ch - dock(), outer)), now = map.getZoom();
+  map.setMinZoom(choice || now < far - 1e-3 ? Math.min(now, out) : far);
+  return out;
+}
+/** The size of the view has changed, or how much of it the card or the panel along the bottom covers (`was`: until now, in
+ *  px): brings the view back within its limits, if it is outside them now. */
+export function docked(was = 0) {
+  if (!map || !ready || !cw) return;
+  const c = map.getCenter(), now = map.getZoom(), z = Math.max(now, limitZoom());
+  if (choice) { if (dock() !== roomFor) showRoads(); return; } // a taller panel would hide part of them
+  const at = holdView([c.lng, c.lat], z, cw, ch, edge, outer, MIN_ZOOM, dock());
+  if (z - now < 1e-3 && Math.abs(at[0] - c.lng) < 1e-4 && Math.abs(at[1] - c.lat) < 1e-4) return;
+  slack = was;
+  map.easeTo({ center: at, zoom: z, duration: STILL.matches ? 0 : 300 });
+}
+// After a move. MapLibre also says "moveend" when one move cuts another short, halfway through starting it: a move started at
+// that point breaks it for good. So this waits until that is over, and starts none itself.
+function atRest() {
+  if (!map || !ready || !cw || map.isMoving()) return;
+  if (sliding) { sliding = false; dirty = true; }
+  slack = 0;
+  limitZoom();
+}
+
+/** The roads to choose from, as on `choice`, or null when the panel closes. New ones are brought into view. */
+export function chooseRoads(c) {
+  if (!c && !choice) return;
+  const old = choice;
+  choice = c;
+  if (!c || !old || c.at !== old.at || c.roads.some((r, i) => r !== old.roads[i])) dirty = true;
+  if (c && (!old || old.key !== c.key)) showRoads();
+}
+function showRoads(still = STILL.matches) {
+  if (!map || !ready || !cw) return;
+  roomFor = dock();
+  let w = 180, s = 90, e = -180, n = -90;
+  for (const { pts: q } of choice.roads) for (let i = 0; i < q.length; i += 2) { w = Math.min(w, q[i]); e = Math.max(e, q[i]); s = Math.min(s, q[i + 1]); n = Math.max(n, q[i + 1]); }
+  // clear of the buttons in the corners, the money at the top and the wagon at the bottom: over and under the roads on a tall view, beside them on a flat one
+  const flat = ch - dock() < cw * 0.8, top = flat ? 44 : 56, bottom = dock() + (flat ? 26 : 62), left = flat ? 66 : 46, right = 46;
+  if (e < w || ch - top - bottom < 40) return;
+  limitZoom();
+  map.fitBounds([[w, s], [e, n]], { padding: { top, bottom, left, right }, maxZoom: ROADS_ZOOM, linear: true, duration: still ? 0 : 600 });
 }
 // The height of whatever covers the bottom of the map (the town's card or the strip of routes: map_panel.js).
 const dock = () => parseFloat(wrap.style.getPropertyValue('--dock')) || 0;
@@ -280,8 +339,8 @@ function openMap(holder, style, view = null) {
   map = new maplibregl.Map({
     container: holder, style, ...(view || { bounds, fitBoundsOptions: { padding: 10 } }),
     // the map's credits are on the Settings screen (settings_ui.js), not on the map
-    minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM, maxBounds: outer,
-    transformCameraUpdate: (v) => ({ center: new maplibregl.LngLat(...holdView([v.center.lng, v.center.lat], v.zoom, v.width, v.height, edge, outer, MIN_ZOOM, dock())) }), // closer in, the view stays by the frame
+    minZoom: Math.min(MIN_ZOOM, view ? view.zoom : MIN_ZOOM), maxZoom: MAX_ZOOM, maxBounds: [[outer[0][0], -40], outer[1]], // the south is held by holdView alone: a card may cover the bottom of the view
+    transformCameraUpdate: (v) => ({ center: new maplibregl.LngLat(...holdView([v.center.lng, v.center.lat], v.zoom, v.width, v.height, edge, outer, MIN_ZOOM, Math.max(dock(), slack))) }), // the view stays by the frame
     renderWorldCopies: false, maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false,
     attributionControl: false, pixelRatio: Math.min(window.devicePixelRatio || 1, MAX_DPR),
     maxTileCacheZoomLevels: TILE_CACHE_ZOOMS,
@@ -292,10 +351,12 @@ function openMap(holder, style, view = null) {
   map.on('move', () => { dirty = true; });
   map.on('render', () => { if (dirty) draw(); }); // keep the marks glued to the base while it moves
   map.on('zoom', loadCreeks);
+  map.on('moveend', () => setTimeout(atRest));
   map.on('click', (ev) => tap(ev.point.x, ev.point.y));
   map.on('error', (ev) => { if (!retryTile(ev)) console.error('Map:', (ev && ev.error) || ev); });
   map.on('load', () => {
     if (!ready) { ready = true; applyDate(true); if (cw) openOnWagon(); }
+    docked();
     dirty = true;
     homeBtn.hidden = false; // the wagon button needs a map to move (none in the no-WebGL fallback)
   });
@@ -346,7 +407,7 @@ function tap(x, y) {
     if (d >= Math.max(24, b.w / 2)) continue; // 24 px radius = 48 px tap target
     if (api.isActive(p.t.id)) { if (d < bd) { bd = d; best = p; } } else if (d < cd) { cd = d; camp = p.t; }
   }
-  if (best) { reveal = { id: best.t.id, until: performance.now() + 1000 }; api.pickTown(best.t.id); ensureVisible(best.t.id); dirty = true; } // a popup beside the town (map_panel.js)
+  if (best) { reveal = { id: best.t.id, until: performance.now() + 1000 }; api.pickTown(best.t.id); ensureVisible(best.t.id); dirty = true; } // a popup below the town (map_panel.js)
   else if (camp) { api.pickTown(null); dirty = true; toast(`${camp.name} is not a town yet.`); }
   else if (api.pickTown(null)) dirty = true; // a tap on open map puts the popup away
   else if (upright()) { // phone held upright: a tap on open map puts away the town's card, or the panel
@@ -372,10 +433,11 @@ function previewRoad(aw, sel) {
   return preview;
 }
 
-function strokeRoad(road) {
+/** Draws a road, once with each pen: [color, width]. */
+function strokeRoad(road, ...pens) {
   ctx.beginPath();
   for (let i = 0; i < road.pts.length; i += 2) { const q = project([road.pts[i], road.pts[i + 1]]); if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }
-  ctx.stroke();
+  for (const [col, w] of pens) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); }
 }
 
 // Snowed-in roads: a red bar across each way in, and small red x's along the trail between them, so a closed road shows as
@@ -438,24 +500,25 @@ function draw() {
   if (map && ready) { // first, so that towns by the edge stand over it
     const nw = project([bounds[0][0], NORTH_EDGE]), se = project([bounds[1][0], bounds[0][1]]);
     const box = { l: nw.x, t: nw.y, r: se.x, b: se.y };
-    drawPaper(ctx, box, margins(cw, ch, edge, outer, MIN_ZOOM), cw, ch, dpr, img, stamp);
+    drawPaper(ctx, box, margins(cw, ch, edge, outer, MIN_ZOOM, zoom()), cw, ch, dpr, img, stamp);
     drawFrame(ctx, box, frameWidth(zoom(), MIN_ZOOM, MAX_ZOOM), cw, ch, dpr, img, stamp);
   }
 
   const aw = api.activeWagon();
   let closing = [], crossed = [];
   if (sel && aw && (aw.trip ? aw.trip.to !== sel : aw.location && aw.location !== sel) && byId.get(sel)) { // route preview (for a wagon on the road: a reroute from where it is)
-    const { road, others, shut } = previewRoad(aw, sel);
+    const pre = previewRoad(aw, sel), two = choice && choice.to === sel ? choice : null, { shut } = pre;
+    const road = two ? two.roads[two.at] : pre.road, others = two ? two.roads.filter((r) => r !== road) : pre.others;
     closing = shut; crossed = ((road && road.passes) || []).map(([, idx]) => idx);
     ctx.lineJoin = 'round';
-    // the other route options, faint, under the picked one
-    ctx.strokeStyle = 'rgba(155,74,56,.38)'; ctx.lineWidth = 2.5; ctx.setLineDash([5, 6]);
-    for (const o of others || []) if (o && o.pts.length >= 4) strokeRoad(o);
-    if (road && road.pts.length >= 4) {
-      ctx.strokeStyle = '#9B4A38'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
-      strokeRoad(road);
-    }
-    ctx.setLineDash([]);
+    // the other route options, faint, under the picked one. To choose between two: solid lines with a pale edge, the picked one strong
+    const pens = two ? [[], [[PAPER, 6], ['#8F7F6B', 3.5]], [], [[PAPER, 9], ['#9B4A38', 5.5]]] : [[5, 6], [['rgba(155,74,56,.38)', 2.5]], [8, 6], [['#9B4A38', 3]]];
+    if (two) ctx.lineCap = 'round';
+    ctx.setLineDash(pens[0]);
+    for (const o of others || []) if (o && o.pts.length >= 4) strokeRoad(o, ...pens[1]);
+    ctx.setLineDash(pens[2]);
+    if (road && road.pts.length >= 4) strokeRoad(road, ...pens[3]);
+    ctx.setLineDash([]); ctx.lineCap = 'butt';
   }
 
   const { bars, xs } = drawClosed(closing, crossed);

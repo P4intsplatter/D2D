@@ -707,9 +707,9 @@ function besideShare(a, b) {
 }
 const asRisky = (a, b, by) => ['dangerChance', 'weatherChance'].every((k) => Math.abs((a ? a[k] : 0) - (b ? b[k] : 0)) < by);
 // two options the player could not tell apart are one: on the map they are the same line, and the figures are as good as equal
-const sameChoice = (o, road, etaH, wear, danger, t) => Math.abs(o.etaH - etaH) <= Math.max(1, (o.etaH - t) * SAME_CHOICE.time) && Math.abs(o.wear - wear) < SAME_CHOICE.wear
-  && asRisky(o.danger, danger, SAME_CHOICE.danger)
-  && besideShare(o.road, road) >= 1 - SAME_CHOICE.apart && besideShare(road, o.road) >= 1 - SAME_CHOICE.apart;
+const asQuick = (o, etaH, wear, t) => Math.abs(o.etaH - etaH) <= Math.max(1, (o.etaH - t) * SAME_CHOICE.time) && Math.abs(o.wear - wear) < SAME_CHOICE.wear;
+const sameGround = (a, b) => besideShare(a, b) >= 1 - SAME_CHOICE.apart && besideShare(b, a) >= 1 - SAME_CHOICE.apart;
+const sameChoice = (o, road, etaH, wear, danger, t) => asQuick(o, etaH, wear, t) && asRisky(o.danger, danger, SAME_CHOICE.danger) && sameGround(o.road, road);
 const looksSame = (o, road, etaH, wear, danger, t) => sameRoad(o.road, road) || sameChoice(o, road, etaH, wear, danger, t) || (Math.abs(o.road.km - road.km) < KM && Math.abs(o.etaH - etaH) < 1 && Math.abs(o.wear - wear) < 0.005 && asRisky(o.danger, danger, 0.01));
 
 /**
@@ -748,6 +748,31 @@ export function quote(state, wagonUid, toId, now = state?.clock?.hour, kind = "s
   }
   const pick = options.find((o) => o.kind === kindOf(kind)) || options[0];
   return { distanceMiles: pick.distanceMiles, etaH: pick.etaH, road: pick.road, kind: pick.kind, wear: pick.wear, danger: pick.danger, options };
+}
+
+// The two roads offered side by side on the map: the first two different ones in this order. The shortest is seldom the best
+// second choice: it is nearly always as good as the fastest (about 1% apart), while the safest is a real trade.
+const TOP_ORDER = ["fastest", "safest", "easiest", "shortest", "other"];
+export const rankKinds = (o) => [o.kind, ...o.same].sort((a, b) => TOP_ORDER.indexOf(a) - TOP_ORDER.indexOf(b));
+/**
+ * The top two of the options of a quote made at hour `t`: { count: how many different roads there are, two: [option, option]
+ * (fewer if there are fewer), at: which of them is picked }. `chosen` = the route kind the player has picked already, or null;
+ * it is always one of them. A trail beside a road, the same line on the map and as quick, is not a second road: the safer of
+ * the two stands for both.
+ */
+export function topTwo(options, t, chosen = null) {
+  const rows = [];
+  for (const o of options.filter((x) => !x.dup)) {
+    const i = rows.findIndex((r) => asQuick(r, o.etaH, o.wear, t) && sameGround(r.road, o.road));
+    if (i < 0) { rows.push(o); continue; }
+    const [best, rest] = o.danger && o.danger.chance < rows[i].danger.chance ? [o, rows[i]] : [rows[i], o];
+    rows[i] = { ...best, same: [...best.same, rest.kind, ...rest.same] };
+  }
+  const of = (k) => rows.find((o) => o.kind === k || o.same.includes(k)), two = [];
+  for (const k of TOP_ORDER) { const o = of(k); if (o && two.length < 2 && !two.includes(o)) two.push(o); }
+  const mine = chosen && of(chosen);
+  if (mine && !two.includes(mine)) two[1] = mine;
+  return { count: rows.length, two, at: mine ? two.indexOf(mine) : 0 };
 }
 
 export function progress(state, wagonUid, now) {
