@@ -5,6 +5,7 @@
 # A piece drawn on a sheet of its own, at any size, is put in place by its left edge, top edge and width on that canvas
 # (0 is the top of the base drawing, so a tall hat starts above it, at a minus number):
 #   python tools/cut_player.py hat.webp male_top_hat --at 376,-52,216 --tuck
+# A base figure can be put in place the same way: male_... and female_... pieces are then fitted to its head.
 # --tuck hides the hair that would show above the hat, over its brim, as if it were inside.
 # --sides 84,108 does the same beside a cap narrower than the hair: down to those heights at its left and right edge.
 # A clear background is kept. On white paper, the white around the piece is cleared and the white inside its outline stays.
@@ -49,7 +50,7 @@ def cut(src, name, out_dir, at=None, tucked=False, sides=None):
     white = Image.new('RGBA', im.size, (255, 255, 255, 255))
     grey = Image.alpha_composite(white, im).convert('L').point(lambda v: 255 if v > 246 else v)
     base = name in ('male', 'female')
-    if base:
+    if base and not at:
         alpha = Image.new('L', im.size, 255)
     elif alpha.getextrema()[0] > 250:
         alpha = clear_paper(grey)
@@ -65,7 +66,8 @@ def cut(src, name, out_dir, at=None, tucked=False, sides=None):
         sys.exit(f'{src} reaches above the box: the piece is too tall')
     sheet, mask = Image.new('L', (W, H), 255), Image.new('L', (W, H), 255 if base else 0)
     sheet.paste(grey, (x, y))
-    mask.paste(alpha, (x, y))
+    if not base:
+        mask.paste(alpha, (x, y))
     if not mask.getbbox():
         sys.exit(f'{src}: nothing is left after clearing the background')
     if tucked or sides:
