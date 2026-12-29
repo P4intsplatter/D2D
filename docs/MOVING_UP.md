@@ -62,13 +62,13 @@ Trial C. The reason in the game's world: costly goods need a guard, and the Farm
 
 | Hat | Better at | Worse at | Strength | Price |
 |---|---|---|---|---|
-| Straw Hat | General Store | Pawnbroker | 5% | $75 |
-| 10 Galón Hat | Livestock Lot | nowhere | 10% | $150 |
-| Felt Hat | Mine Camp | General Store | 5% | $200 |
-| Top Hat | Pawnbroker | Mine Camp | 3% | $400 |
-| Knit, Raccoon, Railroad | looks only | | | $20, $60, $40 |
+| Straw Hat | General Store | Pawnbroker | 5% | $225 |
+| 10 Galón Hat | Livestock Lot | nowhere | 10% | $450 |
+| Felt Hat | Mine Camp | General Store | 5% | $600 |
+| Top Hat | Pawnbroker | Mine Camp | 3% | $1,200 |
+| Knit, Raccoon, Railroad | looks only | | | $60, $180, $120 |
 
-The strengths and the art are the owner's (24 Dec 2026); prices and texts are Claude's. All of it is in `data/hats.json`. **"10 Galón Hat" is spelled that way on purpose:** galón, Spanish for braid, is one story of where the name comes from. Its id is `10_gallon_hat`.
+The strengths and the art are the owner's (24 Dec 2026), texts are Claude's. The owner tripled all prices on 29 Dec 2026, for hats and clothes alike: they should be hard to come by, so that a player has to choose between a better wagon, a home and the look they want. All of it is in `data/hats.json`. **"10 Galón Hat" is spelled that way on purpose:** galón, Spanish for braid, is one story of where the name comes from. Its id is `10_gallon_hat`.
 
 ### How it works
 1. **Bought once, worn by any wagon.** Tailor's Togs sells them all, in every town (owner, 27 Dec 2026; before that, each hat was sold in one place of the market). Each wagon keeps the hat it wore last, so a player with six wagons is never asked.
@@ -81,10 +81,37 @@ The strengths and the art are the owner's (24 Dec 2026); prices and texts are Cl
 Yes. From every sale and purchase of 16 casual and 4 trader games of one year, before hats: 89% of visits trade in two or more kinds of place, in about 40% two different hats would each help, and the best hat is the same as at the last stop only 41% of the time. Stockpiles have no helpful hat; they are 4 to 8% of the money traded. Results: `docs/BALANCE.md`.
 
 ### Next (owner, 27 Dec 2026)
-- **Clothes,** also from Tailor's Togs. Their tile is on the Town page, empty.
-- **A Character Profile:** a portrait that shows the hat and the clothes together. Its box is on the Town page. Both base figures are in (29 Dec 2026, `art/player/male.webp` and `female.webp`), listed in `PLAYER_ART` (`src/ui/fmt.js`) and `sw.js`. Male or female is chosen on the Player page (`state.gender`, male by default). She wears trousers, not a dress, because she is a freight trader (owner). Hats and clothes are separate pieces laid over the figure, so any mix works (owner, 29 Dec 2026): each drawn large on a sheet of its own with a clear background, cut for him and for her from the same drawing with `tools/cut_player.py`, which says how. All seven hats are in for him: Knit (put at 401,-6,177 with `--sides 80,104`), Raccoon (402,9,210 with `--sides 80,60`), and with `--tuck` Top (376,-52,216), 10 Galón (339,-47,283), Railroad (363,-9,251), Straw (341,-21,287) and Felt (323,-11,350). She is put at 290,112,486, a little shorter than him, and wears the same hats, all with `--tuck`. For a hat of his at left,top,width, hers is at 489 + 0.93 x (left - 487), 158 + 0.93 x (top - 72), 0.93 x width. On him a hat faces the other way from its picture in the shop, and need not match it exactly; the owner likes that. The hat the wagon's driver has on shows as soon as its piece is in; clothes have no items in the game yet. The room above the head is for tall hats.
+- **Clothes** are built (29 Dec 2026): see below.
+- **A Character Profile:** a portrait that shows the hat and the clothes together. Its box is on the Town page. Both base figures are in (29 Dec 2026, `art/player/male.webp` and `female.webp`), listed in `PLAYER_ART` (`src/ui/fmt.js`) and `sw.js`. Male or female is chosen on the Player page (`state.gender`, male by default). She wears trousers, not a dress, because she is a freight trader (owner). Hats and clothes are separate pieces laid over the figure, so any mix works (owner, 29 Dec 2026): each drawn large on a sheet of its own with a clear background, cut for him and for her from the same drawing with `tools/cut_player.py`, which says how. All seven hats are in for him: Knit (put at 401,-6,177 with `--sides 80,104`), Raccoon (402,9,210 with `--sides 80,60`), and with `--tuck` Top (376,-52,216), 10 Galón (339,-47,283), Railroad (363,-9,251), Straw (341,-21,287) and Felt (323,-11,350). She is put at 290,112,486, a little shorter than him, and wears the same hats, all with `--tuck`. For a hat of his at left,top,width, hers is at 489 + 0.93 x (left - 487), 158 + 0.93 x (top - 72), 0.93 x width. On him a hat faces the other way from its picture in the shop, and need not match it exactly; the owner likes that. The hat the wagon's driver has on shows as soon as its piece is in; clothes go on under the hat. The room above the head is for tall hats.
 - **Town wealth:** engravings of townspeople, poor to rich, in a box at the top of the Town page, so that a player can dress to match the town. Four are in (29 Dec 2026, `art/folk/`): hard times, ordinary times, booming, and a miner for mining towns under 2,000 people except in hard times (`folkOf` in `src/status.js`). There may be up to ten. The game tells six steps apart today: hard times, ordinary times, three steps between for a home town with gifts, and booming. Ten pictures need a finer measure.
 - **The boxes** (`.figure` in `style.css`): the town's is 3:4, 96 x 128 on screen, with pictures of 288 x 384 on white. The player's is twice as tall as it is wide, 90 x 180; a drawing of 270 x 540 is sharp in it.
+
+### Clothes (29 Dec 2026)
+Hats are for trading, clothes for the road. The outfits, strengths and prices (three times Claude's first ones) are the owner's; texts and the finer rules are Claude's. All seven cost $6,150 and the seven hats $2,835, together more than a Homestead or a Conestoga ($7,500 each). All of it is in `data/clothes.json`, the rules are in `src/clothes.js`.
+
+| Outfit | What it does | Price |
+|---|---|---|
+| Buckskins | 75% of your shots hit (usually 51%), before Marksmanship | $900 |
+| Gentleman's Coat | 90% of rumors are true (usually 65%), but 50% more outlaws | $1,500 |
+| Furs | a quarter less weather trouble from November to March, and in cold country also in spring and fall | $750 |
+| Drover's Outfit | 15% faster on cattle trails, half the risk of losing animals alongside | $1,200 |
+| Teamster's Overalls | the crew loads at once, but half as many rumors are true (about a third) | $900 |
+| Threadbare Coat | half as many outlaws | $600 |
+| Leather Duster | only for looks, for now | $300 |
+
+1. **You leave in what you have on.** It can be changed at any time in a town, also after a trade, and never on the road. Leaving in a fine coat by mistake is the player's own fault (owner).
+2. **The next town sees you arrive.** What people tell you there follows what you rode in wearing (`wagon.cameIn`), whatever you put on afterwards, so nobody dresses up just to buy a round. A camp met on the road is as reliable as ever.
+3. **Bought once, worn by any wagon,** like the hats.
+4. **Half the outlaws means half as many fights.** A trip has one trouble or two, so the chance of trouble itself goes down; the storms stay as they were. The danger words on the roads to choose from count what you have on.
+5. **Overalls still let you pack the wagon yourself** for sundries. Hired hands are not offered, since the crew is as fast.
+
+**Pictures.** The Gentleman's Coat is in for both. For him it is put at 289,203,486 with `--hide 564,222,800,612 --hide 360,225,446,300`; for her at 282,290,493 with `--hide 601,329,800,700 --hide 560,420,800,700 --hide 335,660,364,735`. The hand on the hip is part of the drawing; the other hand is the base figure's. Its shop pictures are `art/clothes/<male or female>_<id>.webp` (200 x 200), listed in `CLOTHES_ART`. 
+
+The Buckskins are two drawings each, a shirt laid over trousers. His: `--at 296,205,479 --under trousers --under-at 337,427,357 --under-clear 250,0,800,0,800,830,690,800,655,715,632,670,625,645,250,645 --clear 455,195,457,232,475,256,495,245,520,228,541,212,541,195 --hide 564,222,800,612 --hide 370,440,410,600 --hide 346,600,700,815 --hide 300,815,700,1240`. Hers: `--at 286,293,486 --under trousers --under-at 334,470,333 --under-clear 250,0,800,0,800,900,655,880,632,800,615,755,606,735,250,735 --clear 462,285,466,322,472,335,488,333,515,318,538,300,540,285 --hide 601,329,800,700 --hide 540,420,800,700 --hide 370,520,420,640 --hide 350,600,700,895 --hide 300,895,700,1250`. `--clear` opens the back of the collar for the neck, `--under-clear` drops the waistband and tapers the fringe at the hip, and the cuffs come down over the tops of the boots. The shop shows the shirt.
+
+The other five show an empty frame in the shop and no change on the figure until they are drawn.
+
+**Measured** with the bot, 13 games of 12 hours each in every outfit, casual play: fights per 100 trips 8.4 in plain clothes, 10.9 in the Gentleman's Coat, 3.5 in the Threadbare Coat; fights won 33%, 40% in Buckskins; rumors that could be checked and proved true 65%, 77% in the Gentleman's Coat, 29% in overalls. No outfit made the bot clearly richer or poorer, but differences under about 20% would not show, and the bot never takes the fastest road, so the Drover's Outfit may be worth more to a player.
 
 ### Adding a hat
 A line in `data/hats.json`, a 160x160 picture with a clear background in `art/hats/<id>.png`, and that path in `sw.js`. Without `pct` it is only for looks.

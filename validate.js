@@ -129,6 +129,17 @@ for (const gid of goodIds) {
   }
 }
 
+// clothes: every effect is one the engine knows, and does what its line says it does
+{
+  const seen = new Set(), known = { hit: [0.51, 0.92], truth: [0.05, 0.95], truth_times: [0.1, 2], outlaws: [0.1, 3], cold: [0.1, 1], trail: [1, 1.5], strays: [0, 1], loads: [1, 1] };
+  for (const c of load('clothes').clothes) {
+    const w = `clothes.${c.id}`;
+    if (!c.id || seen.has(c.id)) err(`${w}: missing or repeated id`); seen.add(c.id);
+    if (!c.name || !c.about || !c.does || !(c.price > 0)) err(`${w}: needs a name, an about line, a does line and a price`);
+    for (const [k, v] of Object.entries(c)) if (!['id', 'name', 'price', 'about', 'does'].includes(k) && !(known[k] && Number(v) >= known[k][0] && Number(v) <= known[k][1])) err(`${w}: ${k} ${v} is unknown or out of range`);
+  }
+}
+
 // home: the steps of the ladder and the letters
 {
   const h = load('home');

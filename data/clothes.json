@@ -1,0 +1,12 @@
+{
+  "note": "Clothes (src/clothes.js, docs/MOVING_UP.md). Each outfit is bought once, at Tailor's Togs in any town, and any wagon can wear it. Hats are for trading, clothes for the road. What one does: `hit` = your chance to hit in a fight, before Marksmanship; `truth` = the chance that a rumor is so; `truth_times` and `outlaws` multiply that chance and the outlaws on the road; `cold` multiplies the weather trouble from November to March, and in cold country all year but June to August; `trail` multiplies the speed on cattle trails; `strays` multiplies the chance to lose an animal running alongside; `loads` = the crew loads at once. An outfit with none of them is only for looks. `does` is what the player reads.",
+  "clothes": [
+    { "id": "buckskins", "name": "Buckskins", "price": 900, "hit": 0.75, "about": "Soft, quiet and quick on the draw.", "does": "Your shots hit 75% of the time or better" },
+    { "id": "gentlemans_coat", "name": "Gentleman's Coat", "price": 1500, "truth": 0.9, "outlaws": 1.5, "about": "Everyone wants to impress you. Some want your purse.", "does": "90% of rumors are true, but 50% more outlaws on the road" },
+    { "id": "furs", "name": "Furs", "price": 750, "cold": 0.75, "about": "Heavy, and worth every pound in a blizzard.", "does": "A quarter less weather trouble in winter and in cold mountains, none in summer" },
+    { "id": "drovers_outfit", "name": "Drover's Outfit", "price": 1200, "trail": 1.15, "strays": 0.5, "about": "Boots, chaps and a voice that cattle listen to.", "does": "15% faster on cattle trails, and half the risk of losing animals alongside" },
+    { "id": "teamsters_overalls", "name": "Teamster's Overalls", "price": 900, "loads": true, "truth_times": 0.5, "about": "Roomy. Very roomy. Try not to mind the laughing.", "does": "Your crew loads at once, but only a third of rumors are true" },
+    { "id": "threadbare_coat", "name": "Threadbare Coat", "price": 600, "outlaws": 0.5, "about": "Who would rob you? What would they take?", "does": "Half as many outlaws on the road" },
+    { "id": "leather_duster", "name": "Leather Duster", "price": 300, "about": "It swings well when you turn around.", "does": "Only for looks" }
+  ]
+}

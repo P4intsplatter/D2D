@@ -52,7 +52,7 @@ export const heardOf = (id) => [
 export function roundButton(q) {
   if (!q.town) return '<p class="nb-round">Rumors are heard in town. Your wagon is on the road.</p>';
   if (q.left < 1) return `<p class="nb-round">You have heard all the talk in ${api.townName(q.town)} for this week.</p>`;
-  return `<p class="nb-round"><button class="btn" data-round ${q.cash < q.cost ? 'disabled' : ''}>Buy a round (${money(q.cost)})</button> <span>Loosens tongues in ${api.townName(q.town)}: one rumor.</span></p>`;
+  return `<p class="nb-round"><button class="btn" data-round ${q.cash < q.cost ? 'disabled' : ''}>Buy a round (${money(q.cost)})</button> <span>Loosens tongues in ${api.townName(q.town)}: one rumor.${q.cameIn && (q.cameIn.truth || q.cameIn.truth_times) ? ` They saw you arrive in your ${q.cameIn.name}.` : ''}</span></p>`;
 }
 
 const VIEW = {

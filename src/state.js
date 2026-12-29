@@ -6,6 +6,7 @@ import { sanitize as sanitizeNews, add as addNews } from "./news.js";
 import { sanitize as sanitizeLoading } from "./loading.js";
 import * as press from "./press.js";
 import { sanitize as sanitizeHats } from "./hats.js";
+import { sanitize as sanitizeClothes } from "./clothes.js";
 import * as rumors from "./rumors.js";
 import * as soap from "./soap.js";
 import * as herd from "./herd.js";
@@ -113,6 +114,7 @@ export function newGame(seed) {
     sights: [],
     gender: "male", // the player's figure in the Character Profile: male or female, chosen on the Player page
     hats: [],
+    clothes: [],
     letters: [],
     homes: [],
     log: [],
@@ -208,6 +210,7 @@ export function migrate(state) {
         ...herd.sanitize(w),
         ...(typeof w?.hat === "string" ? { hat: w.hat } : {}),
         ...(w?.hatSet ? { hatSet: true } : {}),
+        ...sanitizeClothes(w),
         location: w?.location ?? null,
         trip: w?.trip && typeof w.trip === "object" ? { ...w.trip } : null,
       }))
@@ -285,6 +288,7 @@ export function migrate(state) {
     sights: Array.isArray(state.sights) ? state.sights.filter((x) => typeof x === "string") : [],
     gender: state.gender === "female" ? "female" : "male",
     hats: sanitizeHats(state.hats),
+    clothes: sanitizeHats(state.clothes), // a list of ids too
     letters: sanitizeLetters(state.letters),
     ...soap.sanitize(state.soap), // the purse at Soapy Smith's stand, only while there is something in it
     homes: sanitizeHomes(state.homes),

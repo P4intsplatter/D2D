@@ -21,6 +21,7 @@ import * as routes from "./routes.js";
 import { dateOf, hourOf } from "./clock.js";
 import { skillBonus, skillLevelFromXp } from "./progression.js";
 import { canTravel, maxHp } from "./repair.js";
+import * as clothes from "./clothes.js";
 import { settingsOf, weatherPerKm, dragOf, GROUND, SAFE_SKY } from "./road_settings.js";
 
 const KM = routes.KM_PER_MILE;
@@ -78,15 +79,17 @@ export const hasDanger = () => Boolean(DANGER);
  * How dangerous a road is for a wagon that leaves at game hour `hour`: { weather: { terrain whose weather it is: danger km },
  * outlaw, unrest, ground: { terrain: km }, total, chance (of any trouble), dangerChance (outlaws and unrest), weatherChance,
  * risk (what the safest route keeps low) }, chances before trailcraft; or null for a road without a mix or zones (saved
- * before alpha.17, or no road data).
+ * before alpha.17, or no road data). `worn` is the driver's outfit (clothes.js): it changes how often outlaws or the weather
+ * strike and leaves the rest of the road's dangers as often as they were.
  */
-export function roadDanger(road, hour) {
+export function roadDanger(road, hour, worn = null) {
   if (!DANGER || !road || !road.mix || !road.zones) return null;
   const { year, month } = dateOf(Number(hour) || 0), weather = {}, ground = {};
-  let outlaw = 0, unrest = 0;
+  let outlaw = 0, unrest = 0, bare = 0; // bare: the weather in plain clothes
   for (const [k, km] of Object.entries(road.mix)) {
-    const { terrain, sky } = settingsOf(k), w = GROUND[sky];
-    weather[w] = (weather[w] || 0) + km * weatherPerKm(k, month);
+    const { terrain, sky } = settingsOf(k), w = GROUND[sky], bad = km * weatherPerKm(k, month);
+    weather[w] = (weather[w] || 0) + bad * clothes.weather(worn, sky, month);
+    bare += bad;
     ground[terrain] = (ground[terrain] || 0) + km;
     outlaw += km * outlawPerKm(k);
   }
@@ -95,12 +98,16 @@ export function roadDanger(road, hour) {
     if (z.kind === "outlaw") outlaw += km * z.perKm;
     else if (z.kind === "unrest") unrest += km * z.perKm;
   }
-  const sky = Object.values(weather).reduce((a, b) => a + b, 0), lawless = outlaw + unrest, total = sky + lawless;
-  return { weather, outlaw, unrest, ground, total, chance: chanceOf(total), dangerChance: chanceOf(lawless), weatherChance: chanceOf(sky), risk: sky * SAFE_SKY + lawless };
+  const sky = Object.values(weather).reduce((a, b) => a + b, 0), rough = outlaw + unrest, was = bare + rough;
+  outlaw *= clothes.outlaws(worn);
+  const lawless = outlaw + unrest, total = sky + lawless;
+  // a trip has one trouble or two, so the chance itself goes up or down: half the outlaws is half as many fights, not more storms
+  const chance = (now, before) => (before > 0 ? Math.min(1, chanceOf(before) * (now / before)) : 0);
+  return { weather, outlaw, unrest, ground, total, chance: chance(total, was), dangerChance: chance(lawless, rough), weatherChance: chance(sky, bare), risk: sky * SAFE_SKY + lawless };
 }
 
 /** The danger of a trip's road for a wagon that sets out on it at game hour `now` (null for old trips). */
-export const tripDanger = (trip, now) => (trip ? roadDanger(trip.road, now) : null);
+export const tripDanger = (trip, now, worn = null) => (trip ? roadDanger(trip.road, now, worn) : null);
 
 /** Trailcraft's share of trouble avoided: 7.5% a level (as 3 points of the old flat 40%), at most 75%. */
 export function trailcraftFactor(state) {
@@ -348,9 +355,9 @@ const costScale = (def) => Math.max(0, Math.min(1, Number(def?.road_cost_scale) 
 /** Hours per km on stretches of `key` in a month, for this wagon now (its speed, terrain, skills, events, road class). */
 function hoursPerKm(state, uid, key, month) {
   const { terrain, cls } = settingsOf(key);
-  const def = wagonsById.get(wagonOf(state, uid)?.type_id);
+  const w = wagonOf(state, uid), def = wagonsById.get(w?.type_id);
   const slow = RULES && RULES.classes[cls] ? Number(RULES.classes[cls].slow) || 0 : 0;
-  const mph = speedFor(state, uid, terrain) * Math.max(0.05, 1 - slow * costScale(def));
+  const mph = speedFor(state, uid, terrain) * Math.max(0.05, 1 - slow * costScale(def)) * (cls === "trail" ? clothes.trail(w?.clothes) : 1);
   return dragOf(key, month) / (mph * KM);
 }
 
@@ -456,7 +463,7 @@ export function roadBetween(fromId, toId, now, kind = "shortest", state = null, 
   const year = yearAt(now);
   const k = kind === "shortest" || !state ? "shortest" : kind;
   // the closed passes depend on the day (the month, and the hour the wagon reaches each pass), so the memo is per day
-  const key = `${year}|${Math.floor((Number(now) || 0) / 24)}|${k}|${k === "shortest" ? "" : wagonOf(state, uid)?.type_id}|${fromId}|${toId}`;
+  const key = `${year}|${Math.floor((Number(now) || 0) / 24)}|${k}|${k === "shortest" ? "" : `${wagonOf(state, uid)?.type_id}|${clothes.trail(wagonOf(state, uid)?.clothes)}`}|${fromId}|${toId}`;
   if (memo.has(key)) return memo.get(key);
   let road = null;
   if (fromId !== toId && lonLatOf(fromId) && lonLatOf(toId)) {
@@ -735,7 +742,7 @@ export function quote(state, wagonUid, toId, now = state?.clock?.hour, kind = "s
     const roadH = roadHours(state, wagonUid, road, toId, t);
     const waitH = crossingWaits(state, wagonUid, road, t, roadH).reduce((s, [, h]) => s + h, 0);
     const wear = roadWear(road, t), etaH = t + roadH + waitH;
-    const dd = roadDanger(road, t);
+    const dd = roadDanger(road, t, wagon.clothes);
     const danger = dd ? { ...dd, chance: dd.chance * tf, dangerChance: dd.dangerChance * tf, weatherChance: dd.weatherChance * tf, word: dangerWord(dd.dangerChance * tf), weatherWord: dangerWord(dd.weatherChance * tf) } : null;
     const first = k === "other" ? null : options.find((o) => !o.dup && looksSame(o, road, etaH, wear, danger, t));
     const o = { kind: k, road, distanceMiles: road.km / KM, etaH, wear, wearHp: wear * maxHp(wagon), danger, ferryFee: ferryFee(state, wagonUid, road), ...describe(road), same: [], dup: Boolean(first) };

@@ -1,6 +1,7 @@
 // combat.js: pure engine module (no DOM, Date.now(), Math.random()).
 import { skillLevelFromXp, skillBonus } from "./progression.js";
 import { cargoValue } from "./repair.js";
+import * as clothes from "./clothes.js";
 
 // Every combat number lives here so balance changes (and the tests) touch one block.
 export const TUNING = {
@@ -80,6 +81,7 @@ export function startCombat(state, wagonUid, outlawStrength, rng) {
     rounds: 0,
     log: [`Outlaws (strength ${strength}) block the trail.`],
     marksLevel: marks,
+    hitBase: clothes.aim(wagon?.clothes, T.hitBase),
     marksBonus: skillBonus(state, "marksmanship"),
     animalLevel: animal,
     guards,
@@ -134,7 +136,7 @@ export function playerAction(combatState, action, rng) {
       next.log.push("Click. Empty chambers, you need to reload.");
     } else {
       next.ammo -= 1;
-      const hit = Math.min(T.hitMax, T.hitBase + (Number(next.marksBonus) || 0));
+      const hit = Math.min(T.hitMax, (Number(next.hitBase) || T.hitBase) + (Number(next.marksBonus) || 0));
       if (r() < hit) {
         const dmg = Math.round(T.dmgBase + marks * T.dmgPerMark + r() * T.dmgSpread);
         next.outlawHp = Math.max(0, next.outlawHp - dmg);

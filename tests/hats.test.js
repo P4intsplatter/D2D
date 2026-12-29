@@ -55,10 +55,10 @@ const goodsOf = (place) => { const p = data.locales.places.find((x) => x.id === 
 
 // 4. bought once with the wagon's money, put on at once; changed freely until the first trade, then settled until the wagon leaves
 {
-  const s = fresh(500), w = s.wagons[0];
+  const s = fresh(500), w = s.wagons[0]; // prices: the owner's, three times the first ones (29 Dec 2026)
   assert.equal(hats.wear(s, w.uid, 'straw_hat').error, 'HAT_NOT_YOURS');
-  assert.deepEqual(hats.buy(s, w.uid, 'straw_hat'), { ok: true, price: 75, worn: true });
-  assert.equal(w.cash, 425); assert.equal(w.hat, 'straw_hat');
+  assert.deepEqual(hats.buy(s, w.uid, 'straw_hat'), { ok: true, price: 225, worn: true });
+  assert.equal(w.cash, 275); assert.equal(w.hat, 'straw_hat');
   assert.equal(hats.buy(s, w.uid, 'straw_hat').error, 'HAT_OWNED');
   assert.equal(hats.buy(s, w.uid, 'nonsense').error, 'HAT_UNKNOWN');
   assert.deepEqual(hats.forSale(s).map((h) => h.id), ['10_gallon_hat', 'felt_hat', 'top_hat', 'knit_hat', 'racoon_hat', 'railroad_hat'], "Tailor's Togs: all but the one you own, those that help first");
@@ -69,9 +69,9 @@ const goodsOf = (place) => { const p = data.locales.places.find((x) => x.id === 
   assert.equal(w.cash, cash - price, 'the hat price is the price paid');
   assert.equal(hats.wear(s, w.uid, null).error, 'HAT_SETTLED');
   assert.ok(hats.wear(s, w.uid, 'straw_hat').ok, 'keeping it on is no change');
-  w.cash = 399; assert.equal(hats.buy(s, w.uid, 'top_hat').error, 'NO_MONEY_FOR_HAT');
+  w.cash = 1199; assert.equal(hats.buy(s, w.uid, 'top_hat').error, 'NO_MONEY_FOR_HAT');
   w.cash = 500;
-  assert.deepEqual(hats.buy(s, w.uid, '10_gallon_hat'), { ok: true, price: 150, worn: false }, 'too late to wear it here');
+  assert.deepEqual(hats.buy(s, w.uid, '10_gallon_hat'), { ok: true, price: 450, worn: false }, 'too late to wear it here');
   const kept = stateMod.migrate(copy(s));
   assert.deepEqual([kept.hats, kept.wagons[0].hat, kept.wagons[0].hatSet], [['straw_hat', '10_gallon_hat'], 'straw_hat', true], 'kept in the save');
   assert.ok(sim.startTrip(s, w.uid, 'pueblo').ok);

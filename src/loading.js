@@ -14,6 +14,7 @@
 // wagon.packTried = true once the player has started packing for this departure.
 import * as world from './world.js';
 import * as herd from './herd.js';
+import * as clothes from './clothes.js';
 import { cashOf, earn, spend } from './purse.js';
 
 export const TUNING = {
@@ -51,7 +52,7 @@ export function done(w) { delete w.fresh; delete w.loading; delete w.packTried; 
 
 /**
  * What loading the goods bought here would take: { needed, lbs, value, hours, fee, bundles, canPack }.
- * Hours and bundles grow with the share of the wagon it fills, by weight or by space, whichever is more.
+ * hours is 0 if the driver's clothes make the crew load it at once (clothes.js). Hours and bundles grow with the share of the wagon it fills, by weight or by space, whichever is more.
  */
 export function quote(state, uid) {
   const w = wagonOf(state, uid), def = w && wagonsById.get(w.type_id);
@@ -65,7 +66,7 @@ export function quote(state, uid) {
   const share = Math.min(1, Math.max(lbs / def.capacity, def.volume > 0 ? vol / def.volume : 0));
   return {
     needed: true, lbs, value,
-    hours: Math.max(1, Math.ceil(TUNING.slow * Math.max(def.load_hours * share, lbs / Math.max(1, world.dockRate(state, w.location))) - 1e-9)),
+    hours: clothes.loadsAtOnce(w.clothes) ? 0 : Math.max(1, Math.ceil(TUNING.slow * Math.max(def.load_hours * share, lbs / Math.max(1, world.dockRate(state, w.location))) - 1e-9)),
     fee: Math.max(TUNING.feeMin, Math.round(value * TUNING.feeRate)),
     bundles: Math.max(1, Math.ceil(def.bundles * share - 1e-9)),
     canPack: !w.packTried,

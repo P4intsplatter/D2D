@@ -44,13 +44,14 @@ import * as encounters from '../src/encounters.js';
 import * as locales from '../src/locales.js';
 import * as haul from '../src/haul.js';
 import * as hats from '../src/hats.js';
+import * as clothes from '../src/clothes.js';
 import * as home from '../src/home.js';
 
 // Time is in game hours. One real minute at Normal speed is this many game hours:
 const MIN = (HOURS_PER_DAY * 60) / CLOCK.secondsPerDay[1];
 const HOUR = MIN * 60;
 const T0 = 0;
-const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes', 'specialties', 'locales', 'hats', 'happenings', 'history', 'rumors', 'encounters', 'home'];
+const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes', 'specialties', 'locales', 'hats', 'clothes', 'happenings', 'history', 'rumors', 'encounters', 'home'];
 
 export const STRATEGIES = {
   trader:   { combat: 'smart',   hireGuards: true,  maxWagons: 6, minMarginRatio: 0.8, session: null },
@@ -71,7 +72,7 @@ export function loadData(dir = new URL('../data/', import.meta.url)) {
 }
 
 export function initEngine(data) {
-  for (const m of [haul, hats, stateMod, economy, travel, events, combat, progression, contracts, repair, status, guards, mishaps, fleet, sim, world, jobs, upkeep, locales, press, rumors, happenings, encounters, home]) m.init(data);
+  for (const m of [haul, hats, clothes, stateMod, economy, travel, events, combat, progression, contracts, repair, status, guards, mishaps, fleet, sim, world, jobs, upkeep, locales, press, rumors, happenings, encounters, home]) m.init(data);
 }
 
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
@@ -379,6 +380,11 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
       if (q && !q.canTravel) { w.idleUntil = t + MIN; return 'wait'; } // too damaged: heal for free
       for (let q; strat.rounds && (q = rumors.round(state, w.location, t)).left > 0 && q.cost <= purse.cashOf(w) * strat.rounds;) { if (!sim.buyRound(state, w.uid).ok) break; C.rounds++; }
       if (strat.hats !== false) for (const h of [...hats.all()].sort((x, y) => x.price - y.price)) if (h.pct && !(state.hats || []).includes(h.id) && h.price <= purse.cashOf(w) * 0.1 && hats.buy(state, w.uid, h.id).ok) { C.hatSpend += h.price; mark('hat_' + h.id); }
+      if (strat.clothes) { // one outfit, worn all the time: what is it worth?
+        const c = clothes.def(strat.clothes);
+        if (!(state.clothes || []).includes(c.id) && c.price <= purse.cashOf(w) * 0.2 && clothes.buy(state, w.uid, c.id).ok) mark('clothes');
+        clothes.wear(state, w.uid, c.id);
+      }
       const plan = planRoute(w);
       if (!plan) { w.idleUntil = t + MIN; return 'idle'; }
       if (plan.direct.contractId) {

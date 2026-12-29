@@ -19,7 +19,7 @@ let root, api, S, N = 0, view = 'wagon'; // Current Freight's list: 'wagon' (wha
 let note = { text: '', good: true }, last = '', parts = {}, townKey = null;
 const BOARD = 'board'; // Contracts, the town's bulletin board: a place with work instead of goods
 const FREIGHT = 'freight'; // Current Freight: the wagon itself
-const TOGS = 'togs'; // Tailor's Togs: hats, in every town
+const TOGS = 'togs'; // Tailor's Togs: hats and clothes, in every town
 let place = null; // id of the place being visited, or null at the list of places
 const qtys = new Map(); // good id -> how many the stepper is set to
 
@@ -52,6 +52,14 @@ export function mount(rootEl, state, a) {
       const cur = qtys.get(gid) || 1;
       if (how === 'max') qtys.set(gid, Math.max(1, open(w, gid) ? maxBuy(w, gid) : 0, queuedFree(w, gid))); // as many as you could buy, or all you carry: each button uses what it can
       else qtys.set(gid, Math.max(1, cur + (+how)));
+    } else if (b.dataset.clothes !== undefined) {
+      await pickClothes();
+      render();
+      const again = parts.list.querySelector('[data-clothes]'); if (again) again.focus({ preventScroll: true });
+      return;
+    } else if (b.dataset.buyclothes) {
+      const c = api.clothesForSale().find(x => x.id === b.dataset.buyclothes), r = api.buyClothes(api.activeWagon().uid, b.dataset.buyclothes);
+      note = r.ok ? { text: `${c.name} bought for ${money(r.price)}. You have it on for the road.`, good: true } : { text: r.error, good: false };
     } else if (b.dataset.hats !== undefined) {
       await pickHat();
       render();
@@ -100,15 +108,17 @@ function hatDoes(h) {
   const name = (id) => (api.places(api.activeWagon().location).find(p => p.id === id) || {}).name;
   return !h.pct ? 'Only for looks' : `${name(h.better)} prices ${h.pct}% better${h.worse ? `, ${name(h.worse)} ${h.pct}% worse` : ''}`;
 }
-// The player, above the places: the shop for hats, the hat this wagon's driver has on, room for clothes, and the
-// Character Profile: the base figure, man or woman (Player page). The hat they have on is laid over it once it is drawn; clothes will go under the hat.
+// An outfit's picture for whoever you play, or an empty frame until it is drawn.
+const outfit = (c, size) => { const src = c ? ART.clothes(c.id, api.gender()) : ''; return src ? `<img src="${src}" alt="" width="${size}" height="${size}">` : ''; };
+// The player, above the places: the shop for hats and clothes, the hat and the clothes this wagon's driver has on, and the
+// Character Profile: the base figure, man or woman (Player page), with the clothes and then the hat laid over it once they are drawn.
 function playerRow(w) {
-  const { owned, worn, settled } = api.hats(w.uid), me = playerLayers(api.gender(), worn ? [worn.id] : []);
+  const { owned, worn, settled } = api.hats(w.uid), { worn: dress, owned: dresses } = api.clothes(w.uid), me = playerLayers(api.gender(), [dress, worn].filter(Boolean).map(x => x.id));
   return `<div class="player"><div class="tiles">
       <button class="tile" data-place="${TOGS}"><img src="${ART.hat('top_hat')}" alt="" width="64" height="64"><span>Tailor's Togs</span></button>
       <button class="tile" data-hats aria-label="Your hat: ${worn ? worn.name : 'none'}"><i>${worn ? `<img src="${ART.hat(worn.id)}" alt="" width="56" height="56">` : ''}</i><span>Current</span></button>
-      <button class="tile" disabled aria-label="Your clothes: not here yet"><i></i><span>Current</span></button></div>
-    <p class="hat-line">${worn ? `<b>${worn.name}:</b> ${hatDoes(worn)}. ` : ''}${settled ? 'You have traded here, so it is settled until you leave.' : owned.length ? 'Change as you like until your first trade here.' : 'The right hat brings better prices.'}</p>
+      <button class="tile" data-clothes aria-label="Your clothes: ${dress ? dress.name : 'shirt and trousers'}"><i>${outfit(dress, 56) || (dress ? `<small>${dress.name}</small>` : '')}</i><span>Current</span></button></div>
+    <p class="hat-line">${worn ? `<b>${worn.name}:</b> ${hatDoes(worn)}. ` : ''}${settled ? 'You have traded here, so the hat stays on until you leave.' : owned.length ? 'Change as you like until your first trade here.' : 'The right hat brings better prices.'}<br>${dress ? `<b>${dress.name}:</b> ${dress.does}.` : dresses.length ? 'You are in your plain shirt and trousers.' : 'The right clothes help on the road.'}</p>
     <div class="figure profile">${me.length ? `<div role="img" aria-label="Character Profile">${me.map(src => `<img src="${src}" alt="">`).join('')}</div>` : '<b>Character Profile</b>'}</div>${wagonBar(w)}</div>`;
 }
 // How full the wagon is, right above the places (the owner's sketch, 27 Dec 2026). The bar goes by weight.
@@ -132,7 +142,25 @@ async function pickHat() {
   if (id === null) return;
   const r = api.wearHat(uid, id || null); note = { text: r.ok ? '' : r.error, good: r.ok };
 }
-// Tailor's Togs: every hat you do not own yet, the ones that help first.
+// Your clothes were tapped: choose other ones for the road, or go and buy some.
+async function pickClothes() {
+  const uid = api.activeWagon().uid, { owned, worn, cameIn } = api.clothes(uid);
+  if (!owned.length) { visit(TOGS); return; }
+  const id = await ask({
+    title: 'Your clothes', body: `What will you wear on the road? The next town sees you arrive in it.${cameIn ? ` This one saw your ${cameIn.name}.` : ''}`,
+    choices: [
+      ...owned.map(c => ({ label: `${outfit(c, 44)}<span><b>${c.name}</b><small>${worn && worn.id === c.id ? 'You have it on' : c.does}</small></span>`, value: c.id, disabled: Boolean(worn && worn.id === c.id), alt: true })),
+      { label: 'Plain shirt and trousers', value: '', disabled: !worn, alt: true }, { label: 'Cancel', value: null, alt: true },
+    ],
+  });
+  if (id === null) return;
+  const r = api.wearClothes(uid, id || null); note = { text: r.ok ? '' : r.error, good: r.ok };
+}
+// Tailor's Togs: every outfit you do not own yet, then the hats.
+const clothesShop = (w) => api.clothesForSale().map(c => `<div class="row hat-row">${outfit(c, 48) || '<i class="undrawn"></i>'}
+    <div class="nm"><b>${c.name}</b><small>${c.about}</small><small>${c.does}</small></div>
+    <button class="px" data-act="buy" data-buyclothes="${c.id}" ${(w.cash || 0) < c.price ? 'disabled' : ''}><span>Buy</span><b>${money(c.price)}</b></button></div>`).join('') || '<p class="empty">You own every outfit there is.</p>';
+// Every hat you do not own yet, the ones that help first.
 const hatShop = (w) => api.hatsForSale().map(h => `<div class="row hat-row"><img src="${ART.hat(h.id)}" alt="" width="48" height="48">
     <div class="nm"><b>${h.name}</b><small>${h.about}</small><small>${hatDoes(h)}</small></div>
     <button class="px" data-act="buy" data-buyhat="${h.id}" ${(w.cash || 0) < h.price ? 'disabled' : ''}><span>Buy</span><b>${money(h.price)}</b></button></div>`).join('') || '<p class="empty">You own every hat there is.</p>';
@@ -176,7 +204,7 @@ function freight(w) {
     <small>Weight ${lbs(load)} of ${lbs(cap)}${Number.isFinite(vcap) ? ` | Space ${num(vload)} of ${num(vcap)} cu ft` : ''}${beside ? ` | ${beside} running alongside` : ''}</small>
     <small>Docks handle ${num(api.dockRate(w.location))} lb/h (your crew ${num(api.loadRate(w.uid))} lb/h)${crowd > 1 ? ` | ${crowd} of your wagons are working here` : ''}</small>
     <small>Town warehouse ${pct(room.used, room.capacity)}% full</small>${!w.loading && lq.needed ? `
-    <small>To load when you leave: ${lbs(lq.lbs)}, about ${durH(lq.hours)} for your crew</small>` : ''}
+    <small>To load when you leave: ${lbs(lq.lbs)}, ${lq.hours ? `about ${durH(lq.hours)} for your crew` : 'which your crew does at once'}</small>` : ''}
     <div class="card-h fr-fix"><small>Condition ${num(rq.hp)}/${num(rq.max)}</small><button class="px" data-repair ${!rq.full && (w.cash || 0) >= rq.cost ? '' : 'disabled'}><span>Repair wagon</span><b>${money(rq.cost)}</b></button></div>${!sd.bundles ? '' : `
     <div class="busy-note card-h"><span><b>Sundries:</b> ${sd.bundles} ${sd.bundles === 1 ? 'bundle' : 'bundles'}${sd.sellable < sd.bundles ? `, ${sd.sellable ? 'some' : 'all'} packed here (sell in another town)` : ''}</span>${sd.sellable ? `<button class="btn" data-sundries>Sell ${sd.sellable} for ${money(sd.value)}</button>` : ''}</div>`}`;
 }
@@ -278,14 +306,14 @@ function render() {
     jobs = jobsHtml(api, jl);
     const stock = S.towns[w.location].stock;
     const places = api.places(w.location), at = places.find(p => p.id === place), onBoard = place === BOARD, onFreight = place === FREIGHT, onTogs = place === TOGS;
-    if (onTogs) head = `<div class="card-h"><h3>Tailor's Togs</h3><button class="btn alt" data-place="">${street(w.location)}</button></div><p class="sub">Buy a hat once and any of your wagons can wear it, in any town.</p>`;
+    if (onTogs) head = `<div class="card-h"><h3>Tailor's Togs</h3><button class="btn alt" data-place="">${street(w.location)}</button></div><p class="sub">Hats help you trade, clothes help you on the road. Buy one once and any of your wagons can wear it.</p>`;
     if (onFreight) head = `<div class="card-h"><h3>Current Freight</h3><button class="btn alt" data-place="">${street(w.location)}</button></div>${freight(w)}`;
     if (onBoard) head = `<div class="card-h"><h3>Contracts</h3><button class="btn alt" data-place="">${street(w.location)}</button></div><p class="sub">Freight wanted out of ${api.townName(w.location)}. You supply the goods.</p>`;
     if (at) head = `<div class="card-h"><h3>${at.name}</h3><button class="btn alt" data-place="">${street(w.location)}</button></div><p class="sub">${at.about}</p>${hatHere(w, at)}`;
     const shown = api.data.goods.filter(g => ((units(stock[g.id]) > 0 && open(w, g.id)) || (w.cargo[g.id] || 0) > 0)
       && (at ? at.goods.includes(g.id) : onFreight && (view === 'wagon' ? (w.cargo[g.id] || 0) > 0 : api.produces(w.location, g.id))));
     const mine = onBoard ? contractsUi.mine(api, N, busy) : '';
-    list = onBoard ? `${mine && `<h3 class="sec">Your contracts</h3><div class="ct-mine">${mine}</div><h3 class="sec">Posted here</h3>`}${contractsUi.board(api, w.location, N)}` : onTogs ? hatShop(w) : !at && !onFreight ? playerRow(w) + placeLines(w, places, stock, busy) : shown.map(g => {
+    list = onBoard ? `${mine && `<h3 class="sec">Your contracts</h3><div class="ct-mine">${mine}</div><h3 class="sec">Posted here</h3>`}${contractsUi.board(api, w.location, N)}` : onTogs ? `<h3 class="sec">Clothes</h3>${clothesShop(w)}<h3 class="sec">Hats</h3>${hatShop(w)}` : !at && !onFreight ? playerRow(w) + placeLines(w, places, stock, busy) : shown.map(g => {
       const own = w.cargo[g.id] || 0, beside = api.alongside(w.uid, g.id).walking;
       const free = queuedFree(w, g.id);
       const avail = units(stock[g.id]), may = open(w, g.id);

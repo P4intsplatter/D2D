@@ -31,6 +31,7 @@ import * as fleet from './fleet.js';
 import * as haul from './haul.js';
 import * as herd from './herd.js';
 import * as hats from './hats.js';
+import * as clothes from './clothes.js';
 import * as home from './home.js';
 import * as transfer from './transfer.js';
 import * as settingsUi from './ui/settings_ui.js';
@@ -55,7 +56,7 @@ import * as install from './ui/install.js';
 import { createAudio } from './ui/audio.js';
 import * as combatUi from './ui/combat_ui.js';
 
-const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes', 'specialties', 'locales', 'hats', 'happenings', 'history', 'rumors', 'encounters', 'home'];
+const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes', 'specialties', 'locales', 'hats', 'clothes', 'happenings', 'history', 'rumors', 'encounters', 'home'];
 const SAVE_KEY = stateMod.STORAGE_KEY;
 const BACKUP_KEY = 'dtd_save_backup';
 const DEVICE_KEY = 'dtd_device_id';
@@ -103,6 +104,11 @@ const ERRORS = {
   HAT_UNKNOWN: 'There is no such hat.',
   HAT_OWNED: 'You already have that hat.',
   NO_MONEY_FOR_HAT: 'This wagon cannot pay for that hat.',
+  CLOTHES_NOT_IN_TOWN: 'You can only change clothes in a town.',
+  CLOTHES_NOT_YOURS: 'You do not have those clothes.',
+  CLOTHES_UNKNOWN: 'There are no such clothes.',
+  CLOTHES_OWNED: 'You already have those clothes.',
+  NO_MONEY_FOR_CLOTHES: 'This wagon cannot pay for those clothes.',
   NOT_AT_HOME: 'The wagon has to be parked in your home town.',
   NO_SAFE: 'You have no safe yet.',
   NO_HARVEST: 'There is no harvest to collect yet.',
@@ -254,7 +260,7 @@ function buildApi() {
     rumors: () => rumors.list(state),
     rumorRound() {
       const w = activeWagonOf(), town = w && !w.trip ? w.location : null;
-      return town ? { town, cash: purse.cashOf(w), ...rumors.round(state, town, state.clock.hour) } : { town: null };
+      return town ? { town, cash: purse.cashOf(w), cameIn: clothes.def(w.cameIn), ...rumors.round(state, town, state.clock.hour) } : { town: null };
     },
     buyRound() {
       const w = activeWagonOf(), r = friendly(sim.buyRound(state, w && w.uid));
@@ -316,6 +322,16 @@ function buildApi() {
     buyHat(uid, hatId) {
       const r = friendly(hats.buy(state, uid, hatId));
       if (r.ok) { audio.play('cash'); news.add(state, state.clock.hour, 'trade', `Bought a ${hats.def(hatId).name} for $${r.price} in ${townById(wagonByUid(uid).location).name}.`); }
+      updateUi();
+      return r;
+    },
+    // ---- clothes (clothes.js): { owned: [outfit], worn, cameIn: outfit or null } for a wagon; an outfit = its entry in data/clothes.json ----
+    clothes(uid) { const w = wagonByUid(uid) || {}; return { owned: clothes.owned(state), worn: clothes.def(w.clothes), cameIn: clothes.def(w.cameIn) }; },
+    clothesForSale: () => clothes.forSale(state),
+    wearClothes(uid, id) { const r = friendly(clothes.wear(state, uid, id)); updateUi(); return r; },
+    buyClothes(uid, id) {
+      const r = friendly(clothes.buy(state, uid, id));
+      if (r.ok) { audio.play('cash'); news.add(state, state.clock.hour, 'trade', `Bought a new outfit, ${clothes.def(id).name}, for $${r.price} in ${townById(wagonByUid(uid).location).name}.`); }
       updateUi();
       return r;
     },
@@ -987,6 +1003,7 @@ async function boot() {
 
   haul.init(data);
   hats.init(data);
+  clothes.init(data);
   home.init(data);
   stateMod.init(data);
   economy.init(data);

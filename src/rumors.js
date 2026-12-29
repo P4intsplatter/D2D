@@ -11,6 +11,7 @@ import * as happenings from './happenings.js';
 import * as travel from './travel.js';
 import * as world from './world.js';
 import * as haul from './haul.js';
+import * as clothes from './clothes.js';
 import { cashOf } from './purse.js';
 import { HOURS_PER_DAY } from './clock.js';
 
@@ -79,7 +80,8 @@ const MAKE = {
 
 /**
  * Hear one rumor. `where` is the town (or null on the road, with `near` a town to judge distance from). opts.src says who
- * told it, opts.reliable makes it nearly always right and never idle gossip. Returns the item, or null.
+ * told it, opts.reliable makes it nearly always right and never idle gossip, opts.worn is the outfit they saw you in
+ * (clothes.js), which changes how often other people tell you the truth. Returns the item, or null.
  */
 export function hear(state, where, hour, rng, opts = {}) {
   if (!TALK.gossip.length || !TOWNS.length) return null;
@@ -88,7 +90,7 @@ export function hear(state, where, hour, rng, opts = {}) {
   const kinds = Object.keys(MAKE).filter((k) => !(opts.reliable && k === 'gossip'));
   for (let i = 0; i < 8; i++) { // nothing to tell of that kind, or heard already: try another
     const k = happenings.pick(kinds, (x) => TUNING.weight[x], rng);
-    const x = MAKE[k](state, hour, rng, opts.reliable ? TUNING.reliable : TUNING.truth[k], nearness);
+    const x = MAKE[k](state, hour, rng, opts.reliable ? TUNING.reliable : clothes.truth(opts.worn, TUNING.truth[k]), nearness);
     if (!x || (x.about && !nearness(x.about)) || r.items.some((y) => y.t === x.t && (!y.res || y.h > hour - 60 * HOURS_PER_DAY))) continue;
     const item = { id: r.next++, h: hour, at: where || null, src: opts.src || happenings.pick(TALK.sources, () => 1, rng), k, ...x };
     r.items.push(item);
@@ -111,7 +113,7 @@ export function buyRound(state, uid, rngOf) {
   const q = round(state, w.location, hour), r = of(state);
   if (q.left < 1) return { ok: false, error: 'TALKED_OUT' };
   if (cashOf(w) < q.cost) return { ok: false, error: 'NO_MONEY_FOR_DRINKS' };
-  const n = TUNING.roundMax - q.left, item = hear(state, w.location, hour, rngOf('round', w.location, hour, n));
+  const n = TUNING.roundMax - q.left, item = hear(state, w.location, hour, rngOf('round', w.location, hour, n), { worn: w.cameIn });
   if (!item) return { ok: false, error: 'TALKED_OUT' };
   w.cash = cashOf(w) - q.cost;
   r.rounds[w.location] = { h: n ? r.rounds[w.location].h : hour, n: n + 1 };

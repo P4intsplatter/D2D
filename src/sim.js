@@ -31,6 +31,7 @@ import * as rumors from './rumors.js';
 import * as happenings from './happenings.js';
 import * as encounters from './encounters.js';
 import * as hats from './hats.js';
+import * as clothes from './clothes.js';
 import * as home from './home.js';
 
 let goodIds = [];
@@ -116,19 +117,20 @@ sched.register('arrive', (state, ev, ctx) => {
   if (!trip || trip.depart_h !== depart) return;
   w.location = trip.to;
   w.trip = null;
+  clothes.arrive(w);
   const worn = travel.wearOnArrival(w, trip); // the road's wear (docs/ROADS.md)
   const ups = awards.forArrival(state, travel.tripMiles(trip)); // every leg counts, if it was rerouted
   const expected = press.knownStatus(state, trip.to);
   press.read(state);
   const changed = press.knownStatus(state, trip.to) !== expected; // the map was out of date about this town
   ctx.notice({ type: 'arrival', uid, from: trip.from, to: trip.to, ups, worn, changed });
-  const strayed = herd.rollLoss(w, ctx.rngFor('herd', uid, ev.at), travel.trailShare(trip)); // animals that ran alongside
+  const strayed = herd.rollLoss(w, ctx.rngFor('herd', uid, ev.at), travel.trailShare(trip), clothes.strays(w.clothes)); // animals that ran alongside
   if (strayed) ctx.notice({ type: 'stock_lost', uid, ...strayed });
   economy.settleHerd(w);
   const gone = guards.rollDesertion(state, uid, trip.to, ctx.rngFor('guards', uid, ev.at), ev.at);
   if (gone > 0) ctx.notice({ type: 'desertion', uid, town: trip.to, count: gone });
   observe(state);
-  rumors.hear(state, w.location, ev.at, ctx.rngFor('rumor', uid, ev.at)); // the talk of the town: one comes free
+  rumors.hear(state, w.location, ev.at, ctx.rngFor('rumor', uid, ev.at), { worn: w.cameIn }); // the talk of the town: one comes free
   deliverMail(state, ev.at, ctx);
   if (ctx.stopOnArrival) ctx.stop(); // the player asked to be stopped here, to get their bearings
 });
@@ -167,7 +169,7 @@ export function startTrip(state, uid, toId, kind = 'shortest') {
   loading.done(wagonOf(state, uid));
   hats.leave(wagonOf(state, uid));
   const trip0 = wagonOf(state, uid).trip; // trouble from the road's danger (docs/ROADS.md), or as before for old roads
-  events.rollEvents(state, uid, hour, rngFor(state.seed, 'trip', uid, hour), travel.tripDanger(trip0, hour), travel.trailcraftFactor(state));
+  events.rollEvents(state, uid, hour, rngFor(state.seed, 'trip', uid, hour), travel.tripDanger(trip0, hour, wagonOf(state, uid).clothes), travel.trailcraftFactor(state));
   mishaps.rollTripMishap(state, uid, hour, rngFor(state.seed, 'tripmishap', uid, hour));
   encounters.roll(state, uid, hour, rngFor(state.seed, 'encounter', uid, hour));
   const trip = wagonOf(state, uid).trip;
@@ -181,7 +183,7 @@ export function startTrip(state, uid, toId, kind = 'shortest') {
 /**
  * Leave town the way the game does: load what was bought here, then go (loading.js). `how` is 'wait' (the crew loads it
  * and the wagon leaves when they are done), 'hands' (paid, leaves now) or 'packed' (the player packed it: leaves now,
- * with Sundries). Nothing to load: leaves now. Returns { ok, etaH } or { ok, loading: true, hours }, plus { fee } or
+ * with Sundries). Nothing to load, or a crew that loads at once (clothes.js): leaves now. Returns { ok, etaH } or { ok, loading: true, hours }, plus { fee } or
  * { bundles }; or { ok:false, error }, with nothing changed.
  */
 export function depart(state, uid, toId, kind = 'shortest', how = 'wait') {
@@ -191,7 +193,7 @@ export function depart(state, uid, toId, kind = 'shortest', how = 'wait') {
   if (!can.ok) return can;
   economy.settleHerd(w);
   const q = loading.quote(state, uid), from = w.location;
-  if (!q.needed) return startTrip(state, uid, toId, kind);
+  if (!q.needed || (how === 'wait' && !q.hours)) return startTrip(state, uid, toId, kind);
   if (how === 'wait') {
     if (jobs.busy(w)) jobs.cancelJob(state, uid, null);
     w.loading = { to: toId, kind, since: hour, until: hour + q.hours };
@@ -237,7 +239,7 @@ export function reroute(state, uid, toId, kind = 'shortest') {
   if (!r.ok) return r;
   sched.cancel(state, (e) => (e.type === 'trip_event' || e.type === 'arrive') && e.data.uid === uid && e.data.depart === oldDepart);
   const fired = w.trip.events; // what has already happened on the road stays
-  events.rollEvents(state, uid, hour, rngFor(state.seed, 'reroute', uid, hour), travel.tripDanger(w.trip, hour), travel.trailcraftFactor(state));
+  events.rollEvents(state, uid, hour, rngFor(state.seed, 'reroute', uid, hour), travel.tripDanger(w.trip, hour, w.clothes), travel.trailcraftFactor(state));
   w.trip.events = [...fired, ...(w.trip.events || [])];
   mishaps.rollTripMishap(state, uid, hour, rngFor(state.seed, 'reroutemishap', uid, hour));
   encounters.roll(state, uid, hour, rngFor(state.seed, 'rerouteencounter', uid, hour));

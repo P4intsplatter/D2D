@@ -77,8 +77,8 @@ async function leave(w, id) {
     body: `${lbs(q.lbs)} of goods to load before ${api.wagonName(w)} leaves for ${api.townName(id)}. Pack it well yourself and ${n} of sundries come along free.`,
     choices: [
       { label: q.canPack ? `Pack it yourself (${n})` : 'You have had your try at packing', value: 'pack', disabled: !q.canPack },
-      { label: `Hire hands (${money(q.fee)}), leave now${short ? ': not enough money' : ''}`, value: 'hands', disabled: short },
-      { label: `Let your crew load it, about ${durH(q.hours)}`, value: 'wait' },
+      ...(q.hours ? [{ label: `Hire hands (${money(q.fee)}), leave now${short ? ': not enough money' : ''}`, value: 'hands', disabled: short }] : []), // no use to a crew that loads at once
+      { label: q.hours ? `Let your crew load it, about ${durH(q.hours)}` : 'Let your crew load it, leave now', value: 'wait' },
       { label: 'Cancel', value: null, alt: true },
     ],
   });
@@ -87,7 +87,7 @@ async function leave(w, id) {
   const p = api.startPacking(w.uid, id);
   if (!p.ok) return p;
   const won = await packWagon(p.bundles), r = p.finish(won);
-  if (r.ok) toast(won ? `${n} of sundries aboard` : `Your crew is loading: about ${durH(q.hours)}`);
+  if (r.ok) toast(won ? `${n} of sundries aboard` : q.hours ? `Your crew is loading: about ${durH(q.hours)}` : 'Your crew had to load it, and you are off');
   return r;
 }
 

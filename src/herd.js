@@ -44,11 +44,11 @@ export function less(w, good) {
   if (!Object.keys(w.herd).length) delete w.herd;
 }
 
-/** At the end of a trip: one animal may be lost, the less likely the larger the `trail` share (0 to 1) of its miles on cattle trails. { good, text } or null. */
-export function rollLoss(w, rng, trail = 0) {
+/** At the end of a trip: one animal may be lost, the less likely the larger the `trail` share (0 to 1) of its miles on cattle trails, and `times` as likely for what the driver wears (clothes.js). { good, text } or null. */
+export function rollLoss(w, rng, trail = 0, times = 1) {
   tidy(w);
   const all = Object.entries((w && w.herd) || {}).flatMap(([good, n]) => Array(n).fill(good));
-  if (!all.length || rng() >= TUNING.risk * (1 - trail)) return null;
+  if (!all.length || rng() >= TUNING.risk * (1 - trail) * times) return null;
   const good = all[Math.floor(rng() * all.length)], text = STORIES[Math.floor(rng() * STORIES.length)];
   less(w, good);
   if (w.cargo[good] > 1) w.cargo[good] -= 1;
