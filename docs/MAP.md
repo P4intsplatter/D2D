@@ -50,6 +50,13 @@ The owner's engravings, `art/town_<name>.webp`, three times their size on the ma
 
 The map leaves out invented roads and cattle trails that lead only to a camp (`trailsOnlyTo` in `src/routes.js`), such as Cheyenne-Denver before 1867, Fort Benton-Helena before 1864, and Abilene-Wichita before 1863, when it goes on to Fort Worth. Roads that go on to somewhere else stay, and so do documented ones.
 
+## The frame (29 Dec 2026)
+The owner's two engraved pieces, a corner (`art/map_frame_corner.webp`) and a strip of four repeats (`art/map_frame_edge.webp`), drawn by `src/ui/map_frame.js` on the canvas above the map, under the towns.
+- **Snug:** its inner edge lies on the map's edge (1 px over it): the style's bounds, but 49.13 degrees in the north, where the terrain runs on past the border line. A layer of parchment (`surround`) covers all the atlas draws outside that.
+- **Its own scale:** 18 px wide at the farthest zoom, 54 px at the closest, while the map itself grows 64 times.
+- **Panning** stops just past the frame (`holdView`): the strip of parchment outside the map is as wide on screen at every zoom as at the farthest one, about 90 px on a phone. A card along the bottom adds its height there, so that the south can be pulled clear of it, but never past `maxBounds`, which still sets the limit when zoomed far out.
+- **Repeats** start at each corner and are stretched a little (under 2%) to fill the side exactly.
+
 ## Wagons on the map (27 Dec 2026)
 The owner's engravings, seven frames in one picture: `art/wagon.webp`, each frame 180 x 111, three times its size on the map. From the side, heading right: standing, a short step, a long step. Then two from the front and two from behind. `src/ui/wagon_sprite.js` picks the frame, `map_view.js` draws it (`onRoad`):
 - **View:** a trail within 30 degrees of vertical on screen shows the wagon from the front (going south) or from behind (going north), the owner's rule. Any other shows it from the side, mirrored going west. The direction is taken from 14 px behind the wagon to 14 px ahead, and a view holds for 0.4 s, so that a crooked trail does not make it flicker.

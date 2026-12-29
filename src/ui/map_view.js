@@ -5,12 +5,14 @@
 import { ART, upright } from './fmt.js';
 import { tinted } from './borders.js';
 import { toast } from './dialog.js';
+import { frameWidth, holdView, drawFrame } from './map_frame.js';
 import { FRAME, viewOf, turn, frameOf, sideways } from './wagon_sprite.js';
 
 const INK = '#2E2A22', PAPER = '#F0E4C6', LABEL = '700 15px "EB Garamond", Garamond, Georgia, serif';
 const CAMP_INK = '#6B5F4A', CAMP_LABEL = LABEL.replace('700 15px', '400 14px'); // places that are not towns yet
 const STYLE_URL = 'map/styles/west-1860.json';
 const OPEN_ZOOM = 6, MIN_ZOOM = 4, MAX_ZOOM = 10;
+const NORTH_EDGE = 49.13; // the terrain runs a little past the 49th parallel: the frame lies there, clear of the border line. The other sides end at the style's bounds
 const WINTER = [1, .94, .72, .42, .14, .02, 0, 0, .08, .30, .68, .94]; // seasonal snow by month (from the atlas)
 const GAME_TOWN_LAYERS = ['towns', 'future-towns', 'town-labels-major', 'town-labels']; // the game draws its own towns
 const ROUTE_MODES = ['rail', 'wagon', 'cattle', 'river', 'coastal'];
@@ -263,10 +265,17 @@ async function startMap(holder) {
   style.layers.splice(at, 0, { id: 'border-tints', type: 'line', source: 'border-tints', layout: { 'line-join': 'round', 'line-cap': 'butt' }, paint: { 'line-color': ['get', 'color'], ...BORDER_TINT } });
   const [w, s, e, n] = style.sources.summer.bounds; bounds = [[w, s], [e, n]];
 
+  // Outside the frame there is only parchment: it covers what the atlas draws past its own edge, terrain and lines alike.
+  const world = [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]], hole = [[w, s], [w, NORTH_EDGE], [e, NORTH_EDGE], [e, s], [w, s]];
+  style.sources.surround = { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [world, hole] } } };
+  style.layers.push({ id: 'surround', type: 'fill', source: 'surround', paint: { 'fill-pattern': 'parchment', 'fill-antialias': false } });
+
+  const edge = [[w, s], [e, NORTH_EDGE]], outer = [[w - 4, s - 3], [e + 4, n + 3]];
   map = new maplibregl.Map({
     container: holder, style, bounds, fitBoundsOptions: { padding: 10 },
     // the map's credits are on the Settings screen (settings_ui.js), not on the map
-    minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM, maxBounds: [[w - 4, s - 3], [e + 4, n + 3]],
+    minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM, maxBounds: outer,
+    transformCameraUpdate: (v) => ({ center: new maplibregl.LngLat(...holdView([v.center.lng, v.center.lat], v.zoom, v.width, v.height, edge, outer, MIN_ZOOM, dock())) }), // closer in, the view stays by the frame
     renderWorldCopies: false, maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false,
     attributionControl: false, pixelRatio: Math.min(window.devicePixelRatio || 1, MAX_DPR),
     maxTileCacheZoomLevels: TILE_CACHE_ZOOMS,
@@ -405,6 +414,11 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cw, ch);
   if (!map || !ready) { ctx.fillStyle = failed ? '#D8C9A3' : 'rgba(0,0,0,0)'; ctx.fillRect(0, 0, cw, ch); if (!failed) return; }
+
+  if (map && ready) { // first, so that towns by the edge stand over it
+    const nw = project([bounds[0][0], NORTH_EDGE]), se = project([bounds[1][0], bounds[0][1]]);
+    drawFrame(ctx, { l: nw.x, t: nw.y, r: se.x, b: se.y }, frameWidth(zoom(), MIN_ZOOM, MAX_ZOOM), cw, ch, dpr, img, stamp);
+  }
 
   const aw = api.activeWagon();
   let closing = [], crossed = [];

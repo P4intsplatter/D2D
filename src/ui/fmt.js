@@ -1,6 +1,7 @@
 // Shared UI helpers.
 export const ART = {
   wagon: 'art/wagon.webp', // your wagons on the map: seven frames in one picture (wagon_sprite.js)
+  frame: { corner: 'art/map_frame_corner.webp', edge: 'art/map_frame_edge.webp' }, // around the map (map_frame.js)
   town: name => `art/town_${name}.webp`, // on the map: camp, bust, normal, boom, city, hub (status.js iconOf)
   good: id => `art/goods_${id}.webp`, // an engraving, 200 x 200 with a clear background, at every size the game shows it
   tab: id => `art/nav_${id}.webp`, // the six tabs: engravings, all to one scale on 144 x 120 (three times their size on a phone)
