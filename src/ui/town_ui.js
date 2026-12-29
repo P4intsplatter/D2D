@@ -123,7 +123,7 @@ export function prosperity(id) {
 }
 
 // On the Town page: the owner's engraving of the people you meet there, by how rich the town is (status.js folkOf).
-const wealthBox = (id) => `<div class="figure wealth"><img src="${ART.folk(api.townFolk(id))}" alt="Town wealth: ${fortune(id).word}" width="96" height="128"></div>`;
+const wealthBox = (id) => `<div class="figure wealth"><img src="${ART.folk(api.townFolk(id))}" alt="Town wealth: ${fortune(id).word}" width="86" height="128"></div>`;
 
 // The header space at the top of the Town panel and of the Home panel: Main Street with your buildings on it if this is
 // home (fmt.js streetLayers), else the town's own picture, else the empty street, else a placeholder.

@@ -120,8 +120,9 @@ h2,h3,h4{font-weight:700}
 .facts dd{font:700 20px var(--display);margin:0}
 /* under the picture on the Town page: the wealth box, name and text, founding and people, all centred */
 .tn-about{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 10px;text-align:center;margin:6px 0 8px;padding-bottom:10px;border-bottom:2px solid var(--gold)}
-.tn-about .town-name{margin:0 0 4px}
-.tn-about p{line-height:1.3}
+.tn-about>div:nth-child(2){align-self:start}
+.tn-about .town-name{margin:-.08em 0 10px;line-height:1} /* the capitals start level with the top of the wealth box */
+.tn-about p{font-size:15px;line-height:1.3}
 .tn-about .facts{flex-flow:column-reverse;gap:14px;max-width:90px;margin:0;line-height:1.15}
 #p-town .tn-head .places{padding:4px 0}
 .trip-info{margin:8px 0 4px}
@@ -297,10 +298,10 @@ h2,h3,h4{font-weight:700}
 .tile i small{font-size:11px;line-height:1.1;padding:2px;text-align:center;overflow-wrap:anywhere}
 .undrawn{width:48px;height:48px;border:1.5px solid var(--leather);border-radius:8px;opacity:.5} /* an outfit without a picture yet */
 .hat-line{font-size:15px;line-height:1.25;color:var(--leather)}
-/* a box for an engraving of standing figures: the player's is twice as tall as it is wide, the town's 3:4 like its pictures, whose white is blended into the box */
+/* a box for an engraving of standing figures: the player's is twice as tall as it is wide, the town's 2:3 like its pictures, whose white is blended into the box */
 .figure{aspect-ratio:1/2;align-self:start;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;border:1px solid var(--leather);border-radius:3px;background:var(--card) var(--grain);color:var(--leather);text-align:center;font-size:13px;line-height:1.15}
 .figure span::first-letter{text-transform:uppercase}
-.figure.wealth{width:96px;aspect-ratio:3/4;padding:0;overflow:hidden;align-self:center}
+.figure.wealth{width:86px;aspect-ratio:43/64;padding:0;overflow:hidden;align-self:center}
 .figure.wealth img{display:block;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
 .figure.profile{width:90px}
 .figure.profile:has(img){padding:0;overflow:hidden}
