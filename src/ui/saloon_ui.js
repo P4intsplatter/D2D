@@ -64,11 +64,11 @@ export function mount(root, _state, gameApi) {
   window.addEventListener('message', onMessage);
   root.innerHTML = `<h2 class="town-name">Idle Pursuits</h2>
     <p class="saloon-intro">A quiet table while the wagons roll.</p>
-    <div class="card sl-idle"></div>
-    <div class="card sl-talk"></div>
     ${GAMES.map((g) => `<div class="card">
       <div class="card-h"><h3>${titleOf(g)}</h3><button class="btn" data-game="${g.id}">Play</button></div>${g.townOnly ? '<small data-town-only hidden>Only in town.</small>' : ''}
-    </div>`).join('')}`;
+    </div>`).join('')}
+    <div class="card sl-talk"></div>
+    <div class="card sl-idle"></div>`;
   panel = root;
   talk = root.querySelector('.sl-talk'); idle = root.querySelector('.sl-idle');
   root.addEventListener('click', (e) => {
@@ -95,6 +95,9 @@ function renderIdle() {
   const html = `${why ? `<p class="sl-why">${why}</p>` : ''}<button class="btn" data-while ${going ? 'disabled' : ''}>Just while away some hours...</button><small>${how}</small>`;
   if (html !== lastIdle) { lastIdle = html; idle.innerHTML = html; }
 }
+
+/** Scroll down to the waiting button, for a player sent here because a wagon cannot leave (town_ui.js waitOut). */
+export function showIdle() { panel.closest('#panel').scrollTop = 1e6; } // it is the last thing on the page
 
 const inTown = () => { const w = api.activeWagon(); return Boolean(w && !w.trip); };
 function renderTownOnly() {

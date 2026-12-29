@@ -245,6 +245,13 @@ function buildApi() {
     },
     // The live market if the active wagon is there, else the prices last seen
     openMarket(id) { api.selectTown(id); townUi.showMarket(); },
+    // Current Freight for a parked wagon, which becomes the active one: the Fleet page's Sell Goods
+    openFreight(uid) {
+      activeUid = uid;
+      api.selectTown(null, false); // the Town page shows the town this wagon is in
+      hud.showTab('town'); updateUi();
+      townUi.showFreight();
+    },
     selectedTown: () => (selectedTown && world.isActive(state, selectedTown) ? selectedTown : null),
     passMarks: (hour, also) => travel.passMarksAt(hour, also), // closed roads on the map (2.0-alpha.18)
     snowedIn: (toId, arriveH) => travel.snowedIn(toId, arriveH), // will snow trap a wagon that gets there then? { leaveBy, until } or null

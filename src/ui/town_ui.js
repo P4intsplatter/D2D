@@ -5,7 +5,7 @@
 //            setActiveWagon, wagonName, openLedger, selectTown, data.goods (+ everything market_ui needs)
 import * as marketUi from './market_ui.js';
 import { ask, toast } from './dialog.js';
-import { packWagon } from './saloon_ui.js';
+import { packWagon, showIdle } from './saloon_ui.js';
 import { heardOf } from './news_ui.js';
 import { money, num, lbs, durH, agoH, streetLayers, fitName, ART } from './fmt.js';
 
@@ -47,7 +47,7 @@ export async function sendTo(id) {
 }
 
 /** The active wagon cannot leave for this town yet: go and pass the time. */
-export function waitOut(id) { api.waitFor(api.activeWagon().uid, id); api.showTab('saloon'); api.redraw(); }
+export function waitOut(id) { api.waitFor(api.activeWagon().uid, id); api.showTab('saloon'); api.redraw(); showIdle(); }
 
 /** A warning for a wagon that would get to a town at hour `etaH` and be snowed in there ('' if it would not). */
 export function snowNote(id, etaH) {
@@ -65,6 +65,9 @@ export function showMarket() {
   const el = mkt.hidden ? body : mkt, panel = root.parentElement;
   panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top;
 }
+
+/** Open Current Freight, for a wagon parked in the town on this page (the Fleet page's Sell Goods). */
+export const showFreight = () => marketUi.visit(marketUi.FREIGHT);
 
 // Leaving town: goods bought here have to be loaded first. Resolves with the result, or null if the player backs out.
 async function leave(w, id) {

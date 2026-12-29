@@ -18,7 +18,7 @@ const LIMIT_MARGIN = 0.3; // default price limit: stop if the price moves 30% ag
 let root, api, S, N = 0, view = 'wagon'; // Current Freight's list: 'wagon' (what is aboard) or 'here' (what the town makes), never both
 let note = { text: '', good: true }, last = '', parts = {}, townKey = null;
 const BOARD = 'board'; // Contracts, the town's bulletin board: a place with work instead of goods
-const FREIGHT = 'freight'; // Current Freight: the wagon itself
+export const FREIGHT = 'freight'; // Current Freight: the wagon itself
 const TOGS = 'togs'; // Tailor's Togs: hats and clothes, in every town
 let place = null; // id of the place being visited, or null at the list of places
 const qtys = new Map(); // good id -> how many the stepper is set to
@@ -84,9 +84,10 @@ export function update(state, now) { S = state; N = now; render(); }
 
 // The way back out to the list, by the town's icon on the map: only a town that is doing well has a Main Street.
 const street = (id) => (['boom', 'city', 'hub'].includes(api.townIcon(id)) ? 'Main Street' : 'Thoroughfare');
+const back = (id) => `<button class="btn back" data-place="">${street(id)}</button>`;
 
 // Walk into a place, or back out to the list (null). The view moves to it, and so does the keyboard focus.
-function visit(id) {
+export function visit(id) {
   const was = place;
   place = id; note = { text: '', good: true };
   if (id === FREIGHT) view = 'wagon'; // it always opens on what is aboard
@@ -306,10 +307,10 @@ function render() {
     jobs = jobsHtml(api, jl);
     const stock = S.towns[w.location].stock;
     const places = api.places(w.location), at = places.find(p => p.id === place), onBoard = place === BOARD, onFreight = place === FREIGHT, onTogs = place === TOGS;
-    if (onTogs) head = `<div class="card-h"><h3>Tailor's Togs</h3><button class="btn alt" data-place="">${street(w.location)}</button></div><p class="sub">Hats help you trade, clothes help you on the road. Buy one once and any of your wagons can wear it.</p>`;
-    if (onFreight) head = `<div class="card-h"><h3>Current Freight</h3><button class="btn alt" data-place="">${street(w.location)}</button></div>${freight(w)}`;
-    if (onBoard) head = `<div class="card-h"><h3>Contracts</h3><button class="btn alt" data-place="">${street(w.location)}</button></div><p class="sub">Freight wanted out of ${api.townName(w.location)}. You supply the goods.</p>`;
-    if (at) head = `<div class="card-h"><h3>${at.name}</h3><button class="btn alt" data-place="">${street(w.location)}</button></div><p class="sub">${at.about}</p>${hatHere(w, at)}`;
+    if (onTogs) head = `<div class="card-h"><h3>Tailor's Togs</h3>${back(w.location)}</div><p class="sub">Hats help you trade, clothes help you on the road. Buy one once and any of your wagons can wear it.</p>`;
+    if (onFreight) head = `<div class="card-h"><h3>Current Freight</h3>${back(w.location)}</div>${freight(w)}`;
+    if (onBoard) head = `<div class="card-h"><h3>Contracts</h3>${back(w.location)}</div><p class="sub">Freight wanted out of ${api.townName(w.location)}. You supply the goods.</p>`;
+    if (at) head = `<div class="card-h"><h3>${at.name}</h3>${back(w.location)}</div><p class="sub">${at.about}</p>${hatHere(w, at)}`;
     const shown = api.data.goods.filter(g => ((units(stock[g.id]) > 0 && open(w, g.id)) || (w.cargo[g.id] || 0) > 0)
       && (at ? at.goods.includes(g.id) : onFreight && (view === 'wagon' ? (w.cargo[g.id] || 0) > 0 : api.produces(w.location, g.id))));
     const mine = onBoard ? contractsUi.mine(api, N, busy) : '';

@@ -261,6 +261,10 @@ h2,h3,h4{font-weight:700}
 .btn[disabled],.px[disabled],.px[aria-disabled=true]{opacity:.45;cursor:default}
 .btn.alt{background:transparent;color:var(--ink);border:1px solid var(--leather)}
 .btn.alt:hover:not([disabled]){background:rgba(101,83,68,.12)}
+.btn.back{display:flex;align-items:center;gap:8px;flex:none;padding-left:12px;background:var(--gold);color:var(--ink)} /* back out of a place in town, to its street */
+.btn.back::before{content:'\2039';margin-top:-5px;font:700 30px/1 var(--display)}
+.btn.back:hover:not([disabled]){background:#C4AC78}
+.sell-goods{margin-left:auto;flex:none;padding:0 12px}
 .note{min-height:1.35em;font-weight:700}
 .cap{height:10px;border:1px solid var(--leather);border-radius:2px;background:rgba(57,58,50,.1);overflow:hidden;margin:6px 0 2px}
 .cap i{display:block;height:100%;background:var(--oxide)}

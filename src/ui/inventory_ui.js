@@ -4,7 +4,7 @@
 //            repairQuote(uid) -> {hp,max,full,inTown,canTravel,cost,healsPerDay}, repair(uid) -> {ok, cost?, error?},
 //            guardQuote(uid) -> {guards,slots,cost,canHire,reason}, hireGuard(uid) -> {ok, cost?, error?},
 //            moneyPartners(uid) -> [{uid,cash}], transferMoney(from,to,amount) -> {ok,error?},
-//            sellQuote(uid) -> {ok,value,reason,receivers}, sellWagon(uid,toUid) -> {ok,value,carried,receiver,error?}
+//            openFreight(uid), sellQuote(uid) -> {ok,value,reason,receivers}, sellWagon(uid,toUid) -> {ok,value,carried,receiver,error?}
 import { money, lbs, num, durH, pretty, ART } from './fmt.js';
 import { toast } from './dialog.js';
 
@@ -37,7 +37,8 @@ export function mount(rootEl, state, a) {
       note = r.ok
         ? { text: `Sold the ${name} for ${money(r.value)}.${r.carried ? ` The ${money(r.carried)} it carried went along.` : ''}${r.guardsLeft ? ` Its ${r.guardsLeft} guard${r.guardsLeft === 1 ? '' : 's'} went with it.` : ''}`, good: true }
         : { text: r.error, good: false };
-    } else if (b.dataset.moneyfor) { openMoney(b.dataset.moneyfor); return; }
+    } else if (b.dataset.freight) { confirmSell = null; api.openFreight(b.dataset.freight); return; }
+    else if (b.dataset.moneyfor) { openMoney(b.dataset.moneyfor); return; }
     else if (b.dataset.use) { confirmSell = null; api.setActiveWagon(b.dataset.use); api.showTab('inventory'); } // switching wagons shows what that wagon carries
     else if (b.dataset.hire) {
       const r = api.hireGuard(b.dataset.hire);
@@ -86,6 +87,7 @@ function render() {
         <button class="px" data-moneyfor="${w.uid}" ${api.moneyPartners(w.uid).length ? '' : 'disabled'}><span>Move money</span><b>...</b></button>
         <button class="px" data-sell="${w.uid}" ${sq.ok ? '' : 'aria-disabled="true"'}><span>${confirmSell === w.uid ? 'Tap to confirm' : 'Sell wagon'}</span><b>${money(sq.value || 0)}</b></button></div>`;
     return `<section class="card"><div class="card-h"><h3>${api.wagonName(w)}</h3>
+        <button class="btn sell-goods" data-freight="${w.uid}" ${w.trip ? 'disabled' : ''}>Sell Goods</button>
         <button class="btn" data-use="${w.uid}" ${isActive ? 'disabled' : ''}>${isActive ? 'Active' : 'Use'}</button></div>
       <small>${where} | Condition ${num(q ? q.hp : w.hp)}/${num(q ? q.max : w.hp)} | Guards ${w.guards}/${slots}</small>
       <div class="cap" role="img" aria-label="Load ${lbs(load)} of ${lbs(cap)}"><i style="width:${Math.min(100, load / cap * 100)}%"></i></div>
