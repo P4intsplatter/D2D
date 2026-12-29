@@ -293,7 +293,7 @@ for (const rug of RUGS) {
   rug.cells = [...rug.cells, ...Array(rug.widths[0]).fill(0), ...rug.cells.slice().reverse()];
 }
 
-/* Each rug makes a Wool Blanket the first time it is finished, and the last rug makes three. They wait here (SAVE.blankets) until the player
+/* Each rug makes a Wool Blanket the first time it is woven for three stars, and the last rug makes three. They wait here (SAVE.blankets) until the player
    loads them on the active wagon, which only works inside the game: the Saloon (src/ui/saloon_ui.js, PRIZES) adds the
    good and answers how many fitted. */
 const blanketsFor = r => r === RUGS[RUGS.length - 1] ? 3 : 1;
@@ -577,14 +577,14 @@ const starText = k => '★'.repeat(k) + '☆'.repeat(3 - k);
 const starsFor = (m, par) => m <= par ? 3 : m <= Math.ceil(par * 1.25) ? 2 : 1;
 
 function done() {
-  const m = moves(), k = starsFor(m, rug.par), i = RUGS.indexOf(rug), first = !SAVE.made.includes(rug.name), last = i === RUGS.length - 1;
+  const m = moves(), k = starsFor(m, rug.par), i = RUGS.indexOf(rug), had = SAVE.made.includes(rug.name), won = k === 3 && !had, last = i === RUGS.length - 1;
   rug.best = Math.max(rug.best, k);
   SAVE.best[rug.name] = rug.best;
-  if (first) { SAVE.made.push(rug.name); SAVE.blankets += blanketsFor(rug); }
+  if (won) { SAVE.made.push(rug.name); SAVE.blankets += blanketsFor(rug); }
   play('done');
   view = news => panel(`<div class="panel paper"><h3>${rug.name}</h3><div class="stars" aria-label="${k} of 3 stars">${starText(k)}</div>
     <p>Woven in ${m} moves. ${m <= rug.par ? 'It cannot be done in fewer.' : `The fewest possible is ${rug.par}.`}</p>
-    <p>${last ? 'There it is. My eyes still know that one. Thank you. Now the pattern is yours to carry, and to teach.' : first ? 'A good Wool Blanket. You made it, so it is yours.' : 'You have your blanket from this one already. This time was for the practice.'}</p>
+    <p>${last ? 'There it is. My eyes still know that one. Thank you. Now the pattern is yours to carry, and to teach.' : won ? 'Not one move wasted. This Wool Blanket is yours.' : had ? 'You have your blanket from this one already. This time was for the practice.' : 'Good work. Weave it for three stars, and you will have a Wool Blanket from it.'}${last && !had ? (won ? ' Take three Wool Blankets with you.' : ' Weave it for three stars, and you will have three Wool Blankets from it.') : ''}</p>
     ${claimHtml(news)}
     <div class="row"><button class="btn" data-rug="${i}">Weave again</button>
     ${last ? '<button class="btn go" data-orders>Orders</button>' : `<button class="btn go" data-rug="${i + 1}">Next rug</button>`}</div></div>`);
