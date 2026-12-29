@@ -1,8 +1,7 @@
 {
-  "note": "Road dangers (docs/ROADS.md, 2.0-alpha.17). Hand-made, reviewed by the owner in tools/regions_preview.html. Every km of road carries a danger: weather by terrain, plus outlaws (a little everywhere, more in outlaw areas in their years) and unrest (in documented war years only: delays such as Army road closures and escort waits, never fights). Main roads (forts, stage stations) carry mainRoad x the outlaw and unrest danger. A trip's chance of trouble is 1 - exp(-rate x danger km), before trailcraft. Areas are rough on purpose; years are inclusive. Built into data/road_attrs.json by tools/build_road_attrs.js.",
+  "note": "Road dangers (docs/ROADS.md, 2.0-alpha.17). Hand-made, reviewed by the owner in tools/regions_preview.html. Every km of road carries weather trouble (by the month and the road's own weather, src/road_settings.js), plus outlaws (a little everywhere, more in outlaw areas in their years) and unrest (in documented war years only: delays such as Army road closures and escort waits, never fights). Main roads (forts, stage stations) carry mainRoad x the outlaw and unrest danger, and each road's own danger setting (src/road_settings.js) changes both. A trip's chance of trouble is 1 - exp(-rate x danger km), before trailcraft. Areas are rough on purpose; years are inclusive. Built into data/road_attrs.json by tools/build_road_attrs.js.",
   "rate": 0.00125,
   "base": {
-    "weather": { "plains": 1, "desert": 1, "mountain": 1.3, "forest": 1.1 },
     "outlaw": 0.2,
     "mainRoad": 0.7
   },

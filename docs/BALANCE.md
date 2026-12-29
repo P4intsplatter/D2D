@@ -1,5 +1,25 @@
 # Balance measurements
 
+## Danger and weather by road (29 Dec 2026)
+The same games on the drawn roads, without and with the owner's danger and weather settings.
+
+| One game year (12 h) | Without | With |
+|---|---|---|
+| Trader (5 games) | $104k median, mean $105k | $88k median, mean $102k |
+| Casual (10 games) | $14.1k median, mean $14.2k | $14.4k median, mean $15.0k |
+| Fights per 100 trips, trader | 1.8 | 4.4 (3.2 on the atlas's roads) |
+| Fights per 100 trips, casual | 6.3 | 8.4 (4.5 on the atlas's roads) |
+
+| First four months (4 h, 20 games each) | Without | With |
+|---|---|---|
+| Trader, net | $9.8k median | $8.3k median |
+| Casual, net | $3.3k median | $3.2k median |
+| Fights in all, trader and casual | 48 and 31 | 97 and 65 |
+
+- Over a year pay is level within what these games can show. The trader starts about 15% slower.
+- **More fights,** because wagons take the shortest road unless told otherwise, and some of those are notorious: Denver to Santa Fe has a 62% chance of outlaws or unrest, where it was 12%. The bot never picks the Safest route.
+- A second way to go on trips of up to 500 miles: 53 of 149 in July 1882 (38 without), 34 of 114 in January 1889 (23).
+
 ## The drawn roads (28 Dec 2026)
 One game year (12 h), the same seeds on the old roads and the new.
 

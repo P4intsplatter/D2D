@@ -12,7 +12,7 @@
 //
 // What joins what is decided by tools/road_join.js, and the roads are cut into edges by gameNetwork in
 // tools/road_plan.js, the same as on the drawing page. Here, places that count as joined become one node. Distances are
-// measured along the drawn lines. Danger and weather are in the drawing but not in the game yet, so they are left out.
+// measured along the drawn lines. Each road's danger and weather go into data/road_attrs.json (tools/build_road_attrs.js).
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -28,8 +28,8 @@ const text = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
 const read = (rel) => JSON.parse(text(path.join(root, rel)));
 const r5 = (x) => Math.round(x * 1e5) / 1e5, r3 = (x) => Math.round(x * 1000) / 1000;
 
-/** The drawn roads: [{ n, name, kind, basis, from, to, sourceKeys, pts }], `to` being the last year a road is open. */
-export const drawnRoads = () => read(DRAWN).features.map(({ properties: p, geometry }) => ({ n: p.n, name: p.name, kind: p.kind, basis: p.basis, from: p.fromYear, to: p.toYear - 1, sourceKeys: p.sourceKeys || '', pts: geometry.coordinates }));
+/** The drawn roads: [{ n, name, kind, basis, from, to, danger, weather, hard, sourceKeys, pts }], `to` being the last year a road is open. */
+export const drawnRoads = () => read(DRAWN).features.map(({ properties: p, geometry }) => ({ n: p.n, name: p.name, kind: p.kind, basis: p.basis, from: p.fromYear, to: p.toYear - 1, danger: p.danger || 'usual', weather: p.weather || 'land', hard: p.weatherLevel || 'usual', sourceKeys: p.sourceKeys || '', pts: geometry.coordinates }));
 
 function simplify(pts, tol) {
   if (pts.length < 3) return pts;

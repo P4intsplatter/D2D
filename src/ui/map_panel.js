@@ -101,7 +101,7 @@ function renderStrip(w) {
   const opts = rows.map((o) => `<button class="mp-route" data-kind="${o.kind}" aria-pressed="${o === picked}">
       <b>${[o.kind, ...o.same].map((k) => NAME[k]).join(', ')}</b>
       <span>${num(o.distanceMiles)} mi, ${durH(o.etaH - Math.floor(N))}</span>
-      <span>wear ${Math.round(o.wear * 100)}%${o.danger ? `, danger ${o.danger.word}` : ''}${o.ferryFee > 0 ? `, ferry ${money(o.ferryFee)}` : ''}</span></button>`).join('');
+      <span>wear ${Math.round(o.wear * 100)}%${o.danger ? `, danger ${o.danger.word}, weather ${o.danger.weatherWord}` : ''}${o.ferryFee > 0 ? `, ferry ${money(o.ferryFee)}` : ''}</span></button>`).join('');
   const held = api.heldUp(w.uid, stripTown) || (rows.length ? null : { text: noRoad(q), wait: false }), verb = w.trip ? 'Reroute' : 'Send';
   const html = `<div class="mp-head"><b>${held ? `${api.wagonName(w)} cannot leave for ${api.townName(stripTown)}` : `${verb} ${api.wagonName(w)} to ${api.townName(stripTown)}`}</b>
       ${held && held.wait ? '<button class="btn" data-wait>Idle Pursuits</button>' : `<button class="btn" data-send ${held ? 'disabled' : ''}>${verb}</button>`}<button class="mp-x" data-close aria-label="Close routes">\u00d7</button></div>

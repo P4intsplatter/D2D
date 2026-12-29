@@ -23,11 +23,11 @@
   - **Distance:** measured along the drawn road, shown as miles.
   - **Reroute:** the wagon carries on, or turns back to a junction on its road, then takes the road the player picked (the shortest unless they pick another).
   - **Saved trips:** a trip in a save keeps its whole road, so it arrives on it. `roads.net` names the network its junction numbers belong to; on another one, `routes.fromRoad` finds the junctions by where they lay, within 1 km.
-  - **Not in the game yet:** the danger and weather the owner set for each road. They are in the drawing, and `build_roads.js` leaves them out.
+  - **Danger and weather:** each road carries the owner's two settings from the drawing (`docs/ROADS.md`, Each road's danger and weather).
   - The atlas's roads as the game had them are in `tools/roads_old.json`, for the drawing page to compare with and follow.
 - **Speed, time and wear** (2.0-alpha.16, `docs/ROADS.md`): each stretch of road is timed at the wagon's speed for the terrain it crosses, slowed on wagon roads and trails for heavier wagons, plus skills and trail events. Every road wears the wagon a little, by road class and terrain. The map's terrain, snow and water depth are pictures, not measured slopes, so terrain comes from hand-drawn areas:
   - `data/road_regions.json` (37 areas, reviewed by the owner in `tools/regions_preview.html`): mountain, desert or forest; everywhere else is plains. Where areas overlap, the first terrain in `order` wins.
-  - `data/road_rules.json`: road classes (main road, wagon road and trail, as each road was drawn), their slowdown and wear, and wear by terrain.
+  - `data/road_rules.json`: road classes (main road, wagon road and trail, as each road was drawn, together with its danger and weather), their slowdown and wear, and wear by terrain.
   - `data/road_dangers.json` (2.0-alpha.17, 25 areas by period, approved by the owner, shown in `tools/regions_preview.html`, Dangers): outlaw country and war-year unrest; see `docs/ROADS.md`.
   - `data/road_attrs.json`, built by `node tools/build_road_attrs.js` from `roads.json`, the areas, the rules and the danger areas: each edge's class, km in each terrain, and km inside each danger area (`zones`; the years apply in play). **Rebuild it after `tools/build_roads.js`.** `validate.js` checks it is up to date.
   - Totals: plains 13,026 mi, desert 4,172, mountain 1,923, forest 502; main roads 6,908 mi, wagon roads 9,470, cattle trails 3,246.

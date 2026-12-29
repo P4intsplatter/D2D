@@ -15,6 +15,8 @@ import * as mishaps from '../src/mishaps.js';
 import * as sim from '../src/sim.js';
 import * as world from '../src/world.js';
 import { mulberry32 } from '../src/config.js';
+import { settingsOf, weatherPerKm } from '../src/road_settings.js';
+import { dateOf } from '../src/clock.js';
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`../data/${n}.json`, import.meta.url), 'utf8'));
 const data = {};
@@ -24,18 +26,18 @@ const D = data.road_dangers;
 const hourOfYear = (y) => (y - 1860) * 365 * 24 + 24 * 180;
 assert.ok(travel.hasDanger(), 'danger data loaded');
 
-// the danger of a road is its weather by terrain, outlaws everywhere (less on main roads), and its areas in their years
+// the danger of a road is its weather, outlaws everywhere (less on main roads), and its areas in their years, all by the road's settings
 {
   const road = travel.roadBetween('denver', 'santa_fe', hourOfYear(1866));
   for (const y of [1866, 1880]) {
-    const d = travel.roadDanger(road, y);
+    const d = travel.roadDanger(road, hourOfYear(y));
     let weather = 0, outlaw = 0, unrest = 0;
     for (const [k, km] of Object.entries(road.mix)) {
-      const [t, cls] = k.split('|'), f = cls === 'main' ? D.base.mainRoad : 1;
-      weather += km * D.base.weather[t]; outlaw += km * D.base.outlaw * f;
+      const { cls, danger } = settingsOf(k), f = cls === 'main' ? D.base.mainRoad : 1;
+      weather += km * weatherPerKm(k, dateOf(hourOfYear(y)).month); outlaw += km * (D.base.outlaw * f * danger.share + danger.more);
     }
     for (const [k, km] of Object.entries(road.zones)) {
-      const [id, cls] = k.split('|'), a = D.areas.find((x) => x.id === id), f = cls === 'main' ? D.base.mainRoad : 1;
+      const [id, cls] = k.split('|'), a = D.areas.find((x) => x.id === id), f = (cls === 'main' ? D.base.mainRoad : 1) * settingsOf(k).danger.share;
       if (y < a.from || y > a.to) continue;
       if (a.kind === 'outlaw') outlaw += km * (a.level - D.base.outlaw) * f; else unrest += km * a.level * f;
     }
@@ -56,11 +58,11 @@ assert.ok(travel.hasDanger(), 'danger data loaded');
     if (r && r.zones && Object.keys(r.zones).some((k) => k.startsWith('southern_plains|'))) found = r;
   }
   assert.ok(found, 'a road through the Southern Plains');
-  assert.ok(travel.roadDanger(found, 1870).unrest > 0, 'unrest in 1870');
-  assert.ok(travel.roadDanger(found, 1880).unrest < travel.roadDanger(found, 1870).unrest, 'less unrest after 1875');
+  assert.ok(travel.roadDanger(found, hourOfYear(1870)).unrest > 0, 'unrest in 1870');
+  assert.ok(travel.roadDanger(found, hourOfYear(1880)).unrest < travel.roadDanger(found, hourOfYear(1870)).unrest, 'less unrest after 1875');
 }
 
-// Safest never has more danger than the other routes; its option says how dangerous in a word
+// Safest never has more risk (danger, and a little of the weather) than the other routes; each option has a word for both
 {
   const mk = (loc) => ({ ...stateMod.newGame(2), wagons: [{ uid: 'w1', type_id: 'freight_wagon', hp: 100, guards: 0, cargo: {}, location: loc, trip: null }] });
   for (const y of [1866, 1876]) for (const [a, b] of [['denver', 'santa_fe'], ['santa_fe', 'tucson'], ['denver', 'salt_lake_city'], ['omaha', 'galveston']]) {
@@ -68,8 +70,8 @@ assert.ok(travel.hasDanger(), 'danger data loaded');
     const q = travel.quote(s, 'w1', b, s.clock.hour);
     const o = Object.fromEntries(q.options.map((x) => [x.kind, x]));
     assert.ok(o.safest, `${y} ${a}-${b}: a safest option`);
-    for (const k of ['shortest', 'fastest', 'easiest']) assert.ok(o.safest.danger.total <= o[k].danger.total + 1e-6, `${y} ${a}-${b}: safest no more dangerous than ${k}`);
-    for (const x of q.options) assert.ok(['low', 'fair', 'high', 'very high'].includes(x.danger.word));
+    for (const k of ['shortest', 'fastest', 'easiest']) assert.ok(o.safest.danger.risk <= o[k].danger.risk + 1e-6, `${y} ${a}-${b}: safest no more dangerous than ${k}`);
+    for (const x of q.options) for (const word of [x.danger.word, x.danger.weatherWord]) assert.ok(['low', 'fair', 'high', 'very high'].includes(word));
   }
 }
 

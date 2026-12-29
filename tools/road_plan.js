@@ -1,28 +1,14 @@
 // tools/road_plan.js: pure. What a trip on the drawn roads would be like, for tools/route_editor.html: the routes the game
 // would offer between two towns, with each road's own danger and weather. No DOM, no files.
 //
-// It hands the drawing to the game's own road search (src/routes.js) and follows src/travel.js for time, wear, fords, shut
-// passes and which routes are worth listing. Danger and weather are new and not in the game yet; every number of theirs is
-// at the top here. With `game: true` planTrip leaves them out and must give what travel.quote gives.
+// It hands the drawing to the game's own road search (src/routes.js), takes danger and weather from src/road_settings.js as the
+// game does, and follows src/travel.js for the rest: planTrip must give what travel.quote gives (tests/road_plan.test.js).
 import * as routes from '../src/routes.js';
 import { hourOf, dateOf } from '../src/clock.js';
 import { nearestOn, kmBetween, JOIN_KM } from './road_join.js';
+import { DANGER, WEATHER, HARD, LAND, SAFE_SKY, settingsOf, weatherPerKm, dragOf } from '../src/road_settings.js';
+export { DANGER, WEATHER, HARD, LAND };
 
-// ---- the two settings of a road ----
-/** Danger: outlaws and unrest. A road keeps `share` of what the game has there (its war and outlaw years too), plus `more` per km. */
-export const DANGER = { patrolled: { label: 'Patrolled', share: 0.25, more: 0 }, usual: { label: 'Usual', share: 1, more: 0 }, risky: { label: 'Risky', share: 1, more: 0.8 }, notorious: { label: 'Notorious', share: 1, more: 2 } };
-/** Weather: trouble per km from January to December. Each averages over the year what the game has for that ground all year. */
-export const WEATHER = {
-  hot: { label: 'Hot and dry', months: [0.3, 0.3, 0.6, 0.9, 1.3, 1.9, 2.1, 2, 1.4, 0.6, 0.3, 0.3] },
-  cold: { label: 'Cold and snowy', months: [2.6, 2.6, 2, 1.4, 0.7, 0.4, 0.3, 0.3, 0.5, 0.9, 1.6, 2.3] },
-  wet: { label: 'Wet and muddy', months: [1.7, 1.7, 1.5, 1.3, 0.9, 0.5, 0.3, 0.3, 0.5, 1.1, 1.7, 1.7] },
-  open: { label: 'Open plains', months: [1.2, 1.1, 1, 1.2, 1.3, 1.2, 1, 0.9, 0.7, 0.6, 0.8, 1] },
-};
-export const HARD = { mild: { label: 'Mild', times: 0.5 }, usual: { label: 'Usual', times: 1 }, severe: { label: 'Severe', times: 2 } };
-/** The weather of a road set to "land": it follows the ground, mile by mile. */
-export const LAND = { desert: 'hot', mountain: 'cold', forest: 'wet', plains: 'open' };
-const SAFE_SKY = 0.15; // how much weather counts, against danger, when the safest route is looked for (in the game: as much)
-const DRAG = 0.12; // weather above 1 per km slows and wears a wagon by this much for each 1 more
 const WORDS = { danger: [[0.3, 'low'], [0.8, 'fair'], [1.6, 'high'], [Infinity, 'very high']], weather: [[0.6, 'mild'], [1.3, 'fair'], [2.3, 'hard'], [Infinity, 'severe']] };
 const word = (what, perKm) => WORDS[what].find(([below]) => perKm < below)[1];
 
@@ -96,26 +82,25 @@ export function gameNetwork({ roads, towns, found, survey, dangers, passes }) {
 // ---- a trip ----
 const KM = routes.KM_PER_MILE, MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], NOMINAL_MPH = 6;
 const OTHER = { maxLonger: 1.4, newGround: 0.5, besideCost: 3 }, SAME = { apart: 0.1, time: 0.05, wear: 0.01, chance: 0.03 }; // as travel.js
-const parts = (key) => { const [terrain, cls, danger = 'usual', weather = 'land', hard = 'usual'] = key.split('|'); return { terrain, cls, danger, weather, hard }; };
 let loaded = null, ends = new Map(); // the network src/routes.js holds now, and its edges by their two nodes
 
 /** The routes between two towns for a wagon that leaves at 8 in the morning on the 10th of the month, and how each compares.
  *  { options: [{ kind, same, km, hours, wear, danger, weather, pts, roads, areas }], shut }, where shut is { pass, reopens } if snow has
  *  shut the direct road (with no options: every road), else null.
  *  danger and weather are { perKm, chance, word }: the chance of any such trouble on the trip, and a word for how it is by the mile. */
-export function planTrip({ net, from, to, year, month, wagon, rules, dangers, game = false }) {
+export function planTrip({ net, from, to, year, month, wagon, rules, dangers }) {
   if (loaded !== net) { routes.init(net.roads, net.attrs, net.passes); loaded = net; ends = new Map(net.roads.edges.flatMap((e, i) => [[`${e[0]}|${e[1]}`, i], [`${e[1]}|${e[0]}`, i]])); }
   const now = hourOf(year, month, 10) + 8, scale = Math.max(0, Math.min(1, Number(wagon.road_cost_scale) || 0)), areas = new Map(dangers.areas.map((a) => [a.id, a])), base = dangers.base, chance = (x) => 1 - Math.exp(-dangers.rate * x);
-  const memo = (f) => { const m = new Map(); return (k) => { if (!m.has(k)) m.set(k, f(k)); return m.get(k); }; }, main = (cls) => (cls === 'main' ? base.mainRoad : 1), level = (d) => (game ? DANGER.usual : DANGER[d] || DANGER.usual);
-  const skies = memo((key) => { const p = parts(key); if (game) return Number(base.weather[p.terrain]) || 1; return WEATHER[p.weather === 'land' ? LAND[p.terrain] : p.weather].months[month - 1] * HARD[p.hard].times; });
-  const drag = (key) => (game ? 1 : 1 + DRAG * Math.max(0, skies(key) - 1)), mph = (terrain) => Math.max(0.5, Math.max(1, wagon.speed_mph) * Math.max(0.1, wagon.terrain_mult?.[terrain] ?? 1));
-  const hours = memo((key) => { const p = parts(key); return drag(key) / (mph(p.terrain) * Math.max(0.05, 1 - (rules.classes[p.cls]?.slow || 0) * scale) * KM); });
-  const wears = memo((key) => { const p = parts(key); return ((rules.wear.per100mi / 100 / KM) * (rules.classes[p.cls]?.wear || 1) * (rules.wear.terrain[p.terrain] || 1)) * drag(key); });
-  const lawless = memo((key) => { const p = parts(key), l = level(p.danger); return base.outlaw * main(p.cls) * l.share + l.more; });
-  const inArea = memo((key) => { const [id, cls, d] = key.split('|'), a = areas.get(id); if (!a || year < a.from || year > a.to) return 0; return (a.kind === 'outlaw' ? Math.max(0, a.level - base.outlaw) : a.level) * main(cls) * level(d).share; });
+  const memo = (f) => { const m = new Map(); return (k) => { if (!m.has(k)) m.set(k, f(k)); return m.get(k); }; }, main = (cls) => (cls === 'main' ? base.mainRoad : 1);
+  const skies = memo((key) => weatherPerKm(key, month));
+  const drag = (key) => dragOf(key, month), mph = (terrain) => Math.max(0.5, Math.max(1, wagon.speed_mph) * Math.max(0.1, wagon.terrain_mult?.[terrain] ?? 1));
+  const hours = memo((key) => { const p = settingsOf(key); return drag(key) / (mph(p.terrain) * Math.max(0.05, 1 - (rules.classes[p.cls]?.slow || 0) * scale) * KM); });
+  const wears = memo((key) => { const p = settingsOf(key); return ((rules.wear.per100mi / 100 / KM) * (rules.classes[p.cls]?.wear || 1) * (rules.wear.terrain[p.terrain] || 1)) * drag(key); });
+  const lawless = memo((key) => { const { cls, danger } = settingsOf(key); return base.outlaw * main(cls) * danger.share + danger.more; });
+  const inArea = memo((key) => { const { cls, danger } = settingsOf(key), a = areas.get(key.split('|')[0]); if (!a || year < a.from || year > a.to) return 0; return (a.kind === 'outlaw' ? Math.max(0, a.level - base.outlaw) : a.level) * main(cls) * danger.share; });
   const sum = (l, f) => l.reduce((s, [k, km]) => s + km * f(k), 0), dangerOf = (mix, zones) => sum(mix, lawless) + sum(zones, inArea);
   const fordHours = (size, h) => rules.fords.hours[['small', 'medium', 'large'][size]] * (h !== null && rules.fords.snowmelt.months.includes(dateOf(h).month) ? rules.fords.snowmelt.mult : 1) * scale;
-  const hair = 1e-9, mix = routes.edgeMix, weight = { shortest: null, fastest: (e, km) => sum(mix(e, km), hours) + routes.fordsOf(e).reduce((s, [, size]) => s + fordHours(size, null), 0) + km * hair, easiest: (e, km) => sum(mix(e, km), wears) + km * hair, safest: (e, km) => sum(mix(e, km), skies) * (game ? 1 : SAFE_SKY) + dangerOf(mix(e, km), routes.edgeZones(e)) + km * hair };
+  const hair = 1e-9, mix = routes.edgeMix, weight = { shortest: null, fastest: (e, km) => sum(mix(e, km), hours) + routes.fordsOf(e).reduce((s, [, size]) => s + fordHours(size, null), 0) + km * hair, easiest: (e, km) => sum(mix(e, km), wears) + km * hair, safest: (e, km) => sum(mix(e, km), skies) * SAFE_SKY + dangerOf(mix(e, km), routes.edgeZones(e)) + km * hair };
   const P = net.passes.passes, closed = (k, h) => P[k].closed.includes(dateOf(h).month), test = (speed) => (e, kmAt) => { const k = routes.passOfEdge(e); return k >= 0 && closed(k, now + kmAt / KM / speed); };
   const reopen = (k, h) => { for (let i = 0; i < 24 && closed(k, h); i++) { const d = dateOf(h); h = d.month === 12 ? hourOf(d.year + 1, 1, 1) : hourOf(d.year, d.month + 1, 1); } return h; };
   const find = (kind) => { const open = routes.find(year, from, to, weight[kind]); if (!open) return null; const road = routes.find(year, from, to, weight[kind], test(kind === 'shortest' ? NOMINAL_MPH : mph('plains'))); return road && { road, detour: road.km !== open.km }; };
@@ -130,7 +115,7 @@ export function planTrip({ net, from, to, year, month, wagon, rules, dangers, ga
     const ground = Object.entries(road.mix), zones = Object.entries(road.zones), moving = Math.max(1, Math.ceil(sum(ground, hours) - hair)); let wait = 0;
     for (const [km, what, isPass] of [...road.passes.map((x) => [...x, true]), ...road.fords].sort((a, b) => a[0] - b[0])) { const h = now + moving * (km / road.km) + wait; wait += isPass ? reopen(what, h) - h : fordHours(what, h); }
     const d = dangerOf(ground, zones), w = sum(ground, skies), o = { kind, same: [], km: road.km, hours: moving + wait, wear: sum(ground, wears) * (detour ? rules.wear.detour : 1), danger: { perKm: d / road.km, chance: chance(d), word: word('danger', d / road.km) }, weather: { perKm: w / road.km, chance: chance(w), word: word('weather', w / road.km) }, chance: chance(d + w), pts: road.pts, road };
-    const chances = (x) => (game ? [x.chance] : [x.danger.chance, x.weather.chance]), near = (x, by) => chances(x).every((c, i) => Math.abs(c - chances(o)[i]) < by);
+    const chances = (x) => [x.danger.chance, x.weather.chance], near = (x, by) => chances(x).every((c, i) => Math.abs(c - chances(o)[i]) < by);
     const alike = (x) => (Math.abs(x.km - o.km) < 1e-6 && x.road.marks.length === road.marks.length && x.road.marks.every((m, i) => m[2] === road.marks[i][2])) || (Math.abs(x.km - o.km) < KM && Math.abs(x.hours - o.hours) < 1 && Math.abs(x.wear - o.wear) < 0.005 && near(x, 0.01))
       || (Math.abs(x.hours - o.hours) <= Math.max(1, x.hours * SAME.time) && Math.abs(x.wear - o.wear) < SAME.wear && near(x, SAME.chance) && routes.covers([x.road]).road(road) >= 1 - SAME.apart && routes.covers([road]).road(x.road) >= 1 - SAME.apart);
     const twin = kind !== 'other' && options.find(alike); if (twin) { twin.same.push(kind); continue; }

@@ -1,5 +1,5 @@
 // tools/build_road_attrs.js: builds data/road_attrs.json, the facts about each road that road rules apply to
-// (docs/ROADS.md): its class, and its km in each terrain.
+// (docs/ROADS.md): its class with the danger and weather the owner gave it, and its km in each terrain.
 //
 //   node tools/build_road_attrs.js            write data/road_attrs.json
 //   node tools/build_road_attrs.js --check    fail if it is out of date
@@ -12,6 +12,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { drawnRoads } from './build_roads.js';
+import { DANGER, WEATHER, HARD } from '../src/road_settings.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(root, 'data', 'road_attrs.json');
@@ -92,7 +94,14 @@ export function build() {
   const isFerry = (i) => Boolean(roads.crossings && roads.crossings[i] && /ferry|crossing/i.test(roads.crossings[i]));
   for (const a of regions.areas) if (!TERRAINS.includes(a.terrain)) throw new Error(`road_regions: ${a.name} has unknown terrain ${a.terrain}`);
   const terrainAt = terrainLookup(regions), areasAt = areaLookup(dangers.areas);
-  const classes = Object.keys(rules.classes);
+  // a class label is "class|danger|weather|hard" (src/road_settings.js), the settings being the drawn road's
+  const drawn = new Map(drawnRoads().map((r) => [r.n, r])), classes = [];
+  const labelOf = (e) => {
+    const r = drawn.get(e[5]);
+    if (!DANGER[r.danger] || !(r.weather === 'land' || WEATHER[r.weather]) || !HARD[r.hard]) throw new Error(`road ${r.n} has an unknown setting: ${r.danger}, ${r.weather}, ${r.hard}`);
+    const label = [classOf(rules, e[6], e[8]), r.danger, r.weather, r.hard].join('|'), at = classes.indexOf(label);
+    return at < 0 ? classes.push(label) - 1 : at;
+  };
   const zones = {}; // edge index -> [[area index, km]]: km of the edge inside each danger area (any year)
   const edges = roads.edges.map((e, i) => {
     const s = roads.shapes[i], km = e[4];
@@ -118,7 +127,7 @@ export function build() {
     const out = TERRAINS.map((t) => Math.round((km * share[t] / total) * 1000) / 1000);
     const last = TERRAINS.map((t) => share[t] > 0).lastIndexOf(true);
     out[last] = Math.round((km - out.reduce((x, y, j) => (j === last ? x : x + y), 0)) * 1000) / 1000;
-    return [classes.indexOf(classOf(rules, e[6], e[8])), ...out];
+    return [labelOf(e), ...out];
   });
   // fords: where each non-ferry road crosses a mapped river, [kmAlong, size index, river name] (size: RIVER_SIZES)
   const fords = {}, ferries = [];
@@ -148,7 +157,7 @@ export function build() {
   });
   return {
     schema: 1,
-    note: 'Built by tools/build_road_attrs.js from data/roads.json, data/road_regions.json, data/road_rules.json, data/road_dangers.json and the map rivers. Do not edit by hand.',
+    note: 'Built by tools/build_road_attrs.js from data/roads.json, tools/roads_drawn.geojson, data/road_regions.json, data/road_rules.json, data/road_dangers.json and the map rivers. Do not edit by hand.',
     fordSizes: RIVER_SIZES, fords, ferries, // river crossings (alpha.19)
     edgeCount: roads.edges.length,
     classes, terrains: TERRAINS,

@@ -12,12 +12,12 @@
 // - Distances are measured along the drawn roads. Water crossings (crossingRequirement) are reported, not yet priced (Milestone 4.2).
 //
 // A road ("road" object, stored on trips) is { km, pts: [lon, lat, lon, lat, ...], marks: [[ptIndex, kmAlong, vertex]],
-// crossings: [text], mix: { "terrain|class": km } }. Marks are the graph vertices the road passes ("n<node>" or
+// crossings: [text], mix: { "terrain|class|danger|weather|hard": km } }. Marks are the graph vertices the road passes ("n<node>" or
 // "t:<townId>"), so a reroute can leave the road at any of them. net says which road
 // network those numbers belong to: a road saved on an older one is read by its towns and by where its junctions lay. The mix (2.0-alpha.16, from data/road_attrs.json) is how
 // many km of the road run through each terrain on each class of road; travel.js turns it into time and wear. Roads
 // saved before alpha.16 have no mix. The zones (2.0-alpha.17) are its km inside each danger area of road_dangers.json,
-// { "areaId|class": km }, whatever the year: travel.js applies the years. Roads saved before alpha.17 have no zones.
+// { "areaId|class|danger|...": km }, whatever the year: travel.js applies the years. Roads saved before alpha.17 have no zones.
 //
 // Searches take an optional weight(edge, km): the cost of one hop (edge is -1 for a town's short access link). Without
 // one the cost is km (the shortest road).

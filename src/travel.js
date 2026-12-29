@@ -11,15 +11,17 @@
 // (2.0-alpha.17) the safest. "other" is another way: the best road over different ground, when there is one not much longer.
 // Roads without a mix (saved before alpha.16, or no road data) use the destination's terrain and do not wear.
 //
-// Danger (2.0-alpha.17, data/road_dangers.json): every km carries weather danger by terrain, a little outlaw danger,
-// and more in outlaw areas and (unrest: delays, never fights) in war areas in their years; main roads carry less outlaw
-// and unrest danger. A trip's chance of trouble is 1 - exp(-rate x danger km), less with trailcraft. events.js picks
+// Danger (2.0-alpha.17, data/road_dangers.json): every km carries weather trouble, a little outlaw danger, and more in
+// outlaw areas and (unrest: delays, never fights) in war areas in their years; main roads carry less outlaw and unrest
+// danger. Since 29 Dec 2026 each road also has its own danger and weather, as the owner set them (road_settings.js): weather
+// goes by the month the wagon leaves, and hard weather slows and wears it too. A trip's chance of trouble is 1 - exp(-rate x danger km), less with trailcraft. events.js picks
 // what happens from the same parts. Waits on the road (unrest delays) push the arrival back; the wagon stands still.
 import * as world from "./world.js";
 import * as routes from "./routes.js";
 import { dateOf, hourOf } from "./clock.js";
 import { skillBonus, skillLevelFromXp } from "./progression.js";
 import { canTravel, maxHp } from "./repair.js";
+import { settingsOf, weatherPerKm, dragOf, GROUND, SAFE_SKY } from "./road_settings.js";
 
 const KM = routes.KM_PER_MILE;
 export const ROUTE_KINDS = ["shortest", "fastest", "easiest", "safest", "other"];
@@ -59,41 +61,46 @@ export function init(data) {
 // ---- danger ----
 const mainF = (cls) => (cls === "main" ? Number(DANGER.base.mainRoad) || 1 : 1);
 const activeArea = (id, year) => { const a = DANGER.areasById.get(id); return a && year >= a.from && year <= a.to ? a : null; };
-/** Outlaw or unrest danger per km of a zone key "areaId|class" in `year`, above the everywhere outlaw danger. */
+/** Outlaw or unrest danger per km of a zone key "areaId|class|danger..." in `year`, above the everywhere outlaw danger. */
 function zoneDanger(key, year) {
-  const [id, cls] = key.split("|"), a = activeArea(id, year);
+  const a = activeArea(key.slice(0, key.indexOf("|")), year);
   if (!a) return { kind: null, perKm: 0 };
-  const extra = a.kind === "outlaw" ? Math.max(0, a.level - (Number(DANGER.base.outlaw) || 0)) : a.level;
-  return { kind: a.kind, perKm: extra * mainF(cls) };
+  const { cls, danger } = settingsOf(key), extra = a.kind === "outlaw" ? Math.max(0, a.level - (Number(DANGER.base.outlaw) || 0)) : a.level;
+  return { kind: a.kind, perKm: extra * mainF(cls) * danger.share };
 }
+/** Outlaw danger per km of a mix key, outside every area. */
+const outlawPerKm = (key) => { const { cls, danger } = settingsOf(key); return (Number(DANGER.base.outlaw) || 0) * mainF(cls) * danger.share + danger.more; };
+const chanceOf = (x) => 1 - Math.exp(-(Number(DANGER.rate) || 0) * x);
 
 export const hasDanger = () => Boolean(DANGER);
 
 /**
- * How dangerous a road is in `year`: { weather: { terrain: danger km }, outlaw, unrest, total, chance (before
- * trailcraft) }, or null for a road without a mix or zones (saved before alpha.17, or no road data).
+ * How dangerous a road is for a wagon that leaves at game hour `hour`: { weather: { terrain whose weather it is: danger km },
+ * outlaw, unrest, ground: { terrain: km }, total, chance (of any trouble), dangerChance (outlaws and unrest), weatherChance,
+ * risk (what the safest route keeps low) }, chances before trailcraft; or null for a road without a mix or zones (saved
+ * before alpha.17, or no road data).
  */
-export function roadDanger(road, year) {
+export function roadDanger(road, hour) {
   if (!DANGER || !road || !road.mix || !road.zones) return null;
-  const W = DANGER.base.weather || {}, O = Number(DANGER.base.outlaw) || 0;
-  const weather = {};
+  const { year, month } = dateOf(Number(hour) || 0), weather = {}, ground = {};
   let outlaw = 0, unrest = 0;
   for (const [k, km] of Object.entries(road.mix)) {
-    const [t, cls] = k.split("|");
-    weather[t] = (weather[t] || 0) + km * (Number(W[t]) || 1);
-    outlaw += km * O * mainF(cls);
+    const { terrain, sky } = settingsOf(k), w = GROUND[sky];
+    weather[w] = (weather[w] || 0) + km * weatherPerKm(k, month);
+    ground[terrain] = (ground[terrain] || 0) + km;
+    outlaw += km * outlawPerKm(k);
   }
   for (const [k, km] of Object.entries(road.zones)) {
     const z = zoneDanger(k, year);
     if (z.kind === "outlaw") outlaw += km * z.perKm;
     else if (z.kind === "unrest") unrest += km * z.perKm;
   }
-  const total = Object.values(weather).reduce((a, b) => a + b, 0) + outlaw + unrest;
-  return { weather, outlaw, unrest, total, chance: 1 - Math.exp(-(Number(DANGER.rate) || 0) * total) };
+  const sky = Object.values(weather).reduce((a, b) => a + b, 0), lawless = outlaw + unrest, total = sky + lawless;
+  return { weather, outlaw, unrest, ground, total, chance: chanceOf(total), dangerChance: chanceOf(lawless), weatherChance: chanceOf(sky), risk: sky * SAFE_SKY + lawless };
 }
 
-/** The danger of a trip's road in the year of game hour `now` (null for old trips). */
-export const tripDanger = (trip, now) => (trip ? roadDanger(trip.road, yearAt(now)) : null);
+/** The danger of a trip's road for a wagon that sets out on it at game hour `now` (null for old trips). */
+export const tripDanger = (trip, now) => (trip ? roadDanger(trip.road, now) : null);
 
 /** Trailcraft's share of trouble avoided: 7.5% a level (as 3 points of the old flat 40%), at most 75%. */
 export function trailcraftFactor(state) {
@@ -107,11 +114,10 @@ export function dangerWord(chance) {
   return (r.find((x) => chance < x.below) || r[r.length - 1] || { label: "" }).label;
 }
 
-/** Danger per km of one edge in `year` (the Safest route's weight). */
-function edgeDanger(edge, km, year) {
-  const W = DANGER.base.weather || {}, O = Number(DANGER.base.outlaw) || 0;
+/** The risk of one edge (the Safest route's weight): its danger, and a little of its weather. */
+function edgeRisk(edge, km, year, month) {
   let d = 0;
-  for (const [k, x] of routes.edgeMix(edge, km)) { const [t, cls] = k.split("|"); d += x * ((Number(W[t]) || 1) + O * mainF(cls)); }
+  for (const [k, x] of routes.edgeMix(edge, km)) d += x * (weatherPerKm(k, month) * SAFE_SKY + outlawPerKm(k));
   for (const [k, x] of routes.edgeZones(edge)) d += x * zoneDanger(k, year).perKm;
   return d;
 }
@@ -128,6 +134,7 @@ export function addWait(trip, startH, hours) {
 const waited = (trip, from, to) => (trip.waits || []).reduce((s, [a, h]) => s + Math.max(0, Math.min(to, a + h) - Math.max(from, a)), 0);
 
 const yearAt = (now) => dateOf(Number(now) || 0).year;
+const monthAt = (now) => dateOf(Number(now) || 0).month;
 
 // ---- passes closed for the season (2.0-alpha.18, data/road_passes.json) ----
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -337,32 +344,33 @@ function passBlock(fromId, toId, now) {
 const wagonOf = (state, uid) => (Array.isArray(state?.wagons) ? state.wagons.find((w) => w && w.uid === uid) : null);
 const costScale = (def) => Math.max(0, Math.min(1, Number(def?.road_cost_scale) || 0));
 
-// ---- time and wear per km of each mix key ("terrain|class") ----
-/** Hours per km on stretches of `key`, for this wagon now (its speed, terrain, skills, events, road class). */
-function hoursPerKm(state, uid, key) {
-  const [terrain, cls] = key.split("|");
+// ---- time and wear per km of each mix key ("terrain|class|danger|weather|hard") ----
+/** Hours per km on stretches of `key` in a month, for this wagon now (its speed, terrain, skills, events, road class). */
+function hoursPerKm(state, uid, key, month) {
+  const { terrain, cls } = settingsOf(key);
   const def = wagonsById.get(wagonOf(state, uid)?.type_id);
   const slow = RULES && RULES.classes[cls] ? Number(RULES.classes[cls].slow) || 0 : 0;
   const mph = speedFor(state, uid, terrain) * Math.max(0.05, 1 - slow * costScale(def));
-  return 1 / (mph * KM);
+  return dragOf(key, month) / (mph * KM);
 }
 
-/** Share of durability worn per km on stretches of `key` (every wagon wears; not scaled by road_cost_scale). */
-function wearPerKm(key) {
+/** Share of durability worn per km on stretches of `key` in a month (every wagon wears; not scaled by road_cost_scale). */
+function wearPerKm(key, month) {
   if (!RULES || !RULES.wear) return 0;
-  const [terrain, cls] = key.split("|");
+  const { terrain, cls } = settingsOf(key);
   const c = RULES.classes[cls], t = RULES.wear.terrain || {};
-  return ((Number(RULES.wear.per100mi) || 0) / 100 / KM) * (c ? Number(c.wear) || 1 : 1) * (Number(t[terrain]) || 1);
+  return ((Number(RULES.wear.per100mi) || 0) / 100 / KM) * (c ? Number(c.wear) || 1 : 1) * (Number(t[terrain]) || 1) * dragOf(key, month);
 }
 
 const sumMix = (mix, f) => Object.entries(mix || {}).reduce((s, [k, km]) => s + km * f(k), 0);
 
 /** The search weight for a route kind, or null for the shortest. */
-function weightFor(state, uid, kind, year) {
+function weightFor(state, uid, kind, now) {
   if (kind === "shortest" || !routes.hasMix()) return null;
-  if (kind === "safest") return DANGER ? (edge, km) => edgeDanger(edge, km, year) + km * 1e-9 : null;
+  const { year, month } = dateOf(Number(now) || 0);
+  if (kind === "safest") return DANGER ? (edge, km) => edgeRisk(edge, km, year, month) + km * 1e-9 : null;
   const per = new Map(); // mix key -> cost per km, for this search
-  const rate = (k) => { if (!per.has(k)) per.set(k, kind === "fastest" ? hoursPerKm(state, uid, k) : wearPerKm(k)); return per.get(k); };
+  const rate = (k) => { if (!per.has(k)) per.set(k, kind === "fastest" ? hoursPerKm(state, uid, k, month) : wearPerKm(k, month)); return per.get(k); };
   // the fastest route counts the hours of the fords on it (for this wagon's cost scale, not the month)
   const scale = kind === "fastest" ? costScale(wagonsById.get(wagonOf(state, uid)?.type_id)) : 0;
   const fordH = (edge) => (kind === "fastest" ? routes.fordsOf(edge).reduce((s, [, size]) => s + fordHours(size, 0) * scale, 0) : 0);
@@ -370,18 +378,19 @@ function weightFor(state, uid, kind, year) {
   return (edge, km) => routes.edgeMix(edge, km).reduce((s, [k, x]) => s + x * rate(k), 0) + fordH(edge) + km * 1e-9;
 }
 
-/** Game hours for a road: its stretches at their own speeds (or, without a mix, all at the destination's terrain). */
-export function roadHours(state, uid, road, toId) {
+/** Game hours for a road, leaving at `now`: its stretches at their own speeds (or, without a mix, all at the destination's terrain). */
+export function roadHours(state, uid, road, toId, now = state?.clock?.hour) {
   if (!road) return Infinity;
-  const raw = road.mix && RULES ? sumMix(road.mix, (k) => hoursPerKm(state, uid, k)) : road.km / KM / speedFor(state, uid, townsById.get(toId)?.terrain);
+  const month = monthAt(now), raw = road.mix && RULES ? sumMix(road.mix, (k) => hoursPerKm(state, uid, k, month)) : road.km / KM / speedFor(state, uid, townsById.get(toId)?.terrain);
   return Math.max(1, Math.ceil(raw - 1e-9));
 }
 
-/** Share of the wagon's durability a road wears (0 without a mix). */
-export function roadWear(road) {
+/** Share of the wagon's durability a road wears when it leaves at game hour `now` (0 without a mix). */
+export function roadWear(road, now) {
   if (!road || !road.mix || !RULES) return 0;
   // a detour forced by a shut pass wears less (road_rules wear.detour), since the wagon had no better road
-  return sumMix(road.mix, wearPerKm) * (road.detour ? Number(RULES.wear?.detour) || 1 : 1);
+  const month = monthAt(now);
+  return sumMix(road.mix, (k) => wearPerKm(k, month)) * (road.detour ? Number(RULES.wear?.detour) || 1 : 1);
 }
 
 /** Marks a road as a detour when the closed passes changed it: `open` is the same search with no passes shut. */
@@ -452,7 +461,7 @@ export function roadBetween(fromId, toId, now, kind = "shortest", state = null, 
   let road = null;
   if (fromId !== toId && lonLatOf(fromId) && lonLatOf(toId)) {
     if (routes.loaded()) {
-      const w = k === "shortest" || k === "other" ? null : weightFor(state, uid, k, year);
+      const w = k === "shortest" || k === "other" ? null : weightFor(state, uid, k, now);
       if (k === "shortest") {
         const open = openRoad(year, fromId, toId); // still the shortest unless a shut pass is on it
         road = open && shutAhead(open, now) ? markDetour(routes.find(year, fromId, toId, null, closedTest(null, null, now)), open) : open;
@@ -473,7 +482,7 @@ export function roadBetween(fromId, toId, now, kind = "shortest", state = null, 
 export function hoursBetween(state, uid, fromId, toId, now = state?.clock?.hour) {
   const road = roadBetween(fromId, toId, now);
   if (!road) return Infinity;
-  const h = roadHours(state, uid, road, toId);
+  const h = roadHours(state, uid, road, toId, now);
   return h + crossingWaits(state, uid, road, Number(now) || 0, h).reduce((s, [, w]) => s + w, 0); // waits at passes and fords count
 }
 
@@ -551,11 +560,11 @@ function roadFrom(state, wagon, toId, now, kind = "shortest") {
     return p && b ? routes.straight(p, b, null, "t:" + toId) : null;
   }
   const year = yearAt(now);
-  const weight = kind === "shortest" || kind === "other" ? null : weightFor(state, wagon.uid, kind, year);
+  const weight = kind === "shortest" || kind === "other" ? null : weightFor(state, wagon.uid, kind, now);
   // turning back along the old road costs what that road costs per km, on average
   let rate = 1;
-  if (weight && kind === "safest") { const dd = roadDanger(road, year); rate = dd && road.km > 0 ? dd.total / road.km : 1; }
-  else if (weight && road.mix && road.km > 0) rate = sumMix(road.mix, (k) => (kind === "fastest" ? hoursPerKm(state, wagon.uid, k) : wearPerKm(k))) / road.km;
+  if (weight && kind === "safest") { const dd = roadDanger(road, now); rate = dd && road.km > 0 ? dd.risk / road.km : 1; }
+  else if (weight && road.mix && road.km > 0) rate = sumMix(road.mix, (k) => (kind === "fastest" ? hoursPerKm(state, wagon.uid, k, monthAt(now)) : wearPerKm(k, monthAt(now)))) / road.km;
   const block = closedTest(state, wagon.uid, now);
   if (kind === "other") {
     const key = `${toId}|${now}|${wagon.trip.eta_h}`; // asked for by the list and by the map
@@ -569,7 +578,7 @@ function roadFrom(state, wagon, toId, now, kind = "shortest") {
 /** Wear for the stretch of the current trip already travelled (charged when the wagon is rerouted). */
 function wearSoFar(trip, now) {
   const road = roadOf(trip);
-  return roadWear(road) * fractionAt(trip, now);
+  return roadWear(road, trip.depart_h) * fractionAt(trip, now);
 }
 
 const kindOf = (kind) => (ROUTE_KINDS.includes(kind) ? kind : "shortest");
@@ -610,7 +619,7 @@ export function startTrip(state, wagonUid, toId, now = state?.clock?.hour, kind 
   if (!c.ok) return c;
   const { wagon, fromId, road, route, currentNow } = c;
   const miles = road.km / KM;
-  const roadH = roadHours(state, wagonUid, road, toId);
+  const roadH = roadHours(state, wagonUid, road, toId, currentNow);
   payFerry(state, wagonUid, road);
 
   wagon.location = null;
@@ -646,7 +655,7 @@ export function reroute(state, wagonUid, toId, now = state?.clock?.hour, kind = 
   const miles = road.km / KM;
   // a wait under way goes on: the wagon cannot leave before the road reopens or its escort comes
   const waitLeft = (old.waits || []).reduce((s, [a, h]) => s + (a <= t ? Math.max(0, a + h - t) : 0), 0);
-  const roadH = roadHours(state, wagonUid, road, toId);
+  const roadH = roadHours(state, wagonUid, road, toId, t);
   const fired = (old.events || []).filter((e) => e && e.resolved);
   wagon.trip = {
     from: old.from,
@@ -666,7 +675,7 @@ export function reroute(state, wagonUid, toId, now = state?.clock?.hour, kind = 
 
 /** Charge the wear of a finished trip's road (called on arrival). Returns the HP lost. */
 export function wearOnArrival(wagon, trip) {
-  return trip ? applyWear(wagon, roadWear(roadOf(trip))) : 0;
+  return trip ? applyWear(wagon, roadWear(roadOf(trip), trip.depart_h)) : 0;
 }
 
 /** What a road is like, for the route list: share of km by terrain and by class (each sorted, largest first). */
@@ -686,17 +695,18 @@ function besideShare(a, b) {
   if (!e.of.has(b)) e.of.set(b, e.c.road(b));
   return e.of.get(b);
 }
+const asRisky = (a, b, by) => ['dangerChance', 'weatherChance'].every((k) => Math.abs((a ? a[k] : 0) - (b ? b[k] : 0)) < by);
 // two options the player could not tell apart are one: on the map they are the same line, and the figures are as good as equal
 const sameChoice = (o, road, etaH, wear, danger, t) => Math.abs(o.etaH - etaH) <= Math.max(1, (o.etaH - t) * SAME_CHOICE.time) && Math.abs(o.wear - wear) < SAME_CHOICE.wear
-  && Math.abs((o.danger ? o.danger.chance : 0) - (danger ? danger.chance : 0)) < SAME_CHOICE.danger
+  && asRisky(o.danger, danger, SAME_CHOICE.danger)
   && besideShare(o.road, road) >= 1 - SAME_CHOICE.apart && besideShare(road, o.road) >= 1 - SAME_CHOICE.apart;
-const looksSame = (o, road, etaH, wear, danger, t) => sameRoad(o.road, road) || sameChoice(o, road, etaH, wear, danger, t) || (Math.abs(o.road.km - road.km) < KM && Math.abs(o.etaH - etaH) < 1 && Math.abs(o.wear - wear) < 0.005 && Math.abs((o.danger ? o.danger.chance : 0) - (danger ? danger.chance : 0)) < 0.01);
+const looksSame = (o, road, etaH, wear, danger, t) => sameRoad(o.road, road) || sameChoice(o, road, etaH, wear, danger, t) || (Math.abs(o.road.km - road.km) < KM && Math.abs(o.etaH - etaH) < 1 && Math.abs(o.wear - wear) < 0.005 && asRisky(o.danger, danger, 0.01));
 
 /**
  * What a trip would take from where the wagon is now (parked or on the road). Changes nothing.
  * { distanceMiles, etaH, road, kind, wear, options } for the chosen route `kind` (default the shortest), where options
  * lists every route kind: { kind, road, distanceMiles, etaH, wear (share of durability), wearHp, terrain, classes,
- * danger ({ chance of trouble after trailcraft, word, weather, outlaw, unrest } or null without danger data),
+ * danger (roadDanger with its chances after trailcraft, a word for danger and a weatherWord; null without danger data),
  * same (the kinds this road also is, listed on the first of them only), dup (true if an earlier option is the same road) }.
  * When no road is open: { distanceMiles: null, etaH: null, road: null, options: [], error: 'NO_ROAD' }.
  */
@@ -706,17 +716,17 @@ export function quote(state, wagonUid, toId, now = state?.clock?.hour, kind = "s
   if (!wagon || !toId || !townsById.has(toId)) return { distanceMiles: 0, etaH: t, road: null, options: [] };
   if (wagon.location === toId && !wagon.trip) return { distanceMiles: 0, etaH: t, road: null, options: [] };
   const kinds = routes.hasMix() ? ROUTE_KINDS.filter((k) => k !== "safest" || DANGER) : ["shortest"];
-  const tf = trailcraftFactor(state), year = yearAt(t);
+  const tf = trailcraftFactor(state);
   const options = [];
   for (const k of kinds) {
     const road = roadFrom(state, wagon, toId, t, k);
     if (!road) continue;
     // the arrival includes the waits at shut passes and fords, as the trip itself will have them
-    const roadH = roadHours(state, wagonUid, road, toId);
+    const roadH = roadHours(state, wagonUid, road, toId, t);
     const waitH = crossingWaits(state, wagonUid, road, t, roadH).reduce((s, [, h]) => s + h, 0);
-    const wear = roadWear(road), etaH = t + roadH + waitH;
-    const dd = roadDanger(road, year);
-    const danger = dd ? { ...dd, chance: dd.chance * tf, word: dangerWord(dd.chance * tf) } : null;
+    const wear = roadWear(road, t), etaH = t + roadH + waitH;
+    const dd = roadDanger(road, t);
+    const danger = dd ? { ...dd, chance: dd.chance * tf, dangerChance: dd.dangerChance * tf, weatherChance: dd.weatherChance * tf, word: dangerWord(dd.dangerChance * tf), weatherWord: dangerWord(dd.weatherChance * tf) } : null;
     const first = k === "other" ? null : options.find((o) => !o.dup && looksSame(o, road, etaH, wear, danger, t));
     const o = { kind: k, road, distanceMiles: road.km / KM, etaH, wear, wearHp: wear * maxHp(wagon), danger, ferryFee: ferryFee(state, wagonUid, road), ...describe(road), same: [], dup: Boolean(first) };
     if (first) first.same.push(k);

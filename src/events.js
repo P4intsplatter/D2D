@@ -75,7 +75,7 @@ function pickPart(parts, rng) {
 
 /**
  * One event along the road (2.0-alpha.17): weather, outlaws or unrest in proportion to the road's danger of each, and
- * for weather and outlaws a terrain in proportion to the road's weather danger there. River events are paused until
+ * for weather the terrain whose weather the road has, for outlaws the ground it crosses. River events are paused until
  * fords place them at real crossings (alpha.19): road terrain is never "river".
  */
 function pickAlongRoad(danger, rng) {
@@ -84,7 +84,7 @@ function pickAlongRoad(danger, rng) {
   if (!cat) return null;
   const ofType = eventsList.filter((ev) => ev.type === cat);
   if (cat === "unrest") return pickWeightedEvent(ofType, rng);
-  const terrain = pickPart(danger.weather || {}, rng);
+  const terrain = pickPart((cat === "outlaw" && danger.ground) || danger.weather || {}, rng);
   const here = ofType.filter((ev) => ev.terrains.includes(terrain));
   return pickWeightedEvent(here.length ? here : ofType, rng);
 }

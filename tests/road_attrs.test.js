@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import * as travel from '../src/travel.js';
 import * as repair from '../src/repair.js';
 import * as routes from '../src/routes.js';
+import { dragOf } from '../src/road_settings.js';
 import { build, terrainLookup, classOf } from '../tools/build_road_attrs.js';
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`../data/${n}.json`, import.meta.url), 'utf8'));
@@ -60,10 +61,10 @@ const mkState = (typeId = 'buckboard', location = 'denver') => ({
 // its plain speed alone would give
 {
   const s = mkState('buckboard'), road = travel.roadBetween('denver', 'santa_fe', T0);
-  const byTerrain = Object.entries(road.mix).reduce((h, [k, km]) => h + km / KM / travel.speedFor(s, 'w1', k.split('|')[0]), 0);
-  assert.equal(travel.roadHours(s, 'w1', road, 'santa_fe'), Math.max(1, Math.ceil(byTerrain - 1e-9)), 'Buckboard: terrain speed only');
+  const byTerrain = Object.entries(road.mix).reduce((h, [k, km]) => h + dragOf(k, 12) * km / KM / travel.speedFor(s, 'w1', k.split('|')[0]), 0);
+  assert.equal(travel.roadHours(s, 'w1', road, 'santa_fe'), Math.max(1, Math.ceil(byTerrain - 1e-9)), 'Buckboard: terrain and weather only');
   const m = mkState('mule_team');
-  const plain = Object.entries(road.mix).reduce((h, [k, km]) => h + km / KM / travel.speedFor(m, 'w1', k.split('|')[0]), 0);
+  const plain = Object.entries(road.mix).reduce((h, [k, km]) => h + dragOf(k, 12) * km / KM / travel.speedFor(m, 'w1', k.split('|')[0]), 0);
   assert.ok(travel.roadHours(m, 'w1', road, 'santa_fe') > Math.ceil(plain), 'a mule team is slowed on wagon roads and trails');
 }
 
@@ -135,7 +136,7 @@ for (const type of ['buckboard', 'freight_wagon', 'mule_team']) {
 {
   const s = mkState('buckboard', 'denver');
   travel.startTrip(s, 'w1', 'santa_fe', T0);
-  const w = s.wagons[0], full = travel.roadWear(w.trip.road), half = T0 + Math.round((w.trip.eta_h - T0) / 2);
+  const w = s.wagons[0], full = travel.roadWear(w.trip.road, T0), half = T0 + Math.round((w.trip.eta_h - T0) / 2);
   const hp0 = w.hp;
   assert.ok(travel.reroute(s, 'w1', 'albuquerque', half).ok);
   const lost = hp0 - w.hp;
@@ -148,7 +149,7 @@ for (const type of ['buckboard', 'freight_wagon', 'mule_team']) {
   travel.startTrip(s, 'w1', 'pueblo', T0);
   const w = s.wagons[0];
   delete w.trip.road.mix;
-  assert.equal(travel.roadWear(w.trip.road), 0);
+  assert.equal(travel.roadWear(w.trip.road, T0), 0);
   assert.equal(travel.wearOnArrival(w, w.trip), 0);
 }
 

@@ -26,7 +26,8 @@ for (const seed of [101, 303, 505, 707, 909]) {
   // net 8.7k and 12.4k at 4 h, farm wagon at 1.0 and 0.9 h, freight wagon at 4.3 and 3.9 h.
   // alpha.18: the passes close January and February, which are the first four hours of a game, so the floor is 50 (54 at the
   // lowest measured seed; 80-100 without the closures)
-  assert.ok(r.counters.trips > 50, `bot actually plays, seed ${seed}`);
+  // the roads' own danger and weather (29 Dec 2026): 20 games, median 61.5 trips as before, lowest 46 (it was 51); nobody stuck
+  assert.ok(r.counters.trips > 40, `bot actually plays, seed ${seed}`);
   assert.ok(r.counters.softlockH < 5 * 12, `no soft-lock, seed ${seed}`);
   // alpha.7: the nearest town is 89 miles from Denver (it was 28), so there are fewer trips (78-108 in 4 h over 5 seeds) and the
   // second wagon comes at 1.3-2.6 h.
