@@ -496,7 +496,7 @@ h2,h3,h4{font-weight:700}
 .sp-art{flex:none;width:min(100vw - 32px,640px,80vh);padding:5px;background:var(--paper) var(--grain);border:1px solid var(--gold);border-radius:3px;box-shadow:0 4px 12px rgba(0,0,0,.45)} /* an engraving printed on the paper; on a wide screen it is wider than the buttons */
 .sp-art img{display:block;width:100%;height:auto;mix-blend-mode:multiply}
 .splash h1{margin-bottom:9px;font:700 46px/1.05 var(--display);color:var(--gold);text-shadow:0 3px 0 rgba(0,0,0,.35)}
-.sp-tag{font-size:18px;opacity:.9}
+.sp-tag{font-size:21px;line-height:1.25;opacity:.9}
 .sp-tag em{font-style:italic;margin-right:.14em}
 .sp-sub{font:italic 400 24px var(--display);color:var(--gold)}
 .sp-menu{width:100%;display:flex;flex-direction:column;gap:10px}
