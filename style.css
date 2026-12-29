@@ -291,10 +291,11 @@ h2,h3,h4{font-weight:700}
 .tile i img{width:88%;height:auto}
 .tile span{flex:1;display:grid;align-items:center;font:400 min(13px,3.15cqw)/1.1 var(--sign);text-align:center}
 .hat-line{font-size:15px;line-height:1.25;color:var(--leather)}
-/* a box for an engraving of a standing figure, twice as tall as it is wide. The player's is 125% of the town's, so that the two can match */
+/* a box for an engraving of standing figures: the player's is twice as tall as it is wide, the town's 3:4 like its pictures, whose white is blended into the box */
 .figure{aspect-ratio:1/2;align-self:start;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;border:1px solid var(--leather);border-radius:3px;background:var(--card) var(--grain);color:var(--leather);text-align:center;font-size:13px;line-height:1.15}
 .figure span::first-letter{text-transform:uppercase}
-.figure.wealth{width:72px;align-self:center}
+.figure.wealth{width:96px;aspect-ratio:3/4;padding:0;overflow:hidden;align-self:center}
+.figure.wealth img{display:block;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
 .figure.profile{width:90px}
 /* the town's places, one to a line */
 .places{display:flex;flex-direction:column;gap:7px;padding:4px 14px}

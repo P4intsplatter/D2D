@@ -190,6 +190,7 @@ function buildApi() {
     blurb: (id) => (data.flavor && data.flavor.towns && data.flavor.towns[id] ? data.flavor.towns[id].desc : ''),
     townStatus: (id) => press.knownStatus(state, id), // as far as the player knows: from the last paper they read
     townIcon: (id) => status.iconOf(state, id, press.knownStatus(state, id)), // the icon on the map
+    townFolk: (id) => status.folkOf(state, id, press.knownStatus(state, id)), // the picture in the Town wealth box
     trailsOnlyTo: (year, ids) => routes.trailsOnlyTo(year, ids), // trails the map leaves out while nobody lives at their end
 
     // ---- game clock ----

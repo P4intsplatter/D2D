@@ -1,7 +1,7 @@
 // Town panel: the town in focus (picked on the map, else where the active wagon is). Shows what the town is,
 // lets you send the active wagon there, and holds the market when that wagon is parked here. Towns you are not
 // in show the prices you last saw, or, until you have seen any, what the papers and rumors have said about them.
-// api needs: townInFocus, town, population, townStatus, blurb, seenAt, activeWagon, quoteTrip, heldUp, waitFor, snowedIn, idle, showTab,
+// api needs: townInFocus, town, population, townStatus, townFolk, blurb, seenAt, activeWagon, quoteTrip, heldUp, waitFor, snowedIn, idle, showTab,
 //            setActiveWagon, wagonName, openLedger, selectTown, data.goods (+ everything market_ui needs)
 import * as marketUi from './market_ui.js';
 import { ask, toast } from './dialog.js';
@@ -122,8 +122,8 @@ export function prosperity(id) {
   return `<div class="prosper" role="img" aria-label="Prosperity: ${word}"><div class="ps-line"><i style="left:${at}%"></i></div><span>Destitute Sharecroppers</span><span>Gilded Gentry</span></div>`;
 }
 
-// On the Town page: a box for an engraving of how rich the town is (the owner is drawing them, 27 Dec 2026). Until then, words.
-const wealthBox = (id) => `<div class="figure wealth"><b>Town wealth</b><span>${fortune(id).word}</span></div>`;
+// On the Town page: the owner's engraving of the people you meet there, by how rich the town is (status.js folkOf).
+const wealthBox = (id) => `<div class="figure wealth"><img src="${ART.folk(api.townFolk(id))}" alt="Town wealth: ${fortune(id).word}" width="96" height="128"></div>`;
 
 // The header space at the top of the Town panel and of the Home panel: Main Street with your buildings on it if this is
 // home (fmt.js streetLayers), else the town's own picture, else the empty street, else a placeholder.

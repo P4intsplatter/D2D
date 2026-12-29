@@ -44,6 +44,20 @@ assert.equal(icon('deadwood'), 'boom', 'founded, and a boomtown');
 assert.equal(icon('kettle_falls'), 'camp');
 s.clock.hour = 0;
 
+// 2b. who stands in the Town wealth box
+for (const name of ['bust', 'normal', 'boom', 'miner']) {
+  const b = fs.readFileSync(new URL('../' + ART.folk(name), import.meta.url));
+  assert.equal(b.toString('ascii', 0, 4) + b.toString('ascii', 8, 12), 'RIFFWEBP', name);
+  assert.ok(sw.includes(JSON.stringify(ART.folk(name))), `${name}: missing offline`);
+}
+const folk = (id, y) => { s.clock.hour = hourOf(y, 1, 1); return ['bust', 'normal', 'boom'].map((k) => status.folkOf(s, id, k)); };
+assert.deepEqual(folk('sacramento', 1860), ['bust', 'normal', 'boom']);
+assert.deepEqual(folk('yankton', 1860), ['bust', 'normal', 'boom'], 'small, but no mining town');
+assert.deepEqual(folk('silver_city', 1876), ['bust', 'miner', 'miner'], 'a small mining town, hard times aside');
+assert.deepEqual(folk('carson_city', 1860), ['bust', 'miner', 'miner']);
+assert.deepEqual(folk('carson_city', 1876), ['bust', 'normal', 'boom'], 'it has outgrown the miners');
+s.clock.hour = 0;
+
 // 3. the game's own trails to a place that is not a town yet are left off the map until it is founded
 const camps = (y) => data.towns.filter((t) => t.founded > y).map((t) => t.id), hidden = (y) => routes.trailsOnlyTo(y, camps(y));
 for (const [key, year] of [['wagon:153', 1867], ['wagon:82', 1864], ['trail:281', 1868], // Cheyenne-Denver, Fort Benton-Helena, Laramie

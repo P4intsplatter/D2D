@@ -57,6 +57,18 @@ export function iconOf(state, townId, known) {
   return isHub(townId) || lift(state, townId) >= 1 ? 'city' : known;
 }
 
+/** A mining town with fewer people than this is still a camp of miners. */
+export const MINER_TOWN = 2000;
+/**
+ * Who stands in the Town wealth box (art/folk/<name>.webp): bust, normal or boom, as far as the player knows (`known`),
+ * or the miner in a small mining town, except in hard times.
+ */
+export function folkOf(state, townId, known) {
+  const t = TOWNS.find((x) => x.id === townId);
+  const miners = Boolean(t && (t.tags || []).includes('mining')) && world.popAt(townId, Number(state?.clock?.hour) || 0) < MINER_TOWN;
+  return miners && known !== 'bust' ? 'miner' : known;
+}
+
 /** What a town is going through and for how long: { kind: 'boom'|'bust', daysLeft } or null when things are normal. */
 export function moodInfo(state, townId, now) {
   const at = Number.isFinite(Number(now)) ? Number(now) : Number(state && state.clock && state.clock.hour) || 0;
