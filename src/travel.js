@@ -551,6 +551,14 @@ export function tripMiles(trip) {
   return (Number(trip.milesBefore) || 0) + roadOf(trip).km / KM;
 }
 
+/** Miles of a road on cattle trails (0 without a mix). */
+const trailMiles = (road) => sumMix(road.mix, (k) => (settingsOf(k).cls === "trail" ? 1 : 0)) / KM;
+/** The share of a trip's miles that was on cattle trails, 0 to 1 (every leg, if it was rerouted): herd.js loses fewer animals there. */
+export function trailShare(trip) {
+  const miles = tripMiles(trip);
+  return miles > 0 ? Math.max(0, Math.min(1, ((Number(trip.trailBefore) || 0) + trailMiles(roadOf(trip))) / miles)) : 0;
+}
+
 /** The road a wagon would take to `toId` from where it is now (parked or on the road) by route `kind`, or null. */
 function roadFrom(state, wagon, toId, now, kind = "shortest") {
   if (!wagon.trip) return wagon.location ? roadBetween(wagon.location, toId, now, kind, state, wagon.uid) : null;
@@ -647,6 +655,7 @@ export function reroute(state, wagonUid, toId, now = state?.clock?.hour, kind = 
   let route = kindOf(kind);
   const here = tripPoint(old, t);
   const legDone = fractionAt(old, t) * roadOf(old).km / KM;
+  const trailBefore = (Number(old.trailBefore) || 0) + fractionAt(old, t) * trailMiles(roadOf(old));
   let road = roadFrom(state, wagon, toId, t, route);
   if (!road && route === "other") { route = "shortest"; road = roadFrom(state, wagon, toId, t); }
   if (!road) return { ok: false, etaH: 0, error: "NO_ROAD" };
@@ -662,6 +671,7 @@ export function reroute(state, wagonUid, toId, now = state?.clock?.hour, kind = 
     to: toId,
     origin: here,
     milesBefore: (Number(old.milesBefore) || 0) + legDone,
+    ...(trailBefore > 0 ? { trailBefore } : {}),
     depart_h: t,
     eta_h: t + roadH + waitLeft,
     events: fired,

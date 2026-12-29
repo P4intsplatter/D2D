@@ -2,9 +2,9 @@
 //
 // Animals ride on the wagon and take up room like anything else. Once one is aboard and there is no room for the next, up to
 // TUNING.max more may run alongside: they weigh nothing on the wagon and need no loading, but each trip there is a chance
-// that one of them is lost. They are part of w.cargo like the rest; w.herd = { good: how many of them run alongside }.
+// that one of them is lost: less on cattle trails, which are made for them (the owner, 28 Dec 2026). They are part of w.cargo like the rest; w.herd = { good: how many of them run alongside }.
 // Cargo is taken away in many places (sold, stolen, delivered), so what is read here never counts more than there are.
-export const TUNING = { max: 4, risk: 0.2 }; // a wagon's most alongside, all kinds together; the chance of losing one, each trip
+export const TUNING = { max: 4, risk: 0.2 }; // a wagon's most alongside, all kinds together; the chance of losing one, each trip off the cattle trails
 export const STORIES = [ // the owner's words
   'You lost unsecured livestock to a thief in the night.',
   'One of your animals ran off along the way.',
@@ -44,11 +44,11 @@ export function less(w, good) {
   if (!Object.keys(w.herd).length) delete w.herd;
 }
 
-/** At the end of a trip: one animal may be lost. { good, text } or null. */
-export function rollLoss(w, rng) {
+/** At the end of a trip: one animal may be lost, the less likely the larger the `trail` share (0 to 1) of its miles on cattle trails. { good, text } or null. */
+export function rollLoss(w, rng, trail = 0) {
   tidy(w);
   const all = Object.entries((w && w.herd) || {}).flatMap(([good, n]) => Array(n).fill(good));
-  if (!all.length || rng() >= TUNING.risk) return null;
+  if (!all.length || rng() >= TUNING.risk * (1 - trail)) return null;
   const good = all[Math.floor(rng() * all.length)], text = STORIES[Math.floor(rng() * STORIES.length)];
   less(w, good);
   if (w.cargo[good] > 1) w.cargo[good] -= 1;

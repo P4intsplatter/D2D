@@ -5,6 +5,9 @@ import * as stateMod from '../src/state.js';
 import * as sim from '../src/sim.js';
 import * as economy from '../src/economy.js';
 import * as loading from '../src/loading.js';
+import * as travel from '../src/travel.js';
+import { hourOf } from '../src/clock.js';
+import { mulberry32 } from '../src/config.js';
 import * as herd from '../src/herd.js';
 
 const data = loadData(); initEngine(data);
@@ -71,5 +74,20 @@ const reload = (s) => stateMod.migrate(JSON.parse(JSON.stringify(s)));
   assert.deepEqual([...told].sort(), [...herd.STORIES].sort(), 'all three stories are told');
   for (let seed = 1; seed <= 40; seed++) assert.equal(trip(seed, false).lost.length, 0);
   assert.deepEqual(trip(9, true).lost, trip(9, true).lost);
+}
+
+{ // cattle trails: the chance shrinks by the share of the trip's miles on them, to none on a trip wholly on trails
+  const rate = (trail) => { let lost = 0; const rng = mulberry32(3); for (let i = 0; i < 4000; i++) if (herd.rollLoss({ cargo: { [cow]: 5 }, herd: { [cow]: 4 } }, rng, trail)) lost++; return lost / 4000; };
+  assert.ok(Math.abs(rate(0) - 0.2) < 0.02 && Math.abs(rate(0.5) - 0.1) < 0.02); assert.equal(rate(1), 0);
+
+  const at = (from, to, y) => { const s = stateMod.newGame(5); s.clock.hour = hourOf(y, 7, 10); s.wagons[0].location = from; assert.ok(travel.startTrip(s, s.wagons[0].uid, to).ok); return { s, w: s.wagons[0] }; };
+  assert.ok(travel.trailShare(at('dodge_city', 'san_antonio', 1882).w.trip) > 0.98, 'the Western Trail');
+  assert.equal(travel.trailShare(at('denver', 'pueblo', 1882).w.trip), 0);
+  const { s, w } = at('dodge_city', 'san_antonio', 1882), half = Math.round((w.trip.depart_h + w.trip.eta_h) / 2); // sent on elsewhere: the trail behind it still counts
+  assert.ok(travel.reroute(s, w.uid, 'galveston', half).ok);
+  const total = travel.tripMiles(w.trip), share = travel.trailShare(w.trip);
+  assert.ok(w.trip.trailBefore > 250 && share >= w.trip.trailBefore / total - 1e-9 && share < 1, `${share} of ${total} miles`);
+  assert.equal(travel.trailShare(reload(s).wagons[0].trip), share, 'and it is kept in the save');
+  delete w.trip.road.mix; delete w.trip.trailBefore; assert.equal(travel.trailShare(w.trip), 0, 'a trip from an old save');
 }
 console.log('herd.test.js OK');

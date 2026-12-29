@@ -75,6 +75,7 @@
 - **Checkers fills an upright phone.** The whole barrel, from a second drawing by the owner, stands under the board and sinks into shadow at the bottom of the screen, where there was empty paper before.
 - **New roads.** The owner drew the wagon roads and cattle trails afresh: 224 roads in place of the atlas's tangle of parallel lines, on the map and for travel. Many long ways round are gone, above all in the Southwest and Montana, and every town has a road from the first day. A wagon already on the road finishes its trip on the old one. A snowed-in pass now shuts only the road over the summit. (`tools/roads_drawn.geojson`, `docs/MAP.md`)
 - **Every road has its own danger and weather,** set by the owner. Some roads are patrolled, others are shorter but risky or notorious. Hot roads are worst in summer, cold and wet ones in winter, and hard weather slows and wears the wagon. The route list shows danger and weather separately, and the Safest route now really looks for a safer road. (`src/road_settings.js`, `docs/ROADS.md`)
+- **Cattle trails are good for livestock.** An animal running alongside is less likely to be lost the more of the trip follows cattle trails, and never on a trip that keeps to them the whole way.
 
 ## 2.0-alpha.20 (24 Dec 2026: Town Locales and specialties, the Notebook, bulletin boards, Moving Up, hats, loading, Dev Tools, map fixes)
 - 20 goods have new engraved pictures by the owner (`docs/COMMODITY_ART.md`).

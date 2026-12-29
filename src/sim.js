@@ -122,7 +122,7 @@ sched.register('arrive', (state, ev, ctx) => {
   press.read(state);
   const changed = press.knownStatus(state, trip.to) !== expected; // the map was out of date about this town
   ctx.notice({ type: 'arrival', uid, from: trip.from, to: trip.to, ups, worn, changed });
-  const strayed = herd.rollLoss(w, ctx.rngFor('herd', uid, ev.at)); // animals that ran alongside
+  const strayed = herd.rollLoss(w, ctx.rngFor('herd', uid, ev.at), travel.trailShare(trip)); // animals that ran alongside
   if (strayed) ctx.notice({ type: 'stock_lost', uid, ...strayed });
   economy.settleHerd(w);
   const gone = guards.rollDesertion(state, uid, trip.to, ctx.rngFor('guards', uid, ev.at), ev.at);
