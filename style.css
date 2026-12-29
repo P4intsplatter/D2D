@@ -491,13 +491,13 @@ h2,h3,h4{font-weight:700}
   background-color:var(--leather);background-image:var(--splash-art),radial-gradient(ellipse at 50% 30%,#7A5232 0%,#3E2615 75%);
   background-size:cover;background-position:center;padding:0 16px;color:var(--parch)}
 .splash[hidden]{display:none}
-.sp-card{width:100%;max-width:380px;min-height:100%;height:max-content;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:max(16px,11.8vh) 0 10px} /* spacing from the owner's mock-up of 28 Dec 2026 (384 x 693): name, picture, words and Resume Trail together, New Game and Load Game low down, the version last */
+.sp-card{width:100%;max-width:380px;min-height:100%;height:max-content;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:max(14px,2.6vh) 0 10px} /* order from the owner's mock-up of 28 Dec 2026 (384 x 693): name, picture, words and Resume Trail together, New Game and Load Game low down, the version last */
 .sp-mid{width:100%;margin:7px 0 auto}
-.sp-art{flex:none;width:min(100vw - 32px,640px,80vh);padding:5px;background:var(--paper) var(--grain);border:1px solid var(--gold);border-radius:3px;box-shadow:0 4px 12px rgba(0,0,0,.45)} /* an engraving printed on the paper; on a wide screen it is wider than the buttons */
-.sp-art img{display:block;width:100%;height:auto;mix-blend-mode:multiply}
+.sp-art{flex:none;width:min(100vw - 32px,640px,max(230px,(100dvh - var(--rest,382px))*.975));padding:5px;background:var(--paper) var(--grain);border:1px solid var(--gold);border-radius:3px;box-shadow:0 4px 12px rgba(0,0,0,.45)} /* the owner's photo of a trader in a plaza, nearly square: as wide as the phone, or as tall as the rest of the screen leaves room for (--rest is everything else; the question "Start a new game?" is taller than the menu) */
+.sp-card.ask{--rest:404px}
+.sp-art img{display:block;width:100%;height:auto}
 .splash h1{margin-bottom:9px;font:700 46px/1.05 var(--display);color:var(--gold);text-shadow:0 3px 0 rgba(0,0,0,.35)}
 .sp-tag{font-size:21px;line-height:1.25;opacity:.9}
-.sp-tag em{font-style:italic;margin-right:.14em}
 .sp-sub{font:italic 400 24px var(--display);color:var(--gold)}
 .sp-menu{width:100%;display:flex;flex-direction:column;gap:10px}
 .sp-mid p+.sp-menu{margin-top:14px}
@@ -505,7 +505,7 @@ h2,h3,h4{font-weight:700}
 .splash .sp-go{background:var(--gold);color:var(--ink);border:3px solid var(--sign-ink)}
 .splash .sp-go:hover:not([disabled]){background:#C2A871}
 /* half the size of Resume Trail's row, with the same space beside and between them; ::after keeps them easy to tap */
-.sp-row{flex:none;width:calc(100% + 32px);display:flex;justify-content:space-evenly;margin:22px 0 28px}
+.sp-row{flex:none;width:calc(100% + 32px);display:flex;justify-content:space-evenly;margin:14px 0 16px}
 .sp-row .btn{position:relative;width:calc((100% - 44px)/4);min-height:26px;padding:0;font-size:14px;line-height:1;border-radius:6px;box-shadow:0 3px 7px rgba(0,0,0,.5)}
 .sp-row .btn::after{content:'';position:absolute;inset:-13px -20px}
 .splash .btn.alt{background:transparent;color:var(--parch);border:2px solid var(--parch)}

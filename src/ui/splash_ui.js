@@ -45,10 +45,10 @@ function render() {
     : has ? `<div class="sp-menu"><button class="btn sp-go" data-do="continue">Resume Trail</button>
         <p class="sp-sum">Level ${s.level} | ${money(s.cash)} | ${s.wagons} wagon${s.wagons === 1 ? '' : 's'}${saved ? `<br>Saved ${esc(saved)}` : ''}</p></div>`
     : '<div class="sp-menu"><button class="btn sp-go" data-do="new">New Game</button></div>';
-  el.innerHTML = `<div class="sp-card">
+  el.innerHTML = `<div class="sp-card${ask ? ' ask' : ''}">
     <h1>Dust to Dollars</h1>
-    <div class="sp-art"><img src="art/title.webp" alt="" width="1200" height="450" onerror="this.parentElement.hidden=true"></div>
-    <p class="sp-tag">Buy low, sell high.<br>Manifest <em>your</em> destiny.</p>
+    <div class="sp-art"><img src="art/title.webp" alt="" width="1080" height="1108" onerror="this.parentElement.hidden=true"></div>
+    <p class="sp-tag">Buy low, sell high.<br>Manifest your destiny.</p>
     <div class="sp-mid">${inner}</div>
     ${ask ? '' : `<div class="sp-row">${has ? '<button class="btn alt" data-do="new">New Game</button>' : ''}<button class="btn alt" data-do="load">Load Game</button></div>`}
     <small class="sp-ver">Version ${GAME_VERSION}</small></div>`;
