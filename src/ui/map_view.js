@@ -4,8 +4,9 @@
 // MapLibre handles panning and zooming; the overlay only draws and lets taps through.
 import { ART, upright } from './fmt.js';
 import { tinted } from './borders.js';
+import { tintLayer } from './tint_layer.js';
 import { toast } from './dialog.js';
-import { frameWidth, holdView, drawFrame } from './map_frame.js';
+import { frameWidth, holdView, margins, drawPaper, drawFrame } from './map_frame.js';
 import { FRAME, viewOf, turn, frameOf, sideways } from './wagon_sprite.js';
 
 const INK = '#2E2A22', PAPER = '#F0E4C6', LABEL = '700 15px "EB Garamond", Garamond, Georgia, serif';
@@ -24,8 +25,6 @@ const MAX_DPR = 2; // phones at 2.6-3.5x draw at 2x: far fewer pixels for every 
 const RASTER_FADE_MS = 150;
 const byZoom = (...stops) => ['interpolate', ['linear'], ['zoom'], ...stops];
 const BORDER_INK = { 'line-color': '#3F3B3A', 'line-width': byZoom(4, 0.6, 6, 0.9, 10, 1.4), 'line-opacity': 0.7 };
-const BORDER_TINT = { 'line-width': byZoom(4, 3.4, 6, 5.5, 10, 10), 'line-offset': byZoom(4, 1.7, 6, 2.75, 10, 5), 'line-opacity': 0.5 }; // offset = half the width: the band starts at the line
-const TINT_SMOOTH = 2.5; // px: a brush does not follow every bend of a river, and a band that did would overlap itself
 // Squares kept in memory per layer, as screens' worth of zoom levels (MapLibre's default is 5): zooming out and back in
 // reuses them instead of fetching again. The map spans zooms 4 to 10.
 const TILE_CACHE_ZOOMS = 7;
@@ -36,15 +35,16 @@ const MOVE_PX = 0.5, MAX_FPS = 30, REFRESH_MS = 500; // overlay: redraw when a w
 const LOOK_PX = 14; // a wagon faces the way its trail runs from this far behind it to this far ahead, on screen
 const STILL = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-let api, S, N = 0, wrap, cv, ctx, map = null, ready = false, failed = '';
+let api, S, N = 0, wrap, cv, ctx, map = null, ready = false, styled = false, failed = ''; // ready: the map has opened; styled: its layers can be changed
 let cw = 0, ch = 0, dpr = 1, dirty = true, lastSel = null, lastFocus = null, lastRoute = '', lastHome = '', lastDay = -1, opened = false;
-let lastDraw = 0, drawnWagons = [], creeks = null; // creeks: { zoom, url } until the creek names are loaded
+let lastDraw = 0, drawnWagons = [], creekNames = null, creeks = null; // creekNames: { zoom, url }; creeks: the same until they are loaded
 const walks = new Map(); // wagons on the road: uid -> { shown: its view (wagon_sprite.js), lon, lat, moved: when it last moved, ms, phase: ms, so that they do not step in time }
 let afterDraw = null; // map_panel.js keeps its popup beside the town
 let reveal = null, homeBtn = null; // reveal: { id, until } a town just tapped, kept in view if the panel then covers it
+const tintBands = tintLayer('border-tints');
 let pts = [], byId = new Map(), political = null, shownRoutes = '', shownMonth = 0, shownSnapshot = null;
 let preview = { key: '', road: null, others: [], shut: [] };
-let bounds = [[-125, 25], [-93.5, 49]];
+let bounds = [[-125, 25], [-93.5, 49]], edge = null, outer = null; // the map; where its frame lies; and as far as the farthest zoom shows
 const imgs = {};
 const CROSSHAIR = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5V7M12 17v4.5M2.5 12H7M17 12h4.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>';
 
@@ -148,12 +148,12 @@ function showWagon() {
 const dayNum = (d) => d.year * 10000 + d.month * 100 + d.day;
 const activeOn = (fc, day) => ({ type: 'FeatureCollection', features: fc.features.filter((f) => f.properties.fromDay <= day && day < f.properties.toDay) });
 // Borders are stored once per unique line (format dated-lines-v1); decode only the snapshot in force on `day`: the thin
-// line (fc) and the bands of colour along it, one to a territory (borders.js).
+// line (fc) and the colours along it, one to a territory (borders.js).
 function boundaryOn(data, labels, day) {
   const s = data.snapshots.find((f) => f.properties.fromDay <= day && day < f.properties.toDay);
-  if (!s) return { id: null, fc: { type: 'FeatureCollection', features: [] }, bands: { type: 'FeatureCollection', features: [] } };
-  const { lines, bands } = tinted(s.lineIds.map((i) => data.features[i].geometry.coordinates), activeOn(labels, day).features);
-  return { id: s.properties.id, bands, fc: { type: 'FeatureCollection', features: [{ type: 'Feature', id: s.id, properties: s.properties, geometry: { type: 'MultiLineString', coordinates: lines } }] } };
+  if (!s) return { id: null, fc: { type: 'FeatureCollection', features: [] }, tints: [] };
+  const { lines, tints } = tinted(s.lineIds.map((i) => data.features[i].geometry.coordinates), activeOn(labels, day).features);
+  return { id: s.properties.id, tints, fc: { type: 'FeatureCollection', features: [{ type: 'Feature', id: s.id, properties: s.properties, geometry: { type: 'MultiLineString', coordinates: lines } }] } };
 }
 
 const routeFilter = (mode, year) => ['all', ['==', ['get', 'mode'], mode], ['!=', ['get', 'basis'], 'schematic-rail-reference'], ['!=', ['get', 'basis'], 'gameplay-corridor'], ['<=', ['get', 'fromYear'], year], ['>', ['get', 'toYear'], year]];
@@ -163,7 +163,7 @@ const basisFilter = (basis, year) => ['all', ['==', ['get', 'basis'], basis], ['
 const notToCamp = (year, camps) => ['!', ['in', ['concat', ['get', 'sourceId'], ':', ['to-string', ['get', 'sourceKey']]], ['literal', api.trailsOnlyTo(year, camps)]]];
 
 function applyDate(force = false) {
-  if (!map || !ready) return;
+  if (!map || !ready || !styled) return;
   const d = api.mapDate(), day = dayNum(d);
   const camps = pts.map((p) => p.t.id).filter((id) => !api.isActive(id)), routes = d.year + camps.join();
   if (force || routes !== shownRoutes) {
@@ -186,7 +186,7 @@ function applyDate(force = false) {
       const b = boundaryOn(political.boundaries, political.labels, day);
       shownSnapshot = b.id;
       map.getSource('political-boundaries').setData(b.fc);
-      map.getSource('border-tints').setData(b.bands);
+      tintBands.set(b.tints);
       map.getSource('political-labels').setData(activeOn(political.labels, day));
       const historical = ['all', ['<=', ['get', 'fromDay'], day], ['>', ['get', 'toDay'], day]];
       map.setFilter('political-boundaries', historical);
@@ -241,7 +241,7 @@ async function startMap(holder) {
   if (creekLayer) {
     style.sources['stream-name-anchors-minor'] = { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: names.attribution };
     creekLayer.source = 'stream-name-anchors-minor';
-    creeks = { zoom: (creekLayer.minzoom || 0) - 0.3, url: base + STREAM_TILES + 'labels-minor.geojson' };
+    creekNames = { zoom: (creekLayer.minzoom || 0) - 0.3, url: base + STREAM_TILES + 'labels-minor.geojson' };
   }
   style.glyphs = base + style.glyphs; style.sprite = base + style.sprite;
   for (const src of Object.values(style.sources)) {
@@ -258,11 +258,10 @@ async function startMap(holder) {
   style.sources['political-labels'].data = activeOn(labels, day);
   // borders as on the hand-tinted maps of the time: a fine ink line, and inside it each territory's own colour. Nothing
   // brown and dashed: that is what the trails look like.
-  style.sources['border-tints'] = { type: 'geojson', data: b.bands, tolerance: TINT_SMOOTH };
-  const at = style.layers.findIndex((l) => l.id === 'political-boundaries');
-  Object.assign(style.layers[at].paint, BORDER_INK);
-  delete style.layers[at].paint['line-dasharray'];
-  style.layers.splice(at, 0, { id: 'border-tints', type: 'line', source: 'border-tints', layout: { 'line-join': 'round', 'line-cap': 'butt' }, paint: { 'line-color': ['get', 'color'], ...BORDER_TINT } });
+  const borderLine = style.layers.find((l) => l.id === 'political-boundaries');
+  Object.assign(borderLine.paint, BORDER_INK);
+  delete borderLine.paint['line-dasharray'];
+  tintBands.set(b.tints);
   const [w, s, e, n] = style.sources.summer.bounds; bounds = [[w, s], [e, n]];
 
   // Outside the frame there is only parchment: it covers what the atlas draws past its own edge, terrain and lines alike.
@@ -270,9 +269,16 @@ async function startMap(holder) {
   style.sources.surround = { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [world, hole] } } };
   style.layers.push({ id: 'surround', type: 'fill', source: 'surround', paint: { 'fill-pattern': 'parchment', 'fill-antialias': false } });
 
-  const edge = [[w, s], [e, NORTH_EDGE]], outer = [[w - 4, s - 3], [e + 4, n + 3]];
+  edge = [[w, s], [e, NORTH_EDGE]]; outer = [[w - 4, s - 3], [e + 4, n + 3]];
+  window.addEventListener('online', () => { for (const t of failedTiles.values()) if (t.timer) { t.tries = 0; reloadTile(t); } });
+  openMap(holder, style);
+}
+
+/** Makes the map. `view` = { center, zoom } to open at, or null: the active wagon's town. */
+function openMap(holder, style, view = null) {
+  creeks = creekNames; styled = false;
   map = new maplibregl.Map({
-    container: holder, style, bounds, fitBoundsOptions: { padding: 10 },
+    container: holder, style, ...(view || { bounds, fitBoundsOptions: { padding: 10 } }),
     // the map's credits are on the Settings screen (settings_ui.js), not on the map
     minZoom: MIN_ZOOM, maxZoom: MAX_ZOOM, maxBounds: outer,
     transformCameraUpdate: (v) => ({ center: new maplibregl.LngLat(...holdView([v.center.lng, v.center.lat], v.zoom, v.width, v.height, edge, outer, MIN_ZOOM, dock())) }), // closer in, the view stays by the frame
@@ -280,21 +286,42 @@ async function startMap(holder) {
     attributionControl: false, pixelRatio: Math.min(window.devicePixelRatio || 1, MAX_DPR),
     maxTileCacheZoomLevels: TILE_CACHE_ZOOMS,
   });
+  map.on('style.load', () => { map.addLayer(tintBands, 'political-boundaries'); styled = true; applyDate(true); loadCreeks(); });
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
   map.on('move', () => { dirty = true; });
   map.on('render', () => { if (dirty) draw(); }); // keep the marks glued to the base while it moves
-  map.on('zoom', () => {
-    if (!creeks || map.getZoom() < creeks.zoom) return;
-    map.getSource('stream-name-anchors-minor').setData(creeks.url); creeks = null;
-  });
+  map.on('zoom', loadCreeks);
   map.on('click', (ev) => tap(ev.point.x, ev.point.y));
   map.on('error', (ev) => { if (!retryTile(ev)) console.error('Map:', (ev && ev.error) || ev); });
-  window.addEventListener('online', () => { for (const t of failedTiles.values()) if (t.timer) { t.tries = 0; reloadTile(t); } });
   map.on('load', () => {
-    ready = true; applyDate(true); if (cw) openOnWagon(); dirty = true;
+    if (!ready) { ready = true; applyDate(true); if (cw) openOnWagon(); }
+    dirty = true;
     homeBtn.hidden = false; // the wagon button needs a map to move (none in the no-WebGL fallback)
   });
+  // A phone may take the graphics card away from a page in the background. MapLibre 5.6 goes on using what it had on the
+  // card before, and draws nothing: so once the card is back, a new map takes the old one's place, at the same view.
+  map.on('webglcontextrestored', () => {
+    const at = ready ? { center: map.getCenter(), zoom: map.getZoom() } : null;
+    for (const t of failedTiles.values()) clearTimeout(t.timer);
+    failedTiles.clear();
+    try { map.remove(); openMap(holder, style, at); } catch (e) { noMap(e); }
+  });
+}
+
+function loadCreeks() {
+  if (!creeks || !styled || map.getZoom() < creeks.zoom) return;
+  map.getSource('stream-name-anchors-minor').setData(creeks.url); creeks = null;
+}
+
+/** The map cannot be drawn: the towns alone, on plain paper. */
+function noMap(e) {
+  console.error(e);
+  failed = e.message; map = null; ready = false; homeBtn.hidden = true;
+  const p = wrap.querySelector('.map-error'); p.textContent = `${failed} Towns are still shown and can be picked.`; p.hidden = false;
+  cv.style.pointerEvents = 'auto';
+  cv.addEventListener('click', (ev) => { const r = cv.getBoundingClientRect(); tap(ev.clientX - r.left, ev.clientY - r.top); });
+  dirty = true;
 }
 
 export function mount(root, state, a) {
@@ -309,14 +336,7 @@ export function mount(root, state, a) {
   byId = new Map(pts.map((p) => [p.t.id, p]));
   new ResizeObserver(resize).observe(root);
   if (document.fonts) document.fonts.load(LABEL).then(() => { dirty = true; }, () => {}); // canvas text does not wait for a web font
-  startMap(holder).catch((e) => {
-    console.error(e);
-    failed = e.message; map = null; ready = false;
-    const p = root.querySelector('.map-error'); p.textContent = `${failed} Towns are still shown and can be picked.`; p.hidden = false;
-    cv.style.pointerEvents = 'auto';
-    cv.addEventListener('click', (ev) => { const r = cv.getBoundingClientRect(); tap(ev.clientX - r.left, ev.clientY - r.top); });
-    dirty = true;
-  });
+  startMap(holder).catch(noMap);
 }
 
 function tap(x, y) {
@@ -417,7 +437,9 @@ function draw() {
 
   if (map && ready) { // first, so that towns by the edge stand over it
     const nw = project([bounds[0][0], NORTH_EDGE]), se = project([bounds[1][0], bounds[0][1]]);
-    drawFrame(ctx, { l: nw.x, t: nw.y, r: se.x, b: se.y }, frameWidth(zoom(), MIN_ZOOM, MAX_ZOOM), cw, ch, dpr, img, stamp);
+    const box = { l: nw.x, t: nw.y, r: se.x, b: se.y };
+    drawPaper(ctx, box, margins(cw, ch, edge, outer, MIN_ZOOM), cw, ch, dpr, img, stamp);
+    drawFrame(ctx, box, frameWidth(zoom(), MIN_ZOOM, MAX_ZOOM), cw, ch, dpr, img, stamp);
   }
 
   const aw = api.activeWagon();

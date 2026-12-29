@@ -1,5 +1,6 @@
 // map_frame.js: the engraved frame around the map (docs/MAP.md, "The frame"). It lies just outside the map's edge and
 // grows far more slowly than the map does. The owner's two drawings: a corner, and a strip of four repeats.
+// Around it lies the worn edge of the owner's sheet of paper, the same size at every zoom.
 import { ART } from './fmt.js';
 
 const THIN = 18, GROWS = 3; // px wide with the whole map in view, and how many times that at the closest zoom
@@ -16,20 +17,73 @@ export function repeats(len, t) {
   return { n, size: len / (n + 0.5) };
 }
 
+const SHEET = 627, DEEP = 105, CALM = 120, OFF = 2; // the sheet's picture: px across, how far in its folds reach, the length of the plain piece that repeats, and px from the edge of the farthest view
+const CALM_AT = { t: 265, r: 280, b: 280, l: 190 }; // where the plain piece starts on each side, from its left or its top
+
+/** The plain pieces that make a side of the sheet `len` long: { n, size }. They lie back to back, every other one mirrored,
+ *  so that each joins the next; an odd number ends as the picture goes on. */
+export function plain(len) {
+  const room = Math.max(1, len - SHEET + CALM), n = Math.max(1, 2 * Math.round((room / CALM - 1) / 2) + 1);
+  return { n, size: room / n };
+}
+
 const mercator = ([lon, lat]) => ({ x: (lon + 180) / 360, y: 0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI) }); // 0 to 1 across the world
 const middle = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v)));
+
+const worldSize = (w, h, a, b, minZoom) => Math.max(512 * 2 ** minZoom, w / (b.x - a.x), h / (a.y - b.y)); // in px, with the whole map in view
+
+/** The px between the map's edge and the end of the farthest view, on each side, in a view `w` by `h`: { l, t, r, b }. */
+export function margins(w, h, edge, outer, minZoom) {
+  const [a, b] = edge.map(mercator), [oa, ob] = outer.map(mercator), far = worldSize(w, h, oa, ob, minZoom);
+  return { l: (a.x - oa.x) * far, t: (b.y - ob.y) * far, r: (ob.x - b.x) * far, b: (oa.y - a.y) * far };
+}
 
 /** Keeps the view by the frame: the center [lon, lat] nearest to `center` that shows no more parchment past the map's edge,
  *  in px, than the farthest zoom does. `edge` and `outer` = [[west, south], [east, north]]: the map's edge, and as far as
  *  the farthest zoom shows. `low` = px at the bottom of the view that a card covers. */
 export function holdView(center, zoom, w, h, edge, outer, minZoom, low = 0) {
   const c = mercator(center), [a, b] = edge.map(mercator), [oa, ob] = outer.map(mercator), size = 512 * 2 ** zoom;
-  const far = Math.max(512 * 2 ** minZoom, w / (ob.x - oa.x), h / (oa.y - ob.y)); // the world's size in px with the whole map in view
+  const far = worldSize(w, h, oa, ob, minZoom);
   if (size <= far) return center;
   const k = far / size, hw = w / 2 / size, hh = h / 2 / size;
   const x = middle(c.x, a.x - (a.x - oa.x) * k + hw, b.x + (ob.x - b.x) * k - hw);
   const y = middle(c.y, b.y - (b.y - ob.y) * k + hh, a.y + (oa.y - a.y) * k + low / size - hh);
   return [x === c.x ? center[0] : x * 360 - 180, y === c.y ? center[1] : (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI];
+}
+
+/** Draws the paper's worn edge: the corners as they are, and between them the plain piece of each side, repeated. `gap` =
+ *  px from the map to the sheet's end (margins); the rest as for drawFrame, which draws over it. */
+export function drawPaper(ctx, box, gap, cw, ch, dpr, img, stamp) {
+  const m = img(ART.frame.paper);
+  if (!m) return;
+  const snap = (v) => Math.round(v * dpr) / dpr;
+  const l = snap(box.l - gap.l + OFF), t = snap(box.t - gap.t + OFF), r = snap(box.r + gap.r - OFF), b = snap(box.b + gap.b - OFF);
+  if (l + DEEP <= 0 && t + DEEP <= 0 && r - DEEP >= cw && b - DEEP >= ch) return; // out of view
+  const sheet = stamp(m, SHEET, SHEET), k = sheet.width / SHEET;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, cw, ch); ctx.rect(box.l, box.t, box.r - box.l, box.b - box.t); ctx.clip('evenodd'); // never over the map
+  // One side: `from` its start, `len` its length, `deep` where it lies across, `skip` px at each end that another side draws.
+  const side = (flat, from, len, deep, inPicture, calm, skip) => {
+    if (deep + DEEP < 0 || deep > (flat ? ch : cw)) return;
+    const put = (s0, s1, d0, d1, back) => {
+      const a = snap(from + d0), z = snap(from + d1);
+      if (z <= 0 || a >= (flat ? cw : ch)) return;
+      ctx.save();
+      if (back) { if (flat) { ctx.translate(a + z, 0); ctx.scale(-1, 1); } else { ctx.translate(0, a + z); ctx.scale(1, -1); } }
+      if (flat) ctx.drawImage(sheet, s0 * k, inPicture * k, (s1 - s0) * k, DEEP * k, a, deep, z - a, DEEP);
+      else ctx.drawImage(sheet, inPicture * k, s0 * k, DEEP * k, (s1 - s0) * k, deep, a, DEEP, z - a);
+      ctx.restore();
+    };
+    const { n, size } = plain(len), end = calm + CALM, seen = flat ? cw : ch;
+    put(skip, calm, skip, calm);
+    for (let i = Math.max(0, Math.floor((-from - calm) / size)); i < n && from + calm + i * size < seen; i++) put(calm, end, calm + i * size, calm + (i + 1) * size, i % 2);
+    put(end, SHEET - skip, calm + n * size, len - skip);
+  };
+  side(true, l, r - l, t, 0, CALM_AT.t, 0);
+  side(true, l, r - l, b - DEEP, SHEET - DEEP, CALM_AT.b, 0);
+  side(false, t, b - t, l, 0, CALM_AT.l, DEEP);
+  side(false, t, b - t, r - DEEP, SHEET - DEEP, CALM_AT.r, DEEP);
+  ctx.restore();
 }
 
 /** Draws the frame. `box` = the map's edge on screen, { l, t, r, b } in px; `img` gives a picture once it has loaded, and

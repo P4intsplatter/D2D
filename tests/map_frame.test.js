@@ -1,7 +1,7 @@
 // The frame around the map (src/ui/map_frame.js): how wide it is, and repeats that fill each side exactly.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { frameWidth, repeats, holdView } from '../src/ui/map_frame.js';
+import { frameWidth, repeats, holdView, margins, plain } from '../src/ui/map_frame.js';
 import { ART } from '../src/ui/fmt.js';
 
 const thin = frameWidth(4, 4, 10);
@@ -14,6 +14,14 @@ for (const [len, t] of [[717, 18], [702, 18], [45875, 54], [2868, 26], [30, 18]]
   assert.ok(Number.isInteger(n) && n >= 1);
   assert.ok(Math.abs((n + 0.5) * size - len) < 1e-6, 'fills the side');
   if (len > 700) assert.ok(Math.abs(size / ((t * 120) / 108) - 1) < 0.02, 'hardly stretched');
+}
+
+// the paper's edge: an odd number of plain pieces, every other one mirrored, fills the room between the corners
+for (const len of [627, 850, 895, 1600, 5000, 46000]) {
+  const { n, size } = plain(len);
+  assert.ok(n >= 1 && n % 2 === 1, 'odd, so that the last piece meets the corner');
+  assert.ok(Math.abs(n * size - (len - 627 + 120)) < 1e-6, 'fills the side');
+  if (len > 800) assert.ok(size > 120 * 0.6 && size < 120 * 1.7, 'not stretched out of shape');
 }
 
 // the view stays by the frame
@@ -33,8 +41,13 @@ for (const [w, h] of [[375, 720], [686, 724], [1600, 900]]) {
     assert.ok(Math.abs(again[0] - lon) < 1e-9 && Math.abs(again[1] - lat) < 1e-9, 'held once is held');
   }
 }
+for (const [w, h] of [[375, 720], [686, 724], [1600, 900]]) {
+  const gap = margins(w, h, edge, outer, 4), [lon] = hold([-129, 52], 9, w, h);
+  assert.ok(Math.abs(pxEast(-125, 9) - (pxEast(lon, 9) - w / 2) - gap.l) < 0.01, 'the paper ends where the panning does');
+  for (const side of Object.values(gap)) assert.ok(side > frameWidth(10, 4, 10) + 10, 'and shows past the frame at the closest zoom');
+}
 assert.ok(hold([-97, 22], 8, 375, 720, 200)[1] < hold([-97, 22], 8)[1], 'a card at the bottom leaves room to pull the coast above it');
 
 const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-for (const f of ['src/ui/map_frame.js', ART.frame.corner, ART.frame.edge]) assert.ok(sw.includes(`"${f}"`), `${f} works offline`);
+for (const f of ['src/ui/map_frame.js', ART.frame.corner, ART.frame.edge, ART.frame.paper]) assert.ok(sw.includes(`"${f}"`), `${f} works offline`);
 console.log('map_frame: ok');

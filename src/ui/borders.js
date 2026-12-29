@@ -43,12 +43,12 @@ export function tintOf(p) {
   return TINT_OF[p.jurisdictionId] || TINT_OF[p.jurisdictionId.split('_')[0]];
 }
 
-/** What the map draws for the border lines and labels of one day: { lines: the thin line, bands: GeoJSON, one feature to a
- *  place with `color`, its lines running with the place on their right }. */
+/** What the map draws for the border lines and labels of one day: { lines: the thin line, tints: one to a
+ *  place, [{ place, color, runs }] (sidesOf), for the bands of colour (tint_layer.js) }. */
 export function tinted(atlasLines, labels) {
   const kept = withoutScraps(atlasLines), lines = [...kept, ...canadaGaps(kept)];
   const sides = sidesOf(lines, labels.map((f) => ({ place: f.properties, at: f.geometry.coordinates })));
-  return { lines, bands: { type: 'FeatureCollection', features: sides.map((s) => ({ type: 'Feature', properties: { place: s.place.name, color: TINTS[tintOf(s.place)] }, geometry: { type: 'MultiLineString', coordinates: s.lines } })) } };
+  return { lines, tints: sides.map((s) => ({ place: s.place.name, color: TINTS[tintOf(s.place)], runs: s.runs })) };
 }
 const LAKE_WOODS = -95.15, BLAINE = [-122.757, CANADA]; // the 49th parallel's two ends; the atlas left gaps between them
 const MIDDLE = [-108, 40], OUT = 1.6; // the frame round the network: its loose ends (coast, east edge), pushed outward
@@ -74,7 +74,8 @@ function inside([x, y], ring) {
   return hit;
 }
 
-/** The border lines sorted by whose they are: [{ place, lines }], each line running with that place on its right.
+/** The border lines sorted by whose they are: [{ place, runs }], the runs [{ pts, real }] once round the place with it on their
+ *  right, `real` false for the frame's, which close its shape where it has no border.
  *  `lines`: a whole network (withoutScraps and canadaGaps). `labels`: [{ place, at: [lon, lat] }], one inside each place. */
 export function sidesOf(lines, labels) {
   const used = new Map();
@@ -104,11 +105,7 @@ export function sidesOf(lines, labels) {
     if (area >= 0) continue; // the outside of the frame
     const label = labels.find((l) => inside(l.at, ring));
     if (!label) continue; // Canada, Mexico and Greer County, which two places claimed
-    // join the pieces that follow on, so that the band turns corners without a break
-    const at = face.findIndex((w) => !w.real), run = at < 0 ? face : [...face.slice(at), ...face.slice(0, at)], mine = [];
-    let open = null;
-    for (const w of run) { if (!w.real) open = null; else if (open) open.push(...w.pts.slice(1)); else mine.push(open = [...w.pts]); }
-    out.push({ place: label.place, lines: mine });
+    out.push({ place: label.place, runs: face.map(({ pts, real }) => ({ pts, real })) });
   }
   return out;
 }

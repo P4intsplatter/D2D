@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { withoutScraps, canadaGaps, sidesOf, tintOf, tinted, TINTS } from '../src/ui/borders.js';
+import { shapeAt, bandWidth } from '../src/ui/tint_layer.js';
+
+const bordersOf = (side) => side.runs.filter((r) => r.real).map((r) => r.pts);
 
 { // a long line in two pieces stays whole, a loose scrap goes, and a short piece of the Canadian border stays
   const a = [[-110, 41], [-109, 41]], b = [[-109, 41], [-109, 41.1]], scrap = [[-123, 47.05], [-122.98, 47.06]], north = [[-117.4, 49], [-117.2, 49.001]];
@@ -25,7 +28,7 @@ import { withoutScraps, canadaGaps, sidesOf, tintOf, tinted, TINTS } from '../sr
   const sides = sidesOf(lines, [{ place: 'west', at: [-109.5, 41.5] }, { place: 'east', at: [-108.5, 41.5] }]);
   assert.deepEqual(sides.map((s) => s.place).sort(), ['east', 'west']);
   for (const s of sides) { // clockwise: the sum over the edges is positive
-    const ring = s.lines.flat(); let sum = 0; for (let i = 1; i < ring.length; i++) sum += (ring[i][0] - ring[i - 1][0]) * (ring[i][1] + ring[i - 1][1]);
+    const ring = bordersOf(s).flat(); let sum = 0; for (let i = 1; i < ring.length; i++) sum += (ring[i][0] - ring[i - 1][0]) * (ring[i][1] + ring[i - 1][1]);
     assert.ok(sum > 0, s.place);
   }
 }
@@ -45,14 +48,27 @@ import { withoutScraps, canadaGaps, sidesOf, tintOf, tinted, TINTS } from '../sr
     const own = new Map(); // each piece of border -> whose it is
     for (const x of sides) {
       assert.ok(TINTS[tintOf(x.place)], `no colour for ${x.place.name}`);
-      for (const l of x.lines) for (let i = 1; i < l.length; i++) {
+      for (const l of bordersOf(x)) for (let i = 1; i < l.length; i++) {
         const k = [l[i - 1].join(), l[i].join()].sort().join('|'), other = own.get(k);
         if (!other) own.set(k, x.place);
         else if (other !== x.place) assert.notEqual(tintOf(other), tintOf(x.place), `${s.id}: ${other.name} and ${x.place.name}`);
       }
     }
-    assert.equal(tinted(drawn, labels).bands.features.length, labels.length);
+    const { tints } = tinted(drawn, labels);
+    assert.equal(tints.length, labels.length);
+    for (const t of tints) { // each outline closes, or the colour would run out of it
+      t.runs.forEach((r, i) => { const next = t.runs[(i + 1) % t.runs.length].pts[0], end = r.pts[r.pts.length - 1]; assert.ok(Math.hypot(end[0] - next[0], end[1] - next[1]) < 2e-5, `${s.id}: ${t.place} is open`); });
+      for (const z of [4, 9]) { const { ring, band } = shapeAt(t.runs, z); assert.ok(band.length && [...ring, ...band].every(Number.isFinite), t.place); }
+    }
   }
+}
+
+{ // the bands' corners: pointed where the land turns round a long straight corner, round at a river's bends
+  const L = [[-110, 42], [-108, 42], [-108, 41], [-109, 41], [-109, 40], [-110, 40], [-110, 42]]; // clockwise, one corner turning left
+  const corners = (pts, z) => { const { band } = shapeAt([{ pts, real: true }], z), out = []; for (let i = 6; i < band.length; i += 7) out.push(band[i]); return out; };
+  assert.deepEqual(corners(L, 8), [1, 1, 2, 1, 1, 1]);
+  assert.ok(!corners(L.map(([x, y]) => [-110 + (x + 110) / 100, 42 + (y - 42) / 100]), 8).includes(2), 'too small for a point');
+  assert.equal(bandWidth(3), 3.4); assert.equal(bandWidth(6), 5.5); assert.equal(bandWidth(10), 10); assert.ok(Math.abs(bandWidth(8) - 7.75) < 1e-9);
 }
 
 console.log('borders.test.js OK');
