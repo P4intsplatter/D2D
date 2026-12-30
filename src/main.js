@@ -679,10 +679,12 @@ function buildApi() {
       };
     },
 
-    // combat_ui calls combatResolve once; it applies the result and clears combat() to null. `hit` is for "shoot": did it?
+    // combat_ui calls combatResolve once; it applies the result and clears combat() to null. `hit` is for "shoot": did it? In Take Cover it says where.
     // The fight is saved after every action, and its luck comes from the seed: closing the game neither ends it nor changes it.
     combat: () => state.fight || null,
     fleeChance: () => combat.fleeChance(state.fight),
+    coverGround: () => combat.coverGround(state.fight),
+    hidden: () => state.fight.hide || combat.newHide(state.fight, rngFor(state.seed, 'combat', state.clock.hour, state.fight.wagonUid, state.fight.rounds)), // Take Cover as it stands, or not yet placed
     combatAction(action, hit) {
       const f = state.fight;
       state.fight = combat.playerAction(f, action, rngFor(state.seed, 'combat', state.clock.hour, f.wagonUid, f.rounds), hit);

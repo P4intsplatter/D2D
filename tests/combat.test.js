@@ -141,6 +141,29 @@ const always = (v) => () => v;
   assert.deepEqual([odd.ammo, odd.playerHp, odd.payoffCost], [6, 1, T.payoffMin]); assert.ok(!JSON.stringify(odd).includes('<'), 'no text from a save code');
 }
 
+// Take Cover on a map: the board that was shown is the board that is played; every action ends with their answer, and it is kept in the save
+{
+  const s = mk({ guards: 2 }), dice = (n) => mulberry32(n), c0 = combat.startCombat(s, 'w1', 3, always(0));
+  for (const ground of ['forest', 'plains', 'mountain']) { assert.equal(combat.coverGround({ ground }), null); assert.equal(combat.playerAction({ ...c0, ground }, 'hide', dice(1), []).hide, undefined, ground); }
+  assert.equal(combat.coverGround({ ground: 'desert' }), 'canyon'); assert.equal(combat.coverGround({}), 'canyon');
+  const shown = combat.newHide(c0, dice(1)), c1 = combat.playerAction(c0, 'hide', dice(1), [{ x: 4, y: 4, turn: 0 }, { x: 0, y: 0, turn: 0 }, '<b>']);
+  assert.deepEqual(c1.hide.outlaws, shown.outlaws); assert.deepEqual([shown.outlaws.length, shown.pieces.length], [4, 6]);
+  assert.deepEqual([c1.hide.pieces[0].x, c1.hide.pieces[0].y, c1.hide.phase, c1.fought, c1.rounds], [4, 4, 'you', true, 1]); assert.ok(c1.hide.pieces.every((p) => p.x !== null), 'what was wrong is put anywhere');
+  assert.equal(combat.playerAction(c1, 'payoff', dice(2)), c1); assert.equal(combat.playerAction(c1, 'fight', dice(2)), c1); assert.equal(combat.playerAction(c1, 'shoot', dice(2), [9, 9]), c1);
+  const { row, col } = c1.hide.outlaws[0], c2 = combat.playerAction(c1, 'shoot', dice(2), [row, col]);
+  assert.deepEqual([c2.outlawHp, c2.hide.theirs.length, c2.hide.phase, c1.hide.theirs.length], [3, 3, 'you', 0]);
+  assert.equal(combat.fleeChance(c2), combat.fleeChance(c0) / 2);
+  assert.equal(combat.playerAction(c2, 'flee', always(0)).status, 'fled');
+  const cut = combat.playerAction(c2, 'flee', always(0.99)); assert.deepEqual([cut.status, cut.hide.theirs.length, cut.hide.shots.length], ['active', 6, 1]);
+  const { fight } = combat.sanitize(JSON.parse(JSON.stringify(c2)), s.wagons); assert.deepEqual(fight.hide, c2.hide); assert.equal(fight.outlawHp, 3);
+  assert.deepEqual(combat.playerAction(fight, 'shoot', dice(3), [3, 5]).hide, combat.playerAction(c2, 'shoot', dice(3), [3, 5]).hide, 'closing the game changes nothing');
+  assert.equal(combat.sanitize({ ...c2, hide: { ...c2.hide, pieces: [] } }, s.wagons).fight.hide, undefined);
+  let c = c1; for (const o of c1.hide.outlaws) c = combat.playerAction(c, 'shoot', dice(4), [o.row, o.col]);
+  assert.deepEqual([c.status, c.outlawHp, combat.resolve(s, 'w1', c).won], ['won', 0, true]);
+  c = c1; for (let i = 0; i < 100 && c.status === 'active'; i++) c = combat.playerAction(c, 'flee', always(0.99)); assert.equal(c.status, 'lost');
+  const one = combat.playerAction({ ...c0, outlawHp: 1 }, 'hide', dice(5), []); assert.equal(one.hide.outlaws.length, 1, 'only those the shootout left standing');
+}
+
 // fleeing: succeeds on a low roll, fails (and takes a hit) on a high roll, and animal_handling helps
 {
   const s = mk();

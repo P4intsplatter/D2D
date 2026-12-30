@@ -2,6 +2,7 @@
 import { skillLevelFromXp, skillBonus } from "./progression.js";
 import { cargoValue } from "./repair.js";
 import * as clothes from "./clothes.js";
+import * as cover from "./cover.js";
 
 // Every combat number lives here so balance changes (and the tests) touch one block.
 export const TUNING = {
@@ -102,10 +103,12 @@ export function fleeChance(c) {
  *   | "duck" (no round spent, less damage) | "flee"
  * Status afterwards: "active" | "won" | "lost" | "fled" | "paid". `last` is what happened: { hit, dropped, dmg }, dropped being
  * the outlaws your guards brought down and dmg what your crew lost.
+ * Where Take Cover is played on a map (coverGround), it is hideAction's instead.
  * @returns updated combatState
  */
 export function playerAction(combatState, action, rng, hit) {
   if (!combatState || combatState.status !== "active") return combatState;
+  if (combatState.hide || action === "hide") return hideAction(combatState, action, rng, hit);
   const T = TUNING;
   const next = { ...combatState, log: [...(combatState.log || [])], cover: false, last: { hit: false, dropped: 0, dmg: 0 } };
 
@@ -187,21 +190,56 @@ export function playerAction(combatState, action, rng, hit) {
   return next;
 }
 
+/** The map Take Cover is played on over this ground, or null: there it is still a throw of the dice ("take_cover"). Desert and unknown ground are canyon, as in the shootout. */
+export const coverGround = (c) => (["forest", "plains", "mountain"].includes(c?.ground) ? null : "canyon");
+
+/** Take Cover before anything is placed. The same dice give the same gang, so "hide" lays out the one the page was shown. */
+export function newHide(c, rng) {
+  return cover.newCover({ ground: coverGround(c), strength: Math.max(1, c.outlawHp - 1), count: c.outlawHp, guards: c.guards }, rng);
+}
+
+/**
+ * Take Cover (cover.js), kept in combatState.hide once everything is placed. Every action ends with the outlaws' answer, so closing the game dodges nothing.
+ * "hide": arg = where each piece stands, [{ x, y, turn }], what is missing or wrong is put anywhere | "shoot": arg = [row, col] | "flee": if it fails, they fire.
+ * There is no way back to the shootout or to paying. `wits` is only for the trial page.
+ */
+function hideAction(c, action, rng, arg) {
+  const next = { ...c, last: { hit: false, dropped: 0, dmg: 0 }, hide: c.hide ? JSON.parse(JSON.stringify(c.hide)) : null }, s = next.hide;
+  if (!s) {
+    if (!coverGround(c)) return c;
+    next.hide = newHide(c, rng);
+    if (Array.isArray(arg)) next.hide.pieces.forEach((p, i) => { const at = arg[i]; if (at && [at.x, at.y, at.turn].every(Number.isInteger)) cover.place(next.hide, i, at.x, at.y, at.turn & 3); });
+    cover.begin(cover.placeRest(next.hide, rng));
+    next.fought = true; next.log = ["Your crew is in cover."];
+  } else if (action === "shoot") {
+    if (!Array.isArray(arg) || !cover.shoot(s, arg[0], arg[1])) return c;
+    cover.volley(s, rng, c.wits);
+  } else if (action === "flee") {
+    if (rng() < fleeChance(c)) next.status = "fled"; else cover.volley(s, rng, c.wits, true);
+  } else return c;
+  next.rounds = (c.rounds || 0) + 1;
+  next.outlawHp = cover.standing(next.hide);
+  if (["won", "lost"].includes(next.hide.phase)) next.status = next.hide.phase;
+  return next;
+}
+
 /** A fight kept in the save (state.fight), checked: { fight } or nothing. Its log is not kept: no text from a save code reaches the screen. */
 export function sanitize(c, wagons) {
   if (!c || typeof c !== "object" || !(wagons || []).some((w) => w.uid === c.wagonUid)) return {};
   if (!["active", "won", "lost", "fled", "paid"].includes(c.status)) return {};
   const n = (v, lo, hi, or) => (Number.isFinite(Number(v)) && v !== null ? Math.max(lo, Math.min(hi, Number(v))) : or);
+  const hide = c.status === "active" && c.hide ? cover.restore(c.hide) : null; // one that makes no sense is dropped: the player chooses again
   const max = Math.round(n(c.outlawMax, 1, 20, 2)), hpMax = Math.round(n(c.playerMax, 1, 1000, TUNING.playerHpBase));
   return { fight: {
     wagonUid: c.wagonUid, outlawStrength: n(c.outlawStrength, 1, 10, 1),
-    outlawHp: Math.round(n(c.outlawHp, c.status === "active" ? 1 : 0, max, max)), outlawMax: max,
+    outlawHp: hide ? cover.standing(hide) : Math.round(n(c.outlawHp, c.status === "active" ? 1 : 0, max, max)), outlawMax: max,
     playerHp: Math.round(n(c.playerHp, c.status === "active" ? 1 : 0, hpMax, hpMax)), playerMax: hpMax,
     ammo: Math.round(n(c.ammo, 0, TUNING.rounds, TUNING.rounds)), cover: c.cover === true, fought: c.fought === true, status: c.status,
     rounds: Math.round(n(c.rounds, 0, 1e6, 0)), log: Array.isArray(c.log) && c.status === "active" ? ["The outlaws are still there."] : [],
     slower: n(c.slower, 1, 3, 1), animalLevel: n(c.animalLevel, 0, 10, 0), guards: Math.round(n(c.guards, 0, 10, 0)),
     payoffCost: Math.round(n(c.payoffCost, 0, 1e7, TUNING.payoffMin)), paid: Math.round(n(c.paid, 0, 1e7, 0)),
     ...(/^[a-z_]{1,20}$/.test(c.ground) ? { ground: c.ground } : {}), // the terrain, for the shootout's scene
+    ...(hide ? { hide } : {}),
   } };
 }
 

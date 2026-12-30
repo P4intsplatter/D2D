@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Dust to Dollars — Take Cover</title>
+<style>
+@font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Regular.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Bold.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: #1c1812; overflow: hidden; }
+body { font: 17px/1.3 'EB Garamond', Georgia, serif; color: #2a2119; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+#game { position: absolute; background: #f3e6cb; }
+button { font: 700 17px 'EB Garamond', Georgia, serif; color: #2a2119; background: #cfa938; border: 1px solid #5b4630; padding: 6px 14px; min-height: 40px; cursor: pointer; }
+button.plain { background: #f3e6cb; }
+button:disabled { opacity: .38; cursor: default; }
+#top { position: absolute; left: 0; top: 0; }
+#them { position: absolute; inset: 0; }
+.sand { position: absolute; background: url(art/canyon.webp) 97% 46% / 520% auto; border: 1px solid #2a2119; display: grid; grid-template-rows: repeat(4, 1fr); }
+.sand button { min-height: 0; padding: 0; background: none; border: 1px solid #2a211999; position: relative; }
+.sand button.aim { background: #cfa93899; box-shadow: inset 0 0 0 3px #a8231a; }
+.label { position: absolute; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+#tray { position: absolute; inset: 0; padding: 6px 10px; background: #f3e6cb; }
+#tray .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+#ready { min-width: 174px; }
+#strip { position: absolute; left: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 8px; font-weight: 700; color: #7d1a12; background: #f3e6cb; border: solid #2a2119; border-width: 2px 0; line-height: 1.1; }
+#map { position: absolute; left: 0; background: url(art/canyon.webp) 0 0 / 100% 100%; touch-action: none; clip-path: inset(-14px 0 0 0); /* a rifle in the top row may reach a little over the strip */ }
+#lines { position: absolute; inset: 0; pointer-events: none; }
+.piece { position: absolute; width: 0; height: 0; pointer-events: none; }
+.piece img { position: absolute; transform: translate(-50%, -50%); max-width: none; }
+.piece img[src*="sharpshooter"] { filter: drop-shadow(1px 2px 1.5px #0009); } /* the other drawings have their shadow in them */
+.piece.lost img[src] { filter: brightness(.45) saturate(.4); }
+.piece.moving { z-index: 5; }
+.piece.moving img { opacity: .85; }
+.cell { position: absolute; pointer-events: none; }
+.good { background: #3f8f4699; } .bad { background: #c0281c99; }
+.mark { position: absolute; inset: 0; margin: auto; width: 78%; height: 78%; pointer-events: none; }
+.fire { position: absolute; left: 6%; bottom: 4%; height: 170%; max-width: none; pointer-events: none; }
+#gang { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; }
+#gang > div { position: relative; }
+#gang img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#gang .down img { filter: brightness(.45) saturate(.4); }
+#gang .mark, .found { position: absolute; inset: auto; margin: 0; transform: translate(-50%, -50%); }
+.found { pointer-events: none; z-index: 2; max-width: none; }
+.near { box-shadow: inset 0 0 0 3px #e0a100; background: #e0a10038; }
+.fresh .mark { animation: land .35s ease-out; }
+@keyframes land { from { transform: scale(2.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fresh .mark { animation: none; } }
+#ask { position: absolute; left: 50%; transform: translateX(-50%); width: min(94%, 380px); background: #f3e6cb; border: 2px solid #2a2119; padding: 8px 10px 10px; box-shadow: 0 4px 18px #0009; }
+#ask b { display: block; text-align: center; font-size: 19px; }
+#ask .keys { display: grid; gap: 5px; margin: 6px 0; }
+#ask .keys button { padding: 0; min-height: 44px; font-size: 20px; }
+#ask .on { background: #7d1a12; color: #fff4dc; }
+#ask .row { display: flex; gap: 6px; } #flee { min-height: 46px; }
+#fire { flex: 1; min-height: 46px; padding: 0 6px; font-size: 20px; }
+.card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92%, 370px); max-height: 94%; overflow: auto; background: #f3e6cb; border: 2px solid #2a2119; padding: 14px 16px; box-shadow: 0 6px 24px #000a; z-index: 10; }
+.card h1 { margin: 0 0 4px; font-size: 26px; }
+.card p { margin: 6px 0; } .card ul { margin: 6px 0; padding-left: 20px; }
+.card label { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 8px 0; }
+.card select { font: inherit; padding: 6px; min-height: 40px; background: #fff8e6; border: 1px solid #5b4630; }
+.card .row { display: flex; gap: 8px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="top">
+    <div id="them"></div>
+    <div id="tray"><div class="row"><b id="clock" role="timer"></b><button id="ready" type="button">Place the rest for me</button></div></div>
+  </div>
+  <div id="strip" role="status" aria-live="polite"></div>
+  <div id="map"><svg id="lines" preserveAspectRatio="none" viewBox="0 0 9 12"></svg><div id="under"></div><div id="pieces"></div><div id="over"></div></div>
+  <div id="ask" role="dialog" aria-label="Where do you shoot?" hidden><b>Where do you shoot?</b>
+    <div class="keys" id="letters" style="grid-template-columns:repeat(4,1fr)"></div>
+    <div class="keys" id="numbers"></div>
+    <div class="row"><button id="flee" class="plain" type="button">Flee</button><button id="fire" type="button" disabled>Pick a letter and a number</button></div></div>
+  <div id="card" class="card"></div>
+</div>
+<script type="module">
+/* Take Cover. The rules are in src/cover.js, and an ambush is played by src/combat.js; this page only shows it and asks. Opened on its own it is a trial, which touches no save. */
+import { COLS, ROWS, MAX_SHOTS, OUTLAW_ROWS, LAND, PIECES, newCover, squares, badSquares, place, turnPiece, placeRest, rewind, standing, sunk } from '../../src/cover.js';
+const $ = (id) => document.getElementById(id), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const LETTERS = 'ABCD', SECONDS = 60;
+/* How each picture sits on its squares: height in squares, and how far down its middle is moved (the man's rifle sticks
+   out of his square; so do the woman's rifle and head, as the owner drew it). */
+const LOOK = { wagon: [2.9, 0], barrels: [1.95, 0], crates: [1.95, 0], guard: [1.25, 0.14], sharpshooter: [1.37, -0.2] };
+/* The outlaws are at the top, so the guards face up: the man's drawing looks down and is turned round, and the woman's looks up
+   to the right and is mirrored on the right half of the map, so that she always aims in toward the middle. */
+const FACE = { guard: () => 'rotate(180deg)', sharpshooter: (x) => (x > c * (COLS / 2 + 0.5) ? 'scaleX(-1)' : '') };
+/* The pair is drawn with the guns down, toward the player. The middle of each man on it, in hundredths: left (the lower one) and right. */
+const MEN = [[23, 58], [80, 32]], PAIR = 340 / 262; // how wide the drawing is for its height
+/* A hit square burns while its piece still has hits left. The flames stand on the square and the smoke drifts up over the next. */
+const FIRE = '<img class="fire" alt="" src="art/fire.webp">';
+const X = '<svg class="mark" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="#fff4dc" stroke-width="3.4" stroke-linecap="round"/><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="#c0180c" stroke-width="2.1" stroke-linecap="round"/></svg>';
+const HOLE = '<svg class="mark" viewBox="0 0 10 10"><circle cx="5" cy="5" r="2.1" fill="#2a2119" stroke="#fff4dc" stroke-width=".7"/></svg>';
+const SKULL = '<svg class="mark" viewBox="0 0 20 20" style="width:92%;height:92%"><rect width="20" height="20" rx="2" fill="#b3261b"/><path d="M3 13l14 5M17 13L3 18" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M10 2c-4 0-6 2.600-6 5.500 0 2 .9 3.200 2.300 4V14h7.400v-2.500C15.100 10.700 16 9.500 16 7.500 16 4.600 14 2 10 2z" fill="#fff" stroke="#2a2119" stroke-width=".6"/><circle cx="7.600" cy="7.800" r="1.600" fill="#2a2119"/><circle cx="12.400" cy="7.800" r="1.600" fill="#2a2119"/><path d="M10 9.600l-.8 1.500h1.600zM8.700 12.300V14M10 12.300V14M11.300 12.300V14" stroke="#2a2119" stroke-width=".5" fill="#2a2119"/></svg>';
+let fresh = ''; // the shot that has just landed, 'you' or 'them': its mark drops in once, and later drawings leave it still
+let s = null, c = 40, stripY = 0, mapY = 0, drag = null, left = SECONDS, ticking = 0, picked = { row: null, col: null }, game = 0, saved = { strength: 2, guards: 0, wits: 'auto' };
+
+/* ---- the rules ----
+   act(what, arg) asks for one thing to happen ('ready' only asks how things stand) and answers { status, state, odds }: state is the game of
+   src/cover.js after the outlaws have fired, odds the chance to get away. In the game src/ui/combat_ui.js answers, on its own src/combat.js itself. */
+const IN_GAME = window.parent !== window && new URLSearchParams(location.search).has('fight');
+let act, odds = 0;
+if (IN_GAME) {
+  let n = 0; const waiting = new Map();
+  addEventListener('message', (e) => {
+    if (e.source !== parent || e.origin !== location.origin || !e.data || e.data.type !== 'd2d-cover-result') return;
+    const ok = waiting.get(e.data.id); waiting.delete(e.data.id); if (ok) { odds = e.data.odds; ok(e.data); }
+  });
+  act = (what, arg) => new Promise((ok) => { waiting.set(++n, ok); parent.postMessage({ type: 'd2d-cover', id: n, what, arg }, location.origin); });
+} else {
+  let c = null, seed = 0;
+  act = async (what, arg) => {
+    const [rules, { mulberry32 }] = await Promise.all([import('../../src/combat.js'), import('../../src/config.js')]);
+    if (what === 'gang') { // a new one, from the card
+      c = rules.startCombat({ wagons: [{ uid: 't', guards: saved.guards, hp: 80 }] }, 't', saved.strength);
+      if (saved.wits !== 'auto') c.wits = Number(saved.wits);
+      seed = Math.floor(Math.random() * 1e9);
+    } else c = rules.playerAction(c, what, what === 'hide' ? mulberry32(seed) : Math.random, arg); // the same seed: the gang that was dealt
+    odds = rules.fleeChance(c);
+    return structuredClone({ status: c.status, state: c.hide || rules.newHide(c, mulberry32(seed)), odds });
+  };
+}
+
+/* ---- layout: everything is sized from one map square ---- */
+function fit() {
+  const W = innerWidth, H = innerHeight, strip = 42, foot = 18, gap = 16; // foot: the numbers under the outlaws' board
+  c = Math.max(22, Math.min(W / COLS, 62, (H - strip - foot - gap) / (ROWS + OUTLAW_ROWS * 0.94)));
+  const w = c * COLS, n = s.cols, o = c * 0.94, ow = Math.min(o, (w - 26 - w * (n > 6 ? 0.22 : 0.26)) / n), topH = o * OUTLAW_ROWS + foot + 4; // o: how high an outlaws' square is, ow: how wide
+  stripY = topH; mapY = topH + strip;
+  $('game').style.cssText = `width:${w}px;height:${mapY + c * ROWS}px;left:${Math.max(0, (W - w) / 2)}px;top:${Math.max(0, (H - mapY - c * ROWS) / 2)}px`;
+  $('top').style.cssText = `width:${w}px;height:${topH}px`;
+  $('strip').style.cssText = `top:${stripY}px;width:${w}px;height:${strip}px`;
+  $('map').style.cssText = `top:${mapY}px;width:${w}px;height:${c * ROWS}px`;
+  $('ask').style.top = `${mapY + c * 3}px`;
+  const bw = ow * n, x0 = 24, x1 = x0 + bw + 6;
+  $('them').innerHTML = `<div class="sand" id="sand" style="left:${x0}px;top:2px;width:${bw}px;height:${o * OUTLAW_ROWS}px;grid-template-columns:repeat(${n},1fr)"></div>`
+    + [...LETTERS].map((l, i) => `<span class="label" style="left:${x0 - 26}px;width:26px;top:${2 + i * o}px;height:${o}px">${l}</span>`).join('')
+    + Array.from({ length: n }, (_, i) => `<span class="label" style="left:${x0 + i * ow}px;width:${ow}px;top:${2 + o * OUTLAW_ROWS}px;height:${foot}px">${i + 1}</span>`).join('')
+    + `<div id="gang" style="left:${x1}px;width:${w - x1 - 4}px;top:2px;height:${topH - 4}px"></div>`;
+  $('numbers').style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+  draw();
+}
+$('lines').innerHTML = `<path d="${Array.from({ length: COLS - 1 }, (_, i) => `M${i + 1} 0V${ROWS}`).join('')}${Array.from({ length: ROWS - 1 }, (_, i) => `M0 ${i + 1}H${COLS}`).join('')}" stroke="#2a2119" stroke-opacity=".5" stroke-width="1" vector-effect="non-scaling-stroke" fill="none"/>`;
+
+/* ---- drawing ---- */
+const say = (t) => { $('strip').textContent = t; };
+const cell = (x, y, cls, inner = '') => `<div class="cell ${cls}" style="left:${x * c}px;top:${y * c}px;width:${c}px;height:${c}px">${inner}</div>`;
+function figure(p, x, y, cls = '', on = x) { // x, y: the middle of the piece, in pixels; on: how far along the map it is
+  const [h, down] = LOOK[p.art];
+  return `<div class="piece ${cls}" style="left:${x}px;top:${y}px;transform:${FACE[p.art] ? FACE[p.art](on) : `rotate(${p.turn * 90}deg)`}"><img alt="" draggable="false" src="art/${p.art}.webp" style="height:${h * c}px;top:${down * c}px"></div>`;
+}
+const middle = (p) => { const n = PIECES[p.kind].size; return p.turn % 2 ? [(p.x + n / 2) * c, (p.y + 0.5) * c] : [(p.x + 0.5) * c, (p.y + n / 2) * c]; };
+/** Where the pieces not placed yet wait, in pixels from the corner of the map (so above it: y is negative). */
+function trayAt(i) {
+  const w = c * COLS, first = s.pieces.length - 3, h = stripY - 50, y = 50 + h / 2 - mapY, scale = Math.min(1, h / (c * 3));
+  if (i < 3) return [w * [0.13, 0.33, 0.5][i], y, scale];
+  return [w * (first === 1 ? 0.7 : 0.62 + 0.31 * (i - 3) / (first - 1)), y, scale];
+}
+function draw() {
+  if (!s) return;
+  const placing = s.phase === 'place';
+  $('tray').hidden = !placing; $('them').hidden = placing;
+  $('ready').textContent = s.pieces.every((p) => p.x !== null) ? 'Ready!' : 'Place the rest for me';
+  $('clock').textContent = placing ? `${Math.ceil(left)} seconds` : '';
+  // the crew
+  let under = '', figures = '', waiting = '';
+  s.pieces.forEach((p, i) => {
+    if (drag && drag.i === i && drag.moved) return;
+    if (p.x !== null) figures += figure(p, ...middle(p), sunk(p) ? 'lost' : '');
+    else if (placing) { const [x, y, k] = trayAt(i); waiting += `<div style="position:absolute;left:${x}px;top:${y + mapY}px;transform:scale(${k})">${figure(p, 0, 0)}</div>`; }
+  });
+  if (drag && drag.moved) {
+    const p = s.pieces[drag.i], bad = badSquares(s, drag.i, drag.x, drag.y, p.turn).map(String);
+    if (drag.over) for (const q of squares(p.kind, drag.x, drag.y, p.turn)) under += cell(...q, bad.includes(String(q)) ? 'bad' : 'good');
+    waiting += `<div style="position:absolute;left:${drag.px}px;top:${drag.py + mapY}px;z-index:6">${figure(p, 0, 0, 'moving', drag.px)}</div>`;
+  }
+  $('under').innerHTML = under; $('pieces').innerHTML = figures;
+  let box = $('loose'); if (!box) { box = document.createElement('div'); box.id = 'loose'; box.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:4'; $('game').append(box); }
+  box.innerHTML = waiting;
+  const burns = (t) => t.what === 'hit' && !sunk(s.pieces[t.piece]);
+  $('over').innerHTML = s.theirs.map((t, i) => [t, i]).sort((a, b) => burns(b[0]) - burns(a[0])).map(([t, i]) => cell(t.x, t.y, fresh === 'them' && i === s.theirs.length - 1 ? 'fresh' : '', t.what !== 'hit' ? HOLE : s.pieces[t.piece].kind === 'guard' ? SKULL : sunk(s.pieces[t.piece]) ? X : FIRE)).join('');
+  // the outlaws
+  if (placing) return;
+  const sand = $('sand'), over = s.phase === 'lost';
+  sand.innerHTML = Array.from({ length: OUTLAW_ROWS * s.cols }, (_, i) => {
+    const row = Math.floor(i / s.cols), col = i % s.cols, n = s.shots.findIndex((q) => q.row === row && q.col === col), shot = s.shots[n];
+    const name = `${LETTERS[row]}${col + 1}`, what = shot ? { hit: 'outlaw down', near: 'missed, one is close', miss: 'missed' }[shot.what] : 'not tried';
+    return `<button type="button" data-row="${row}" data-col="${col}" aria-label="${name}, ${what}" class="${shot && shot.what === 'near' ? 'near ' : ''}${fresh === 'you' && n >= 0 && n === s.shots.length - 1 ? 'fresh ' : ''}${picked.row === row && picked.col === col ? 'aim' : ''}" ${shot || s.phase !== 'you' ? `style="opacity:1;cursor:default${shot && shot.what === 'hit' ? ';z-index:3' : ''}"` : ''}>${shot ? (shot.what === 'hit' ? SKULL : X) : ''}</button>`;
+  }).join('');
+  // beside the board, who is out there; at the end, on the board, where the rest of them were
+  const gang = [...new Set(s.outlaws.map((o) => o.group))].map((g) => s.outlaws.filter((o) => o.group === g)), box2 = $('gang'), W = box2.clientWidth, H = box2.clientHeight;
+  const size = Math.min(W / PAIR, H / gang.length - 4);
+  box2.innerHTML = gang.map((men) => {
+    const pair = men.length > 1, man = (i) => MEN[pair && men[0].row !== men[1].row ? 1 - i : i], left = men.filter((o) => !o.down).length;
+    return `<div class="${left ? '' : 'down'}" role="img" aria-label="${pair ? `Two outlaws behind crates, ${left} standing` : `One outlaw, ${left ? 'standing' : 'down'}`}" style="width:${pair ? size * PAIR : size}px;height:${size}px"><img alt="" src="art/${pair ? 'gang' : 'outlaw'}.webp">${men.map((o, i) => (o.down ? SKULL.replace('width:92%;height:92%', `left:${pair ? man(i)[0] : 50}%;top:${pair ? man(i)[1] : 45}%;width:${pair ? 38 : 55}%;height:${pair ? 38 * PAIR : 55}%`) : '')).join('')}</div>`;
+  }).join('');
+  if (over) {
+    const cw = sand.clientWidth / s.cols, ch = sand.clientHeight / OUTLAW_ROWS;
+    sand.insertAdjacentHTML('beforeend', gang.filter((men) => men.some((o) => !o.down)).map((men) => { const a = men[0], b = men[men.length - 1]; return `<img class="found" alt="" src="art/${men.length > 1 ? 'gang' : 'outlaw'}.webp" style="left:${(a.col + b.col + 1) / 2 * cw}px;top:${(a.row + b.row + 1) / 2 * ch}px;height:${cw * (men.length > 1 ? 1.45 : 1.2)}px">`; }).join(''));
+  }
+}
+
+/* ---- placing: drag to move, tap to turn ---- */
+const spot = (e) => { const r = $('map').getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+function under(px, py) { // the piece at this point: on the map its squares, in the tray the nearest
+  const x = Math.floor(px / c), y = Math.floor(py / c), i = s.pieces.findIndex((p) => p.x !== null && squares(p.kind, p.x, p.y, p.turn).some(([a, b]) => a === x && b === y));
+  if (py >= 0) return i;
+  let best = -1, far = c * 1.6;
+  s.pieces.forEach((p, j) => { if (p.x === null) { const [a, b] = trayAt(j), d = Math.hypot((a - px) * 1.6, (b - py) * 0.7); if (d < far) { far = d; best = j; } } });
+  return best;
+}
+$('game').addEventListener('pointerdown', (e) => {
+  if (!s || s.phase !== 'place' || !ticking || drag || e.target.closest('button, .card')) return;
+  const [px, py] = spot(e), i = under(px, py); if (i < 0) return;
+  const p = s.pieces[i], [mx, my] = p.x !== null ? middle(p) : trayAt(i);
+  drag = { i, id: e.pointerId, sx: px, sy: py, dx: mx - px, dy: my - py, moved: false };
+  $('game').setPointerCapture(e.pointerId);
+});
+$('game').addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const [px, py] = spot(e), p = s.pieces[drag.i], n = PIECES[p.kind].size;
+  if (!drag.moved && Math.hypot(px - drag.sx, py - drag.sy) < 8) return;
+  drag.moved = true; drag.px = px + drag.dx; drag.py = py + drag.dy;
+  drag.x = Math.round(drag.px / c - (p.turn % 2 ? n / 2 : 0.5)); drag.y = Math.round(drag.py / c - (p.turn % 2 ? 0.5 : n / 2));
+  drag.over = drag.py > -c * 0.4; draw();
+});
+function drop(e) {
+  if (!drag || (e && e.pointerId !== drag.id)) return;
+  const d = drag, p = s.pieces[d.i], name = PIECES[p.kind].name; drag = null;
+  if (s.phase !== 'place') return draw();
+  if (!d.moved) say(p.kind === 'guard' ? 'Guards always face the outlaws.' : turnPiece(s, d.i) ? 'Drag to move, tap to turn.' : `No room to turn the ${name} there.`);
+  else if (d.over && !place(s, d.i, d.x, d.y, p.turn)) say({ '.': `The ${name} needs open ground.`, '.r': `The ${name} can't go there.`, '.rh': "The guard can't stand there." }[PIECES[p.kind].on]);
+  else if (!d.over) { p.x = null; p.y = null; }
+  else say('Drag to move, tap to turn.');
+  draw();
+}
+$('game').addEventListener('pointerup', drop); $('game').addEventListener('pointercancel', () => { drag = null; draw(); });
+$('ready').onclick = () => { placeRest(s); if (left <= 0 || $('ready').textContent === 'Ready!') start(); else { say('Move anything you like, then press Ready!'); draw(); } };
+function tick(t) {
+  if (!ticking) return;
+  const was = Math.ceil(left); left -= Math.min(1.5, (t - ticking) / 1000); ticking = t; // a hidden page does not lose time
+  if (left <= 0) { drag = null; placeRest(s); return start(); }
+  if (Math.ceil(left) !== was) $('clock').textContent = `${Math.ceil(left)} seconds`;
+  requestAnimationFrame(tick);
+}
+async function start() {
+  ticking = 0; const me = game, r = await act('hide', s.pieces.map(({ x, y, turn }) => ({ x, y, turn }))); if (me !== game) return;
+  s = r.state; yourTurn('Your shot. The outlaws are out there somewhere.');
+}
+
+/* ---- the shooting ---- */
+function yourTurn(text) { picked = { row: null, col: null }; say(text); $('ask').hidden = false; keys(); draw(); }
+function keys() {
+  const { row, col } = picked, tried = (r, k) => s.shots.some((q) => q.row === r && q.col === k);
+  $('letters').innerHTML = [...LETTERS].map((l, i) => `<button type="button" data-l="${i}" class="${row === i ? 'on' : 'plain'}" aria-pressed="${row === i}">${l}</button>`).join('');
+  $('numbers').innerHTML = Array.from({ length: s.cols }, (_, i) => `<button type="button" data-n="${i}" class="${col === i ? 'on' : 'plain'}" aria-pressed="${col === i}" ${row !== null && tried(row, i) ? 'disabled' : ''}>${i + 1}</button>`).join('');
+  const ok = row !== null && col !== null && !tried(row, col);
+  $('fire').disabled = !ok; $('fire').textContent = ok ? `Fire at ${LETTERS[row]}${col + 1}` : row === null ? 'Pick a letter and a number' : 'Pick a number';
+}
+$('ask').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.id === 'fire') return fire();
+  if (b.id === 'flee') return sure();
+  if (b.dataset.l) { picked.row = Number(b.dataset.l); if (s.shots.some((q) => q.row === picked.row && q.col === picked.col)) picked.col = null; } else picked.col = Number(b.dataset.n);
+  keys(); draw();
+};
+$('them').onclick = (e) => { // a tap on the board fills in both
+  const b = e.target.closest('[data-row]'); if (!b || $('ask').hidden) return;
+  const row = Number(b.dataset.row), col = Number(b.dataset.col); if (s.shots.some((q) => q.row === row && q.col === col)) return;
+  picked = { row, col }; keys(); draw();
+};
+async function fire() {
+  const me = game, { row, col } = picked, from = s.theirs.length;
+  $('ask').hidden = true; picked = { row: null, col: null };
+  const full = (await act('shoot', [row, col])).state; if (me !== game) return;
+  if (full.shots.length === s.shots.length) return yourTurn('Your shot.');
+  s = rewind(full, from);
+  const shot = s.shots[s.shots.length - 1], n = standing(s), name = `${LETTERS[row]}${col + 1}`, hit = s.outlaws.find((o) => o.row === row && o.col === col), mate = hit && s.outlaws.some((o) => !o.down && o.group === hit.group), close = shot.what !== 'miss' && s.outlaws.some((o) => !o.down && Math.abs(o.row - row) <= 1 && Math.abs(o.col - col) <= 1);
+  say(shot.what === 'hit' ? `${name}: an outlaw is down! ${mate ? 'The other one is right beside.' : n ? `${n} left${close ? ', one close by' : ''}.` : ''}` : shot.what === 'near' ? `${name}: a miss, but someone curses close by.` : `${name}: nothing but dust.`);
+  fresh = 'you'; draw(); fresh = ''; await wait(1500); if (me !== game) return;
+  if (s.phase === 'won') return finish();
+  say(n === 1 ? 'The last outlaw takes aim…' : n === 2 ? 'The last two take aim…' : 'The outlaws are thinking…'); await wait(1100); if (me !== game) return;
+  answer(full, me);
+}
+/** Shows the shots the outlaws have fired since what is on the screen, one by one. */
+async function answer(full, me) {
+  let told = '';
+  while (s.theirs.length < full.theirs.length) {
+    s = rewind(full, s.theirs.length + 1);
+    const t = s.theirs[s.theirs.length - 1], it = t.what === 'hit' && PIECES[s.pieces[t.piece].kind].name;
+    const line = t.what === 'hit' ? (it === 'guard' ? 'A guard is hit!' : t.sunk ? `They finish off the ${it}!` : `They hit the ${it}!`) : t.what === 'near' ? 'A bullet whistles close by.' : 'A shot goes wide.';
+    if (t.what === 'hit') told = line; say(line); fresh = 'them'; draw(); fresh = ''; await wait(t.what === 'hit' ? 1000 : 650); if (me !== game) return;
+  }
+  if (s.phase === 'lost') return finish();
+  yourTurn(told ? `${told} Your shot.` : 'They missed. Your shot.');
+}
+/** "Are you sure?" before running. If it fails, they fire and the shot is gone. */
+function sure() {
+  card(`<h1>Are you sure?</h1><p>They will chase you: about ${Math.round(odds * 100)} chances in 100 to get away. If you don't, they fire at you.</p><div class="row"><button id="stay" type="button">Stay in cover</button><button id="run" class="plain" type="button">Flee</button></div>`);
+  $('stay').onclick = () => { $('card').hidden = true; }; $('run').onclick = () => { $('card').hidden = true; flee(); }; $('stay').focus({ preventScroll: true });
+}
+async function flee() {
+  const me = game; $('ask').hidden = true; picked = { row: null, col: null };
+  const r = await act('flee'); if (me !== game) return;
+  say('You run for it…'); draw(); await wait(1200); if (me !== game) return;
+  if (r.status === 'fled') return IN_GAME ? act('leave') : card(`<h1>You got away</h1><p>In the game, getting away still costs some cargo and a battered wagon.</p>${choices()}<div class="row"><button id="go" type="button">Play again</button></div>`);
+  say('They cut you off!'); await wait(1000); if (me !== game) return;
+  answer(r.state, me);
+}
+
+/* ---- the cards ---- */
+function choices() {
+  const opt = (v, t, now) => `<option value="${v}" ${String(now) === String(v) ? 'selected' : ''}>${t}</option>`;
+  return `<label>Outlaw strength <select id="t-strength">${[1, 2, 3, 4, 5].map((n) => opt(n, `${n} (${n + 1} outlaws)`, saved.strength)).join('')}</select></label>
+    <label>Hired guards <select id="t-guards">${[0, 1, 2, 3, 4].map((n) => opt(n, n, saved.guards)).join('')}</select></label>
+    <label>How clever they are <select id="t-wits">${opt('auto', 'As planned', saved.wits)}${[0, 0.3, 0.6, 0.9].map((n) => opt(n, `${n * 100}%`, saved.wits)).join('')}</select></label>`;
+}
+function card(html) { $('card').innerHTML = html; $('card').hidden = false; const go = $('go'); if (go) { go.onclick = IN_GAME && s.phase !== 'place' ? () => act('leave') : deal; go.focus({ preventScroll: true }); } }
+async function deal() {
+  if (!IN_GAME) {
+    saved = { strength: Number($('t-strength').value), guards: Number($('t-guards').value), wits: $('t-wits').value };
+    const me = ++game, r = await act('gang'); if (me !== game) return;
+    s = r.state;
+  }
+  left = SECONDS; drag = null; $('card').hidden = true; $('ask').hidden = true;
+  say('Drag your train into cover. Tap to turn it.'); fit(); ticking = performance.now(); requestAnimationFrame(tick);
+}
+function finish() {
+  const won = s.phase === 'won', kept = s.pieces.filter((p) => !sunk(p)).length; draw();
+  say(won ? 'The outlaws are beaten.' : 'Everything you had is hit.');
+  card(`<h1>${won ? 'You held them off!' : 'They got everything'}</h1><p>${won ? `You took ${s.shots.length} shots, and ${kept} of your ${s.pieces.length} pieces still stand.` : `${standing(s)} of ${s.outlaws.length} outlaws were still out there. The board shows where.`}</p>${IN_GAME ? '' : choices()}<div class="row"><button id="go" type="button">${IN_GAME ? 'Continue' : 'Play again'}</button><button class="plain" type="button" onclick="this.closest('.card').hidden = true; document.getElementById('back').hidden = false">See the board</button></div>`);
+}
+const back = document.createElement('button'); back.id = 'back'; back.type = 'button'; back.textContent = IN_GAME ? 'Continue' : 'Play again'; back.hidden = true; back.style.cssText = 'position:absolute;right:8px;bottom:8px;z-index:9';
+back.onclick = () => { back.hidden = true; if (IN_GAME) act('leave'); else $('card').hidden = false; }; $('game').append(back);
+addEventListener('resize', () => { if (s) fit(); });
+const HOW = `<h1>Take Cover</h1><p>Hide your wagon, barrels, crates and guards, then find the outlaws before they find you.</p><ul><li><b>Place:</b> you have ${SECONDS} seconds. Drag to move, tap to turn. Guards always face the outlaws. The wagon needs open ground, and only a guard can climb rocks.</li><li><b>Shoot:</b> one square a turn. A gold square means an outlaw is right next to it.</li><li><b>The gang:</b> they hide in twos behind crates, on two squares side by side. An odd one hides alone.</li><li><b>They shoot back:</b> a pair fires twice, or once when one of them is down. One alone fires once. Never more than ${MAX_SHOTS} shots a turn.</li></ul>`;
+if (IN_GAME) {
+  $('game').hidden = true;
+  const pictures = ['canyon', 'wagon', 'barrels', 'crates', 'guard', 'sharpshooter', 'fire', 'outlaw', 'gang'].map((n) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = `art/${n}.webp`; }));
+  Promise.all(pictures).then(() => act('ready')).then((r) => {
+    s = r.state; $('game').hidden = false; fit();
+    if (s.phase !== 'place') { $('card').hidden = true; return yourTurn('Your shot.'); } // the game was closed in the middle
+    card(`${HOW}<div class="row"><button id="go" type="button">Start</button><button id="other" class="plain" type="button">Something else</button></div>`);
+    $('other').onclick = () => act('leave');
+  });
+} else { s = newCover(); fit(); card(`${HOW}${choices()}<div class="row"><button id="go" type="button">Start</button></div>`); }
+if (new URLSearchParams(location.search).has('debug')) $('lines').innerHTML += LAND.canyon.flatMap((row, y) => [...row].map((l, x) => (l === '.' ? '' : `<rect x="${x}" y="${y}" width="1" height="1" fill="${{ r: '#e0a100', h: '#a8231a', w: '#1c5fa8' }[l]}" opacity=".45"/>`))).join('');
+</script>
+</body>
+</html>
