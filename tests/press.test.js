@@ -61,7 +61,24 @@ const run = (s, to, step = to) => { const out = []; while (s.clock.hour < to) ou
   run(s, eta);
   assert.equal(press.knownStatus(s, 'omaha'), 'bust', 'read on arrival');
   assert.equal(s.press.read_h, eta);
-  assert.equal(press.headlines(s)[0].h, Math.max(...s.press.items.map((x) => x.h)), 'newest first');
+  assert.deepEqual(press.headlines(s).map((x) => x.t), s.press.items.filter((x) => !x.q).map((x) => x.t).reverse(), 'all it carries, newest first');
+}
+
+// It is read on arrival only: not on the trail while another wagon waits in a town, and not by staying in one. A parked
+// wagon still shows how its own town is doing. The paper carries about half of what happens, and saves keep which half.
+{
+  const s = fresh(), w = s.wagons[0]; s.wagons.push({ ...copy(w), uid: 'wagon_2', location: 'pueblo' });
+  assert.ok(sim.startTrip(s, w.uid, 'san_francisco').ok);
+  const eta = w.trip.eta_h, had = s.press.read_h;
+  s.towns.pueblo.mood = { kind: 'bust', until_h: 9e5 };
+  run(s, eta - 1);
+  assert.equal(s.press.read_h, had, 'no paper while a wagon only stands in town');
+  assert.equal(press.knownStatus(s, 'pueblo'), 'bust', 'but it sees the town it is in');
+  sim.start(s); assert.equal(s.press.read_h, had, 'nor when the game is opened again');
+  run(s, eta); assert.equal(s.press.read_h, eta);
+  let all = 0, out = 0;
+  for (const seed of [1, 2, 3, 4]) { const z = fresh(seed); run(z, 150 * DAY); for (const x of z.press.items) { if (x.q) out++; all++; } z.press.read_h = 9e5; assert.ok(press.headlines(z).every((x) => !x.q)); assert.deepEqual(stateMod.migrate(copy(z)).press, z.press); assert.ok(z.press.items.every((x) => !x.q || ['boom', 'bust', 'event'].includes(x.k)), 'history, passes and new towns are always in it'); }
+  assert.ok(out / all > 0.38 && out / all < 0.6, `${out} of ${all} left out`);
 }
 
 // An arrival says so when the town is not in the state the map showed, and only then.

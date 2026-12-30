@@ -1,6 +1,12 @@
 # Changelog
 
 ## Next version (Milestone 8, Hang Your Hat)
+- **Journeys go on while you are away.** Switch tabs, lock the phone or close the game with a wagon on the road, and its time keeps running. Come back early and the wagon is where it should be by then; come back late and it has arrived. If outlaws struck meanwhile, the fight waits for you.
+- **Give up a contract** you cannot fill, with a small button beside it in Contracts and in the Journal. It costs nothing for now. It asks first, and the notice does not go back on the board.
+- **Loading takes five times as long** when your crew does it: about 45 hours, or 40 seconds, for a full Buckboard.
+- **Half as many headlines,** and you read the paper only when a wagon pulls into a town, never on the trail.
+- **Town icons grow** as you zoom in, up to half as large again, where the pictures are at their full size.
+- **Resume Trail** is only as wide as its words, which are a little larger.
 - **Quicker ways around.** The button back to Main Street or the Thoroughfare is gold, with an arrow. Each wagon under Freight has a **Sell Goods** button, which opens Current Freight for that wagon (greyed out on the road). At Idle Pursuits the games come first, then Rumors, and "Just while away some hours..." is last. When a wagon cannot leave and you are sent there to wait, the page opens at that button.
 - **More map on phones.** The status bar is one line: the date, where the wagon is, and money. With a town picked, about 520 of the screen's 815 points are map (was 240); with none, about 720 (was 660).
 - **A town's card.** On a phone held upright, a town picked on the map shows along the bottom: a strip of its picture, its name, people, founding and a line about it. The two routes to choose from take its place while you choose. A tap on open map puts it away (the first tap closes the popup, if it is open).

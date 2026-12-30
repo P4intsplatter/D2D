@@ -186,6 +186,18 @@ const T = contracts.TUNING;
   assert.equal(contractsUi.mine(api, NOW, false) + contractsUi.due(api, s.wagons[0], NOW, false), '');
 }
 
+// giving one up: it is gone, costs nothing, and does not go back on the board
+{
+  const s = mkState(), cash = s.wagons[0].cash;
+  s.contracts.active.push({ id: 'g', tplId: 'g', title: 'G', goodId: goods[0].id, qty: 1, fromId: 'denver', toId: 'pueblo', reward: 9, minLevel: 1, deadlineH: NOW + 9 });
+  const api = { data: { goods }, contracts: (t) => contracts.view(s, t) };
+  assert.match(contractsUi.mine(api, NOW, false), /data-drop="g"/); assert.match(contractsUi.taken(api, NOW), /data-drop="g"/);
+  const posted = s.contracts.available.length;
+  assert.deepEqual(contracts.giveUp(s, 'g'), { ok: true, title: 'G' });
+  assert.deepEqual([s.contracts.active.length, s.contracts.available.length, s.wagons[0].cash], [0, posted, cash]);
+  assert.equal(contracts.giveUp(s, 'g').ok, false);
+}
+
 // refresh drops expired active contracts
 {
   const s = mkState();

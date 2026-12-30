@@ -19,7 +19,7 @@ import { cashOf, earn, spend } from './purse.js';
 
 export const TUNING = {
   freeValue: 50,     // goods worth this much or less go straight on
-  slow: 1.5,         // the crew takes this many times what the wagon's load_hours and the docks would allow, so that packing the wagon or paying for hands is worth it (the owner, 27 Dec 2026)
+  slow: 7.5,         // the crew takes this many times what the wagon's load_hours and the docks would allow, so that packing the wagon or paying for hands is worth it (the owner, 29 Dec 2026: 400% more than the 1.5 of before)
   feeRate: 0.03,     // hired hands: share of what the goods cost (the same as for unloading, jobs.js HANDLING)
   feeMin: 5,
   sundriesPrice: 15, // dollars a bundle, in every town (docs/BALANCE.md)

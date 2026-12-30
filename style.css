@@ -378,6 +378,8 @@ h2,h3,h4{font-weight:700}
 .inv-shop{grid-template-columns:minmax(0,1fr) 72px}
 .ct-row{grid-template-columns:40px minmax(0,1fr) 88px}
 .ct-mine .ct-row{grid-template-columns:40px minmax(0,1fr) auto}
+.ct-btns{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+.ct-btns .drop{min-height:30px;padding:0 8px;font-size:14px;font-weight:400}
 .fl-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
 .cash-line b{color:var(--pos)}
 /* the Home panel (src/ui/home_ui.js) */
@@ -520,7 +522,7 @@ h2,h3,h4{font-weight:700}
 .sp-menu{width:100%;display:flex;flex-direction:column;gap:10px}
 .sp-mid p+.sp-menu{margin-top:14px}
 .sp-menu .btn{width:100%;min-height:52px;font-size:20px;border-radius:9px;box-shadow:0 4px 10px rgba(0,0,0,.5)}
-.splash .sp-go{background:var(--gold);color:var(--ink);border:3px solid var(--sign-ink)}
+.splash .sp-go{width:auto;align-self:center;padding:0 16px;font-size:22px;background:var(--gold);color:var(--ink);border:3px solid var(--sign-ink)}
 .splash .sp-go:hover:not([disabled]){background:#C2A871}
 /* half the size of Resume Trail's row, with the same space beside and between them; ::after keeps them easy to tap */
 .sp-row{flex:none;width:calc(100% + 32px);display:flex;justify-content:space-evenly;margin:14px 0 16px}

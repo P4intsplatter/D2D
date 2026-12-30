@@ -42,13 +42,13 @@ export function init(data) {
 
 const wagonOf = (state, uid) => state.wagons.find((w) => w.uid === uid) || null;
 
-/** Your wagons look around: the prices where they are (for the Mercantile Ledger), the paper, and which rumors held up. */
+/** Your wagons look around: the prices where they are (for the Mercantile Ledger), how the town is doing, and which rumors held up. The paper is read only on arrival. */
 export function observe(state) {
   const hour = state.clock.hour;
   seen.observeWagonTowns(state, hour, goodIds, (t, g, side) => economy.getPrice(state, t, g, side), {
     status: (town) => status.townStatus(state, town, hour),
   });
-  press.read(state);
+  press.look(state);
   rumors.settle(state);
 }
 
@@ -259,6 +259,7 @@ export function start(state) {
   if (jobs.hasJobs(state) && !sched.pending(state, 'work').length) sched.schedule(state, 'work', state.clock.hour + 1);
   if (!contracts.posted(state)) contracts.refresh(state, state.clock.hour, rngFor(state.seed, 'contracts', state.clock.hour));
   press.firstEdition(state);
+  if (state.press.read_h < 0) press.read(state); // a new game opens with the day's paper
   observe(state);
   const w = state.wagons.find((x) => !x.trip && x.location);
   if (w && state.rumors.next === 1) rumors.hear(state, w.location, state.clock.hour, rngFor(state.seed, 'rumor', w.uid, state.clock.hour)); // the first one

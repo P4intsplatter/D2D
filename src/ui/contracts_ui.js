@@ -1,9 +1,10 @@
 // Freight contracts. In a town (market_ui.js): the notices on its board, the contracts you have taken, and a button above the
 // places for each one due there. In the Journal (news_ui.js): the contracts you have taken. Those panels handle the buttons:
-// data-accept and data-deliver.
+// data-accept, data-deliver and data-drop (giveUp here asks first).
 // api needs: contracts(now, townId) -> {available:[V], active:[V]}, data.goods
 // V = {id, title, goodId, qty, fromName, toName, toId, reward, have, deadlineH|null, deadlineDays, untilH|null, minLevel, locked, needs (name of the wagon it takes, or null), canDeliver}
 import { money, num, durH, pretty, ART } from './fmt.js';
+import { ask } from './dialog.js';
 
 const FROM_THE_NEWS = { agent: 'A government agent is paying well for aid.', merchant: 'Local merchants need a restock at once.' };
 const days = (n) => `${n} ${n === 1 ? 'day' : 'days'}`;
@@ -30,9 +31,18 @@ const left = (c, now) => (!c.deadlineH ? '' : c.deadlineH > now ? `${durH(c.dead
 const all = (qty) => (qty === 1 ? 'Aboard' : `All ${num(qty)} aboard`);
 const aboard = (have, qty) => (have >= qty ? `<b class="pos">${all(qty)}</b>` : `<b class="neg">${num(have)} of ${num(qty)} aboard, ${num(qty - have)} short</b>`);
 
+const buttons = (c, deliver) => `<div class="ct-btns">${deliver}<button class="btn alt drop" data-drop="${c.id}" aria-label="Give up: ${c.title}">Give up</button></div>`;
+/** Give up was tapped: ask, then do it. Resolves with a note to show, { text, good }, or null if the player thinks better of it. */
+export async function giveUp(api, id, now) {
+  const c = api.contracts(now).active.find((x) => x.id === id);
+  if (!c || !(await ask({ title: 'Give up this contract?', body: `${c.title}, for ${money(c.reward)}. It costs you nothing, but you cannot take it back. Any goods you have for it stay yours.`, choices: [{ label: 'Give it up', value: true }, { label: 'Keep it', value: false, alt: true }] }))) return null;
+  const r = api.giveUpContract(id);
+  return r.ok ? { text: 'You gave up the contract.', good: true } : { text: r.error, good: false };
+}
+
 /** In a town's Contracts: the ones you have taken ('' if none), and whether you have the goods. */
 export const mine = (api, now, busy) => active(api, now).map((c) => card(api, c, `to ${c.toName}`, left(c, now),
-  c.canDeliver ? `<button class="btn" data-deliver="${c.id}" ${busy ? 'disabled' : ''}>Deliver</button>` : '',
+  buttons(c, c.canDeliver ? `<button class="btn" data-deliver="${c.id}" ${busy ? 'disabled' : ''}>Deliver</button>` : ''),
   `<small>${aboard(c.have, c.qty)}</small>`)).join('');
 
 /** Above a town's places: a button for each contract due there, the ones you can hand over first. It works once a wagon
@@ -43,5 +53,5 @@ export const due = (api, w, now, busy) => active(api, now).filter((c) => c.toId 
 /** In the Journal: the contracts you have taken ('' if none). */
 export function taken(api, now) {
   return active(api, now).map((c) => card(api, c, `from ${c.fromName} to ${c.toName}`, left(c, now),
-    `<button class="btn" data-deliver="${c.id}" ${c.canDeliver ? '' : 'disabled'}>Deliver</button>`)).join('');
+    buttons(c, `<button class="btn" data-deliver="${c.id}" ${c.canDeliver ? '' : 'disabled'}>Deliver</button>`))).join('');
 }

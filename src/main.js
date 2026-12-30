@@ -62,7 +62,7 @@ const BACKUP_KEY = 'dtd_save_backup';
 const DEVICE_KEY = 'dtd_device_id';
 const SAVE_EVERY_MS = 5000;
 const TICK_MS = 500;
-const MAX_FRAME_S = 0.5; // a hidden or frozen tab never fast-forwards the world when it wakes up
+const MAX_FRAME_S = 0.5; // a hidden or frozen tab fast-forwards nothing when it wakes up but a journey (tick)
 
 const ERRORS = {
   INVALID_QTY: 'Choose a quantity first.',
@@ -131,7 +131,8 @@ let combatState = null;
 let combatUid = null;
 let combatRng = null;
 let lastSave = 0;
-let lastFrame = 0;
+let lastFrame = 0; // real time up to which the clock has run
+let owed = 0; // hours of a journey still to catch up on when a fight stopped the clock: they pass once it is over
 const ROAD_SPEED = 3; // while a wagon is on the road or being loaded
 const RUN_SPEED = 2; // while goods are handled, or the player whiles away a day, with no wagon on the road
 const IDLE_SPEED = 1; // while the player is at a game of Idle Pursuits and nothing is on the road
@@ -148,12 +149,12 @@ const audio = createAudio();
 const modules = []; // [{ mod, el }] updated every second
 
 const list = (x, key) => (Array.isArray(x) ? x : x && Array.isArray(x[key]) ? x[key] : x ? Object.values(x) : []);
-const now = () => Date.now(); // real time: only for save stamps and the frame timer, never for the simulation
+const now = () => Date.now(); // real time: only for save stamps, the frame timer and how long the player was away, never for the simulation
 const hourNow = () => (state.clock.hour + driver.fraction()); // game hour for display and animation
 // The hour the map draws: the clock moves only every TICK_MS, so the map adds the real time since then, and wagons glide instead of hopping.
 function mapHour() {
   if (!state.clock.speed || clockBlocked()) return hourNow();
-  const since = Math.min(MAX_FRAME_S, Math.max(0, (performance.now() - lastFrame) / 1000));
+  const since = Math.min(MAX_FRAME_S, Math.max(0, (now() - lastFrame) / 1000));
   return Math.min(hourNow() + since * hoursPerRealSecond(state.clock.speed), waitUntil === null ? Infinity : waitUntil);
 }
 const townById = (id) => data.towns.find((t) => t.id === id) || null;
@@ -505,7 +506,7 @@ function buildApi() {
         r.text = r.step.done.replace('{town}', townById(r.town).name);
         audio.play('cash');
         news.add(state, state.clock.hour, 'home', r.text);
-        press.read(state); // the wagon is in town, so what the gift did is known at once
+        press.look(state); // the wagon is in town, so what the gift did is known at once
         save();
       }
       updateUi();
@@ -571,6 +572,12 @@ function buildApi() {
       }
       updateUi();
       return last;
+    },
+    giveUpContract(id) {
+      const r = contracts.giveUp(state, id);
+      if (r.ok) { news.add(state, state.clock.hour, 'trade', `Gave up a contract: ${r.title}.`); save(); }
+      updateUi();
+      return r;
     },
 
     // wagon condition: quote -> {hp,max,full,inTown,canTravel,cost,healsPerDay}
@@ -858,6 +865,7 @@ function deviceId() {
 
 function save() {
   if (staleTab) return;
+  state.clock.at_ms = lastFrame;
   try {
     stateMod.save(state, { now: now(), deviceId: device });
   } catch (e) {
@@ -957,6 +965,7 @@ function replaceState(next) {
   combatRng = null;
   selectedTown = null;
   driver.reset();
+  lastFrame = now(); owed = 0; // a save from elsewhere goes on from where it was, however old
   activeUid = state.wagons[0] ? state.wagons[0].uid : null;
   soapHome();
   sim.start(state);
@@ -971,19 +980,25 @@ function updateUi() {
 
 function tick() {
   try {
-    const t = performance.now();
-    const dt = Math.min(MAX_FRAME_S, Math.max(0, (t - lastFrame) / 1000));
+    // A journey goes on in real time while the player is away: the page hidden, closed, or behind the title screen. Its time
+    // is not counted meanwhile but all at once when they are back, so they see the wagon where it has got to, or its arrival.
+    const journey = state.clock.speed > 0 && onRoad();
+    if (journey && !combatState && (document.hidden || document.querySelector('.splash:not([hidden])'))) { updateUi(); return; }
+    const t = now(), gone = Math.max(0, (t - lastFrame) / 1000), dt = journey ? gone : Math.min(MAX_FRAME_S, gone);
     lastFrame = t;
     if (!clockBlocked()) {
       if (state.clock.speed >= RUN_SPEED) state.clock.speed = pace(); // a wagon has set off or pulled in
-      const hours = driver.step(dt, state.clock.speed);
-      if (hours > 0) {
+      let hours = driver.step(dt, state.clock.speed) + owed;
+      owed = 0;
+      while (hours > 0 && state.clock.speed > 0) { // an hour at a time, so that a long absence goes just as it would have on screen
         const day = Math.floor(state.clock.hour / 24);
-        const r = sim.advance(state, Math.min(state.clock.hour + hours, waitUntil === null ? Infinity : waitUntil), { stopOnArrival: true });
+        const r = sim.advance(state, Math.min(state.clock.hour + 1, waitUntil === null ? Infinity : waitUntil), { stopOnArrival: true });
+        hours--;
         if (r.stopped) driver.reset(); // a fight or an arrival halted the clock: no leftover time carries over
         handleNotices(r.notices);
         settleClock();
         if (waiting && Math.floor(state.clock.hour / 24) !== day) checkWait();
+        if (combatState) { owed = hours; break; }
       }
     }
     audio.setTraveling(state.wagons.some((w) => w.trip) && !combatState);
@@ -1042,6 +1057,7 @@ async function boot() {
   const loaded = stateMod.load();
   hadSave = Boolean(loaded);
   state = loaded || stateMod.newGame(now());
+  const ran = state.clock.speed > 0 ? Number(state.clock.at_ms) || 0 : 0;
   holdAtStart();
   activeUid = state.wagons[0] ? state.wagons[0].uid : null;
   soapHome();
@@ -1075,7 +1091,7 @@ async function boot() {
 
   sim.start(state);
   lastSave = now();
-  lastFrame = performance.now();
+  lastFrame = ran > 0 && state.clock.speed > 0 ? Math.min(ran, now()) : now(); // time was running when the game was closed: tick() catches up on a journey
 
   tick();
   setInterval(tick, TICK_MS);
@@ -1096,7 +1112,7 @@ async function boot() {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); // ask the browser not to evict the save
   } catch (e) { /* not supported */ }
 
-  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { lastFrame = performance.now(); tick(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else tick(); });
   window.addEventListener('pagehide', save);
 
   install.mount(document.getElementById('map-area')); // floats over the map, top corner

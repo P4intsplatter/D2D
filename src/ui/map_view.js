@@ -31,6 +31,7 @@ const TILE_CACHE_ZOOMS = 7;
 // Town icons: width in px from zoom 6 on, down to 62% of it at zoom 4, where the whole West is in view. A town's place on
 // the map is a little below the middle of its icon, where its streets would be.
 const ICON_W = { camp: 32, bust: 40, normal: 42, boom: 50, city: 64, hub: 74 }, ICON_AT = 0.6;
+const ICON_GROW = 1.5, ICON_FULL = 6; // they grow on from ICON_FULL to this many times as wide at MAX_ZOOM: 3 px of the picture to 1, so at MAX_DPR it is shown pixel for pixel and never blurs
 const MOVE_PX = 0.5, MAX_FPS = 30, REFRESH_MS = 500; // overlay: redraw when a wagon moves half a pixel or takes a step, at most 30 times a second
 const ROADS_ZOOM = 8.5; // the closest the map comes to show two roads to choose from
 const LOOK_PX = 14; // a wagon faces the way its trail runs from this far behind it to this far ahead, on screen
@@ -81,11 +82,12 @@ function project(lonlat) {
   return { x: (cw - (e - w) * k) / 2 + (lonlat[0] - w) * k, y: (ch - (n - s) * k) / 2 + (n - lonlat[1]) * k };
 }
 const zoom = () => (map && ready ? map.getZoom() : MIN_ZOOM);
-const scale = () => Math.max(0.62, Math.min(1, 0.62 + (zoom() - 4) * 0.19)); // of the towns' icons and the wagons: full size from zoom 6 on
+const scale = () => Math.max(0.62, Math.min(1, 0.62 + (zoom() - 4) * 0.19)); // of the wagons and, up to there, the towns' icons: full size at zoom 6
+const iconScale = () => scale() * (1 + (ICON_GROW - 1) * Math.max(0, Math.min(1, (zoom() - ICON_FULL) / (MAX_ZOOM - ICON_FULL)))); // the towns' icons alone
 /** A town's icon on screen: { kind, m: the picture or null, x, y, w, h }, x and y its top left corner. */
 function iconBox(p) {
   const q = project(p.ll), kind = api.townIcon(p.t.id), m = img(ART.town(kind));
-  const w = Math.round(ICON_W[kind] * scale()), h = m ? Math.round((w * m.height) / m.width) : w;
+  const w = Math.round(ICON_W[kind] * iconScale()), h = m ? Math.round((w * m.height) / m.width) : w;
   return { kind, m, x: q.x - w / 2, y: q.y - h * ICON_AT, w, h };
 }
 // A wagon's picture: w and h of a frame, and how far down it the wheels stand.

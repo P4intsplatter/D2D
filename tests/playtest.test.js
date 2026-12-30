@@ -16,10 +16,11 @@ initEngine(data);
   assert.deepEqual(a.counters, b.counters);
 }
 
-// invariants hold and the pace is sane
+// invariants hold and the pace is sane. These traders pay for hands: since a crew takes five times as long to load (29 Dec 2026), nobody
+// in a hurry waits for it. Waiting every time costs about a third of the net after 4 h (median 6.5k, was 9.9k) and half the trips.
 const nets4h = [];
 for (const seed of [101, 303, 505, 707, 909]) {
-  const r = simulate({ data, seed, hours: 4, strategy: 'trader' });
+  const r = simulate({ data, seed, hours: 4, strategy: 'trader', load: 'hands' });
   const at = (h) => r.checkpoints.find((c) => c.h >= h);
   assert.ok(r.invariants.cashOk && r.invariants.hpOk && r.invariants.finite, `invariants, seed ${seed}`);
   // alpha.11 (roads, $2,000 start, Denver-Pueblo-Las Vegas trails open in 1860): measured 106 and 79 trips in 4 h,
@@ -52,7 +53,7 @@ for (const seed of [101, 303, 505, 707, 909]) {
 
 // one game year of perfect play stays in a believable range, and the freight wagon comes within it
 {
-  const r = simulate({ data, seed: 101, hours: 12, strategy: 'trader' });
+  const r = simulate({ data, seed: 101, hours: 12, strategy: 'trader', load: 'hands' });
   assert.ok(r.invariants.cashOk && r.invariants.finite, 'invariants over a game year');
   assert.ok(r.final.net > 25_000 && r.final.net < 300_000, `net after a game year ${r.final.net}`);
   const freight = r.milestones.buy_freight_wagon;

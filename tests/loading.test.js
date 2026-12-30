@@ -23,7 +23,7 @@ const run = (s, h) => { const n = []; const end = s.clock.hour + h; while (s.clo
   const q = loading.quote(s, w.uid);
   assert.ok(q.needed && q.canPack); assert.equal(q.lbs, 12 * wt);
   assert.equal(q.fee, Math.max(5, Math.round(q.value * 0.03)));
-  assert.equal(loading.TUNING.slow, 1.5); assert.equal(q.hours, Math.ceil(1.5 * 6 * 12 * wt / 800), 'half as long again as the hours in wagons.json'); assert.equal(q.bundles, 2);
+  assert.equal(loading.TUNING.slow, 7.5); assert.equal(q.hours, Math.ceil(7.5 * 6 * 12 * wt / 800), '7.5 times the hours in wagons.json'); assert.equal(q.bundles, 2);
   // selling some back here shrinks the load; a small deal needs none
   economy.sellUnit(s, w, 'denver', good); loading.removed(w, good); assert.equal(loading.quote(s, w.uid).lbs, 11 * wt);
   const small = game(1); assert.equal(loading.quote(small.s, small.w.uid).needed, false);
@@ -64,8 +64,8 @@ const run = (s, h) => { const n = []; const end = s.clock.hour + h; while (s.clo
 }
 
 { // a load that cannot leave when it is ready (the wagon broke down): kept, with word to the player
-  const { s, w } = game(); const h = sim.depart(s, w.uid, TO).hours; w.hp = 1;
-  const n = run(s, h).find((x) => x.type === 'held'); assert.equal(n.result.error, 'WAGON_TOO_DAMAGED');
+  const { s, w } = game(); const h = sim.depart(s, w.uid, TO).hours; run(s, h - 1); w.hp = 1; // just before it is ready: a night in town would mend it
+  const n = run(s, 1).find((x) => x.type === 'held'); assert.equal(n.result.error, 'WAGON_TOO_DAMAGED');
   assert.ok(!w.loading && w.location === 'denver' && w.cargo[good] === 12); assert.equal(loading.quote(s, w.uid).needed, false);
 }
 

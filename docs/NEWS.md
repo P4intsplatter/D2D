@@ -13,7 +13,8 @@ The tab is **Journal** (the Notebook until 27 Dec 2026), the page is **Due Dilig
 Fame and the Daybook keep 100 entries each, so daily business never pushes out a big moment.
 
 ## Rules
-- **The paper is read in town** (owner, 22 Dec 2026). It is current while any wagon is in a town. On the road the player has only what they last read, and the map icons and Town panel show the fortunes they last read about, not the live ones. The ledger shows how a town was when a wagon was last there.
+- **The paper is read on arrival** (owner, 29 Dec 2026), when any wagon pulls into a town, and at no other time: not while a wagon waits in town. A parked wagon still shows how its own town is doing (`press.look`). Otherwise the player has only what they last read, and the map icons and Town panel show the fortunes they last read about, not the live ones. The ledger shows how a town was when a wagon was last there.
+- **A thin paper** (owner, 29 Dec 2026: half as many headlines). It leaves out half of the economic events, booms and busts (`THIN` in `src/press.js`); history, passes and new towns are always in it. What it leaves out still happens, posts its notices and proves rumors true. About 60 headlines a year, from 112.
 - **The last to know** (owner, 22 Dec 2026). When a wagon arrives and the town is booming, struggling or normal against what the map showed, a one-second message says so, after the arrival message. During a minigame it waits until the game is closed. About 7% of arrivals on random trips.
 - **Rumors are paid for** (owner, 22 Dec 2026). One is free on arrival. A round of drinks buys another: $10, then $15, then $20, three per town per week, from the wagon's cash. The button is in the Journal and in Idle Pursuits.
 - **How often a rumor is true:** 65%, whatever it is about (owner, 22 Dec 2026). Gossip is of no use. A camp's word is 95%.

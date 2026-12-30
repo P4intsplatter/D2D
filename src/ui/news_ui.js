@@ -8,7 +8,7 @@
 //   Fame       your own big moments; Daybook: daily business (news.js)
 // The Town panel shows what it says about a town whose prices the player has not seen (heardOf).
 // api needs: headlines(), readAt(), rumors(), rumorRound(), buyRound(), almanac(), journal(section), town, townName, dateOf,
-//            letters(), contracts(now), deliverContract(id)
+//            letters(), contracts(now), deliverContract(id), giveUpContract(id)
 import { money, num, agoH } from './fmt.js';
 import * as contractsUi from './contracts_ui.js';
 
@@ -19,10 +19,11 @@ let root, api, last = '', section = 'headlines', note = '', job = null, N = 0, S
 
 export function mount(rootEl, state, a) {
   root = rootEl; api = a; S = state;
-  root.addEventListener('click', (e) => {
+  root.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     if (b.dataset.sec) { section = b.dataset.sec; note = ''; job = null; }
     else if (b.dataset.deliver) { const r = api.deliverContract(b.dataset.deliver); job = r.ok ? { text: `Delivered. Earned ${money(r.reward)}.`, good: true } : { text: r.error || 'Could not deliver.', good: false }; }
+    else if (b.dataset.drop) job = (await contractsUi.giveUp(api, b.dataset.drop, N)) || job;
     else if (b.dataset.round !== undefined) { const r = api.buyRound(); note = r.ok ? '' : r.error; }
     else return;
     update(S, N);
@@ -58,7 +59,7 @@ export function roundButton(q) {
 const VIEW = {
   headlines() {
     const items = api.headlines(), at = api.readAt();
-    const head = `<p class="sub">${at < 0 ? 'You will read the paper in the next town.' : N - at < 24 ? 'Today\u2019s paper.' : `The paper you read ${agoH(N - at)}. There is a fresh one in every town.`}</p>`;
+    const head = `<p class="sub">${at < 0 ? 'You will read the paper in the next town.' : N - at < 24 ? 'Today\u2019s paper.' : `The paper you read ${agoH(N - at)}. You get a fresh one when a wagon pulls into a town.`}</p>`;
     return head + (items.map((x) => card(api.dateOf(x.h), x.t)).join('') || empty('Nothing in the paper yet.'));
   },
   rumors() {

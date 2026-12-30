@@ -6,7 +6,7 @@
 // town_ui.js); a big sale needs dock time and asks whether to hire hands. While timed work is running, buying and selling are switched off so the queue stays short.
 // api needs: activeWagon, getPrice, quoteLot, quoteOrder, order, jobsOf, cancelOrder, moveOrder, produces, places, storage, dockRate,
 //            loadRate, capacityFor, volumeFor, cargoWeight, cargoVolume, alongside, workAt, wagonName, townName, openLedger, contracts,
-//            acceptContract, deliverContract, home, dateOf, townIcon, canBuy, wagonFor, gender, hats, hatEdge, hatsForSale, wearHat, buyHat, repairQuote, repair, data.goods
+//            acceptContract, deliverContract, giveUpContract, home, dateOf, townIcon, canBuy, wagonFor, gender, hats, hatEdge, hatsForSale, wearHat, buyHat, repairQuote, repair, data.goods
 // Goods the wagon may not buy (haul.js) are not listed, unless some are aboard: those can be sold.
 import { money, lbs, num, units, durH, ART, playerLayers } from './fmt.js';
 import { jobsHtml, jobsClick } from './jobs_view.js';
@@ -74,7 +74,8 @@ export function mount(rootEl, state, a) {
     } else if (b.dataset.deliver) { // who ordered it says thank you in a message of its own (main.js)
       const r = api.deliverContract(b.dataset.deliver);
       note = r.ok ? { text: `Delivered. Earned ${money(r.reward)}.`, good: true } : { text: r.error || 'Could not deliver.', good: false };
-    } else if (b.dataset.act) await trade(b.dataset.act, b.dataset.good);
+    } else if (b.dataset.drop) note = (await contractsUi.giveUp(api, b.dataset.drop, N)) || note;
+    else if (b.dataset.act) await trade(b.dataset.act, b.dataset.good);
     render();
   };
   render();

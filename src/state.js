@@ -125,7 +125,8 @@ export function newGame(seed) {
 function sanitizeClock(c) {
   const hour = Number.isFinite(Number(c?.hour)) && Number(c.hour) >= 0 ? Math.floor(Number(c.hour)) : 0;
   const speed = [0, 1, 2, 3].includes(Number(c?.speed)) ? Number(c.speed) : 1;
-  return { hour, speed };
+  const at_ms = Number(c?.at_ms); // real time up to which the clock has run (main.js save), so that a journey goes on while the game is closed
+  return { hour, speed, ...(at_ms > 0 ? { at_ms } : {}) };
 }
 
 // Keep well-formed events only, in (at, id) order; guarantee a daily event is always pending.

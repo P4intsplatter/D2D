@@ -232,6 +232,14 @@ export function accept(state, id, now) {
   return { ok: true };
 }
 
+/** Give up a contract you have taken. It costs nothing (yet), and it is gone: the notice does not go back on the board. { ok, title } or { ok:false, error }. */
+export function giveUp(state, id) {
+  const cs = ensure(state), i = cs.active.findIndex((c) => c.id === id);
+  if (i < 0) return { ok: false, error: 'Contract not active.' };
+  const [c] = cs.active.splice(i, 1);
+  return { ok: true, title: c.title };
+}
+
 /** Hand over the goods. { ok, reward, thanks } or { ok:false, error }. */
 export function deliver(state, uid, id, now) {
   const cs = ensure(state);
