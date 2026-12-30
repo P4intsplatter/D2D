@@ -97,3 +97,17 @@ eventsMod.init(catalog);
   assert.ok(s.log.includes(res.log));
   assert.equal(s.wagons[0].hp, Math.max(0, startHp - Math.round(damageOutlawDef.effects.damage)));
 }
+
+// 3. An ambush keeps the ground it was rolled for (the shootout's scene), all the way to the fight
+{
+  const s = stateMod.newGame(5), w = s.wagons[0], town = townsData.find((t) => t.id !== w.location && t.terrain === "mountain");
+  s.clock.hour = 1e12; // far enough on that every town is founded
+  const danger = { chance: 1, outlaw: 1, unrest: 0, weather: {}, ground: { forest: 1 } };
+  assert.equal(travel.startTrip(s, w.uid, town.id, 1e12).ok, true);
+  const rolled = eventsMod.rollEvents(s, w.uid, 1e12, mulberry32(3), danger);
+  assert.ok(rolled.length > 0 && rolled.every((e) => e.type === "outlaw" && e.ground === "forest"));
+  eventsMod.applyEvent(s, w.uid, rolled[0]);
+  assert.equal(w.trip.pendingCombat.ground, "forest");
+  const weather = eventsMod.rollEvents(s, w.uid, 1e12, mulberry32(3), { ...danger, outlaw: 0, weather: { forest: 1 } });
+  assert.ok(weather.length > 0 && weather.every((e) => !("ground" in e)));
+}

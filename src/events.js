@@ -58,9 +58,10 @@ function pickWeightedEvent(candidates, rng) {
   return candidates[candidates.length - 1];
 }
 
+// `ground`: the terrain an outlaw event was picked for (the shootout's scene)
 const toRolled = (def, frac, triggerH) => ({
   id: def.id, type: def.type, name: def.name, message_id: def.message_id,
-  fraction: frac, trigger_h: triggerH, effects: { ...def.effects }, resolved: false,
+  fraction: frac, trigger_h: triggerH, effects: { ...def.effects }, resolved: false, ...(def.ground ? { ground: def.ground } : {}),
 });
 
 // a key of `parts` ({ key: weight }) picked in proportion to its weight
@@ -86,7 +87,8 @@ function pickAlongRoad(danger, rng) {
   if (cat === "unrest") return pickWeightedEvent(ofType, rng);
   const terrain = pickPart((cat === "outlaw" && danger.ground) || danger.weather || {}, rng);
   const here = ofType.filter((ev) => ev.terrains.includes(terrain));
-  return pickWeightedEvent(here.length ? here : ofType, rng);
+  const ev = pickWeightedEvent(here.length ? here : ofType, rng);
+  return cat === "outlaw" && ev && terrain ? { ...ev, ground: terrain } : ev;
 }
 
 /**
@@ -223,6 +225,7 @@ export function applyEvent(state, wagonUid, event) {
       wagon.trip.pendingCombat = {
         outlawStrength: str,
         eventId: event?.id || evDef?.id || null,
+        ground: event?.ground || null,
       };
     }
   }

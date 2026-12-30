@@ -135,6 +135,7 @@ const always = (v) => () => v;
   const s = mk({ guards: 1 }), c = combat.playerAction(combat.playerAction(combat.startCombat(s, 'w1', 3, always(0)), 'fight'), 'shoot', always(0.99), true);
   const { fight } = combat.sanitize(JSON.parse(JSON.stringify(c)), s.wagons);
   for (const k of ['wagonUid', 'outlawStrength', 'outlawHp', 'outlawMax', 'playerHp', 'playerMax', 'ammo', 'fought', 'status', 'rounds', 'slower', 'guards', 'payoffCost', 'animalLevel']) assert.deepEqual(fight[k], c[k], k);
+  assert.equal(fight.ground, undefined); assert.equal(combat.sanitize({ ...c, ground: 'forest' }, s.wagons).fight.ground, 'forest'); assert.equal(combat.sanitize({ ...c, ground: '"><img>' }, s.wagons).fight.ground, undefined);
   assert.deepEqual(combat.sanitize(c, []), {}, 'its wagon is gone'); assert.deepEqual(combat.sanitize(null, s.wagons), {}); assert.deepEqual(combat.sanitize({ ...c, status: 'x' }, s.wagons), {});
   const odd = combat.sanitize({ wagonUid: 'w1', status: 'active', log: ['<img src=x onerror=alert(1)>'], outlawHp: 'NaN', playerHp: -5, ammo: 99, payoffCost: '<b>' }, s.wagons).fight;
   assert.deepEqual([odd.ammo, odd.playerHp, odd.payoffCost], [6, 1, T.payoffMin]); assert.ok(!JSON.stringify(odd).includes('<'), 'no text from a save code');

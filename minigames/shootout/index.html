@@ -46,14 +46,15 @@ button.plain { background: #e2d3b0; }
    game for every result: it decides only whether a shot hit. Opened on its own it is a trial with a Tuning button, by the
    same rules (src/combat.js), and touches no save. Outlaws rise from behind the rocks, in shuffled order, one shot each. The first tap stops the
    slider along the bottom, the second the one up the left side; the shot goes where the two cross.
-   All places are in pixels of art/canyon.webp (1702 x 924). */
+   There is a scene for some kinds of ground (SCENES); the canyon does for the rest. */
 'use strict';
 const $ = (id) => document.getElementById(id);
-const PW = 1702, PH = 924;
+let PW = 1702, PH = 924; // the size of the scene's picture
 
-/* Where they rise. line: the top edge of the rock, left to right: a figure is cut off along it. from, to: how far along it he
-   may stand. h: his height, hat to belt. face: which way he looks ('front' is straight at you). far: for the tally only. */
-const SPOTS = [
+/* Where they rise, in pixels of the scene's picture. line: the top edge of the rock, left to right: a figure is cut off along it. from, to: how far along it he
+   may stand. h: his height, hat to belt. face: which way he looks ('front' is straight at you). far: for the tally only.
+   Instead of from and to, x and base: he always stands there, his drawing ending at base. gap: a hole in what hides him. cover: what that is, if not rock. */
+const CANYON = [
   { id: 'left cave', h: 235, from: 25, to: 312, face: 1, line: [[0, 580], [20, 568], [40, 566], [60, 558], [87, 554], [110, 556], [137, 551], [160, 555], [187, 566], [220, 577], [250, 586], [273, 599], [300, 615], [315, 628], [328, 663]] },
   { id: 'front rock', h: 270, from: 435, to: 738, face: 1, line: [[387, 747], [417, 742], [437, 733], [460, 726], [510, 721], [547, 713], [580, 708], [613, 705], [657, 703], [682, 710], [700, 724], [727, 730], [739, 740]] },
   { id: 'right cave', h: 225, from: 1320, to: 1615, face: -1, line: [[1230, 648], [1275, 582], [1320, 540], [1375, 520], [1440, 503], [1502, 496], [1530, 505], [1585, 520], [1605, 535], [1622, 555], [1629, 575]] },
@@ -61,6 +62,43 @@ const SPOTS = [
   { id: 'far left', far: true, h: 125, from: 632, to: 738, face: 1, line: [[620, 573], [633, 562], [663, 547], [683, 552], [710, 567], [740, 581], [747, 600]] },
   { id: 'far right', far: true, h: 115, from: 882, to: 970, face: -1, line: [[868, 580], [883, 557], [900, 538], [915, 529], [937, 531], [960, 540], [968, 557], [980, 562]] },
 ];
+/* For the other scenes the owner drew the lines and a box for each figure (30 Dec 2026): h, x and base began as those boxes, and
+   some were then changed, as the owner asked, so that those who stand equally far away are equally tall. */
+const FOREST = [
+  { id: 'log', cover: 'log', h: 231, x: 200, base: 729, face: 1, line: [[98, 420], [106, 560], [117, 640], [120, 655], [142, 660], [163, 667], [184, 673], [205, 681], [226, 687], [247, 693], [267, 699], [285, 700], [300, 702]] },
+  { id: 'mossy log', cover: 'log', far: true, h: 150, x: 444, base: 568, face: 1, line: [[372, 576], [385, 566], [400, 554], [414, 551], [435, 552], [449, 539], [452, 535], [463, 545], [470, 549], [477, 557], [484, 555], [493, 558], [505, 561], [520, 564]] },
+  { id: 'boulder', h: 231, x: 1188, base: 677, face: -1, line: [[1090, 690], [1098, 675], [1116, 648], [1130, 633], [1148, 623], [1169, 606], [1190, 592], [1204, 585], [1225, 575], [1232, 573], [1246, 575], [1270, 580], [1300, 584]] },
+  { id: 'uphill rock', far: true, h: 170, x: 1289, base: 492, face: -1, line: [[1212, 505], [1222, 488], [1236, 479], [1244, 470], [1258, 464], [1265, 459], [1286, 453], [1307, 446], [1316, 443], [1330, 440], [1346, 434], [1370, 425]] },
+  { id: 'ridge', far: true, h: 150, x: 1445, base: 434, face: -1, line: [[1370, 421], [1381, 416], [1395, 420], [1403, 425], [1406, 422], [1427, 409], [1448, 392], [1462, 386], [1476, 380], [1484, 377], [1495, 360], [1502, 345], [1509, 338], [1510, 322], [1518, 308], [1522, 290], [1524, 262], [1530, 200]] },
+  { id: 'ferns', cover: 'ferns', h: 289, x: 1434, base: 808, face: -1, line: [[1300, 745], [1320, 745], [1344, 743], [1358, 740], [1372, 743], [1393, 751], [1407, 760], [1414, 767], [1417, 756], [1428, 749], [1438, 738], [1449, 727], [1463, 719], [1477, 714], [1498, 710], [1505, 709], [1512, 713], [1513, 733], [1530, 733], [1548, 735], [1570, 738]],
+    gap: [[1513, 716], [1498, 720], [1484, 733], [1476, 745], [1470, 757], [1490, 746], [1513, 733]] },
+];
+const PLAINS = [
+  { id: 'crate', cover: 'crate', h: 228, x: 186, base: 630, face: 1, line: [[20, 563], [60, 552], [113, 540], [150, 531], [185, 522], [205, 520], [225, 525], [250, 532], [283, 541]] },
+  { id: 'rock', far: true, h: 118, x: 284, base: 408, face: 1, line: [[212, 440], [215, 425], [228, 409], [245, 398], [265, 386], [280, 380], [305, 375], [312, 381], [328, 396], [340, 411], [344, 424]] },
+  { id: 'stump', cover: 'stump', far: true, h: 130, x: 430, base: 378, face: 1, line: [[340, 428], [360, 412], [372, 393], [383, 365], [390, 348], [394, 344], [400, 347], [404, 338], [411, 331], [415, 340], [421, 344], [427, 336], [432, 331], [436, 336], [446, 325], [456, 322], [464, 314], [470, 310], [474, 318], [480, 314], [482, 316], [483, 428], [510, 446]],
+    gap: [[482, 318], [477, 350], [471, 380], [470, 398], [475, 396], [478, 402], [479, 422], [483, 427]] },
+  { id: 'boulder', far: true, h: 112, x: 868, base: 392, face: -1, line: [[775, 422], [790, 405], [800, 393], [812, 384], [824, 378], [845, 369], [860, 361], [875, 351], [893, 345], [900, 346], [915, 348], [930, 344], [948, 341]] },
+  { id: 'canvas', cover: 'wagon', h: 205, x: 1204, base: 412, face: -1, line: [[1060, 436], [1080, 428], [1100, 420], [1120, 409], [1148, 400], [1165, 399], [1190, 399], [1200, 397], [1215, 392], [1233, 388], [1250, 383], [1270, 378], [1285, 376], [1300, 376], [1318, 378]] },
+  { id: 'wagon end', cover: 'wagon', h: 236, x: 1576, base: 392, face: -1, line: [[1480, 349], [1495, 349], [1510, 347], [1530, 343], [1550, 341], [1570, 339], [1590, 338], [1605, 341], [1622, 349], [1635, 361], [1645, 375], [1655, 391], [1660, 393], [1675, 390], [1690, 397]] },
+];
+const DUNE = [[897, 455], [905, 445], [920, 431], [943, 419], [965, 409], [980, 402], [1000, 395], [1020, 389], [1045, 387], [1075, 388], [1095, 392], [1120, 397], [1140, 404], [1165, 413], [1185, 420]];
+const MOUNTAIN = [
+  { id: 'mound', cover: 'snow', h: 205, x: 485, base: 700, face: 1, line: [[350, 712], [375, 700], [377, 697], [388, 690], [408, 684], [425, 679], [457, 679], [470, 673], [485, 666], [505, 658], [525, 653], [545, 652], [560, 650], [585, 646], [610, 645], [640, 649]] },
+  { id: 'road', h: 300, x: 1109, base: 990, face: -1, line: [[960, 940], [1260, 940]] }, // right in front of you: only the picture's edge hides the legs
+  { id: 'knoll', cover: 'snow', far: true, h: 84, x: 536, base: 479, face: 1, line: [[460, 484], [480, 478], [500, 470], [516, 466], [530, 463], [555, 460], [570, 456], [580, 455], [597, 458], [612, 465]] },
+  { id: 'dune, left', cover: 'snow', far: true, h: 116, x: 944, base: 447, face: -1, line: DUNE },
+  { id: 'dune, right', cover: 'snow', far: true, h: 116, x: 1118, base: 420, face: -1, line: DUNE },
+  { id: 'shoulder', cover: 'snow', h: 148, x: 1560, base: 408, face: -1, line: [[1440, 425], [1460, 416], [1490, 404], [1510, 396], [1535, 388], [1560, 378], [1585, 367], [1610, 354], [1630, 341], [1655, 331], [1695, 320]] },
+];
+const SCENES = {
+  canyon: { size: [1702, 924], spots: CANYON, wait: 'The outlaws wait behind the rocks.' },
+  forest: { size: [1695, 928], spots: FOREST, wait: 'The outlaws wait among the trees.' },
+  plains: { size: [1704, 923], spots: PLAINS, wait: 'The outlaws wait around the wrecked wagon.' },
+  mountain: { size: [1695, 928], spots: MOUNTAIN, dress: 'fur_', wait: 'The outlaws wait in the snow.' },
+};
+let scene = 'canyon', SPOTS = CANYON;
+function setScene(name) { scene = Object.hasOwn(SCENES, name) ? name : 'canyon'; SPOTS = SCENES[scene].spots; [PW, PH] = SCENES[scene].size; }
 /* The figures are drawn on 1254-pixel squares. foot: where the drawing ends. gun: the muzzle. */
 const SRC = 1254, MID = 650, TALL = 1205, HALF = 430;
 const POSES = {
@@ -69,13 +107,15 @@ const POSES = {
 };
 /* The woman is drawn in the same poses, as tall and ending at the same place. */
 for (const [pose, gun] of Object.entries({ front: [606, 519], side: [1009, 446], raised: [1033, 355], hurt: null, slumped: null })) POSES[`woman_${pose}`] = { foot: POSES[pose].foot, gun };
+/* The same two in furs, for the snow: `dress` in SCENES. */
+for (const [pose, gun] of Object.entries({ front: [612, 515], side: [970, 468], raised: [1008, 385], hurt: null, slumped: null, woman_front: [607, 515], woman_side: [993, 448], woman_raised: [1038, 373], woman_hurt: null, woman_slumped: null })) POSES[`fur_${pose}`] = { foot: pose.endsWith('raised') ? 1221 : POSES[pose].foot, gun };
 
 const IN_GAME = window.parent !== window && new URLSearchParams(location.search).has('fight');
 if (IN_GAME) $('gear').remove();
 
 /* ---- what can be tuned: in the game always DEFAULTS, so a change that proves right goes there ---- */
 const KEY = 'd2d.shootout.trial';
-const DEFAULTS = { across: 2.2, up: 1.6, wait: 6, margin: 10, marks: 0, guards: 0, strength: 2, buckskins: false, sights: true, lines: false, sound: true };
+const DEFAULTS = { across: 2.2, up: 1.6, wait: 6, margin: 10, marks: 0, guards: 0, strength: 2, buckskins: false, place: 0, sights: true, lines: false, sound: true };
 const ROWS = [
   ['across', 'Bottom slider, end to end', 0.2, 0.6, 5, (v) => `${v.toFixed(1)} s`],
   ['up', 'Left slider, end to end', 0.2, 0.6, 5, (v) => `${v.toFixed(1)} s`],
@@ -84,12 +124,14 @@ const ROWS = [
   ['marks', 'Marksmanship (3% slower, +6 health)', 1, 0, 10, String],
   ['guards', 'Guards (+16 health and a shot each)', 1, 0, 4, String],
   ['strength', 'Gang strength (hits needed: one more)', 1, 1, 5, String],
+  ['place', 'Place', 1, 0, 3, (v) => ['Canyon', 'Forest', 'Plains', 'Mountain'][v]],
   ['buckskins', 'Buckskins (sliders a third slower)'], ['sights', 'Sight lines across the picture'],
   ['lines', 'Show the pop-up lines'], ['sound', 'Sound'],
 ];
 let set = { ...DEFAULTS };
 if (!IN_GAME) try { set = { ...set, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* a private window: the defaults do */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch { /* not kept */ } };
+setScene(IN_GAME ? new URLSearchParams(location.search).get('ground') : Object.keys(SCENES)[set.place]);
 const slower = () => now.slower;
 
 /* ---- the rules ----
@@ -164,9 +206,9 @@ function edgeY(line, x) {
 }
 function rise(spot) {
   const k = spot.h / TALL, hw = HALF * k, lo = spot.from + hw, hi = spot.to - hw;
-  const x = hi > lo ? lo + Math.random() * (hi - lo) : (spot.from + spot.to) / 2;
-  let base = 0; // his belt stays below the rock's edge all along his width, so that he never floats
-  for (let i = -10; i <= 10; i++) base = Math.max(base, edgeY(spot.line, x + hw * i / 10));
+  const x = spot.x ? spot.x : hi > lo ? lo + Math.random() * (hi - lo) : (spot.from + spot.to) / 2;
+  let base = spot.base ? spot.base - 2 : 0; // his belt stays below the rock's edge all along his width, so that he never floats
+  if (!spot.base) for (let i = -10; i <= 10; i++) base = Math.max(base, edgeY(spot.line, x + hw * i / 10));
   man = { spot, k, x, base: base + 2, pose: 'raised', woman: Math.random() < 0.5, aim: Math.random() < 0.5 ? 'front' : 'side', face: spot.face, down: 1 };
   ax = Math.random() * 2; ay = Math.random() * 2; shot = null;
   go('rise');
@@ -203,10 +245,17 @@ function card(title, text, button, what, choice) {
 $('other').onclick = () => act('leave');
 
 /** The name of the drawing to show: this outlaw in this pose. */
-const figure = () => (man.woman ? 'woman_' : '') + man.pose;
-/** Does a shot at (x, y) touch him? Only what shows above the rock counts. */
+const figure = () => (SCENES[scene].dress || '') + (man.woman ? 'woman_' : '') + man.pose;
+/** Is (x, y) in the open, not behind what this outlaw hides behind? */
+function showing(spot, x, y) {
+  if (y <= edgeY(spot.line, x)) return true;
+  let inside = false; const p = spot.gap || [];
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) inside = !inside;
+  return inside;
+}
+/** Does a shot at (x, y) touch him? Only what shows counts. */
 function touches(x, y) {
-  if (y > edgeY(man.spot.line, x)) return false;
+  if (!showing(man.spot, x, y)) return false;
   const n = figure(), p = POSES[n], sx = MID + (x - man.x) / man.k * man.face, sy = p.foot + (y - man.base) / man.k;
   if (sx < 0 || sy < 0 || sx >= SRC || sy >= SRC) return false;
   const m = mask[n];
@@ -219,7 +268,7 @@ function fire(t) {
   shots++;
   const c = tally[man.spot.far ? 'far' : 'near']; c[1]++;
   if (hit) { hits++; c[0]++; man.pose = 'hurt'; }
-  shot = { x, y, hit, say: hit ? 'Hit!' : y > edgeY(man.spot.line, x) && x > man.spot.from && x < man.spot.to ? 'Into the rock.' : 'Wide.' };
+  shot = { x, y, hit, say: hit ? 'Hit!' : !showing(man.spot, x, y) && Math.abs(x - man.x) < (man.spot.from ? man.spot.to - man.spot.from : man.spot.h) / 2 ? `Into the ${man.spot.cover || 'rock'}.` : 'Wide.' };
   if (!hit) man.pose = man.aim;
   bang(); go(hit ? 'hit' : 'missed', t); askFor('shoot', hit);
 }
@@ -320,7 +369,9 @@ function drawMan(t) {
   g.save();
   g.beginPath(); g.moveTo(l[0][0] - 400, -200); g.lineTo(l[0][0] - 400, l[0][1]);
   for (const [x, y] of l) g.lineTo(x, y);
-  g.lineTo(l[l.length - 1][0] + 400, l[l.length - 1][1]); g.lineTo(l[l.length - 1][0] + 400, -200); g.clip();
+  g.lineTo(l[l.length - 1][0] + 400, l[l.length - 1][1]); g.lineTo(l[l.length - 1][0] + 400, -200); g.closePath();
+  if (man.spot.gap) { man.spot.gap.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); }
+  g.clip();
   g.translate(man.x, man.base + man.down * man.spot.h * 1.1); g.scale(man.face, 1);
   g.drawImage(img[n], -MID * man.k, -p.foot * man.k, size, size);
   if (flash && t - flash < 130 && p.gun) {
@@ -341,9 +392,9 @@ function sight(x, y, r, upright) {
 function draw(t) {
   g.fillStyle = '#1b1713'; g.fillRect(0, 0, W, H);
   g.save(); g.beginPath(); g.rect(X0, Y0, PW * S, PH * S); g.clip(); g.translate(X0, Y0); g.scale(S, S);
-  g.drawImage(img.canyon, 0, 0, PW, PH);
+  g.drawImage(img[scene], 0, 0, PW, PH);
   if (man) drawMan(t);
-  if (set.lines) { g.strokeStyle = '#e1002a'; g.lineWidth = 4; for (const s of SPOTS) { g.beginPath(); for (const [x, y] of s.line) if (x >= s.from - 1 && x <= s.to + 1) g.lineTo(x, y); g.stroke(); } }
+  if (set.lines) { g.strokeStyle = '#e1002a'; g.lineWidth = 4; for (const s of SPOTS) { g.beginPath(); for (const [x, y] of s.line) if (s.x || (x >= s.from - 1 && x <= s.to + 1)) g.lineTo(x, y); g.stroke(); } }
   if (shot && !shot.late) {
     g.save(); g.translate(shot.x, shot.y);
     if (t - since < 110) { star(34, '#2a2119'); star(26, '#ffe9a8'); }
@@ -400,11 +451,12 @@ $('rows').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   const [k, , by, lo, hi] = ROWS.find((r) => r[0] === b.dataset.k);
   set[k] = by ? Math.max(lo, Math.min(hi, Math.round((set[k] + by * b.dataset.d) * 10) / 10)) : !set[k];
+  if (k === 'place') { setScene(Object.keys(SCENES)[set.place]); man = null; fit(); }
   keep(); rows();
 };
 if (!IN_GAME) $('gear').onclick = () => { rows(); $('tune').hidden = false; $('card').hidden = true; $('gear').hidden = true; };
 $('close').onclick = () => { $('tune').hidden = true; $('card').hidden = false; $('gear').hidden = false; };
-$('reset').onclick = () => { set = { ...DEFAULTS }; for (const k in tally) tally[k] = [0, 0]; keep(); rows(); };
+$('reset').onclick = () => { set = { ...DEFAULTS }; setScene('canyon'); fit(); for (const k in tally) tally[k] = [0, 0]; keep(); rows(); };
 $('go').onclick = () => begin(first);
 
 /* In the game the player has already chosen to fight: it starts at once, unless they have never done it or the phone must be turned first. */
@@ -413,11 +465,12 @@ function openInGame() {
   let seen = true; try { seen = Boolean(localStorage.getItem(SEEN)); localStorage.setItem(SEEN, '1'); } catch { /* told every time */ }
   const turned = innerHeight > innerWidth;
   if (seen && !turned) begin('fight');
-  else card(turned ? 'Turn your phone sideways' : 'Outlaws!', seen ? 'The outlaws wait behind the rocks.' : HOW, 'Ready', 'fight');
+  else card(turned ? 'Turn your phone sideways' : 'Outlaws!', seen ? SCENES[scene].wait : HOW, 'Ready', 'fight');
 }
 fit();
-Promise.all([load('canyon', 'art/canyon.webp'), ...Object.keys(POSES).map((p) => load(p, `art/outlaw_${p}.webp`))]).then(() => {
-  Object.keys(POSES).forEach(makeMask);
+const figures = Object.keys(POSES).filter((p) => !IN_GAME || p.startsWith('fur_') === Boolean(SCENES[scene].dress)); // the game needs only this scene's
+Promise.all([...(IN_GAME ? [scene] : Object.keys(SCENES)).map((s) => load(s, `art/${s}.webp`)), ...figures.map((p) => load(p, `art/outlaw_${p}.webp`))]).then(() => {
+  figures.forEach(makeMask);
   requestAnimationFrame(frame);
   if (IN_GAME) act('ready').then((r) => { now = r; openInGame(); }); else card('Outlaws!', HOW, 'Fight', 'gang');
 }, () => { card('A picture is missing', IN_GAME ? 'The shootout cannot start.' : 'Reload the page to try again.', 'Fight', 'gang', true); $('go').hidden = true; });

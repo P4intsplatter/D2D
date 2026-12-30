@@ -17,7 +17,8 @@ function openShootout() {
   if (shootout) return;
   shootout = document.createElement('div');
   shootout.className = 'mg'; shootout.setAttribute('role', 'dialog'); shootout.setAttribute('aria-modal', 'true'); shootout.setAttribute('aria-label', 'Shootout');
-  shootout.innerHTML = '<iframe class="mg-frame" title="Shootout" src="minigames/shootout/index.html?fight"></iframe>';
+  const ground = encodeURIComponent((api.combat() || {}).ground || '');
+  shootout.innerHTML = `<iframe class="mg-frame" title="Shootout" src="minigames/shootout/index.html?fight&ground=${ground}"></iframe>`;
   document.body.appendChild(shootout);
   const frame = shootout.firstChild; frame.addEventListener('load', () => frame.focus());
   slow = setTimeout(() => { closeShootout(); toast('The shootout could not be loaded. Try again, or choose something else.'); }, 20000); // until it says it is ready

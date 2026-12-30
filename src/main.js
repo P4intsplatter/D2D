@@ -742,9 +742,9 @@ function leave(uid, toId, how, kind) {
 }
 
 // ---------- the clock loop ----------
-function startFight(uid, strength) {
+function startFight(uid, strength, ground) {
   audio.play('gunshot'); // the ambush
-  state.fight = combat.startCombat(state, uid, strength);
+  state.fight = { ...combat.startCombat(state, uid, strength), ...(ground ? { ground } : {}) };
   news.add(state, state.clock.hour, 'trail', 'Outlaws ambushed a wagon on the trail.');
   save();
 }
@@ -836,7 +836,7 @@ function handleNotices(notices) {
         : `Loaded ${n.units} ${nm} for ${money}.`;
       if (n.units > 0 && w) log('trade', `${text} (${townById(w.location) ? townById(w.location).name : ''})`);
     } else if (n.type === 'combat') {
-      startFight(n.uid, n.strength);
+      startFight(n.uid, n.strength, n.ground);
       if (saloonUi.isOpen()) saloonUi.notify('Outlaws! Time has stopped. Leave the game to face them.'); // the fight is behind the game
     }
   }

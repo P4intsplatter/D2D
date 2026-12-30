@@ -105,7 +105,7 @@ sched.register('trip_event', (state, ev, ctx) => {
   const pc = trip.pendingCombat;
   if (pc) {
     delete trip.pendingCombat;
-    ctx.notice({ type: 'combat', uid, strength: pc.outlawStrength });
+    ctx.notice({ type: 'combat', uid, strength: pc.outlawStrength, ground: pc.ground });
     ctx.stop(); // the clock halts here until the fight is settled
   }
 });
