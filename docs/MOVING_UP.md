@@ -91,7 +91,7 @@ Hats are for trading, clothes for the road. The outfits, strengths and prices (t
 
 | Outfit | What it does | Price |
 |---|---|---|
-| Buckskins | 75% of your shots hit (usually 51%), before Marksmanship | $900 |
+| Buckskins | the sights move a third slower in a shootout, before Marksmanship (until 30 Dec 2026: 75% of shots hit) | $900 |
 | Gentleman's Coat | 90% of rumors are true (usually 65%), but 50% more outlaws | $1,500 |
 | Furs | a quarter less weather trouble from November to March, and in cold country also in spring and fall | $750 |
 | Drover's Outfit | 15% faster on cattle trails, half the risk of losing animals alongside | $1,200 |

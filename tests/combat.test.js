@@ -27,7 +27,7 @@ const always = (v) => () => v;
   const c = combat.startCombat(s, 'w1', 2, always(0.5));
   const buck = data.wagons.find((w) => w.id === 'buckboard');
   assert.equal(c.playerHp, Math.round(T.playerHpBase + buck.durability * T.playerHpFrac));
-  assert.equal(c.outlawHp, Math.round(T.outlawHpBase + 2 * T.outlawHpPerStrength));
+  assert.equal(c.outlawHp, 3, 'a gang is one more than its strength');
   assert.equal(c.status, 'active');
   assert.equal(c.payoffCost, T.payoffMin, 'empty wagon pays the minimum');
 
@@ -78,31 +78,66 @@ const always = (v) => () => v;
   assert.equal(combat.playerAction(c, 'shoot', always(0)).status, 'paid');
 }
 
-// shooting: a sure hit wins eventually; log and ammo behave
+// shooting: the page says whether a shot hit; each hit drops one outlaw; six rounds, and an empty gun is loaded again
 {
   const s = mk();
-  let c = combat.startCombat(s, 'w1', 1, always(0));
-  c = combat.playerAction(c, 'shoot', always(0));
-  assert.equal(c.ammo, 5);
-  assert.ok(c.outlawHp < c.outlawMax);
-  let n = 0;
-  while (c.status === 'active' && n++ < 20) c = combat.playerAction(c, c.ammo > 0 ? 'shoot' : 'reload', always(0));
-  assert.equal(c.status, 'won');
+  const miss = always(0.99); // nobody else hits anything
+  let c = combat.playerAction(combat.startCombat(s, 'w1', 2, miss), 'fight', miss);
+  assert.deepEqual([c.fought, c.rounds, c.ammo, c.playerHp], [true, 0, 6, c.playerMax], 'choosing to fight costs nothing');
+  c = combat.playerAction(c, 'shoot', miss, true);
+  assert.deepEqual([c.ammo, c.outlawHp, c.last], [5, 2, { hit: true, dropped: 0, dmg: 0 }]);
+  c = combat.playerAction(c, 'shoot', always(0), false);
+  assert.deepEqual([c.ammo, c.outlawHp, c.last.hit, c.playerMax - c.playerHp], [4, 2, false, c.last.dmg], 'a miss is a miss, whatever the dice; they fire back');
+  assert.equal(c.last.dmg, T.outlawDmgBase + 2 * T.outlawDmgPerStrength);
+  c = combat.playerAction(combat.playerAction(c, 'shoot', miss, true), 'shoot', always(0), true);
+  assert.equal(c.status, 'won'); assert.equal(c.last.dmg, 0, 'nobody is left to fire');
 
-  let d = combat.startCombat(s, 'w1', 1, always(0.5));
-  d = { ...d, ammo: 0 };
-  const before = d.outlawHp;
-  assert.equal(combat.playerAction(d, 'shoot', always(0)).outlawHp, before, 'empty gun does no damage');
-  assert.equal(combat.playerAction(d, 'reload', always(0.99)).ammo, 6);
+  const empty = { ...combat.startCombat(s, 'w1', 2, miss), ammo: 0 };
+  assert.equal(combat.playerAction(empty, 'fight', miss).ammo, T.rounds);
+  assert.equal(combat.playerAction(empty, 'shoot', miss, false).ammo, T.rounds - 1);
+  assert.equal(combat.playerAction({ ...empty, ammo: 3 }, 'fight', miss).ammo, 3, 'a half-full gun stays as it is');
+
+  // out of time: they fire, and the round is gone
+  const late = combat.playerAction(combat.startCombat(s, 'w1', 2, miss), 'late', always(0));
+  assert.deepEqual([late.ammo, late.outlawHp, late.last.dmg > 0], [5, 3, true]);
 }
 
-// guards fire every round, even when you only reload
+// ducking: no round spent, about a third of the damage
 {
-  const s = mk({ type_id: 'farm_wagon', guards: 2 });
-  let c = combat.startCombat(s, 'w1', 2, always(0));
-  c = combat.playerAction({ ...c, ammo: 0 }, 'reload', always(0));
-  assert.ok(c.outlawHp < c.outlawMax, 'guards shot the outlaws');
-  assert.ok(c.log.some((l) => l.includes('guard')));
+  const s = mk(), c0 = combat.playerAction(combat.startCombat(s, 'w1', 3, always(0)), 'fight');
+  const open = combat.playerAction(c0, 'shoot', always(0), false), low = combat.playerAction(c0, 'duck', always(0)), cover = combat.playerAction(c0, 'take_cover', always(0));
+  assert.equal(low.ammo, 6); assert.equal(open.ammo, 5);
+  assert.equal(low.last.dmg, Math.round(open.last.dmg * T.coverFactor)); assert.equal(cover.last.dmg, low.last.dmg);
+}
+
+// guards fire every round, half as well while you duck, and not when you run in mid-fight
+{
+  const s = mk({ type_id: 'farm_wagon', guards: 2 }), c0 = combat.playerAction(combat.startCombat(s, 'w1', 5, always(0)), 'fight');
+  const dropped = (action, rng) => combat.playerAction(c0, action, rng, false).last.dropped;
+  assert.equal(dropped('shoot', always(0)), 2); assert.equal(dropped('late', always(0)), 2); assert.equal(dropped('take_cover', always(0)), 2);
+  const between = always(T.guardDrop * 0.75);
+  assert.equal(dropped('shoot', between), 2); assert.equal(dropped('duck', between), 0); assert.equal(dropped('duck', always(0)), 2);
+  const seq = [0.99, 0, 0, 0]; assert.equal(dropped('flee', () => seq.shift() ?? 0), 0);
+  const last = combat.playerAction({ ...c0, outlawHp: 1 }, 'duck', always(0));
+  assert.deepEqual([last.status, last.last.dmg], ['won', 0], 'a guard can finish it');
+}
+
+// fleeing once you have chosen to fight: half the chance
+{
+  const c0 = combat.startCombat(mk(), 'w1', 2, always(0)), c1 = combat.playerAction(c0, 'fight');
+  assert.equal(combat.fleeChance(c1), combat.fleeChance(c0) / 2);
+  const roll = always(combat.fleeChance(c0) * 0.75);
+  assert.equal(combat.playerAction(c0, 'flee', roll).status, 'fled'); assert.notEqual(combat.playerAction(c1, 'flee', roll).status, 'fled');
+}
+
+// a fight is kept in the save, and only a real one
+{
+  const s = mk({ guards: 1 }), c = combat.playerAction(combat.playerAction(combat.startCombat(s, 'w1', 3, always(0)), 'fight'), 'shoot', always(0.99), true);
+  const { fight } = combat.sanitize(JSON.parse(JSON.stringify(c)), s.wagons);
+  for (const k of ['wagonUid', 'outlawStrength', 'outlawHp', 'outlawMax', 'playerHp', 'playerMax', 'ammo', 'fought', 'status', 'rounds', 'slower', 'guards', 'payoffCost', 'animalLevel']) assert.deepEqual(fight[k], c[k], k);
+  assert.deepEqual(combat.sanitize(c, []), {}, 'its wagon is gone'); assert.deepEqual(combat.sanitize(null, s.wagons), {}); assert.deepEqual(combat.sanitize({ ...c, status: 'x' }, s.wagons), {});
+  const odd = combat.sanitize({ wagonUid: 'w1', status: 'active', log: ['<img src=x onerror=alert(1)>'], outlawHp: 'NaN', playerHp: -5, ammo: 99, payoffCost: '<b>' }, s.wagons).fight;
+  assert.deepEqual([odd.ammo, odd.playerHp, odd.payoffCost], [6, 1, T.payoffMin]); assert.ok(!JSON.stringify(odd).includes('<'), 'no text from a save code');
 }
 
 // fleeing: succeeds on a low roll, fails (and takes a hit) on a high roll, and animal_handling helps
@@ -132,9 +167,9 @@ const always = (v) => () => v;
 // resolve: won, lost, fled
 {
   const w = mk({ cargo: { hard_tack: 100, gold_dust: 10 } });
-  const won = combat.playerAction(combat.startCombat(w, 'w1', 2, always(0)), 'shoot', always(0));
+  const won = combat.playerAction(combat.startCombat(w, 'w1', 2, always(0)), 'shoot', always(0), true);
   let c = won;
-  while (c.status === 'active') c = combat.playerAction(c, c.ammo > 0 ? 'shoot' : 'reload', always(0));
+  while (c.status === 'active') c = combat.playerAction(c, 'shoot', always(0), true);
   const cash = w.wagons[0].cash;
   const r = combat.resolve(w, 'w1', c);
   assert.equal(r.won, true);
@@ -161,7 +196,8 @@ const always = (v) => () => v;
   assert.equal(tiny.wagons[0].hp, 0);
 }
 
-// balance regression: seeded, so the numbers are stable. New players can win small fights, big ones are deadly.
+// balance regression: seeded, so the numbers are stable. For a player who hits as often as the dice used to (51%): better players win more.
+// Small fights are won, big ones are deadly.
 {
   const winRate = (type, guards, markLevel, strength, n = 600) => {
     const rng = mulberry32(1000 + strength * 7 + guards);
@@ -169,17 +205,17 @@ const always = (v) => () => v;
     for (let i = 0; i < n; i++) {
       const s = mk({ type_id: type, guards }, { marksmanship: xpFor(markLevel) });
       let c = combat.startCombat(s, 'w1', strength, rng), k = 0;
-      while (c.status === 'active' && k++ < 100) c = combat.playerAction(c, c.ammo > 0 ? 'shoot' : 'reload', rng);
+      while (c.status === 'active' && k++ < 100) c = combat.playerAction(c, 'shoot', rng);
       if (c.status === 'won') wins++;
     }
     return wins / n;
   };
   const s1 = winRate('buckboard', 0, 0, 1), s2 = winRate('buckboard', 0, 0, 2), s3 = winRate('buckboard', 0, 0, 3), s4 = winRate('buckboard', 0, 0, 4);
   assert.ok(s1 >= 0.85, `new player vs strength 1: ${s1}`);
-  assert.ok(s2 >= 0.55 && s2 <= 0.85, `new player vs strength 2: ${s2}`);
-  assert.ok(s3 >= 0.15 && s3 <= 0.5, `new player vs strength 3: ${s3}`);
-  assert.ok(s4 <= 0.2, `new player vs strength 4: ${s4}`);
-  assert.ok(winRate('buckboard', 0, 3, 3) > s3 + 0.3, 'marksmanship matters');
+  assert.ok(s2 >= 0.75 && s2 <= 0.95, `new player vs strength 2: ${s2}`);
+  assert.ok(s3 >= 0.35 && s3 <= 0.62, `new player vs strength 3: ${s3}`);
+  assert.ok(s4 <= 0.25, `new player vs strength 4: ${s4}`);
+  assert.ok(winRate('buckboard', 0, 3, 3) > s3 + 0.1, 'marksmanship matters');
   assert.ok(winRate('farm_wagon', 1, 2, 4) > winRate('farm_wagon', 0, 2, 4) + 0.1, 'a guard matters');
 }
 

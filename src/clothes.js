@@ -16,8 +16,8 @@ export const def = (id) => BY_ID.get(id) || null;
 const num = (id, key, usual) => { const c = BY_ID.get(id), v = c && Number(c[key]); return v > 0 ? v : usual; };
 
 // ---- what they do; each takes an outfit's id, or none ----
-/** The chance to hit in a fight before Marksmanship, `usual` being what it is in plain clothes. */
-export const aim = (id, usual) => num(id, 'hit', usual);
+/** How much longer the sights take to cross in a shootout, before Marksmanship: 1 in plain clothes (combat.js). */
+export const steady = (id) => num(id, 'steady', 1);
 /** The chance that a rumor is so. */
 export const truth = (id, usual) => num(id, 'truth', usual) * num(id, 'truth_times', 1);
 /** What the outlaws on a road are multiplied by. */

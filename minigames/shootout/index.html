@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Dust to Dollars — Shootout</title>
+<style>
+@font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Regular.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Bold.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1713; }
+/* The stage is always wider than tall. On an upright screen it lies on its side, so it is right once the phone is turned, even with rotation locked. */
+#stage { position: fixed; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; font: 18px/1.3 'EB Garamond', Georgia, serif; color: #2a2119; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, 88%); max-height: 94%; overflow: auto; padding: 14px 20px; text-align: center; background: #f1e6cd; border: 2px solid #5b4630; box-shadow: 0 6px 30px #0009; }
+.card h1 { margin: 0 0 4px; font-size: 26px; }
+.card p { margin: 6px 0; }
+#tune { width: min(560px, 94%); }
+[hidden] { display: none !important; }
+button { font: 700 17px 'EB Garamond', Georgia, serif; color: #2a2119; background: #cfa938; border: 1px solid #5b4630; padding: 8px 16px; min-height: 40px; cursor: pointer; }
+button.plain { background: #e2d3b0; }
+#gear { position: absolute; right: 8px; top: 8px; opacity: .9; }
+#duck, #flee { position: absolute; min-height: 52px; padding: 8px 18px; font-size: 21px; border: 2px solid #5b4630; border-radius: 14px; touch-action: none; }
+#duck { right: max(10px, env(safe-area-inset-right)); top: 10px; }
+#flee { width: 78px; padding: 8px 0; } /* placed by fit() */
+#duck:disabled, #flee:disabled { opacity: .45; }
+.rows { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; text-align: left; margin: 8px 0; }
+.step { display: flex; align-items: center; gap: 6px; }
+.step button { width: 42px; padding: 0; }
+.step b { width: 92px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c"></canvas>
+  <button id="gear" class="plain" type="button">Tuning</button>
+  <button id="duck" type="button" hidden>Duck!</button>
+  <button id="flee" type="button" hidden>Flee</button>
+  <div id="card" class="card" hidden><h1 id="title"></h1><p id="text"></p><button id="go" type="button"></button> <button id="other" class="plain" type="button" hidden>Something else</button></div>
+  <div id="sure" class="card" role="dialog" aria-labelledby="sureT" hidden><h1 id="sureT">Are you sure?</h1><p id="odds"></p><button id="stay" type="button">Keep fighting</button> <button id="run" class="plain" type="button">Flee</button></div>
+  <div id="tune" class="card" hidden><h1>Tuning</h1><div class="rows" id="rows"></div><p id="stats"></p>
+    <button id="reset" class="plain" type="button">Reset all</button> <button id="close" type="button">Back</button></div>
+</div>
+<script>
+/* Shootout: Fight, in an outlaw ambush. The game opens this page with ?fight in a frame (src/ui/combat_ui.js) and it asks the
+   game for every result: it decides only whether a shot hit. Opened on its own it is a trial with a Tuning button, by the
+   same rules (src/combat.js), and touches no save. Outlaws rise from behind the rocks, in shuffled order, one shot each. The first tap stops the
+   slider along the bottom, the second the one up the left side; the shot goes where the two cross.
+   All places are in pixels of art/canyon.webp (1702 x 924). */
+'use strict';
+const $ = (id) => document.getElementById(id);
+const PW = 1702, PH = 924;
+
+/* Where they rise. line: the top edge of the rock, left to right: a figure is cut off along it. from, to: how far along it he
+   may stand. h: his height, hat to belt. face: which way he looks ('front' is straight at you). far: for the tally only. */
+const SPOTS = [
+  { id: 'left cave', h: 235, from: 25, to: 312, face: 1, line: [[0, 580], [20, 568], [40, 566], [60, 558], [87, 554], [110, 556], [137, 551], [160, 555], [187, 566], [220, 577], [250, 586], [273, 599], [300, 615], [315, 628], [328, 663]] },
+  { id: 'front rock', h: 270, from: 435, to: 738, face: 1, line: [[387, 747], [417, 742], [437, 733], [460, 726], [510, 721], [547, 713], [580, 708], [613, 705], [657, 703], [682, 710], [700, 724], [727, 730], [739, 740]] },
+  { id: 'right cave', h: 225, from: 1320, to: 1615, face: -1, line: [[1230, 648], [1275, 582], [1320, 540], [1375, 520], [1440, 503], [1502, 496], [1530, 505], [1585, 520], [1605, 535], [1622, 555], [1629, 575]] },
+  { id: 'right rock', h: 160, from: 1075, to: 1203, face: -1, line: [[1047, 630], [1075, 605], [1097, 585], [1130, 572], [1167, 561], [1185, 570], [1200, 597], [1215, 625]] },
+  { id: 'far left', far: true, h: 125, from: 632, to: 738, face: 1, line: [[620, 573], [633, 562], [663, 547], [683, 552], [710, 567], [740, 581], [747, 600]] },
+  { id: 'far right', far: true, h: 115, from: 882, to: 970, face: -1, line: [[868, 580], [883, 557], [900, 538], [915, 529], [937, 531], [960, 540], [968, 557], [980, 562]] },
+];
+/* The figures are drawn on 1254-pixel squares. foot: where the drawing ends. gun: the muzzle. */
+const SRC = 1254, MID = 650, TALL = 1205, HALF = 430;
+const POSES = {
+  front: { foot: 1227, gun: [565, 485] }, side: { foot: 1224, gun: [992, 450] }, raised: { foot: 1209, gun: [1050, 295] },
+  hurt: { foot: 1240 }, slumped: { foot: 1232 },
+};
+/* The woman is drawn in the same poses, as tall and ending at the same place. */
+for (const [pose, gun] of Object.entries({ front: [606, 519], side: [1009, 446], raised: [1033, 355], hurt: null, slumped: null })) POSES[`woman_${pose}`] = { foot: POSES[pose].foot, gun };
+
+const IN_GAME = window.parent !== window && new URLSearchParams(location.search).has('fight');
+if (IN_GAME) $('gear').remove();
+
+/* ---- what can be tuned: in the game always DEFAULTS, so a change that proves right goes there ---- */
+const KEY = 'd2d.shootout.trial';
+const DEFAULTS = { across: 2.2, up: 1.6, wait: 6, margin: 10, marks: 0, guards: 0, strength: 2, buckskins: false, sights: true, lines: false, sound: true };
+const ROWS = [
+  ['across', 'Bottom slider, end to end', 0.2, 0.6, 5, (v) => `${v.toFixed(1)} s`],
+  ['up', 'Left slider, end to end', 0.2, 0.6, 5, (v) => `${v.toFixed(1)} s`],
+  ['wait', 'Time before they fire', 1, 2, 20, (v) => `${v} s`],
+  ['margin', 'Near misses that count', 2, 0, 40, (v) => `${v} px`],
+  ['marks', 'Marksmanship (3% slower, +6 health)', 1, 0, 10, String],
+  ['guards', 'Guards (+16 health and a shot each)', 1, 0, 4, String],
+  ['strength', 'Gang strength (hits needed: one more)', 1, 1, 5, String],
+  ['buckskins', 'Buckskins (sliders a third slower)'], ['sights', 'Sight lines across the picture'],
+  ['lines', 'Show the pop-up lines'], ['sound', 'Sound'],
+];
+let set = { ...DEFAULTS };
+if (!IN_GAME) try { set = { ...set, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* a private window: the defaults do */ }
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch { /* not kept */ } };
+const slower = () => now.slower;
+
+/* ---- the rules ----
+   act(what, hit) asks for one thing to happen ('ready' only asks how things stand) and answers { status, last: { hit, dropped, dmg },
+   left, hp, hpMax, ammo, slower, odds, sound }. In the game src/ui/combat_ui.js answers, on its own src/combat.js itself. */
+let act, now = { status: 'active', left: 0, hp: 1, hpMax: 1, ammo: 6, slower: 1, odds: 0 }; // now: what is shown; it catches up with an answer when the gang has fired
+if (IN_GAME) {
+  let n = 0; const waiting = new Map();
+  addEventListener('message', (e) => {
+    if (e.source !== parent || e.origin !== location.origin || !e.data || e.data.type !== 'd2d-fight-result') return;
+    const ok = waiting.get(e.data.id); waiting.delete(e.data.id); if (ok) ok(e.data);
+  });
+  act = (what, hit) => new Promise((ok) => { waiting.set(++n, ok); parent.postMessage({ type: 'd2d-fight', id: n, what, hit }, location.origin); });
+} else {
+  let rules = null, c = null;
+  act = async (what, hit) => {
+    rules = rules || await import('../../src/combat.js');
+    if (what === 'gang') { // a new one, from the tuning card
+      c = rules.startCombat({ wagons: [{ uid: 't', guards: set.guards, hp: 80 }] }, 't', set.strength);
+      c.playerHp = c.playerMax += set.marks * rules.TUNING.marksHp;
+      c.slower = (set.buckskins ? 4 / 3 : 1) * (1 + set.marks * 0.03);
+    } else if (what !== 'ready') c = rules.playerAction(c, what, Math.random, hit === true);
+    return { status: c.status, last: c.last, left: c.outlawHp, hp: c.playerHp, hpMax: c.playerMax, ammo: c.ammo, slower: c.slower, odds: rules.fleeChance(c), sound: set.sound };
+  };
+}
+
+/* ---- pictures ---- */
+const img = {}, mask = {};
+const load = (name, src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { img[name] = i; ok(); }; i.onerror = no; i.src = src; });
+const MS = 314; // the figures' outlines, for telling hits
+function makeMask(name) {
+  const c = document.createElement('canvas'); c.width = c.height = MS;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img[name], 0, 0, MS, MS);
+  try { mask[name] = x.getImageData(0, 0, MS, MS).data; } catch { mask[name] = null; } // opened from disk: his box will do
+}
+
+/* ---- the stage ---- */
+const cv = $('c'), g = cv.getContext('2d');
+let W = 0, H = 0, S = 1, X0 = 0, Y0 = 0, BAR = 30;
+function fit() {
+  const w = innerWidth, h = innerHeight, turned = h > w, st = $('stage');
+  W = turned ? h : w; H = turned ? w : h;
+  st.style.width = `${W}px`; st.style.height = `${H}px`;
+  st.style.transform = turned ? `translateX(${w}px) rotate(90deg)` : 'none';
+  const d = Math.min(3, devicePixelRatio || 1);
+  cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0);
+  g.imageSmoothingQuality = 'high';
+  BAR = Math.max(26, Math.min(40, H * 0.075));
+  S = Math.min((W - BAR - 12) / PW, (H - BAR - 12) / PH);
+  X0 = (W - PW * S - BAR) / 2 + BAR; Y0 = (H - PH * S - BAR) / 2 - 1;
+  // Flee: bottom left, beside the slider where there is room, or else on the empty ground in the picture's corner
+  const beside = X0 - BAR * 1.1 >= 78 + 10;
+  $('flee').style.left = `${beside ? 6 : X0 + 8}px`; $('flee').style.bottom = `${beside ? 10 : H - Y0 - PH * S + 8}px`;
+}
+addEventListener('resize', fit);
+
+/* ---- the fight ---- */
+let phase = 'card', order = [], man = null, since = 0, shots = 0, hits = 0, shot = null, flash = 0;
+let ax = 0, ay = 0, px = 0, py = 0;
+const tally = { near: [0, 0], far: [0, 0] };
+const go = (p, t = performance.now()) => { phase = p; since = t; };
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/** Back and forth between 0 and 1, `secs` one way; `start` 0..2 says where it sets out. */
+const sweep = (ms, secs, start) => { const p = (Math.max(0, ms) / 1000 / secs + start) % 2; return p < 1 ? p : 2 - p; };
+const acrossAt = (t) => sweep(t - since, set.across * slower(), ax);
+const upAt = (t) => sweep(t - since, set.up * slower(), ay);
+
+function edgeY(line, x) {
+  if (x <= line[0][0]) return line[0][1];
+  for (let i = 1; i < line.length; i++) if (x <= line[i][0]) { const [a, b] = line[i - 1], [c, d] = line[i]; return b + (d - b) * (x - a) / (c - a); }
+  return line[line.length - 1][1];
+}
+function rise(spot) {
+  const k = spot.h / TALL, hw = HALF * k, lo = spot.from + hw, hi = spot.to - hw;
+  const x = hi > lo ? lo + Math.random() * (hi - lo) : (spot.from + spot.to) / 2;
+  let base = 0; // his belt stays below the rock's edge all along his width, so that he never floats
+  for (let i = -10; i <= 10; i++) base = Math.max(base, edgeY(spot.line, x + hw * i / 10));
+  man = { spot, k, x, base: base + 2, pose: 'raised', woman: Math.random() < 0.5, aim: Math.random() < 0.5 ? 'front' : 'side', face: spot.face, down: 1 };
+  ax = Math.random() * 2; ay = Math.random() * 2; shot = null;
+  go('rise');
+}
+function next() {
+  if (now.status !== 'active') return end();
+  if (now.ammo <= 0) return end();
+  if (!order.length) { order = shuffle(SPOTS.slice()); if (man && order[5] === man.spot) order.reverse(); } // after ducking there are rounds left: once more around, not from the same rock
+  rise(order.pop());
+}
+async function begin(what) {
+  $('go').disabled = true;
+  if (what === 'gang') await act('gang');
+  now = await act('fight'); // loads an empty gun
+  $('go').disabled = false;
+  shots = 0; hits = 0; order = shuffle(SPOTS.slice()); $('card').hidden = true; $('gear') && ($('gear').hidden = true); $('duck').hidden = $('flee').hidden = false;
+  man = null; next();
+}
+const some = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+function end() {
+  man = null; shot = null; go('card'); $('duck').hidden = $('flee').hidden = true;
+  if (now.status === 'active') card('You stop to reload', `${some(hits, 'hit', 'hits')} with ${some(shots, 'shot', 'shots')}. ${some(now.left, 'outlaw is', 'outlaws are')} still standing.`, 'Fight on', 'fight', true);
+  else if (IN_GAME) act('leave'); // the game tells how it ended
+  else if (now.status === 'won') card('The trail is clear', `${some(hits, 'hit', 'hits')} with ${some(shots, 'shot', 'shots')}.`, 'Another gang', 'gang');
+  else if (now.status === 'fled') card('You got away', 'In the game, getting away still costs some cargo and a battered wagon.', 'Another gang', 'gang');
+  else card('You go down', `The gang was too much for you. ${some(hits, 'hit', 'hits')} this time around.`, 'Try again', 'gang');
+}
+/** A card with a button that begins: a new 'gang' (only on its own), or the 'fight' that is on. choice: may the player go back to the other ways out? */
+let first = 'gang';
+function card(title, text, button, what, choice) {
+  $('title').textContent = title; $('text').textContent = text; $('go').textContent = button; first = what;
+  $('other').hidden = !(choice && IN_GAME); $('card').hidden = false; $('gear') && ($('gear').hidden = false); $('duck').hidden = $('flee').hidden = true;
+}
+$('other').onclick = () => act('leave');
+
+/** The name of the drawing to show: this outlaw in this pose. */
+const figure = () => (man.woman ? 'woman_' : '') + man.pose;
+/** Does a shot at (x, y) touch him? Only what shows above the rock counts. */
+function touches(x, y) {
+  if (y > edgeY(man.spot.line, x)) return false;
+  const n = figure(), p = POSES[n], sx = MID + (x - man.x) / man.k * man.face, sy = p.foot + (y - man.base) / man.k;
+  if (sx < 0 || sy < 0 || sx >= SRC || sy >= SRC) return false;
+  const m = mask[n];
+  return m ? m[(Math.floor(sy / SRC * MS) * MS + Math.floor(sx / SRC * MS)) * 4 + 3] > 100 : Math.abs(sx - MID) < HALF * 0.8;
+}
+function fire(t) {
+  const x = px * PW, y = (1 - py) * PH;
+  let hit = touches(x, y);
+  for (let i = 0; i < 12 && !hit; i++) hit = touches(x + Math.cos(i * Math.PI / 6) * set.margin, y + Math.sin(i * Math.PI / 6) * set.margin);
+  shots++;
+  const c = tally[man.spot.far ? 'far' : 'near']; c[1]++;
+  if (hit) { hits++; c[0]++; man.pose = 'hurt'; }
+  shot = { x, y, hit, say: hit ? 'Hit!' : y > edgeY(man.spot.line, x) && x > man.spot.from && x < man.spot.to ? 'Into the rock.' : 'Wide.' };
+  if (!hit) man.pose = man.aim;
+  bang(); go(hit ? 'hit' : 'missed', t); askFor('shoot', hit);
+}
+const gun = new Audio('../../audio/gunshot.ogg'); gun.volume = 0.7;
+function bang() { if (now.sound === false) return; try { gun.currentTime = 0; gun.play().catch(() => {}); } catch { /* silent */ } }
+
+$('stage').addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button, .card')) return;
+  e.preventDefault();
+  const n = performance.now(), t = e.timeStamp > 0 && e.timeStamp <= n && n - e.timeStamp < 250 ? e.timeStamp : n; // when the finger came down, not when the page heard of it
+  tap(t);
+});
+addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat && phase !== 'card') { e.preventDefault(); tap(performance.now()); } });
+function tap(t) {
+  if (asking) return;
+  if (phase === 'across') { px = acrossAt(t); man.started = man.started ?? since; go('up', t); }
+  else if (phase === 'up' && t - since > 120) { py = upAt(t); fire(t); }
+}
+
+/** Ask for the result of what the player just did. It is shown when the gang fires back: answer(). */
+function askFor(what, hit) { const s = shot; act(what, hit).then((r) => { s.res = r; }); }
+/** The gang answers a shot, a duck or a failed flight, once. Your guards fire first, unless you ran. */
+function answer(t) {
+  if (shot.answered || !shot.res) return;
+  shot.answered = true; now = shot.res;
+  const { dropped, dmg } = now.last;
+  if (dropped) shot.say += now.left <= 0 ? ' Your guards finish it.' : dropped > 1 ? ` Your guards drop ${dropped}.` : ' A guard drops one.';
+  if (dropped && phase === 'missed') man.pose = 'hurt';
+  if (now.left <= 0) { if (dropped) bang(); return; }
+  flash = t; bang();
+  shot.say += dmg ? (phase === 'ducked' ? ` A bullet clips you for ${dmg}.` : ` A slug finds you for ${dmg}.`) : ' Their shots go past.';
+}
+/** Time ran out: the outlaw fires first, and that round is lost. */
+function late(t) {
+  shots++; tally[man.spot.far ? 'far' : 'near'][1]++;
+  const who = man.woman ? 'She' : 'He';
+  shot = { say: `${who} fired first`, late: true, answered: true, wait: true }; const s = shot;
+  flash = t; bang(); go('missed', t);
+  act('late').then((r) => {
+    now = r; s.wait = false; const { dropped, dmg } = r.last;
+    s.say = `${who} fired first${dmg ? `, and hit you for ${dmg}.` : ', and missed.'}${dropped ? (r.left <= 0 ? ' Your guards finish it.' : dropped > 1 ? ` Your guards drop ${dropped}.` : ' A guard drops one.') : ''}`;
+  });
+}
+/** Has everything about this shot been told, so that the next outlaw may rise? */
+const settled = () => shot.answered && !shot.wait;
+/** Duck: the shot is called off and its round stays in the cylinder. They still fire. The next outlaw rises somewhere else. */
+function duck() {
+  if (asking || (phase !== 'across' && phase !== 'up')) return;
+  shot = { say: 'You duck.', late: true }; man.pose = man.aim; go('ducked'); askFor('duck');
+}
+$('duck').addEventListener('pointerdown', (e) => { e.preventDefault(); duck(); }); // at once, and without taking the space bar from the sliders
+$('duck').addEventListener('click', (e) => { if (e.detail === 0) duck(); }); // from the keyboard
+
+/** Flee in the middle of a fight: half the chance there was before it. If it fails they fire, and the fight goes on; no round is spent. */
+function flee() {
+  if (phase !== 'across' && phase !== 'up') return;
+  shot = { say: 'You run for it...', late: true }; man.pose = man.aim; go('fleeing'); askFor('flee');
+}
+/** "Are you sure?" The fight stands still until it is answered: `asking` is when it was asked. */
+let asking = 0;
+function ask() {
+  if (asking || (phase !== 'across' && phase !== 'up')) return;
+  asking = performance.now();
+  $('odds').textContent = `They will chase you: about ${Math.round(now.odds * 100)} chances in 100 to get away. If you don't, they fire at you.`;
+  $('sure').hidden = false;
+}
+function answered(run) {
+  if (!asking) return;
+  const d = performance.now() - asking; since += d; man.started += d; asking = 0; $('sure').hidden = true;
+  if (run) flee();
+}
+$('flee').addEventListener('click', ask);
+$('stay').addEventListener('click', () => answered(false));
+$('run').addEventListener('click', () => answered(true));
+
+function step(t) {
+  $('duck').disabled = $('flee').disabled = phase !== 'across' && phase !== 'up';
+  const e = t - since;
+  if (phase === 'rise') { man.down = Math.max(0, 1 - e / 220); if (e >= 220) { man.down = 0; go('across', t); man.started = t; } }
+  else if (phase === 'across' || phase === 'up') {
+    const gone = (t - man.started) / 1000 / set.wait;
+    if (gone > 0.6) man.pose = man.aim; // the gun comes level: hurry
+    if (gone >= 1) late(t);
+  } else if (phase === 'fleeing') {
+    if (e > 700 && !shot.answered && shot.res) {
+      if (shot.res.status === 'fled') { now = shot.res; end(); return; }
+      shot.say = 'They chase you down.'; answer(t);
+    }
+    man.down = Math.max(0, Math.min(1, (e - 1000) / 200)); if (e > 2000 && settled()) next();
+  } else if (phase === 'ducked') { if (e > 400) answer(t); man.down = Math.max(0, Math.min(1, (e - 700) / 200)); if (e > 1500 && settled()) next(); }
+  else if (phase === 'hit') { if (e > 350) man.pose = 'slumped'; if (e > 800) answer(t); man.down = Math.max(0, Math.min(1, (e - 1150) / 250)); if (e > (now.left > 0 ? 1900 : 1500) && settled()) next(); }
+  else if (phase === 'missed') { if (e > 550) answer(t); man.down = Math.max(0, Math.min(1, (e - 900) / 200)); if (e > 1700 && settled()) next(); }
+}
+
+/* ---- drawing ---- */
+function drawMan(t) {
+  const n = figure(), p = POSES[n], size = SRC * man.k, l = man.spot.line;
+  g.save();
+  g.beginPath(); g.moveTo(l[0][0] - 400, -200); g.lineTo(l[0][0] - 400, l[0][1]);
+  for (const [x, y] of l) g.lineTo(x, y);
+  g.lineTo(l[l.length - 1][0] + 400, l[l.length - 1][1]); g.lineTo(l[l.length - 1][0] + 400, -200); g.clip();
+  g.translate(man.x, man.base + man.down * man.spot.h * 1.1); g.scale(man.face, 1);
+  g.drawImage(img[n], -MID * man.k, -p.foot * man.k, size, size);
+  if (flash && t - flash < 130 && p.gun) {
+    g.translate((p.gun[0] - MID) * man.k, (p.gun[1] - p.foot) * man.k); star(170 * man.k, '#2a2119'); star(140 * man.k, '#ffe9a8');
+  }
+  g.restore();
+}
+function star(r, color) { g.fillStyle = color; g.beginPath(); for (let i = 0; i < 18; i++) { const a = i * Math.PI / 9, q = i % 2 ? r * 0.45 : r; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.fill(); }
+/** The crosshair on a slider, with a red tick on either side of the bar: above and below it, or left and right on the upright one. */
+function sight(x, y, r, upright) {
+  g.lineWidth = 2; g.strokeStyle = '#1b1713'; g.fillStyle = '#b3261e';
+  for (const q of [r, r * 0.55]) { g.beginPath(); g.arc(x, y, q, 0, 7); g.stroke(); }
+  g.beginPath(); g.moveTo(x - r * 1.25, y); g.lineTo(x + r * 1.25, y); g.moveTo(x, y - r * 1.25); g.lineTo(x, y + r * 1.25); g.stroke();
+  g.beginPath(); g.arc(x, y, r * 0.2, 0, 7); g.fill();
+  g.fillStyle = '#d3202a';
+  for (const q of [-1.46, 0.96]) if (upright) g.fillRect(x + q * r, y - 1.5, r * 0.5, 3); else g.fillRect(x - 1.5, y + q * r, 3, r * 0.5);
+}
+function draw(t) {
+  g.fillStyle = '#1b1713'; g.fillRect(0, 0, W, H);
+  g.save(); g.beginPath(); g.rect(X0, Y0, PW * S, PH * S); g.clip(); g.translate(X0, Y0); g.scale(S, S);
+  g.drawImage(img.canyon, 0, 0, PW, PH);
+  if (man) drawMan(t);
+  if (set.lines) { g.strokeStyle = '#e1002a'; g.lineWidth = 4; for (const s of SPOTS) { g.beginPath(); for (const [x, y] of s.line) if (x >= s.from - 1 && x <= s.to + 1) g.lineTo(x, y); g.stroke(); } }
+  if (shot && !shot.late) {
+    g.save(); g.translate(shot.x, shot.y);
+    if (t - since < 110) { star(34, '#2a2119'); star(26, '#ffe9a8'); }
+    g.fillStyle = '#1b1713'; g.strokeStyle = '#f1e6cd'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 8, 0, 7); g.fill(); g.stroke(); g.restore();
+  }
+  g.restore();
+
+  // the sliders: the whole bottom and the whole left side
+  const bw = PW * S, bh = PH * S, by = Y0 + bh + BAR / 2 + 2, lx = X0 - BAR / 2 - 2, aiming = phase === 'across' || phase === 'up';
+  const x = phase === 'across' ? acrossAt(t) : px, y = phase === 'up' ? upAt(t) : py, fired = shot && !shot.late;
+  const track = (lit, ...r) => { g.fillStyle = lit ? '#f1e6cd' : '#8d8069'; g.strokeStyle = '#5b4630'; g.lineWidth = 2; g.beginPath(); g.roundRect(...r, 6); g.fill(); g.stroke(); };
+  track(phase === 'across', X0, by - BAR * 0.22, bw, BAR * 0.44);
+  track(phase === 'up', lx - BAR * 0.22, Y0, BAR * 0.44, bh);
+  if (aiming || fired) {
+    const cx = X0 + x * bw, cy = Y0 + (1 - y) * bh, showY = phase === 'up' || fired;
+    if (set.sights) {
+      g.lineWidth = 1.5; g.strokeStyle = 'rgba(179,38,30,.75)'; g.beginPath(); g.moveTo(cx, Y0); g.lineTo(cx, Y0 + bh);
+      if (showY) { g.moveTo(X0, cy); g.lineTo(X0 + bw, cy); } g.stroke();
+    }
+    sight(cx, by, BAR * 0.38, false); if (showY) sight(lx, cy, BAR * 0.38, true);
+  }
+  if (phase !== 'card') {
+    // the crew's health, bottom right; below a third it glows, slowly
+    const w0 = 130, share = now.hp / now.hpMax, low = share < 1 / 3, hx = X0 + bw - w0 - 18, hy = Y0 + bh - 40;
+    g.save();
+    if (low) { const still = matchMedia('(prefers-reduced-motion: reduce)').matches; g.shadowColor = '#e0281c'; g.shadowBlur = (still ? 14 : 13 + 9 * Math.sin(t / 420)) * (cv.width / W); }
+    g.fillStyle = low ? '#f1e6cd' : 'rgba(241,230,205,.94)'; g.fillRect(hx, hy, w0 + 12, 34); if (low) g.fillRect(hx, hy, w0 + 12, 34);
+    g.restore();
+    g.font = "700 14px 'EB Garamond', Georgia, serif"; g.textAlign = 'left'; g.fillStyle = '#2a2119'; g.fillText(`Your crew: ${now.hp}`, hx + 6, hy + 14);
+    g.fillStyle = '#8d8069'; g.fillRect(hx + 6, hy + 19, w0, 9); g.fillStyle = low ? '#b3261e' : '#5a8a5e'; g.fillRect(hx + 6, hy + 19, w0 * share, 9);
+    const line = shot ? shot.say : `${now.ammo} left in the cylinder, ${some(now.left, 'outlaw', 'outlaws')}`;
+    g.font = "700 20px 'EB Garamond', Georgia, serif"; g.textAlign = 'center'; const w = g.measureText(line).width + 24;
+    g.fillStyle = 'rgba(241,230,205,.94)'; g.fillRect(X0 + bw / 2 - w / 2, Y0 + 6, w, 30); g.fillStyle = '#2a2119'; g.fillText(line, X0 + bw / 2, Y0 + 28);
+  }
+}
+let last = 0;
+function frame(t) {
+  requestAnimationFrame(frame);
+  // The page was hidden: what was going on waits rather than runs out.
+  if (!asking && last && t - last > 500) { const d = t - last; since += d; if (man && man.started) man.started += d; }
+  last = t; if (asking) $('duck').disabled = $('flee').disabled = true; else step(performance.now());
+  draw(asking || performance.now());
+}
+
+/* ---- the tuning card ---- */
+function rows() {
+  $('rows').innerHTML = ROWS.map(([k, name, by, , , say]) => `<span>${name}</span><span class="step">${by
+    ? `<button class="plain" data-k="${k}" data-d="-1" aria-label="Less: ${name}">−</button><b>${say(set[k])}</b><button class="plain" data-k="${k}" data-d="1" aria-label="More: ${name}">+</button>`
+    : `<button class="plain" style="width:188px" data-k="${k}" aria-pressed="${set[k]}">${set[k] ? 'On' : 'Off'}</button>`}</span>`).join('');
+  const say = ([h, n]) => (n ? `${h} of ${n} (${Math.round(h / n * 100)}%)` : 'none yet');
+  $('stats').textContent = `Hits since the page opened. Near rocks: ${say(tally.near)}. Far rocks: ${say(tally.far)}.`;
+}
+$('rows').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const [k, , by, lo, hi] = ROWS.find((r) => r[0] === b.dataset.k);
+  set[k] = by ? Math.max(lo, Math.min(hi, Math.round((set[k] + by * b.dataset.d) * 10) / 10)) : !set[k];
+  keep(); rows();
+};
+if (!IN_GAME) $('gear').onclick = () => { rows(); $('tune').hidden = false; $('card').hidden = true; $('gear').hidden = true; };
+$('close').onclick = () => { $('tune').hidden = true; $('card').hidden = false; $('gear').hidden = false; };
+$('reset').onclick = () => { set = { ...DEFAULTS }; for (const k in tally) tally[k] = [0, 0]; keep(); rows(); };
+$('go').onclick = () => begin(first);
+
+/* In the game the player has already chosen to fight: it starts at once, unless they have never done it or the phone must be turned first. */
+const SEEN = 'd2d.shootout.seen', HOW = 'Tap once to stop the bottom slider, and again to stop the left one. You shoot where they cross. If the shot looks hopeless, Duck! saves the round, though they still fire.';
+function openInGame() {
+  let seen = true; try { seen = Boolean(localStorage.getItem(SEEN)); localStorage.setItem(SEEN, '1'); } catch { /* told every time */ }
+  const turned = innerHeight > innerWidth;
+  if (seen && !turned) begin('fight');
+  else card(turned ? 'Turn your phone sideways' : 'Outlaws!', seen ? 'The outlaws wait behind the rocks.' : HOW, 'Ready', 'fight');
+}
+fit();
+Promise.all([load('canyon', 'art/canyon.webp'), ...Object.keys(POSES).map((p) => load(p, `art/outlaw_${p}.webp`))]).then(() => {
+  Object.keys(POSES).forEach(makeMask);
+  requestAnimationFrame(frame);
+  if (IN_GAME) act('ready').then((r) => { now = r; openInGame(); }); else card('Outlaws!', HOW, 'Fight', 'gang');
+}, () => { card('A picture is missing', IN_GAME ? 'The shootout cannot start.' : 'Reload the page to try again.', 'Fight', 'gang', true); $('go').hidden = true; });
+</script>
+</body>
+</html>

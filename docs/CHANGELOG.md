@@ -1,6 +1,9 @@
 # Changelog
 
 ## Next version (Milestone 8, Hang Your Hat)
+- **Shootouts.** Choose Fight in an ambush and you face the gang yourself, in a slot canyon engraved by the owner, with the phone turned sideways. Outlaws, men and women, rise from behind the rocks. One tap stops the slider along the bottom, the next the one up the side, and you shoot where they cross. Six rounds to a cylinder; every hit drops one. Take too long and they fire first. **Duck!** calls off a hopeless shot and saves the round, for about a third of the damage. **Flee** still works, at half the chance, because they chase you. (`minigames/shootout/`)
+- **What helps in a shootout:** Buckskins move the sights a third slower (they used to make 75% of shots hit), and each level of Marksmanship 3% slower. Each guard adds health as before and may drop an outlaw every round, half as well while you duck.
+- **Closing the game no longer ends an ambush.** The fight is saved after every shot and waits for you.
 - **Journeys go on while you are away.** Switch tabs, lock the phone or close the game with a wagon on the road, and its time keeps running. Come back early and the wagon is where it should be by then; come back late and it has arrived. If outlaws struck meanwhile, the fight waits for you.
 - **Give up a contract** you cannot fill, with a small button beside it in Contracts and in the Journal. It costs nothing for now. It asks first, and the notice does not go back on the board.
 - **Loading takes five times as long** when your crew does it: about 45 hours, or 40 seconds, for a full Buckboard.

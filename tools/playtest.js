@@ -424,7 +424,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
     const N = 60;
     for (let i = 0; i < N; i++) {
       let c = combat.startCombat(state, uid, strength, estRng), n = 0;
-      while (c.status === 'active' && n++ < 60) c = combat.playerAction(c, c.ammo > 0 ? 'shoot' : 'reload', estRng);
+      while (c.status === 'active' && n++ < 60) c = combat.playerAction(c, 'shoot', estRng);
       if (c.status === 'won') wins++;
     }
     return wins / N;
@@ -446,7 +446,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
       let a;
       if (mode === 'pay') a = 'payoff';
       else if (mode === 'flee' && fleeTries < 3) { a = 'flee'; fleeTries++; }
-      else a = c.ammo > 0 ? 'shoot' : 'reload';
+      else a = 'shoot';
       c = combat.playerAction(c, a, rng);
     }
     const res = combat.resolve(state, w.uid, c);

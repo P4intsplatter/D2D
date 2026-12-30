@@ -1,5 +1,16 @@
 # Balance measurements
 
+## Shootouts (30 Dec 2026)
+`playtest.js`, 10 games of 12 hours, before and after Fight became a shootout. Whether a shot hits is now up to the player, so the bot was run at three levels of aim (`combat.TUNING.hitBase`).
+
+| Bot | Rules | Net worth | Fights | Won | Lost | Paid off |
+|---|---|---|---|---|---|---|
+| trader | before | $45,335 | 10 | 4 | 0 | 5 |
+| trader | hits 51% / 70% / 85% | $53,609 / $50,954 / $50,954 | 9 / 11 / 11 | 6 / 6 / 7 | 0 | 3 |
+| fighter | before | $42,384 | 9 | 5 | 3 | 0 |
+| fighter | hits 51% / 70% / 85% | $44,094 / $43,445 / $45,014 | 9 / 10 / 9 | 5 / 7 / 7 | 4 / 3 / 2 | 0 |
+
+About ten fights in 12 hours, so aim hardly moves the economy. The level reached is 11 in every row.
 ## Danger and weather by road (29 Dec 2026)
 The same games on the drawn roads, without and with the owner's danger and weather settings.
 

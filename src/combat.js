@@ -9,28 +9,26 @@ export const TUNING = {
   playerHpFrac: 0.45,
   guardHp: 16,              // ... + this per guard ...
   marksHp: 6,               // ... + this per marksmanship level
-  outlawHpBase: 15,         // outlaw HP = base + strength * perStrength
-  outlawHpPerStrength: 13,
-  hitBase: 0.51,            // your hit chance = base + marksmanship bonus (per_level in skills.json), max hitMax
-  hitMax: 0.92,
-  dmgBase: 9,               // your damage = base + marksmanship level * perMark + random 0..spread
-  dmgPerMark: 2.2,
-  dmgSpread: 8,
-  guardHit: 0.3,            // each guard also fires once per round
-  guardDmg: 6,
+  outlawsMore: 1,           // a gang is this many more than its strength; one hit drops one of them
+  rounds: 6,                // shots before you must reload, which costs nothing but the pause
+  hitBase: 0.51,            // whether a shot hits is up to the player's timing (minigames/shootout). Only where nobody aims
+  hitMax: 0.92,             // (tools/playtest.js, the tests) is it rolled: base * how much slower the sights move, max hitMax
+  guardDrop: 0.2,           // each guard also fires once per round, and may drop an outlaw ...
+  guardDucked: 0.5,         // ... half as well while you duck
   outlawHitBase: 0.37,      // outlaw hit chance = base + strength * perStrength (max outlawHitMax)
   outlawHitPerStrength: 0.045,
   outlawHitMax: 0.85,
   outlawDmgBase: 5,         // outlaw damage = base + strength * perStrength + random 0..spread
   outlawDmgPerStrength: 6,
   outlawDmgSpread: 6,
-  coverFactor: 0.35,        // damage taken while in cover
+  coverFactor: 0.35,        // damage taken while in cover, or when you duck
   fleeBase: 0.45,           // flee chance = base + hpRatio * fleeHp + animal_handling * fleeAnimal - strength * fleeStrength
   fleeHp: 0.3,
   fleeAnimal: 0.03,
   fleeStrength: 0.03,
   fleeMin: 0.15,
   fleeMax: 0.9,
+  fleeChased: 0.5,          // once you have chosen to fight they come after you: the chance is this times what it was
   payoffFrac: 0.25,         // pay-off = this share of the cargo's base value ...
   payoffMin: 25,            // ... but never less than this
 };
@@ -66,7 +64,7 @@ export function startCombat(state, wagonUid, outlawStrength, rng) {
   const baseHp = Number(def?.durability) || Number(wagon?.hp) || 80;
 
   const playerHp = Math.round(T.playerHpBase + baseHp * T.playerHpFrac + guards * T.guardHp + marks * T.marksHp);
-  const outlawHp = Math.round(T.outlawHpBase + strength * T.outlawHpPerStrength);
+  const outlawHp = Math.round(strength) + T.outlawsMore; // how many there are
 
   return {
     wagonUid,
@@ -75,14 +73,13 @@ export function startCombat(state, wagonUid, outlawStrength, rng) {
     outlawMax: outlawHp,
     playerHp,
     playerMax: playerHp,
-    ammo: 6,
+    ammo: T.rounds,
     cover: false,
+    fought: false, // has the player chosen to fight?
     status: "active",
     rounds: 0,
-    log: [`Outlaws (strength ${strength}) block the trail.`],
-    marksLevel: marks,
-    hitBase: clothes.aim(wagon?.clothes, T.hitBase),
-    marksBonus: skillBonus(state, "marksmanship"),
+    log: [`${outlawHp} outlaws block the trail.`],
+    slower: clothes.steady(wagon?.clothes) * (1 + skillBonus(state, "marksmanship")), // how much longer the sights take to cross
     animalLevel: animal,
     guards,
     payoffCost: payoffCost(wagon),
@@ -90,22 +87,36 @@ export function startCombat(state, wagonUid, outlawStrength, rng) {
   };
 }
 
+/** The chance to get away right now: half of it once you have fought. */
+export function fleeChance(c) {
+  const T = TUNING, hpRatio = c.playerHp / Math.max(1, c.playerMax);
+  const chance = Math.max(T.fleeMin, Math.min(T.fleeMax,
+    T.fleeBase + hpRatio * T.fleeHp + (Number(c.animalLevel) || 0) * T.fleeAnimal - (Number(c.outlawStrength) || 1) * T.fleeStrength));
+  return c.fought ? chance * T.fleeChased : chance;
+}
+
 /**
  * Apply a player action and resolve the outlaw response for one round.
- * actions: "shoot" | "take_cover" | "reload" | "flee" | "payoff"
- * Status afterwards: "active" | "won" | "lost" | "fled" | "paid"
+ * actions, at the first choice: "fight" (the shootout begins: nobody fires yet, and an empty gun is loaded) | "take_cover" | "flee" | "payoff"
+ *   in the shootout: "shoot" (`hit` says if it did; left out, it is rolled) | "late" (the outlaw fired first: the round is lost)
+ *   | "duck" (no round spent, less damage) | "flee"
+ * Status afterwards: "active" | "won" | "lost" | "fled" | "paid". `last` is what happened: { hit, dropped, dmg }, dropped being
+ * the outlaws your guards brought down and dmg what your crew lost.
  * @returns updated combatState
  */
-export function playerAction(combatState, action, rng) {
+export function playerAction(combatState, action, rng, hit) {
   if (!combatState || combatState.status !== "active") return combatState;
   const T = TUNING;
+  const next = { ...combatState, log: [...(combatState.log || [])], cover: false, last: { hit: false, dropped: 0, dmg: 0 } };
 
-  const next = { ...combatState, log: [...(combatState.log || [])], cover: false };
+  if (action === "fight") {
+    next.fought = true;
+    if (!(next.ammo > 0)) next.ammo = T.rounds;
+    return next;
+  }
   next.rounds = (next.rounds || 0) + 1;
 
   const r = typeof rng === "function" ? rng : () => 0.5;
-  const marks = Number(next.marksLevel) || 0;
-  const animal = Number(next.animalLevel) || 0;
   const strength = Number(next.outlawStrength) || 1;
 
   if (action === "payoff") {
@@ -115,70 +126,82 @@ export function playerAction(combatState, action, rng) {
     return next;
   }
 
-  if (action === "reload") {
-    next.ammo = 6;
-    next.log.push("You break open the cylinder and reload.");
-  } else if (action === "take_cover") {
+  const won = () => { next.status = "won"; next.log.push("The last outlaw drops. The trail is clear."); return next; };
+  const guardsFire = (chance) => {
+    for (let i = 0; i < (Number(next.guards) || 0) && next.outlawHp > 0; i++) {
+      if (r() < chance) { next.outlawHp -= 1; next.last.dropped += 1; next.log.push("A guard drops one of them."); }
+    }
+  };
+  const outlawsFire = () => {
+    if (r() >= Math.min(T.outlawHitMax, T.outlawHitBase + strength * T.outlawHitPerStrength)) {
+      next.log.push("Their shots kick dust past your boots.");
+      return;
+    }
+    const low = next.cover || action === "duck";
+    const raw = Math.round(T.outlawDmgBase + strength * T.outlawDmgPerStrength + r() * T.outlawDmgSpread);
+    const dmg = Math.max(1, Math.round(raw * (low ? T.coverFactor : 1)));
+    next.playerHp = Math.max(0, next.playerHp - dmg);
+    next.last.dmg = dmg;
+    next.log.push(low ? `Bullets crack the cover, you take ${dmg}.` : `A slug finds you for ${dmg}.`);
+    if (next.playerHp <= 0) { next.status = "lost"; next.log.push("You go down under the hail of lead."); }
+  };
+  const spend = () => { next.fought = true; if (!(next.ammo > 0)) next.ammo = T.rounds; next.ammo -= 1; };
+
+  if (action === "late") { // he fires before you do; then your guards answer
+    spend();
+    next.log.push("They fire first.");
+    outlawsFire();
+    if (next.status === "active") guardsFire(T.guardDrop);
+    return next.outlawHp <= 0 ? won() : next;
+  }
+
+  let guard = T.guardDrop;
+  if (action === "take_cover") {
     next.cover = true;
     next.log.push("You dive behind a rock and keep your head down.");
+  } else if (action === "duck") {
+    next.fought = true;
+    guard *= T.guardDucked;
+    next.log.push("You duck, and save the round.");
   } else if (action === "flee") {
-    const hpRatio = next.playerHp / Math.max(1, next.playerMax);
-    const chance = Math.max(T.fleeMin, Math.min(T.fleeMax,
-      T.fleeBase + hpRatio * T.fleeHp + animal * T.fleeAnimal - strength * T.fleeStrength));
-    if (r() < chance) {
+    if (r() < fleeChance(next)) {
       next.status = "fled";
       next.log.push("You cut the team loose and race clear of the ambush.");
       return next;
     }
-    next.log.push("The outlaws cut you off, no clean escape.");
+    if (next.fought) guard = 0; // they were running too
+    next.log.push(next.fought ? "The outlaws chase you down." : "The outlaws cut you off, no clean escape.");
   } else if (action === "shoot") {
-    if (next.ammo <= 0) {
-      next.log.push("Click. Empty chambers, you need to reload.");
-    } else {
-      next.ammo -= 1;
-      const hit = Math.min(T.hitMax, (Number(next.hitBase) || T.hitBase) + (Number(next.marksBonus) || 0));
-      if (r() < hit) {
-        const dmg = Math.round(T.dmgBase + marks * T.dmgPerMark + r() * T.dmgSpread);
-        next.outlawHp = Math.max(0, next.outlawHp - dmg);
-        next.log.push(`Your shot hits hard for ${dmg}.`);
-      } else {
-        next.log.push("Your shot goes wide into the dust.");
-      }
-    }
+    spend();
+    next.last.hit = hit === undefined ? r() < Math.min(T.hitMax, T.hitBase * (Number(next.slower) || 1)) : hit === true;
+    if (next.last.hit) next.outlawHp -= 1;
+    next.log.push(next.last.hit ? "Your shot drops one of them." : "Your shot goes wide into the dust.");
   } else {
     next.log.push("You hesitate.");
   }
 
-  // Guards fire every round, whatever you did.
-  for (let i = 0; i < (Number(next.guards) || 0) && next.outlawHp > 0; i++) {
-    if (r() < T.guardHit) {
-      const dmg = Math.round(T.guardDmg + r() * 4);
-      next.outlawHp = Math.max(0, next.outlawHp - dmg);
-      next.log.push(`A guard puts a round in them for ${dmg}.`);
-    }
-  }
-  if (next.outlawHp <= 0) {
-    next.status = "won";
-    next.log.push("The last outlaw drops. The trail is clear.");
-    return next;
-  }
-
-  // Outlaw counter-attack
-  const coverFactor = next.cover ? T.coverFactor : 1;
-  const outlawHit = Math.min(T.outlawHitMax, T.outlawHitBase + strength * T.outlawHitPerStrength);
-  if (r() < outlawHit) {
-    const raw = Math.round(T.outlawDmgBase + strength * T.outlawDmgPerStrength + r() * T.outlawDmgSpread);
-    const dmg = Math.max(1, Math.round(raw * coverFactor));
-    next.playerHp = Math.max(0, next.playerHp - dmg);
-    next.log.push(next.cover ? `Bullets crack the cover, you take ${dmg}.` : `A slug finds you for ${dmg}.`);
-    if (next.playerHp <= 0) {
-      next.status = "lost";
-      next.log.push("You go down under the hail of lead.");
-    }
-  } else {
-    next.log.push("Their shots kick dust past your boots.");
-  }
+  // Guards fire every round, before the outlaws do.
+  guardsFire(guard);
+  if (next.outlawHp <= 0) return won();
+  outlawsFire();
   return next;
+}
+
+/** A fight kept in the save (state.fight), checked: { fight } or nothing. Its log is not kept: no text from a save code reaches the screen. */
+export function sanitize(c, wagons) {
+  if (!c || typeof c !== "object" || !(wagons || []).some((w) => w.uid === c.wagonUid)) return {};
+  if (!["active", "won", "lost", "fled", "paid"].includes(c.status)) return {};
+  const n = (v, lo, hi, or) => (Number.isFinite(Number(v)) && v !== null ? Math.max(lo, Math.min(hi, Number(v))) : or);
+  const max = Math.round(n(c.outlawMax, 1, 20, 2)), hpMax = Math.round(n(c.playerMax, 1, 1000, TUNING.playerHpBase));
+  return { fight: {
+    wagonUid: c.wagonUid, outlawStrength: n(c.outlawStrength, 1, 10, 1),
+    outlawHp: Math.round(n(c.outlawHp, c.status === "active" ? 1 : 0, max, max)), outlawMax: max,
+    playerHp: Math.round(n(c.playerHp, c.status === "active" ? 1 : 0, hpMax, hpMax)), playerMax: hpMax,
+    ammo: Math.round(n(c.ammo, 0, TUNING.rounds, TUNING.rounds)), cover: c.cover === true, fought: c.fought === true, status: c.status,
+    rounds: Math.round(n(c.rounds, 0, 1e6, 0)), log: Array.isArray(c.log) && c.status === "active" ? ["The outlaws are still there."] : [],
+    slower: n(c.slower, 1, 3, 1), animalLevel: n(c.animalLevel, 0, 10, 0), guards: Math.round(n(c.guards, 0, 10, 0)),
+    payoffCost: Math.round(n(c.payoffCost, 0, 1e7, TUNING.payoffMin)), paid: Math.round(n(c.paid, 0, 1e7, 0)),
+  } };
 }
 
 function takeCargo(wagon, fractionFn, roundFn) {

@@ -131,7 +131,7 @@ for (const gid of goodIds) {
 
 // clothes: every effect is one the engine knows, and does what its line says it does
 {
-  const seen = new Set(), known = { hit: [0.51, 0.92], truth: [0.05, 0.95], truth_times: [0.1, 2], outlaws: [0.1, 3], cold: [0.1, 1], trail: [1, 1.5], strays: [0, 1], loads: [1, 1] };
+  const seen = new Set(), known = { steady: [1, 2], truth: [0.05, 0.95], truth_times: [0.1, 2], outlaws: [0.1, 3], cold: [0.1, 1], trail: [1, 1.5], strays: [0, 1], loads: [1, 1] };
   for (const c of load('clothes').clothes) {
     const w = `clothes.${c.id}`;
     if (!c.id || seen.has(c.id)) err(`${w}: missing or repeated id`); seen.add(c.id);

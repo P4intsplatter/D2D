@@ -24,9 +24,9 @@ const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}
 {
   const by = Object.fromEntries(clothes.all().map((c) => [c.id, c]));
   assert.deepEqual(Object.keys(by), ['buckskins', 'gentlemans_coat', 'furs', 'drovers_outfit', 'bib_overalls', 'threadbare_coat', 'leather_duster', 'gaucho']);
-  assert.deepEqual([by.buckskins.hit, by.gentlemans_coat.truth, by.gentlemans_coat.outlaws, by.furs.cold, by.drovers_outfit.trail, by.drovers_outfit.strays, by.bib_overalls.loads, by.bib_overalls.truth_times, by.threadbare_coat.outlaws], [0.75, 0.9, 1.5, 0.75, 1.15, 0.5, true, 0.5, 0.5]);
+  assert.deepEqual([by.buckskins.steady, by.gentlemans_coat.truth, by.gentlemans_coat.outlaws, by.furs.cold, by.drovers_outfit.trail, by.drovers_outfit.strays, by.bib_overalls.loads, by.bib_overalls.truth_times, by.threadbare_coat.outlaws], [1.333, 0.9, 1.5, 0.75, 1.15, 0.5, true, 0.5, 0.5]);
   for (const id of ['leather_duster', undefined, null, 'nonsense']) {
-    assert.deepEqual([clothes.aim(id, 0.51), clothes.truth(id, 0.65), clothes.outlaws(id), clothes.weather(id, 'cold', 1), clothes.trail(id), clothes.strays(id), clothes.loadsAtOnce(id)], [0.51, 0.65, 1, 1, 1, 1, false], `${id} does nothing`);
+    assert.deepEqual([clothes.steady(id), clothes.truth(id, 0.65), clothes.outlaws(id), clothes.weather(id, 'cold', 1), clothes.trail(id), clothes.strays(id), clothes.loadsAtOnce(id)], [1, 0.65, 1, 1, 1, 1, false], `${id} does nothing`);
   }
   near(clothes.truth('bib_overalls', 0.65), 1 / 3, 0.01, 'about one rumor in three is so');
 }
@@ -52,15 +52,14 @@ const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}
   assert.deepEqual(stateMod.migrate({ ...old, clothes: [1, 'furs', 'furs'] }).clothes, ['furs']);
 }
 
-// 3. Buckskins: 3 shots in 4 hit, Marksmanship still adds to it
+// 3. Buckskins: the sights move a third slower in a shootout, and Marksmanship slows them further (30 Dec 2026)
 {
-  const s = fresh(), w = s.wagons[0], share = (id) => {
-    w.clothes = id; const rng = rngFor(1, 'aim'); let hits = 0;
-    for (let i = 0; i < 4000; i++) { const c = combat.startCombat(s, w.uid, 5, rng); if (combat.playerAction({ ...c, guards: 0 }, 'shoot', rng).outlawHp < c.outlawHp) hits++; }
-    return hits / 4000;
-  };
-  near(share(undefined), combat.TUNING.hitBase, 0.025, 'plain clothes'); near(share('buckskins'), 0.75, 0.025, 'buckskins');
-  s.skills.marksmanship = 1e5; near(share('buckskins'), combat.TUNING.hitMax, 0.02, 'a master in buckskins');
+  const s = fresh(), w = s.wagons[0], slower = (id) => { w.clothes = id; return combat.startCombat(s, w.uid, 5).slower; };
+  assert.equal(slower(undefined), 1); assert.equal(slower('buckskins'), 1.333);
+  s.skills.marksmanship = 1e5; near(slower('buckskins'), 1.333 * 1.3, 0.001, 'a master in buckskins');
+  assert.deepEqual(stateMod.migrate(copy(s)).fight, undefined); // no fight, nothing in the save
+  s.fight = combat.playerAction(combat.startCombat(s, w.uid, 5), 'fight');
+  assert.equal(stateMod.migrate(copy(s)).fight.slower, s.fight.slower, 'and a fight that is on stays on');
 }
 
 // 4. outlaws: 50% more or half as many fights, and as much weather and unrest as before; Furs: a quarter less weather when it is cold

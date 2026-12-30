@@ -127,9 +127,6 @@ let activeUid = null;
 let selectedTown = null; // the town shown in the Town panel (picked on the map)
 let routeChoice = null; // { key: 'uid|town', kind }: the route the player picked in the Town panel; anything else goes the shortest way
 const routeKindFor = (uid, toId) => (routeChoice && routeChoice.key === `${uid}|${toId}` ? routeChoice.kind : 'shortest');
-let combatState = null;
-let combatUid = null;
-let combatRng = null;
 let lastSave = 0;
 let lastFrame = 0; // real time up to which the clock has run
 let owed = 0; // hours of a journey still to catch up on when a fight stopped the clock: they pass once it is over
@@ -656,7 +653,7 @@ function buildApi() {
       const STAT = {
         travel_speed_mult: 'travel speed',
         wagon_speed_mult: 'wagon speed',
-        combat_accuracy: 'shooting accuracy',
+        combat_accuracy: 'slower sights in a fight',
         price_mult: 'better prices',
       };
       return {
@@ -682,25 +679,24 @@ function buildApi() {
       };
     },
 
-    // combat_ui calls combatResolve once; it applies the result and clears combat() to null
-    combat: () => combatState,
-    combatAction(action) {
-      const hadAmmo = combatState.ammo > 0;
-      const r = combat.playerAction(combatState, action, combatRng);
-      if (r) combatState = r;
-      if (action === 'shoot' && hadAmmo) audio.play('gunshot');
-      if (action === 'payoff' && combatState.status === 'paid') audio.play('cash');
-      return combatState;
+    // combat_ui calls combatResolve once; it applies the result and clears combat() to null. `hit` is for "shoot": did it?
+    // The fight is saved after every action, and its luck comes from the seed: closing the game neither ends it nor changes it.
+    combat: () => state.fight || null,
+    fleeChance: () => combat.fleeChance(state.fight),
+    combatAction(action, hit) {
+      const f = state.fight;
+      state.fight = combat.playerAction(f, action, rngFor(state.seed, 'combat', state.clock.hour, f.wagonUid, f.rounds), hit);
+      if (action === 'payoff' && state.fight.status === 'paid') audio.play('cash');
+      save();
+      return state.fight;
     },
     combatResolve() {
-      const cs = combatState;
-      const res = combat.resolve(state, combatUid, cs);
+      const cs = state.fight;
+      const res = combat.resolve(state, cs.wagonUid, cs);
       const xp = awards.combatXp(cs.status, cs.outlawStrength);
       const ups = awards.forCombat(state, cs.status, cs.outlawStrength);
       logLevels(ups);
-      combatState = null;
-      combatUid = null;
-      combatRng = null;
+      delete state.fight;
       save();
       if (res.lootCash) audio.play('cash');
       // the result screen shows the XP and any level-ups
@@ -748,10 +744,9 @@ function leave(uid, toId, how, kind) {
 // ---------- the clock loop ----------
 function startFight(uid, strength) {
   audio.play('gunshot'); // the ambush
-  combatRng = rngFor(state.seed, 'combat', state.clock.hour, uid);
-  combatState = combat.startCombat(state, uid, strength, combatRng);
-  combatUid = uid;
+  state.fight = combat.startCombat(state, uid, strength);
   news.add(state, state.clock.hour, 'trail', 'Outlaws ambushed a wagon on the trail.');
+  save();
 }
 
 // The town is not in the state the map showed. Waits for a Saloon game to end, so it never covers one.
@@ -848,7 +843,7 @@ function handleNotices(notices) {
 }
 
 // Time stands still while a fight is on, while you pack a wagon, while the title screen is up, or while the Dev Tools hold it.
-const clockBlocked = () => Boolean(combatState) || document.body.classList.contains('dev-paused') || Boolean(document.querySelector('.splash:not([hidden]), .mg[data-hold]'));
+const clockBlocked = () => Boolean(state.fight) || document.body.classList.contains('dev-paused') || Boolean(document.querySelector('.splash:not([hidden]), .mg[data-hold]'));
 
 function deviceId() {
   try {
@@ -960,9 +955,6 @@ function replaceState(next) {
   for (const k of Object.keys(state)) delete state[k];
   Object.assign(state, next);
   holdAtStart();
-  combatState = null;
-  combatUid = null;
-  combatRng = null;
   selectedTown = null;
   driver.reset();
   lastFrame = now(); owed = 0; // a save from elsewhere goes on from where it was, however old
@@ -983,7 +975,7 @@ function tick() {
     // A journey goes on in real time while the player is away: the page hidden, closed, or behind the title screen. Its time
     // is not counted meanwhile but all at once when they are back, so they see the wagon where it has got to, or its arrival.
     const journey = state.clock.speed > 0 && onRoad();
-    if (journey && !combatState && (document.hidden || document.querySelector('.splash:not([hidden])'))) { updateUi(); return; }
+    if (journey && !state.fight && (document.hidden || document.querySelector('.splash:not([hidden])'))) { updateUi(); return; }
     const t = now(), gone = Math.max(0, (t - lastFrame) / 1000), dt = journey ? gone : Math.min(MAX_FRAME_S, gone);
     lastFrame = t;
     if (!clockBlocked()) {
@@ -998,10 +990,10 @@ function tick() {
         handleNotices(r.notices);
         settleClock();
         if (waiting && Math.floor(state.clock.hour / 24) !== day) checkWait();
-        if (combatState) { owed = hours; break; }
+        if (state.fight) { owed = hours; break; }
       }
     }
-    audio.setTraveling(state.wagons.some((w) => w.trip) && !combatState);
+    audio.setTraveling(state.wagons.some((w) => w.trip) && !state.fight);
     if (!wagonByUid(activeUid) && state.wagons.length) activeUid = state.wagons[0].uid;
     if (now() - lastSave > SAVE_EVERY_MS && !document.hidden) save();
     updateUi();

@@ -12,6 +12,7 @@ import * as soap from "./soap.js";
 import * as herd from "./herd.js";
 import { sanitize as sanitizeHappenings } from "./happenings.js";
 import { sanitizeHomes, sanitizeLetters } from "./home.js";
+import { sanitize as sanitizeFight } from "./combat.js";
 
 // Version 3: the 1849 map and its new towns. Older saves are not read.
 export const STORAGE_KEY = "dtd_save_v3";
@@ -294,6 +295,7 @@ export function migrate(state) {
     drives: Math.max(0, Math.floor(Number(state.drives) || 0)),
     letters: sanitizeLetters(state.letters),
     ...soap.sanitize(state.soap), // the purse at Soapy Smith's stand, only while there is something in it
+    ...sanitizeFight(state.fight, migratedWagons), // a fight with outlaws, only while there is one: closing the game is no way out of it
     homes: sanitizeHomes(state.homes),
     nextJobId: Number.isFinite(Number(state.nextJobId)) && Number(state.nextJobId) >= 1 ? Math.floor(Number(state.nextJobId)) : 1,
     nextEventId: Math.max(q.nextEventId, Number.isFinite(Number(state.nextEventId)) ? Math.floor(Number(state.nextEventId)) : 0),
