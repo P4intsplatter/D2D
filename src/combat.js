@@ -190,8 +190,8 @@ export function playerAction(combatState, action, rng, hit) {
   return next;
 }
 
-/** The map Take Cover is played on over this ground, or null: there it is still a throw of the dice ("take_cover"). Desert and unknown ground are canyon, as in the shootout. */
-export const coverGround = (c) => (["forest", "plains", "mountain"].includes(c?.ground) ? null : "canyon");
+/** The map Take Cover is played on over this ground (null would leave it a throw of the dice, "take_cover"). Mountain is the snowy pass, plains the prairie; desert and unknown ground are canyon, as in the shootout. */
+export const coverGround = (c) => (["forest", "mountain", "plains"].includes(c?.ground) ? c.ground : "canyon");
 
 /** Take Cover before anything is placed. The same dice give the same gang, so "hide" lays out the one the page was shown. */
 export function newHide(c, rng) {

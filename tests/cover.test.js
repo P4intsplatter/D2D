@@ -8,7 +8,7 @@ const seeded = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a
 // 1. The maps: the right size, and room for the wagon.
 for (const [name, land] of Object.entries(LAND)) {
   assert.equal(land.length, ROWS, name);
-  for (const row of land) assert.match(row, new RegExp(`^[.rhw]{${COLS}}$`), name);
+  for (const row of land) assert.match(row, new RegExp(`^[.rhwi]{${COLS}}$`), name);
 }
 
 // 2. Placing: land, edges and other pieces count; the owner's own layout for the canyon fits.
@@ -30,6 +30,14 @@ for (const [name, land] of Object.entries(LAND)) {
   assert.equal(squares('barrels', s.pieces[1].x, s.pieces[1].y, 2).length, 2);
   assert.ok(begin(s));
   assert.equal(place(s, 3, 0, 7, 0), false, 'nothing moves once the shooting starts');
+}
+
+// 2b. The snowy pass: the ice holds everything but the wagon, and anything can stand on the two bodies.
+{
+  const s = newCover({ ground: 'mountain' }, seeded(1));
+  assert.deepEqual([0, 1, 2, 3].map((i) => badSquares(s, i, 4, 0, 1).length > 0), [true, false, false, false]);
+  for (const [x, y] of [[4, 7], [5, 7], [4, 8], [5, 8], [5, 10], [5, 11]]) for (const i of [0, 1, 2, 3]) assert.ok(!badSquares(s, i, x, y, 0).some(([a, b]) => a === x && b === y), `${x},${y}`);
+  assert.ok(place(s, 0, 5, 9, 0) && place(s, 1, 4, 7, 0));
 }
 
 // 3. The player's shot: hit, near and miss, and no square twice.
@@ -79,7 +87,7 @@ for (let g = 0; g < 200; g++) {
 // 5. Whole games: they end, a piece takes as many hits as it has squares, and a save in the middle changes nothing.
 for (let g = 0; g < 150; g++) {
   const rnd = seeded(100 + g);
-  let s = placeRest(newCover({ strength: 1 + (g % 5), guards: g % 3 }, rnd), rnd);
+  let s = placeRest(newCover({ strength: 1 + (g % 5), guards: g % 3, ground: Object.keys(LAND)[g % Object.keys(LAND).length] }, rnd), rnd);
   assert.ok(begin(s));
   assert.equal(new Set(s.pieces.flatMap((p) => squares(p.kind, p.x, p.y, p.turn).map(String))).size, s.pieces.reduce((a, p) => a + PIECES[p.kind].size, 0));
   for (let i = 0; i < 400 && (s.phase === 'you' || s.phase === 'them'); i++) {
@@ -105,6 +113,6 @@ for (let g = 0; g < 150; g++) {
 }
 
 // 6. The page has a picture for each map and piece.
-for (const name of [...Object.keys(LAND), ...Object.keys(PIECES), 'sharpshooter', 'fire', 'outlaw', 'gang']) assert.ok(readFileSync(new URL(`../minigames/cover/art/${name}.webp`, import.meta.url)).length > 1000, name);
+for (const name of [...Object.keys(LAND), ...Object.keys(PIECES), 'sharpshooter', ...[...Object.keys(PIECES), 'sharpshooter'].map((n) => `snow_${n}`), 'fire', 'outlaw', 'gang']) assert.ok(readFileSync(new URL(`../minigames/cover/art/${name}.webp`, import.meta.url)).length > 1000, name);
 
 console.log('cover: all passed');

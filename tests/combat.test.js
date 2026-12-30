@@ -144,8 +144,8 @@ const always = (v) => () => v;
 // Take Cover on a map: the board that was shown is the board that is played; every action ends with their answer, and it is kept in the save
 {
   const s = mk({ guards: 2 }), dice = (n) => mulberry32(n), c0 = combat.startCombat(s, 'w1', 3, always(0));
-  for (const ground of ['forest', 'plains', 'mountain']) { assert.equal(combat.coverGround({ ground }), null); assert.equal(combat.playerAction({ ...c0, ground }, 'hide', dice(1), []).hide, undefined, ground); }
-  assert.equal(combat.coverGround({ ground: 'desert' }), 'canyon'); assert.equal(combat.coverGround({}), 'canyon');
+  assert.equal(combat.coverGround({ ground: 'desert' }), 'canyon'); assert.equal(combat.coverGround({}), 'canyon'); for (const ground of ['mountain', 'plains', 'forest']) assert.equal(combat.coverGround({ ground }), ground);
+  { const m = combat.playerAction({ ...c0, ground: 'mountain' }, 'hide', dice(1), []); assert.equal(m.hide.ground, 'mountain'); assert.deepEqual(combat.sanitize(JSON.parse(JSON.stringify(m)), s.wagons).fight.hide, { ...m.hide, volley: 0 }, 'kept in the save'); }
   const shown = combat.newHide(c0, dice(1)), c1 = combat.playerAction(c0, 'hide', dice(1), [{ x: 4, y: 4, turn: 0 }, { x: 0, y: 0, turn: 0 }, '<b>']);
   assert.deepEqual(c1.hide.outlaws, shown.outlaws); assert.deepEqual([shown.outlaws.length, shown.pieces.length], [4, 6]);
   assert.deepEqual([c1.hide.pieces[0].x, c1.hide.pieces[0].y, c1.hide.phase, c1.fought, c1.rounds], [4, 4, 'you', true, 1]); assert.ok(c1.hide.pieces.every((p) => p.x !== null), 'what was wrong is put anywhere');

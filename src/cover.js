@@ -13,7 +13,8 @@ export const OUTLAW_COLS = { 1: 6, 2: 6, 3: 6, 4: 7, 5: 8 };
    about 100, 96, 87, 69 and 51 games in 100 on the canyon. */
 export const WITS = { 1: 0.9, 2: 0.75, 3: 0.5, 4: 0.32, 5: 0.28 };
 
-/* What each square of a map is: . open ground, r rough (brush, rubble, a ledge), h high (cliff, boulder, wall), w water. */
+/* What each square of a map is: . open ground, r rough (brush, rubble, a ledge), h high (cliff, boulder, wall), w water, i ice.
+   Ice holds everything but the wagon. On the mountain, anything can stand on the two bodies, so they are open ground (the owner's rules). */
 export const LAND = {
   canyon: [
     'h...rrr..',
@@ -29,14 +30,56 @@ export const LAND = {
     'rrhhrr...',
     'rrrrrrr..',
   ],
+  mountain: [
+    'rrrrii..r',
+    'iiiiiiirr',
+    'rrirriir.',
+    'rr....i.r',
+    'hr.r.rrih',
+    'h..rrrrih',
+    'hrrhrrihh',
+    'h..h..ihh',
+    '...h..rhh',
+    'rrrh...hh',
+    'rrrh...ih',
+    '...h...ih',
+  ],
+  plains: [
+    '.rwwwrrr.',
+    '.rwwwwwww',
+    '.rrwrrwwr',
+    'r.w....rr',
+    '..r..r.rr',
+    'rr..r...r',
+    'r..rrrr.r',
+    'rrrr.....',
+    'r.rr...r.',
+    '.rr...rrr',
+    '..r...rr.',
+    '.r...r.rr',
+  ],
+  forest: [ // trees, logs, stumps and the wall are high: they block like cliffs (the owner's rule)
+    'hrhhrhrrh',
+    'hhhhh.rrh',
+    'hhrh.rr.h',
+    'hh....r.r',
+    'hhr..hhhh',
+    'hr.hr...r',
+    'hhhh.hr.h',
+    'r......rh',
+    'rrrh...rh',
+    'hhhhh...r',
+    'hhrr....r',
+    'rrr...rrr',
+  ],
 };
 
 /* A piece is one square wide and takes as many hits as it has squares. `on`: the land it can stand on. */
 export const PIECES = {
   wagon: { size: 3, on: '.', name: 'wagon' },
-  barrels: { size: 2, on: '.r', name: 'barrels' },
-  crates: { size: 2, on: '.r', name: 'crates' },
-  guard: { size: 1, on: '.rh', name: 'guard' },
+  barrels: { size: 2, on: '.ri', name: 'barrels' },
+  crates: { size: 2, on: '.ri', name: 'crates' },
+  guard: { size: 1, on: '.rhi', name: 'guard' },
 };
 
 const around = (x, y) => {
