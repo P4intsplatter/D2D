@@ -1,0 +1,92 @@
+# To do
+
+Items that are agreed but not scheduled. Move an item into the plan when it is picked up.
+
+
+## Candidates for next projects
+
+# A. Minigames:
+- "Packing the Wagon" could use the full goods list, but needs artwork
+- Poker needs better art for the tables, and "less-AI" format
+- Create subsections for "In town" vs "Always available"
+
+# B. Style
+- Decorative frames, hand-annotated ledgers
+- Town screen
+- Continue to develop the "antique parchment" look of the map.
+
+
+# C. Game Development 
+1. Game time engine ideas, not yet built:
+**Months**
+- Seasonal demand for ordinary goods (today only through seasonal events)
+- Population that responds to the economy and the player (today a preset curve)
+- Migration between towns
+- Local businesses that open, grow and fail
+- Mining/regional outputs change over time (currently fixed rates, scaled by population)
+- Larger infrastructure projects
+
+**Years**
+- Population and economy after 1876
+- Town decline and abandonment caused by events in the game
+- Regional economic shifts
+- Railroads that affect play (today only lines on the map)
+- Telegraph (today only a headline)
+- Historical events with consequences (today only headlines)
+- Political changes that affect play (today only borders on the map)
+- Technological and industrial change
+
+2. Market interface
+	1. more "ledger-like" interaction for the market that also shows loading times, spoil times, how many until the price change, how long until price reset (for planning auto-ship routes),and possibly a supply graph.
+	2. 
+
+- Limit how much money a town can spend
+
+- Decide: should prices keep falling below the 0.6x floor when a town is flooded?
+
+3. Infrastructure and map
+- Railroads and telegraph
+	+ Telegraph: faster and more frequent news from distant towns, as a strategic advantage
+	+ "Railhead": apply only once the railroad arrives
+- Update supply when a new town opens (today a new source of goods never makes older towns cheaper)
+- Rail and road access that affects prices
+- Fords and ferries, road and ferry congestion
+- Player investment in docks, roads or ferries
+- "Bushwacking" in a straight line across the map, but bound by terrain
+- Let what a town makes, and its type, change over time
+- Late-game competition
+- Decide: a religious settlement type, or drop the idea
+
+4. History and the World**
+- Conditional historical events, with causes and effects
+- Make railroad headlines depend on the game (today "The last spike is driven" always prints in 1869)
+- Give major headlines an effect on play (for example, the Panic of 1873)
+- Mining discoveries that found or change towns
+- Competitors and historical figures (Hearst, Rockefeller), under the same rules as the player
+- Player investments that change nearby towns
+- A lasting record of how this game's world has diverged (overlaps with §10)
+- More headlines for 1874–1890: only 9 of the 27 fall there
+
+5. Undeveloped Additions 
+- More basic goods carried by rails and ferries: Bulk tea, bale tobacco, bale cotton
+- Storage and distribution outside the home town
+- Historical events
+- Competitors
+- Carmen-Sandiego-style celebrity bounties
+- hunting for food
+
+6. Possible balances
+- cargo weight or wagon condition slows travel?
+- Limit to number of wagons? Management costs for large fleets?
+- Currently all guards cost the same. Raise prices/benefits for guards on bigger wagons?
+- News triggers to add with their system:
+	- Railroad proposed, under construction, opened
+	- Town abandoned, or changing type
+	- Large rise or fall in population
+	- Business opened, closed or bankrupt
+	- Competitor's major move
+	- Player's gifts to the home town
+
+# D. Compatibility and structure
+- Cloud sync (`docs/SYNC_PLAN.md`); choose a license.
+- Real-device checks: install, offline, phone sizes.

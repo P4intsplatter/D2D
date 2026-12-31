@@ -52,7 +52,7 @@ Lessons from building the first two, Packing the Wagon (`minigames/packing/`, co
   - Then test exactly what is staged: `git checkout-index -a --prefix=<folder>/`, and run `npm test` and `node validate.js` in that folder. Use forward slashes in the prefix: with backslashes it quietly writes nothing.
   - Bump `sw.js` `VERSION` from the last committed value (`git show HEAD:sw.js`), not from the working copy.
 - **Files to leave alone:**
-  - `D2D Bible.md` and `Dust to Dollars HANDOFF.md`: the owner edits them locally. Commit only your own files.
+  - `D2D Bible.md` and `docs/TODO.md`: the owner edits them locally. Commit only your own files.
   - `tools/file_hashes.json`: don't run `node tools/verify_files.js --write`. It would record the owner's unsaved edits.
 - **Bookkeeping per game:**
   - `GAMES` in `src/ui/saloon_ui.js`.
