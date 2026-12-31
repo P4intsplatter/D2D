@@ -192,7 +192,7 @@ for (const e of events) {
   else if (e.type === 'unrest' && (!(num(e.effects.delay_h) && e.effects.delay_h > 0 && e.effects.delay_h <= 72) || e.effects.outlaw_strength || e.effects.damage)) err(`${w}: an unrest event delays (delay_h 1..72) and never fights or damages`);
   if (!e.message_id || !(flavor.events || {})[e.message_id]) err(`${w}: message_id ${e.message_id} has no text in flavor.events`);
 }
-for (const mid of Object.keys(flavor.events || {})) if (!events.some((e) => e.message_id === mid)) warn(`flavor.events.${mid}: no event uses it`);
+for (const mid of Object.keys(flavor.events || {})) if (!events.some((e) => e.message_id === mid || (e.type === 'outlaw' && e.terrains.some((t) => mid === `${e.message_id}_${t}`)))) warn(`flavor.events.${mid}: no event uses it`);
 
 // mishaps (trail losses): every good needs at least one scene, written without counts; the game adds the count
 const mishaps = load('mishaps');

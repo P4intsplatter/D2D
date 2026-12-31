@@ -406,6 +406,9 @@ h2,h3,h4{font-weight:700}
 .hm-build{flex:none;min-width:112px;padding:0 8px}
 .clog{list-style:none;padding:0;min-height:5.4em;font-size:15px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal>.gang-photo{display:block;width:auto;max-width:100%;height:auto;max-height:28dvh;padding:5px;background:var(--paper) var(--grain);border:1px solid var(--gold);border-radius:3px}
+.gang-story{font-style:italic}.gang-story b{font-style:normal;color:var(--gold)}
+.clog:has(+.gang-photo,+.gang-story){min-height:0}
 
 /* modals sit over the whole window; their content stays a readable width */
 .modal{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:20px;background:rgba(57,58,50,.92);color:var(--paper)}

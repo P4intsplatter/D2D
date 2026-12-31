@@ -17,6 +17,7 @@ import * as world from '../src/world.js';
 import { mulberry32 } from '../src/config.js';
 import { settingsOf, weatherPerKm } from '../src/road_settings.js';
 import { dateOf } from '../src/clock.js';
+import { ART, GANG_ART } from '../src/ui/fmt.js';
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`../data/${n}.json`, import.meta.url), 'utf8'));
 const data = {};
@@ -107,6 +108,22 @@ assert.ok(travel.hasDanger(), 'danger data loaded');
   assert.ok(data.events.filter((e) => e.type === 'unrest').every((e) => !e.effects.outlaw_strength && !e.effects.damage), 'unrest never fights or damages');
 }
 
+// five or six outlaws only come for a wagon larger than a Buckboard; the ground stays the road's own, and the mountains have small gangs too
+{
+  const s = stateMod.newGame(5); sim.startTrip(s, 'wagon_1', 'pueblo');
+  const w = s.wagons[0], rng = mulberry32(11), size = {};
+  assert.equal(w.type_id, 'buckboard');
+  for (const type of ['buckboard', ...data.wagons.map((x) => x.id).filter((id) => id !== 'buckboard')]) for (const ground of ['plains', 'forest', 'mountain', 'desert']) {
+    w.type_id = type; const seen = size[`${type} ${ground}`] = new Set();
+    for (let i = 0; i < 300; i++) for (const e of events.rollEvents(s, 'wagon_1', w.trip.depart_h, rng, { weather: {}, outlaw: 100, unrest: 0, ground: { [ground]: 1 }, total: 100, chance: 0.9 }, 1)) { assert.equal(e.type, 'outlaw'); assert.equal(e.ground, ground); seen.add(e.effects.outlaw_strength + 1); }
+    assert.equal(Math.max(...seen) <= 4, type === 'buckboard', `${type} ${ground}: ${[...seen]}`);
+  }
+  assert.deepEqual([...size['buckboard mountain']].sort(), [2, 4]); assert.deepEqual([...size['farm_wagon mountain']].sort(), [5, 6]);
+  // roads saved before there was danger data
+  w.type_id = 'buckboard';
+  for (let i = 0; i < 2000; i++) for (const e of events.rollEvents(s, 'wagon_1', w.trip.depart_h, rng)) assert.ok(!(e.effects.outlaw_strength > 3), e.id);
+}
+
 // an unrest delay: the wagon stands still for the wait and arrives that much later
 {
   const s = stateMod.newGame(6); sim.start(s);
@@ -142,6 +159,21 @@ assert.ok(travel.hasDanger(), 'danger data loaded');
   assert.ok(r.ok);
   assert.deepEqual(w.trip.waits, [[at + 4, 8]], '8 hours left to wait');
   assert.equal(travel.progress(s, 'wagon_1', at + 11).fraction, 0, 'still waiting on the new leg');
+}
+
+// the gangs' photographs: there, kept for offline play, and each of a real gang (on a ground it comes from, if it names one)
+{
+  const sw = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), gangs = data.events.filter((e) => e.type === 'outlaw');
+  assert.deepEqual(fs.readdirSync(new URL('../art/gangs/', import.meta.url)).sort(), GANG_ART.map((n) => `${n}.webp`).sort());
+  for (const n of GANG_ART) {
+    assert.ok(sw.includes(`"art/gangs/${n}.webp"`), n);
+    assert.ok(gangs.some((g) => n === g.id || g.terrains.some((t) => n === `${g.id}_${t}`)), n);
+  }
+  assert.equal(ART.gang('canyon_toll_gang', 'mountain'), 'art/gangs/canyon_toll_gang_mountain.webp', 'among the pines');
+  assert.equal(ART.gang('canyon_toll_gang', 'desert'), 'art/gangs/canyon_toll_gang.webp');
+  assert.equal(ART.gang('lone_highwayman', undefined), 'art/gangs/lone_highwayman.webp');
+  assert.equal(ART.gang('nobody', 'plains'), '');
+  assert.match(data.flavor.events.evt_canyon_toll_gang_mountain, /timber/, 'and a story to go with the pines');
 }
 
 console.log('road_dangers.test.js OK');

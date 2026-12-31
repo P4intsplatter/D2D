@@ -102,6 +102,13 @@ const always = (v) => () => v;
   assert.deepEqual([late.ammo, late.outlawHp, late.last.dmg > 0], [5, 3, true]);
 }
 
+// who they are is kept in the save, and nothing but an id
+{
+  const s = mk(), c = { ...combat.startCombat(s, 'w1', 2, always(0)), gang: 'prairie_rustlers' };
+  assert.equal(combat.sanitize(JSON.parse(JSON.stringify(c)), s.wagons).fight.gang, 'prairie_rustlers');
+  assert.equal(combat.sanitize({ ...c, gang: '<b>' }, s.wagons).fight.gang, undefined);
+}
+
 // ducking: no round spent, about a third of the damage
 {
   const s = mk(), c0 = combat.playerAction(combat.startCombat(s, 'w1', 3, always(0)), 'fight');

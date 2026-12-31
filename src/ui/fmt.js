@@ -13,8 +13,11 @@ export const ART = {
   ledger: 'art/ledger.webp', // the Mercantile Ledger's line
   hat: id => `art/hats/${id}.png`,
   clothes: (id, gender) => (CLOTHES_ART.includes(id) ? `art/clothes/${gender}_${id}.webp` : ''), // '' until it is drawn
+  gang: (id, ground) => { const f = [`${id}_${ground}`, id].find(n => GANG_ART.includes(n)); return f ? `art/gangs/${f}.webp` : ''; }, // '' until it is there
   townPicture: id => (TOWN_PICTURES.includes(id) ? `art/towns/${id}.webp` : null),
 };
+/** The gangs (outlaws in data/events.json) whose picture for the ambush is there: art/gangs/<id>.webp, 900 x 600, or <id>_<ground>.webp for one ground only. List one here and in sw.js. */
+export const GANG_ART = ['badlands_desperadoes', 'border_renegades', 'canyon_toll_gang', 'canyon_toll_gang_mountain', 'lone_highwayman', 'notorious_syndicate', 'prairie_rustlers', 'timber_bushwhackers'];
 /** The outfits (data/clothes.json) whose shop pictures are there: art/clothes/<male or female>_<id>.webp, 200 x 200. */
 export const CLOTHES_ART = ['bib_overalls', 'buckskins', 'drovers_outfit', 'furs', 'gaucho', 'gentlemans_coat', 'leather_duster', 'threadbare_coat'];
 // The Character Profile on the Town page: a base figure, art/player/<male or female>.webp, and what they wear laid over it, each

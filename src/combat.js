@@ -239,6 +239,7 @@ export function sanitize(c, wagons) {
     slower: n(c.slower, 1, 3, 1), animalLevel: n(c.animalLevel, 0, 10, 0), guards: Math.round(n(c.guards, 0, 10, 0)),
     payoffCost: Math.round(n(c.payoffCost, 0, 1e7, TUNING.payoffMin)), paid: Math.round(n(c.paid, 0, 1e7, 0)),
     ...(/^[a-z_]{1,20}$/.test(c.ground) ? { ground: c.ground } : {}), // the terrain, for the shootout's scene
+    ...(/^[a-z_]{1,40}$/.test(c.gang) ? { gang: c.gang } : {}), // who they are: an id in data/events.json
     ...(hide ? { hide } : {}),
   } };
 }

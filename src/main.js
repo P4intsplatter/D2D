@@ -684,6 +684,7 @@ function buildApi() {
     combat: () => state.fight || null,
     fleeChance: () => combat.fleeChance(state.fight),
     coverGround: () => combat.coverGround(state.fight),
+    gang() { const g = state.fight && data.events.find((e) => e.type === 'outlaw' && e.id === state.fight.gang); return g ? { id: g.id, name: g.name, story: flavorEvent(`${g.message_id}_${state.fight.ground}`) || flavorEvent(g.message_id) } : null; }, // who they are, with a story of their own for this ground if there is one; null in a fight saved before this was kept
     hidden: () => state.fight.hide || combat.newHide(state.fight, rngFor(state.seed, 'combat', state.clock.hour, state.fight.wagonUid, state.fight.rounds)), // Take Cover as it stands, or not yet placed
     combatAction(action, hit) {
       const f = state.fight;
@@ -744,9 +745,9 @@ function leave(uid, toId, how, kind) {
 }
 
 // ---------- the clock loop ----------
-function startFight(uid, strength, ground) {
+function startFight(uid, strength, ground, gang) {
   audio.play('gunshot'); // the ambush
-  state.fight = { ...combat.startCombat(state, uid, strength), ...(ground ? { ground } : {}) };
+  state.fight = { ...combat.startCombat(state, uid, strength), ...(ground ? { ground } : {}), ...(gang ? { gang } : {}) };
   news.add(state, state.clock.hour, 'trail', 'Outlaws ambushed a wagon on the trail.');
   save();
 }
@@ -838,7 +839,7 @@ function handleNotices(notices) {
         : `Loaded ${n.units} ${nm} for ${money}.`;
       if (n.units > 0 && w) log('trade', `${text} (${townById(w.location) ? townById(w.location).name : ''})`);
     } else if (n.type === 'combat') {
-      startFight(n.uid, n.strength, n.ground);
+      startFight(n.uid, n.strength, n.ground, n.gang);
       if (saloonUi.isOpen()) saloonUi.notify('Outlaws! Time has stopped. Leave the game to face them.'); // the fight is behind the game
     }
   }

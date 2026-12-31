@@ -124,7 +124,7 @@ for (const withTrip of [false, true]) {
   const { s, r, r0 } = halted;
   assert.equal(s.clock.hour, r.hour);
   assert.ok(s.clock.hour < r0.etaH, 'it stopped before the wagon arrived');
-  assert.ok(r.notices.some((n) => n.type === 'combat' && n.strength >= 1));
+  assert.ok(r.notices.some((n) => n.type === 'combat' && n.strength >= 1 && data.events.some((e) => e.id === n.gang)), 'and says who they are');
   assert.ok(s.wagons[0].trip, 'the wagon is still on the road');
   runTo(s, r0.etaH + 100);
   assert.equal(s.wagons[0].location, dest, 'time resumes and the wagon arrives');

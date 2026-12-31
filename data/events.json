@@ -190,7 +190,7 @@
   {
     "id": "lone_highwayman",
     "type": "outlaw",
-    "name": "Lone Road Agent",
+    "name": "Road Agents",
     "terrains": [
       "plains",
       "forest",

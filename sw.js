@@ -1,6 +1,6 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v88";
+const VERSION = "dtd-v89";
 // The map's files (map/, tiles/) live in their own cache, which a game update keeps: they are frozen, so a tile
 // downloaded once never needs downloading again. Bump MAP_CACHE only when a new map freeze replaces map/ or
 // tiles/streams/ or tiles/routes/ is rebuilt (docs/MAP.md); every other release bumps VERSION alone.
@@ -102,6 +102,14 @@ const PRECACHE = [
   "data/specialties.json",
   "data/locales.json",
   "src/locales.js",
+  "art/gangs/badlands_desperadoes.webp",
+  "art/gangs/border_renegades.webp",
+  "art/gangs/canyon_toll_gang.webp",
+  "art/gangs/canyon_toll_gang_mountain.webp",
+  "art/gangs/lone_highwayman.webp",
+  "art/gangs/notorious_syndicate.webp",
+  "art/gangs/prairie_rustlers.webp",
+  "art/gangs/timber_bushwhackers.webp",
   "data/hats.json",
   "src/hats.js",
   "data/clothes.json",

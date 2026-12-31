@@ -2,12 +2,12 @@
 // Fight opens the shootout (minigames/shootout) in a frame over everything. That page only says what the player did; every
 // result comes from combat.js through api.combatAction, so the page can't decide a fight.
 // Take cover does the same with minigames/cover, on ground it has a map for (api.coverGround()); elsewhere it is a throw of the dice.
-// api needs: hidden() -> the Take Cover game as it stands (cover.js), combat() -> combatState|null, combatAction(action, hit) -> combatState, fleeChance(), soundOn(),
+// api needs: hidden() -> the Take Cover game as it stands (cover.js), combat() -> combatState|null, combatAction(action, hit) -> combatState, fleeChance(), soundOn(), gang() -> { id, name, story }|null,
 //   combatResolve() -> {won, status, lootCash, cargoLost, damage, xp, xpSkill, levelUps}. It is called once, applies the result to state, and must clear combat() to null.
 //   xp = XP gained in skill xpSkill (a name); levelUps = text like "Marksmanship is now level 2." or ''.
 // combatState: see startCombat in combat.js. outlawHp is how many outlaws still stand, of outlawMax.
 // combatResolve() also returns paid (dollars handed over when status is "paid").
-import { money, num, pretty } from './fmt.js';
+import { money, num, pretty, ART } from './fmt.js';
 import { toast } from './dialog.js';
 
 let root, api, S, box, last = '', result = null, frameBox = null, page = null, slow = 0;
@@ -82,11 +82,13 @@ function render() {
       <button class="btn" data-done="1">Continue</button>`;
   } else {
     const over = c.status !== 'active';
+    const g = over ? null : api.gang(), photo = g && ART.gang(g.id, c.ground);
     const msg = { won: 'The outlaws are down.', lost: 'You are overwhelmed.', fled: 'You got away.', paid: 'They take the money and ride off.' }[c.status];
     html = `<h3>Outlaws!</h3>
       <small>Outlaws: ${num(c.outlawHp)} of ${num(c.outlawMax)}</small>${bar(c.outlawHp, c.outlawMax, 'foe')}
       <small>Your crew${c.guards ? `, with ${num(c.guards)} ${c.guards === 1 ? 'guard' : 'guards'}` : ''}</small>${bar(c.playerHp, c.playerMax, 'me')}
       <ul class="clog">${(c.log || []).slice(-4).map(l => `<li>${l}</li>`).join('')}</ul>
+      ${photo ? `<img class="gang-photo" src="${photo}" alt="">` : ''}${g ? `<p class="gang-story"><b>${g.name}.</b> ${g.story}</p>` : ''}
       ${over ? `<p><b>${msg}</b></p><button class="btn" data-finish="1">Continue</button>` : `<div class="acts">${c.hide ? `
         <button class="btn" data-page="cover">Back to cover</button>
         <button class="btn" data-act="flee">Flee</button></div>` : `

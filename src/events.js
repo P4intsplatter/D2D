@@ -1,5 +1,11 @@
 import { skillLevelFromXp } from "./progression.js";
 
+/* The owner's rule (30 Dec 2026): five or six outlaws come only for a wagon larger than a Buckboard. A gang is one more than its strength. */
+export const SMALL_WAGON = { type: "buckboard", strength: 3 };
+const tooMany = (ev, wagon) => wagon?.type_id === SMALL_WAGON.type && Number(ev.effects?.outlaw_strength) > SMALL_WAGON.strength;
+/* Every gang of the mountains is too many for it, so there it meets those of the forest. */
+const SMALL_GANGS_FROM = { mountain: "forest" };
+
 let eventsList = [];
 let eventsById = new Map();
 let townsById = new Map();
@@ -79,14 +85,16 @@ function pickPart(parts, rng) {
  * for weather the terrain whose weather the road has, for outlaws the ground it crosses. River events are paused until
  * fords place them at real crossings (alpha.19): road terrain is never "river".
  */
-function pickAlongRoad(danger, rng) {
+function pickAlongRoad(danger, rng, wagon) {
   const weatherTotal = Object.values(danger.weather || {}).reduce((a, b) => a + b, 0);
   const cat = pickPart({ weather: weatherTotal, outlaw: danger.outlaw, unrest: danger.unrest }, rng);
   if (!cat) return null;
-  const ofType = eventsList.filter((ev) => ev.type === cat);
+  const ofType = eventsList.filter((ev) => ev.type === cat && !tooMany(ev, wagon));
   if (cat === "unrest") return pickWeightedEvent(ofType, rng);
   const terrain = pickPart((cat === "outlaw" && danger.ground) || danger.weather || {}, rng);
-  const here = ofType.filter((ev) => ev.terrains.includes(terrain));
+  const on = (t) => ofType.filter((ev) => ev.terrains.includes(t));
+  let here = on(terrain);
+  if (!here.length && cat === "outlaw") here = on(SMALL_GANGS_FROM[terrain]);
   const ev = pickWeightedEvent(here.length ? here : ofType, rng);
   return cat === "outlaw" && ev && terrain ? { ...ev, ground: terrain } : ev;
 }
@@ -116,10 +124,10 @@ export function rollEvents(state, wagonUid, now, rng, danger = null, trailcraftF
     const p = Math.max(0, Math.min(0.95, danger.chance * trailcraftFactor));
     const rolled = [];
     if (rng() < p) {
-      const first = pickAlongRoad(danger, rng);
+      const first = pickAlongRoad(danger, rng, wagon);
       if (first) { const frac = 0.25 + rng() * 0.45; rolled.push(toRolled(first, frac, Math.round(departH + durationH * frac))); }
       if (durationH >= 3 && rng() < p * 0.25) {
-        const second = pickAlongRoad(danger, rng);
+        const second = pickAlongRoad(danger, rng, wagon);
         if (second) { const frac = 0.72 + rng() * 0.2; rolled.push(toRolled(second, frac, Math.round(departH + durationH * frac))); }
       }
     }
@@ -132,6 +140,7 @@ export function rollEvents(state, wagonUid, now, rng, danger = null, trailcraftF
   const terrain = destTown?.terrain || trip.terrain || null;
 
   const candidates = eventsList.filter((ev) => {
+    if (tooMany(ev, wagon)) return false;
     if (ev.type === "unrest") return false; // unrest follows the road's danger areas only
     if (!Array.isArray(ev.terrains) || ev.terrains.length === 0) return true;
     return terrain ? ev.terrains.includes(terrain) : true;
