@@ -1,6 +1,8 @@
 # Changelog
 
 ## Next version (Milestone 8, Hang Your Hat)
+- **Inventory finds your goods.** One line for each good you own, with how many you have in all and a button for each place they are in. A wagon's button opens that wagon in Fleet with the good picked out; the warehouse and the barn open Home.
+- **A shorter Fleet.** Each wagon's cargo is folded away until you tap it. The buttons are now Sell Wagon, Transfer $ and Repair, in that order, and Switch (it was Use) picks the wagon to look after and stays in Fleet.
 - **Idle Pursuits in two parts.** Poker, Atłʼóóh and Checkers come first. Whack-a-Weevil, Soap with a Prize Inside!, Rumors and "Just while away some hours..." are under "Only available in town". The button that leaves a game says just "Back".
 - **You at the poker table.** Your portrait is your own figure, in the clothes and hat you have on.
 - **Packing the Wagon** has a box to tick to stop showing the instructions. Untick it to have them back.

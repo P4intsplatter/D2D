@@ -139,8 +139,6 @@ h2,h3,h4{font-weight:700}
 .rt-same{margin:2px 0 0;font-size:14px;color:var(--leather)}
 .empty{padding:20px 4px;text-align:center;color:var(--leather);font-style:italic;font-family:var(--display);font-size:18px}
 .plain{list-style:none;padding:0}.plain li{padding:6px 0;border-bottom:1px solid var(--rule)}
-.inv-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.inv-head .btn{min-height:36px;flex:none;white-space:nowrap}
 .paper{margin:8px 0;padding:8px 10px;background:var(--card);border-left:3px solid var(--gold);border-radius:0 3px 3px 0}
 .paper p{font:18px/1.3 var(--display)}
 /* the notebook (src/ui/news_ui.js): a leather cover with its name stamped in gold, a ruled page, and a cloth ribbon for a
@@ -379,6 +377,17 @@ h2,h3,h4{font-weight:700}
 .card-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .card-h h3{font:700 20px var(--display)}
 .inv-cargo,.card .row{padding:6px 0}
+.card .inv-cargo.found{margin:0 -6px;padding:6px;background:rgba(180,154,101,.32)} /* the good picked in Inventory */
+.fl-fold{display:flex;align-items:center;justify-content:space-between;min-height:40px;margin-top:4px;padding:0 4px;border:0;border-top:1px solid var(--rule);background:none;font-weight:700;text-align:left}
+.fl-fold::after{content:'\203A';margin-right:6px;font:700 24px/1 var(--display);transform:rotate(90deg)}
+.fl-fold[aria-expanded=true]::after{transform:rotate(-90deg)}
+/* Inventory: a good, how many in all, and a button for each place it is in */
+.tbl.gd-tbl th[scope=row]{position:relative;padding-left:40px;white-space:normal;line-height:1.15}
+.tbl.gd-tbl th[scope=row] img{position:absolute;left:4px;top:calc(50% - 14px);margin:0}
+.tbl.gd-tbl th:last-child,.tbl.gd-tbl td:last-child{width:52%;padding-right:0;text-align:left}
+.gd-at{display:flex;flex-direction:column;gap:6px}
+.gd-at button{min-height:40px;padding:3px 8px;border:1px solid var(--leather);border-radius:3px;background:var(--card);display:flex;flex-direction:column;justify-content:center;line-height:1.15;text-align:left}
+.gd-at button:hover{background:rgba(101,83,68,.12)}
 .inv-shop{grid-template-columns:minmax(0,1fr) 72px}
 .ct-row{grid-template-columns:40px minmax(0,1fr) 88px}
 .ct-mine .ct-row{grid-template-columns:40px minmax(0,1fr) auto}
