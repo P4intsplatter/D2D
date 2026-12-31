@@ -3,24 +3,28 @@
 // full screen over the game in a frame; the game keeps running underneath. The menu has only their names: what a game is
 // about is told inside it.
 import { roundButton } from './news_ui.js';
+import { playerLayers } from './fmt.js';
 
 const PACKING = { id: 'packing', title: 'Packing the Wagon' }; // not on the list: it comes up when a wagon leaves town (packWagon)
 const GAMES = [
   {
     id: 'poker',
     title: 'Poker',
-    // The table follows the active wagon: on the road, the campfire game; in a town, that town's saloon.
+    // The table follows the active wagon: on the road, the campfire game; in a town, that town's saloon. me: the pictures that
+    // make up the player as they are dressed now (art/player), for their portrait at the table.
     query: (api) => {
       const w = api && api.activeWagon();
       if (!w) return '';
       const where = w.trip ? 'trail' : 'town';
       const place = api.townName(w.trip ? w.trip.to : w.location) || '';
-      return `?where=${where}&place=${encodeURIComponent(place)}`;
+      const me = playerLayers(api.gender(), [api.clothes(w.uid).worn, api.hats(w.uid).worn].filter(Boolean).map((x) => x.id)).map((f) => f.slice(f.lastIndexOf('/') + 1, -5));
+      return `?where=${where}&place=${encodeURIComponent(place)}${me.length ? `&me=${me.join(',')}` : ''}`;
     },
   },
-  { id: 'weevil', title: 'Whack-a-Weevil', townOnly: true }, // a storekeeper's storeroom
   { id: 'weaving', title: 'Atłʼóóh: the Weaver', titleHtml: 'At<span class="l-stroke">l</span>ʼóóh: the Weaver' }, // the bundled EB Garamond has no l with a stroke
   { id: 'checkers', title: 'Checkers' },
+  // the ones for a town come last, under their own heading, with Rumors and waiting after them
+  { id: 'weevil', title: 'Whack-a-Weevil', townOnly: true }, // a storekeeper's storeroom
   { id: 'soap', title: 'Soap with a Prize Inside!', townOnly: true }, // Soapy sells in town, not on the trail
 ];
 const titleOf = (g) => (g.titleHtml ? `<span role="text" aria-label="${g.title}">${g.titleHtml}</span>` : g.title);
@@ -59,14 +63,15 @@ function onMessage(e) {
   frame.contentWindow.postMessage({ type: 'd2d-cashout-result', id: m.id, ...r }, location.origin);
 }
 
+const gameCard = (g) => `<div class="card"><div class="card-h"><h3>${titleOf(g)}</h3><button class="btn" data-game="${g.id}">Play</button></div></div>`;
 export function mount(root, _state, gameApi) {
   api = gameApi;
   window.addEventListener('message', onMessage);
   root.innerHTML = `<h2 class="town-name">Idle Pursuits</h2>
     <p class="saloon-intro">A quiet table while the wagons roll.</p>
-    ${GAMES.map((g) => `<div class="card">
-      <div class="card-h"><h3>${titleOf(g)}</h3><button class="btn" data-game="${g.id}">Play</button></div>${g.townOnly ? '<small data-town-only hidden>Only in town.</small>' : ''}
-    </div>`).join('')}
+    ${GAMES.filter((g) => !g.townOnly).map(gameCard).join('')}
+    <p class="sl-sub" role="heading" aria-level="3">Only available in town</p>
+    ${GAMES.filter((g) => g.townOnly).map(gameCard).join('')}
     <div class="card sl-talk"></div>
     <div class="card sl-idle"></div>`;
   panel = root;
@@ -103,7 +108,6 @@ const inTown = () => { const w = api.activeWagon(); return Boolean(w && !w.trip)
 function renderTownOnly() {
   const here = inTown();
   for (const g of GAMES) if (g.townOnly) panel.querySelector(`[data-game="${g.id}"]`).disabled = !here;
-  for (const s of panel.querySelectorAll('[data-town-only]')) s.hidden = here;
 }
 
 // The talk of the town: a round of drinks buys a rumor, which also goes in the Journal.
@@ -139,7 +143,7 @@ export function packWagon(bundles) {
   });
 }
 
-function open(game, back = 'Back to Idle Pursuits') {
+function open(game, back = 'Back') {
   if (!game) return;
   close();
   openGame = game.id;

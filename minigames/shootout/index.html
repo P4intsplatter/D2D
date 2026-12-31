@@ -12,15 +12,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1713; }
 /* The stage is always wider than tall. On an upright screen it lies on its side, so it is right once the phone is turned, even with rotation locked. */
 #stage { position: fixed; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; font: 18px/1.3 'EB Garamond', Georgia, serif; color: #2a2119; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-.card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, 88%); max-height: 94%; overflow: auto; padding: 14px 20px; text-align: center; background: #f1e6cd; border: 2px solid #5b4630; box-shadow: 0 6px 30px #0009; }
-.card h1 { margin: 0 0 4px; font-size: 26px; }
+.card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, 88%); max-height: 94%; overflow: auto; padding: 14px 20px; text-align: center; background: radial-gradient(90% 60% at 100% 100%, #8c5c2833, transparent), radial-gradient(80% 50% at 0 0, #8c5c2826, transparent), #E7DDC7; border: 1px solid #5b4630; border-radius: 3px; box-shadow: inset 0 0 30px #7a522657, 0 6px 30px #0009; }
+.card h1 { margin: 0 0 4px; font-size: 28px; font-variant-caps: small-caps; letter-spacing: .02em; color: #4A2E22; }
 .card p { margin: 6px 0; }
 #tune { width: min(560px, 94%); }
 [hidden] { display: none !important; }
-button { font: 700 17px 'EB Garamond', Georgia, serif; color: #2a2119; background: #cfa938; border: 1px solid #5b4630; padding: 8px 16px; min-height: 40px; cursor: pointer; }
-button.plain { background: #e2d3b0; }
+button { font: 700 17px 'EB Garamond', Georgia, serif; background: linear-gradient(#CDB684, #AD925C); color: #33281C; border: 1px solid #6B5632; border-radius: 4px; box-shadow: inset 0 1px 0 #fff6d899, 0 2px 4px #4a362466; padding: 8px 16px; min-height: 40px; cursor: pointer; }
+button.plain { background: linear-gradient(#7A6452, #54433A); color: #F3E8CF; border-color: #43342A; box-shadow: inset 0 1px 0 #ffe8c847, 0 2px 4px #4a362466; }
 #gear { position: absolute; right: 8px; top: 8px; opacity: .9; }
-#duck, #flee { position: absolute; min-height: 52px; padding: 8px 18px; font-size: 21px; border: 2px solid #5b4630; border-radius: 14px; touch-action: none; }
+#duck, #flee { position: absolute; min-height: 52px; padding: 8px 18px; font-size: 21px; border: 1px solid #6B5632; border-radius: 8px; touch-action: none; }
 #duck { right: max(10px, env(safe-area-inset-right)); top: 10px; }
 #flee { width: 78px; padding: 8px 0; } /* placed by fit() */
 #duck:disabled, #flee:disabled { opacity: .45; }

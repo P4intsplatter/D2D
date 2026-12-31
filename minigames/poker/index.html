@@ -474,7 +474,26 @@ for (const { art } of [...TRAIL, ...TOWN]) {
   c.img.onload = () => drawFace(c);
   c.img.src = `art/${art}.webp`;
 }
+// The player: their own figure from the main game (?me=, src/ui/saloon_ui.js), clothes and hat laid over it, cut to a head and
+// shoulders. The figures are ink on white, so the paper is printed over them. Opened on its own, the page draws a traveller.
+const LOOK = (PARAMS.get('me') || '').split(',').filter(n => /^(fe)?male(_\w+)?$/.test(n));
+// left, top and side of the square cut from the 270 x 540 figure, with room for the tallest hat; she is the shorter
+const HEAD = LOOK[0]?.startsWith('female') ? [78, 56, 108] : [76, 32, 112];
+if (LOOK.length) {
+  const c = FACES.you = document.createElement('canvas');
+  c.className = 'portrait'; YOU.art = 'you';
+  c.layers = LOOK.map(n => { const im = new Image(); im.onload = () => drawFace(c); im.src = `../../art/player/${n}.webp`; return im; });
+}
+function drawYou(c) {
+  if (!faceSize || !c.layers[0].naturalWidth) return;
+  c.width = c.height = faceSize;
+  const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  for (const im of c.layers) if (im.naturalWidth) g.drawImage(im, HEAD[0], HEAD[1], HEAD[2], HEAD[2], 0, 0, faceSize, faceSize);
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = '#e9dec2'; g.fillRect(0, 0, faceSize, faceSize);
+}
 function drawFace(c) {
+  if (c.layers) { drawYou(c); return; }
   if (!faceSize || !c.img.naturalWidth) return;
   c.width = c.height = faceSize;
   const g = c.getContext('2d');

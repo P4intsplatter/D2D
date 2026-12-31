@@ -64,6 +64,10 @@ body { font-family: 'EB Garamond', Georgia, serif; color: #f1e4c4; touch-action:
 #hud button { font: 700 30px 'EB Garamond', Georgia, serif; color: #cfa938; background: transparent; border: 3px solid #cfa938; border-radius: 10px; padding: 14px 18px; cursor: pointer; white-space: nowrap; }
 #hud button[hidden] { display: none; }
 
+/* Offered once the case is nearly sold: straight to the last card */
+#walk { position: absolute; right: 26px; top: 26px; z-index: 35; font: 700 38px 'EB Garamond', Georgia, serif; color: #1a130e; background: #cfa938; border: 0; border-radius: 10px; padding: 16px 30px; cursor: pointer; box-shadow: 0 4px 0 #7d6420, 0 8px 20px rgba(0,0,0,.45); }
+#walk[hidden] { display: none; }
+
 /* Cards */
 #card { position: absolute; z-index: 60; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(15,10,6,.62); }
 #card.hide { display: none; }
@@ -131,6 +135,7 @@ body { font-family: 'EB Garamond', Georgia, serif; color: #f1e4c4; touch-action:
   <div class="bubble" id="left" role="status"><svg viewBox="0 0 900 1837"></svg><p></p></div>
   <div class="bubble" id="right" role="status"><svg viewBox="0 0 900 1837"></svg><p></p></div>
   <div class="bubble" id="you" role="status"><svg viewBox="0 0 900 1837"></svg><p></p></div>
+  <button id="walk" hidden>Walk away...</button>
   <div id="hud">
     <div class="stat">Purse<b id="purse">$0.00</b></div>
     <div id="status"></div>
@@ -163,6 +168,7 @@ const TABLES = {
     each: '$1 a bar', count: 'four colors, two shapes', turn: 'Your turn. A dollar a bar.', paid: 'One dollar paid' },
 };
 const ON_BENCH = 8, IN_CASE = 36;                    // every bar in the case is in the picture of it
+const FEW_LEFT = 10;                                 // from this many bars left, the player may walk away to the last card
 const WAIT = 2;                                      // how many of the crowd buy before the player may buy again
 const T = { spiel: 1500, heckle: 2200, rise: 650, look: 700, shout: 1900, gap: 350, nudge: 8000, patience: 13000 }; // milliseconds
 const READ = 50;                                     // milliseconds a letter: a long line stays up longer than the times above
@@ -448,12 +454,14 @@ function drawBench(fresh = []) {
     const mark = DEBUG ? `<text x="${p[0]}" y="${p[1]}" font-size="34" font-weight="700" fill="${isDecoy(R, b) ? '#f33' : '#0f0'}">${isDecoy(R, b) ? R.shills.map((s, n) => (isHis(s, b) ? 'X' + (n + 1) : '')).join('') : b.prize ? '$' + b.prize / 100 : ''}</text>` : '';
     return `<g class="bar${fresh.includes(i) ? ' fresh' : ''}" data-slot="${i}" role="button" tabindex="0" aria-label="${nameOf(b)}">${barArt(b, p)}${mark}</g>`;
   }).join('');
+  const left = R ? R.suitcase.length + filled(R).length : 0;
+  $('walk').hidden = !(left > 0 && left <= FEW_LEFT);
   if (R) drawStack(R.suitcase);
 }
 
 // Lift the bar out of its slot, hold it to the light, and show what comes out.
 async function holdUp(bar, slot, where, claim, palmed, onShout) {
-  const h = $('held'), a = SPOTS[slot];
+  const h = $('held'), a = SPOTS[slot], me = run;    // the player may walk away in the middle of it
   const g = document.querySelector(`.bar[data-slot="${slot}"]`);
   if (g) g.classList.add('gone');
   h.className = '';
@@ -463,11 +471,11 @@ async function holdUp(bar, slot, where, claim, palmed, onShout) {
   h.getBoundingClientRect();
   h.classList.add('move');
   h.style.opacity = 1; h.style.transform = `translate(${where[0]}px, ${where[1]}px) scale(1)`;
-  await sleep(T.rise);
+  await sleep(T.rise); if (me !== run) return;
   h.classList.add('lit');
-  await sleep(T.look);
+  await sleep(T.look); if (me !== run) return;
   const bill = h.querySelector('.bill'); if (bill) { bill.classList.add('out'); h.classList.add('taken'); }
-  await sleep(timeFor(onShout(), T.shout));
+  await sleep(timeFor(onShout(), T.shout)); if (me !== run) return;
   h.style.opacity = 0;
 }
 
@@ -505,6 +513,7 @@ async function play(tableId) {
     status(left >= 2 ? 'Two go before you' : left === 1 ? 'One more before you' : 'Somebody else steps up');
     const p = planCrowd(R);
     if (heckleUntil > performance.now()) await sleep((heckleUntil - performance.now()) * SPEED);
+    if (!live()) return;
     if (!R.suitcase.length && !toldLast && p.who === 'rube') { toldLast = true; await sleep(soapy(line('last'))); }
     else if (p.who === 'shill') { lastLine = p.code; await sleep(soapy(p.code)); }
     else if (Math.random() < 0.65) { lastLine = pick(R.spiel.filter((s) => s !== lastLine && !R.shills.some((k) => k.code === s))); await sleep(soapy(lastLine)); }
@@ -535,6 +544,15 @@ function yourTurn() {
   });
 }
 $('pass').onclick = () => { if (turn) turn(null); };
+// Walking away from a case that is nearly sold: whatever was going on stops, and the last card comes up at once.
+$('walk').onclick = () => {
+  if (!R || !$('card').classList.contains('hide')) return;
+  run++; if (turn) turn(null);
+  clearTimeout(heckleTimer); heckleTimer = 0; heckleUntil = 0;
+  for (const id of Object.keys(BUBBLES)) hush(id);
+  $('held').className = ''; $('held').style.opacity = 0;
+  R.walked = true; hud(); status(''); drawBench(); endCard();
+};
 let boughtAt = -1000;
 function onBar(e) {
   const g = e.target.closest('.bar');
@@ -564,7 +582,7 @@ const onWagon = () => (cash == null ? '' : `Your ${wagon} carries ${dollars(cash
 
 // Walking away: whole dollars go back to the wagon, and any change stays in the purse for next time.
 async function titleCard() {
-  run++; R = null; status(''); for (const id of Object.keys(BUBBLES)) hush(id);
+  run++; R = null; $('walk').hidden = true; status(''); for (const id of Object.keys(BUBBLES)) hush(id);
   const r = await ask('home');
   hud(); showTitle(r.ok ? (r.back ? `${dollars(r.back)} back on your ${wagon || 'wagon'}.${purse ? ` The ${purse}¢ stays in your purse.` : ''}` : '') : r.error);
 }
@@ -595,7 +613,7 @@ function oddsCard(back) {
     <p><b>You may have matched the wrong thing.</b> In each suitcase just one thing marks the soap with money in it: its color or its wrapping or, on Hard, maybe its shape. The rest of its looks mean nothing. The right look isn’t a promise.</p>
     <p><b>Somebody may have beat you to it.</b> The money goes in before the first sale. Every prize found, by you or the crowd, is one less in the case.</p>
     <p><b>New suitcase, new soap.</b> What paid in the last one means nothing in the next.</p>
-    <p>Nothing on the bench look right? <b>Let it go by.</b> It’s free, and new bars come out as the crowd buys.</p>
+    <p><b>Let it go by.</b> Nothing on the bench look right? Passing is free, and new bars come out as the crowd buys.</p>
     <p><b>Wait, there’s no hundred dollar bill?</b> Nope, never was. That was just to get more rubes to the table. You can still outsmart Soapy for a smaller profit though!</p></div>
     <button id="back">Back</button>`, { back });
 }
@@ -622,7 +640,8 @@ function askStake(table) {
   { more: async () => { if (await stakeFor(table, $('more'))) { $('card').classList.add('hide'); ok(true); } }, quit: () => ok(false) }));
 }
 function endCard() {
-  const mine = R.log.filter((l) => l.who === 'you'), net = mine.reduce((s, l) => s + l.bar.prize - R.table.price, 0), left = filled(R).length;
+  $('walk').hidden = true;
+  const mine = R.log.filter((l) => l.who === 'you'), net = mine.reduce((s, l) => s + l.bar.prize - R.table.price, 0), left = filled(R).length, stop = left && !R.walked; // out of money: no more soap
   const crowd = R.log.filter((l) => l.who !== 'you'), row = (name, list, tag) => (list.length ? `<div class="pulls"><h3>${name}</h3><div class="row">${list.map((l) => `<figure>${thumb(l.bar, nameOf(l.bar))}${tag && l.bar.prize ? dollars(l.bar.prize / 100) : ''}</figure>`).join('')}</div></div>` : '');
   const fooled = mine.filter((l) => isDecoy(R, l.bar)).length;
   const hint = R.hint = R.hint || line(fooled >= 3 ? 'fooled_' + R.tableId : net > 0 ? 'ahead' : 'behind'); // the same one after a look at the odds
@@ -632,8 +651,8 @@ function endCard() {
     ${claims.map(([c, name]) => row(`Shouted “${name}”`, crowd.filter((l) => l.claim === c))).join('')}${row('Got soap', crowd.filter((l) => !l.claim))}${row('You', mine, true)}
     <p class="whisper" style="margin-top:18px">“${hint}”<small>The stranger at your elbow</small></p>
     <p>Your purse: <b>${money(purse)}</b></p>
-    ${left ? '' : '<button id="again">Another suitcase</button>'}<button id="leave" class="plain">Walk away</button><div><button id="odds" class="small">The odds</button></div>`,
-  { odds: () => oddsCard(endCard), ...(left ? {} : { again: async () => { if (purse >= TABLES[tableId].price || await askStake(TABLES[tableId])) play(tableId); else titleCard(); } }), leave: titleCard });
+    ${stop ? '' : '<button id="again">Another suitcase</button>'}<button id="leave" class="plain">Walk away</button><div><button id="odds" class="small">The odds</button></div>`,
+  { odds: () => oddsCard(endCard), ...(stop ? {} : { again: async () => { if (purse >= TABLES[tableId].price || await askStake(TABLES[tableId])) play(tableId); else titleCard(); } }), leave: titleCard });
 }
 
 for (const color of TABLES.hard.colors) for (const wrap of WRAPS) for (const shape of TABLES.hard.shapes) new Image().src = art({ color, wrap, shape });

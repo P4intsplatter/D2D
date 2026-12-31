@@ -1,40 +1,41 @@
-// Journal tab: "Due Diligence", the entrepreneur's notebook, drawn as one (style.css, .nb): a leather cover, the contracts
-// you have taken tucked into it (contracts_ui.js), and a page with a ribbon bookmark for each section. Papers and letters
-// are pasted in, the rest is written by hand:
+// Journal tab: "Due Diligence", the entrepreneur's book. book.js draws it and turns its pages; here is what is written in it.
+// Papers are pasted in, the rest is written by hand. A ribbon bookmark for each section:
 //   Headlines  always true, but only as fresh as your last stop in a town (press.js)
 //   Rumors     hearsay, right or wrong, with what became of each (rumors.js); a round of drinks buys another
 //   Almanac    the seasons a player can plan by: passes and high water (travel.js almanac)
-//   Letters    from the family (home.js); the button is there once one has come
+//   Letters    from the family (home.js); the ribbon is there once one has come
+//   Contracts  the ones you have taken (contracts_ui.js); the ribbon is there while you have any
 //   Fame       your own big moments; Daybook: daily business (news.js)
 // The Town panel shows what it says about a town whose prices the player has not seen (heardOf).
 // api needs: headlines(), readAt(), rumors(), rumorRound(), buyRound(), almanac(), journal(section), town, townName, dateOf,
 //            letters(), contracts(now), deliverContract(id), giveUpContract(id)
 import { money, num, agoH } from './fmt.js';
 import * as contractsUi from './contracts_ui.js';
+import { makeBook } from './book.js';
 
-const SECTIONS = [['headlines', 'Headlines'], ['rumors', 'Rumors'], ['almanac', 'Almanac'], ['fame', 'Fame'], ['daybook', 'Daybook'], ['letters', 'Letters']];
+const SECTIONS = [['headlines', 'Headlines'], ['rumors', 'Rumors'], ['almanac', 'Almanac'], ['fame', 'Fame'], ['daybook', 'Daybook'], ['letters', 'Letters'], ['contracts', 'Contracts']];
+const HEAD = { contracts: 'Contracts to deliver' }; // a page heading that is not the ribbon's name
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const RESULT = { true: 'This proved true', false: 'This proved false', old: 'Too long ago to tell' };
-let root, api, last = '', section = 'headlines', note = '', job = null, N = 0, S; // job: what came of the last delivery, { text, good }
+let root, api, book, last = '', want = null, note = '', job = null, N = 0, S; // want: where to open it, a section or '' for the ribbons; job: what came of the last delivery, { text, good }
 
 export function mount(rootEl, state, a) {
-  root = rootEl; api = a; S = state;
-  root.addEventListener('click', async (e) => {
+  root = rootEl; api = a; S = state; last = '';
+  book = makeBook(root, 'Due Diligence');
+  root.firstChild.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
-    if (b.dataset.sec) { section = b.dataset.sec; note = ''; job = null; }
-    else if (b.dataset.deliver) { const r = api.deliverContract(b.dataset.deliver); job = r.ok ? { text: `Delivered. Earned ${money(r.reward)}.`, good: true } : { text: r.error || 'Could not deliver.', good: false }; }
+    if (b.dataset.deliver) { const r = api.deliverContract(b.dataset.deliver); job = r.ok ? { text: `Delivered. Earned ${money(r.reward)}.`, good: true } : { text: r.error || 'Could not deliver.', good: false }; }
     else if (b.dataset.drop) job = (await contractsUi.giveUp(api, b.dataset.drop, N)) || job;
     else if (b.dataset.round !== undefined) { const r = api.buyRound(); note = r.ok ? '' : r.error; }
     else return;
     update(S, N);
-    const again = root.querySelector(b.dataset.sec ? `[data-sec="${b.dataset.sec}"]` : '[data-round]');
-    if (again) again.focus({ preventScroll: true });
+    const again = root.querySelector('.jb-text [data-round]'); if (again && b.dataset.round !== undefined) again.focus({ preventScroll: true });
   });
   update(state, 0);
 }
 
-/** Open the Journal on a section. */
-export function open(sec = 'headlines') { section = sec; note = ''; job = null; if (root) update(S, N); }
+/** Open the Journal on a section, or on its ribbons. */
+export function open(sec = '') { want = sec; note = ''; job = null; if (root) update(S, N); }
 
 const card = (line, text, extra = '') => `<article class="paper"><small class="dateline">${line}</small><p>${text}</p>${extra}</article>`;
 const empty = (text) => `<p class="empty">${text}</p>`;
@@ -63,7 +64,7 @@ const VIEW = {
     return head + (items.map((x) => card(api.dateOf(x.h), x.t)).join('') || empty('Nothing in the paper yet.'));
   },
   rumors() {
-    return `<p class="sub">Hearsay. Some of it is even true.</p>${roundButton(api.rumorRound())}`
+    return `<p class="sub">Hearsay. Some of it is even true.</p>${note ? `<p class="note neg" role="status">${note}</p>` : ''}${roundButton(api.rumorRound())}`
       + (api.rumors().length ? `<div class="nb-lines">${api.rumors().map(rumor).join('')}</div>` : empty('You have heard nothing yet.'));
   },
   almanac() {
@@ -87,14 +88,11 @@ const VIEW = {
 export function update(state, now) {
   S = state; N = now;
   if (!root || root.hidden) return; // drawn when it is opened
-  const post = api.letters().length > 0;
-  if (section === 'letters' && !post) section = 'headlines'; // another game was loaded
   const jobs = contractsUi.taken(api, now);
-  const html = `<div class="nb"><h2 class="nb-title">Due Diligence</h2>
-    ${job ? `<p class="note nb-slip ${job.good ? 'pos' : 'neg'}" role="status">${job.text}</p>` : ''}${jobs ? `<h3 class="sec">Contracts to deliver</h3><div class="nb-jobs">${jobs}</div>` : ''}
-    <div class="nb-page ${section}">
-    <div class="nb-ribbons" role="group" aria-label="Sections">${SECTIONS.filter(([id]) => id !== 'letters' || post).map(([id, label]) => `<button class="rb-${id}" data-sec="${id}" aria-pressed="${id === section}"><span>${label}</span></button>`).join('')}</div>
-    ${note ? `<p class="note neg" role="status">${note}</p>` : ''}${VIEW[section]()}</div></div>`;
-  if (html === last) return;
-  last = html; root.innerHTML = html;
+  const has = { contracts: jobs || job, letters: api.letters().length }; // these two have a ribbon only while there is something in them
+  const list = SECTIONS.filter(([id]) => !(id in has) || has[id]).map(([id, label]) => ({ id, label, html: `<h3 class="jb-h">${HEAD[id] || label}</h3>${id === 'contracts' ? (job ? `<p class="note ${job.good ? 'pos' : 'neg'}" role="status">${job.text}</p>` : '') + (jobs || empty('No work in hand.')) : VIEW[id]()}` }));
+  const html = JSON.stringify(list);
+  if (html !== last && want === null && book.busy()) return; // let the page finish turning: the next update draws it
+  if (html !== last) { last = html; book.fill(list); } else book.layout();
+  if (want !== null) { if (want) book.go(want, true); else book.marks(); want = null; }
 }

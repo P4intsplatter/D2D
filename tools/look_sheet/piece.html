@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Materials piece</title>
+<base href="../../">
+<link rel="stylesheet" href="style.css">
+<script>for (const f of ['looks', 'materials']) document.write(`<link rel="stylesheet" href="tools/look_sheet/${f}.css?${Date.now()}">`);</script> <!-- always the newest, never a saved copy -->
+<style>
+/* only here: the game draws a real map, and its panel is shorter */
+#map-area{background:#D8CBAA}
+#app[data-tab="holdings"] #panel{height:calc(100dvh - 150px)}
+</style>
+</head>
+<body>
+<!-- One group of pieces, in the markup the game uses. Shown in a frame by materials.html: ?p=<name below>&look=e or none. All figures are samples -->
+<div id="app"><header id="hud"><b class="date">June 14, 1861</b><button class="where"><span>Denver</span><i></i></button>
+    <span class="purse"><b class="cash">$2,460</b><button class="purse-btn" aria-label="Money"><img alt="" width="29" height="29" src="art/purse_hand.webp"></button></span></header>
+  <div id="game"><main id="map-area"></main><aside id="side"><nav id="tabs"></nav>
+    <div id="panel"><nav id="subnav" hidden></nav><section data-panel></section></div></aside></div></div>
+<script>
+const Q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s);
+if (Q.get('look') === 'e') document.documentElement.classList.add('lk', 'lk-d', 'lk-e');
+const good = (id, n = 40) => `<img src="art/goods_${id}.webp" alt="" width="${n}" height="${n}">`;
+const cap = (n) => `<div class="cap"><i style="width:${n}%"></i></div>`;
+const px = (a, b, attr = '') => `<button class="px" ${attr}><span>${a}</span>${b ? `<b>${b}</b>` : ''}</button>`;
+
+const wagon = (name, where, active, load, rows) => `<section class="card"><div class="card-h"><h3>${name}</h3><button class="btn sell-goods">Sell Goods</button><button class="btn" ${active ? 'disabled' : ''}>${active ? 'Active' : 'Use'}</button></div>
+  <small>${where}</small>${cap(load)}<small>Load ${load * 8} lbs of 800 lbs | 28 of 70 cu ft</small><small class="cash-line">Money on this wagon: <b>$2,460</b> | Wages and feed: $3 a day</small>
+  <div class="fl-acts">${px('Sell Wagon', '$120')}${px('Transfer $')}${px('Repair', '$0', 'disabled')}</div>
+  <button class="fl-fold" aria-expanded="${Boolean(rows)}">Cargo: 2 goods</button>${rows || ''}</section>`;
+const cargo = (id, name, n, found) => `<div class="row inv-cargo${found ? ' found' : ''}">${good(id)}<div class="nm"><b>${name}</b><small>${n}</small></div></div>`;
+const shop = (name, a, b, price, off) => `<div class="row inv-shop"><div class="nm"><b>${name}</b><small>${a}</small><small>${b}</small></div>${px('Buy', price, off ? 'disabled' : '')}</div>`;
+const skill = (name, lv, xp, n, about) => `<div class="card sk-card"><div class="sk-head" style="display:flex;justify-content:space-between;gap:8px"><b>${name}</b><span>${lv}</span></div>${cap(n)}<small>${xp}</small><small>${about}</small></div>`;
+const contract = (id, title, l1, l2, extra, btn) => `<div class="row ct-row">${good(id)}<div class="nm"><b>${title}</b><small>${l1}</small><small>${l2}</small>${extra}</div>${btn}</div>`;
+const route = (name, a, b, c, on) => `<label class="route${on ? ' on' : ''}"><input type="radio" name="route" ${on ? 'checked' : ''}><span class="rt-name">${name}</span><span class="rt-fig">${a}</span><span class="rt-fig">${b}</span><span class="rt-desc">${c}</span></label>`;
+const seen = (id, name, n, b, s) => `<tr><th scope="row">${good(id, 24)}${name}</th><td class="num">${n}</td><td class="num">$${b}</td><td class="num">$${s}</td></tr>`;
+const at = (...a) => `<div class="gd-at">${a.map(([n, w]) => `<button><b>${n}</b><small>${w}</small></button>`).join('')}</div>`;
+const own = (id, name, n, places) => `<tr><th scope="row">${good(id, 28)}${name}</th><td class="num">${n}</td><td>${places}</td></tr>`;
+
+const CARD = `<button class="map-home" style="--dock:215px" aria-label="Back to the wagon">\u2316</button><div class="town-card"><img class="town-pic" src="art/towns/pueblo.webp" alt=""><div class="tc-text"><div class="tc-head"><h2 class="town-name sign">Pueblo</h2><dl class="facts"><div><dt>Population</dt><dd>1,200</dd></div><div><dt>Founded</dt><dd>1842</dd></div></dl></div><p>Arkansas River smelter and stockyard town linking southern cattle trails to the rails.</p></div></div>`;
+if (Q.get('p') === 'cardover') document.documentElement.classList.add('card-over');
+
+const PIECES = {
+  buttons: { tab: 'town', html: `<div class="tn-body"><h3 class="sec">Buttons</h3>
+    <div class="row-btns"><button class="btn">Send wagon here</button><button class="btn alt">Prices</button></div>
+    <div class="row-btns"><button class="btn" disabled>Not now</button><button class="btn alt" disabled>Not now</button></div>
+    <div class="row-btns"><button class="btn back" style="flex:none">Main Street</button></div>
+    <div class="fl-acts">${px('Buy 1', '$18', 'data-act="buy"')}${px('Sell 1', '$14', 'data-act="sell"')}${px('Sell 1', '$9', 'data-act="sell" disabled')}</div>
+    <h3 class="sec">Choices and amounts</h3></div>
+    <div class="filters"><button class="tog" aria-pressed="true">On my wagon</button><button class="tog" aria-pressed="false">Made here</button></div>
+    <div class="tn-body"><span class="qty"><button>\u2212</button><b>12</b><button>+</button><button class="mx">Max</button></span>
+    <h3 class="sec">How full, how far</h3>${cap(0)}${cap(38)}${cap(92)}
+    <h3 class="sec">Notices</h3></div>
+    <p class="busy-note"><b>Handling in progress.</b> Buying and selling are switched off until it finishes.</p>
+    <div class="tn-body"><p class="snow-note">Snow will shut Denver in. Leave by November 4, or this wagon is stuck there until April 2.</p></div>
+    <p class="note pos">Sold 6 Canned Peaches for $54.</p><p class="note neg">There is no room, money or stock for that.</p><p class="empty">You own no goods. Buy some in town.</p>` },
+  fleet: { tab: 'holdings', panel: 'fleet', sub: 0, html: `<div class="fl-wagons"><div class="inv">
+    ${wagon('Buckboard Wagon', 'In Denver | Condition 74/80 | Guards 0/0', true, 40, cargo('coffee_beans', 'Coffee Beans', '4 units, 200 lbs', true) + cargo('canned_peaches', 'Canned Peaches', '6 units, 120 lbs'))}
+    ${wagon('Farm Wagon', 'To Pueblo, 9 hours | Condition 88/120 | Guards 1/1', false, 85)}
+    <h2 class="sec">Wagon shop</h2><p class="cash-line"><small>Bought with the active wagon's money (<b>$2,460</b>) while it is parked in a town.</small></p>
+    ${shop('Buckboard Wagon', '800 lbs, 5.5 mph', 'Trades small everyday goods and livestock', '$360')}${shop('Farm Wagon', '1,800 lbs, 4.2 mph', 'Also trades costly goods, timber and coal', '$2,200')}${shop('Freight Wagon', '3,600 lbs, 3.4 mph', 'Trades everything, ore and heavy pieces too', '$4,000', true)}</div></div>
+    <h2 class="sec">Crew and skills</h2><div class="sk">${skill('Player', 'Level 2', '40 / 160 XP to level 3', 25, 'Higher levels bring better contracts.')}${skill('Trailcraft', 'Level 1 / 10', '52 / 110 XP to level 2', 47, '+4% travel speed per level')}${skill('Bargaining', 'Level 0 / 10', '12 / 90 XP to level 1', 13, '+3% better prices per level')}</div>` },
+  inventory: { tab: 'holdings', panel: 'inventory', sub: 1, html: `<table class="tbl gd-tbl"><thead><tr><th>Goods type</th><th>Total</th><th>Location</th></tr></thead><tbody>
+    ${own('coffee_beans', 'Coffee Beans', 28, at(['Buckboard Wagon', '4 in Denver'], ['Farm Wagon', '24 to Pueblo']))}${own('canned_peaches', 'Canned Peaches', 6, at(['Buckboard Wagon', '6 in Denver']))}
+    ${own('wool_blankets', 'Wool Blankets', 40, at(['Warehouse', '40 in Denver']))}${own('picks_shovels', 'Picks &amp; Shovels', 12, at(['Farm Wagon', '12 to Pueblo']))}</tbody></table>` },
+  prices: { tab: 'town', html: `<div class="tn-body"><div class="routes"><p class="rt-head"><b>Routes for Buckboard Wagon</b></p>
+    ${route('Shortest', '112 mi \u00b7 1 day 2 h', 'wear 9% \u00b7 danger: some \u00b7 weather: fair', 'wagon road \u00b7 plains, foothills', true)}${route('Safest', '131 mi \u00b7 1 day 8 h', 'wear 7% \u00b7 danger: little \u00b7 weather: fair \u00b7 ferry $4', 'stage road \u00b7 plains')}
+    <p class="rt-same">Fastest: same as Shortest</p></div><div class="row-btns"><button class="btn">Send Buckboard Wagon here</button></div>
+    <h3 class="sec">Local market</h3><p class="sub">Prices last seen 3 days ago.</p>
+    <table class="tbl"><thead><tr><th>Good</th><th>In stock</th><th>Buy</th><th>Sell</th></tr></thead><tbody>${seen('coffee_beans', 'Coffee Beans', 24, 21, 17)}${seen('cornmeal', 'Cornmeal', 160, 4, 3)}${seen('iron_ore', 'Iron Ore', 45, 12, 9)}${seen('kerosene_drums', 'Kerosene Drums', 8, 31, 25)}${seen('range_cattle', 'Range Cattle', 19, 38, 30)}${seen('wool_blankets', 'Wool Blankets', 12, 19, 15)}</tbody></table></div>` },
+  contracts: { tab: 'town', html: `<div class="places"><button class="place due">${good('coffee_beans', 60)}<span><b>Deliver</b><small>Coffee for the Camp</small><small>All 4 aboard | 2 days left</small></span><b class="pay">$140</b></button>
+    <button class="place due" disabled>${good('wool_blankets', 60)}<span><b>Deliver</b><small>Blankets before Winter</small><small><b class="neg">0 of 40 aboard</b> | 9 days left</small></span><b class="pay">$880</b></button></div>
+    <div class="mk-place"><div class="card-h"><h3>Contracts</h3><button class="btn back">Main Street</button></div><p class="sub">Freight wanted out of Denver. You supply the goods.</p></div>
+    <h3 class="sec">Your contracts</h3><div class="ct-mine">${contract('picks_shovels', 'Tools for the Diggings', '12 Picks &amp; Shovels to Pueblo', 'Pays $310 | 5 days left', '<small><b class="pos">All 12 aboard</b></small>', '<div class="ct-btns"><button class="btn">Deliver</button><button class="btn alt drop">Give up</button></div>')}</div>
+    <h3 class="sec">Posted here</h3>${contract('cornmeal', 'Meal for the Fort', '60 Cornmeal to Fort Laramie', 'Pays $290 | 14 days to deliver', '', '<button class="btn">Accept</button>')}${contract('iron_ore', 'Ore for the Smelter', '45 Iron Ore to Pueblo', 'Pays $720', '<small><b>Needs a Freight Wagon</b></small>', '<button class="btn" disabled>Accept</button>')}` },
+  popup: { tab: 'town', html: `<div class="places">${['Mine Camp|picks_shovels', 'Livestock Lot|range_cattle', 'General Store|coffee_beans', 'Stockpiles|pine_timber', 'Pawnbroker|pocket_watches'].map(x => x.split('|')).map(([n, g]) => `<button class="place">${good(g, 60)}<span><b>${n}</b><small>3 goods for sale</small></span></button>`).join('')}</div>`,
+    over: `<div class="dlg"><div class="dlg-box"><h3>Load the wagon</h3><p>640 lbs of goods to load before Buckboard Wagon leaves for Pueblo. Pack it well yourself and 2 bundles of sundries come along free.</p>
+      <div class="dlg-btns"><button class="btn">Pack it yourself (2 bundles)</button><button class="btn" disabled>Hire hands ($3,000), leave now: not enough money</button><button class="btn">Let your crew load it, about 2 h</button><button class="btn alt">Cancel</button></div></div></div>
+      <div class="toast" style="--toast-b:76px">Wagon overloaded</div>` },
+  map: { tab: 'map', html: '', map: `<div class="mp-pop" style="left:130px;top:150px"><h3>Pueblo</h3><button class="btn">Route Here</button><button class="btn alt">Prices</button></div>
+    <div class="mp-strip pick"><div class="mp-head"><b>Send Buckboard Wagon to Pueblo</b><button class="btn">Send</button><button class="mp-x" aria-label="Close">\u00d7</button></div>
+    <div class="mp-routes"><button class="mp-route" aria-pressed="true"><b>Fastest</b><small>also the shortest</small><strong>1 day 2 h</strong><span>112 miles, wear 9%</span><span>danger some</span><span>weather fair</span></button>
+    <button class="mp-route" aria-pressed="false"><b>Safest</b><small>also the easiest</small><strong>1 day 8 h</strong><span>131 miles, wear 7%</span><span>danger little</span><span>weather fair</span><span>ferry $4</span></button></div></div>` },
+  card: { tab: 'map', html: '', map: CARD },
+  cardover: { tab: 'map', html: '', map: CARD },
+  player: { tab: 'map', html: '', over: `<div class="modal settings"><div class="acts st-top"><button class="btn alt">Main menu</button><button class="btn">Close</button></div>
+    <label class="pref st-sound"><span>Sound on</span><input type="checkbox" checked></label>
+    <div class="st-gender"><span>Your character</span><button class="btn alt" aria-pressed="true">Male</button><button class="btn alt" aria-pressed="false">Female</button></div>
+    <h4>Back up or move your game</h4><div class="acts"><button class="btn alt">Copy Code</button><button class="btn alt">Download Save File</button></div>
+    <label class="pref"><span>Your browser may clear this game’s data if the phone runs low on space. Protect?</span><input type="checkbox"></label>
+    <div class="acts st-three"><button class="btn alt">Load Game</button><button class="btn alt">Reset Game</button><button class="btn alt">Credits</button></div></div>` },
+  money: { tab: 'map', html: '', over: `<div class="modal moneybox"><div class="box"><h3>Move money</h3><p><b>Buckboard Wagon</b>: $2,460</p><p><b>Farm Wagon</b>: $310</p>
+    <div class="opts"><button class="btn alt" aria-pressed="true">Send to the other</button><button class="btn alt" aria-pressed="false">Take from the other</button></div><p class="sub">From $2,460 available</p>
+    <div class="opts"><button class="btn alt">$100</button><button class="btn alt">$500</button><button class="btn alt">$1,000</button><button class="btn alt" disabled>$5,000</button><button class="btn alt">Half</button><button class="btn">All $2,460</button></div>
+    <p class="note pos">Sent $500.</p><div class="acts"><button class="btn alt">Done</button></div></div></div>` },
+};
+
+const p = PIECES[Q.get('p')] || PIECES.buttons, panel = p.panel || 'town', sec = $('[data-panel]');
+$('#app').dataset.tab = p.tab;
+$('#tabs').innerHTML = [['map', 'Map'], ['town', 'Town'], ['holdings', 'Freight'], ['news', 'Journal'], ['saloon', 'Idle Pursuits'], ['settings', 'Player']]
+  .map(([id, name]) => `<button ${id === p.tab ? 'aria-current="page"' : ''}><img src="art/nav_${id}.webp" alt="" width="43" height="36"><span>${name}</span></button>`).join('');
+$('#subnav').innerHTML = ['Fleet', 'Inventory', 'Home'].map((n, i) => `<button ${i === p.sub ? 'aria-current="page"' : ''}><img src="art/nav_${n.toLowerCase()}.webp" alt="" width="36" height="30"><span>${n}</span></button>`).join('');
+$('#subnav').hidden = p.sub === undefined;
+sec.id = `p-${panel}`; sec.dataset.panel = panel; sec.innerHTML = p.html;
+if (p.map) $('#map-area').innerHTML = p.map;
+if (p.over) $('#app').insertAdjacentHTML('beforeend', p.over);
+// picking works, so that the picked and plain states can be compared
+document.onclick = (e) => {
+  const b = e.target.closest('[aria-pressed]'); if (b) for (const x of b.parentElement.children) if (x.hasAttribute('aria-pressed')) x.setAttribute('aria-pressed', String(x === b));
+};
+document.onchange = (e) => { if (e.target.name === 'route') for (const r of document.querySelectorAll('.route')) r.classList.toggle('on', r.contains(e.target)); };
+</script>
+</body>
+</html>

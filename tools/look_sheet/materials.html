@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dust to Dollars materials</title>
+<style>
+@font-face{font-family:'EB Garamond';src:url(../../fonts/EBGaramond-Regular.woff2)}
+@font-face{font-family:'EB Garamond';font-weight:700;src:url(../../fonts/EBGaramond-Bold.woff2)}
+*{box-sizing:border-box;margin:0}
+body{background:#CFC8BA;color:#393A32;font:18px/1.35 'EB Garamond',Garamond,serif}
+header{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:12px 20px;background:#CFC8BA}
+h1{font-size:26px}
+button{min-height:44px;padding:0 16px;border:1px solid #655344;background:none;color:inherit;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#655344;color:#E7DDC7}
+a{color:inherit}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(390px,100%),390px));justify-content:center;gap:28px 26px;padding:8px 20px 40px}
+section{min-width:0}
+h2{font-size:23px}
+section p{min-height:2.8em;margin-bottom:8px}
+iframe{display:block;width:100%;height:844px;border:0;box-shadow:0 4px 18px rgba(50,38,26,.4)}
+</style>
+</head>
+<body>
+<header><h1>Materials, look E</h1><div role="group" aria-label="Look"><button data-look="e" aria-pressed="true">Look E</button><button data-look="none" aria-pressed="false">Today</button></div><a href="index.html">Town screen looks</a><a href="towns.html">All towns</a><a href="cards.html">All town cards</a></header>
+<main></main>
+<script>
+const PIECES = [
+  ['buttons', 'Buttons and notices', 'Leather for the main button, paper for the others, brass to go back.'],
+  ['fleet', 'Cards and sub-tabs', 'Wagons are slips of paper on the page. Fleet and Inventory are index tabs.'],
+  ['prices', 'Routes and price table', 'Roads to pick from, then prices ruled in faint pencil.'],
+  ['inventory', 'Inventory table', 'Each place a good is in stays a button.'],
+  ['contracts', 'Contracts', 'One due here is brushed with brass, above the places.'],
+  ['popup', 'Popup and short message', 'A sheet of the same paper over a darkened page.'],
+  ['map', 'Over the map', 'The popup by a town, and the two best roads.'],
+  ['card', 'Town card, name below (not used)', 'The picked town, along the bottom of the map.'],
+  ['cardover', 'Town card, name on the photo (chosen)', 'Shorter, with the facts beside the line about the town.'],
+  ['player', 'Player page', 'Full-screen pages are the inside of the leather cover.'],
+  ['money', 'Moving money', 'The same cover, with amounts to pick.'],
+];
+const draw = (look) => {
+  document.querySelector('main').innerHTML = PIECES.map(([id, name, about]) => `<section><h2>${name}</h2><p>${about}</p><iframe title="${name}" src="piece.html?p=${id}&look=${look}&t=${Date.now()}"></iframe></section>`).join('');
+  for (const b of document.querySelectorAll('[data-look]')) b.setAttribute('aria-pressed', String(b.dataset.look === look));
+};
+for (const b of document.querySelectorAll('[data-look]')) b.onclick = () => { const y = scrollY; draw(b.dataset.look); scrollTo(0, y); };
+draw('e');
+</script>
+</body>
+</html>

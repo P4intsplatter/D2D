@@ -1,56 +1,44 @@
-// Inventory panel (the second one under the Freight tab): what the selected wagon is carrying, how full it is, and its loading and selling in progress.
-// api needs: activeWagon, wagonName, townName, cycleWagon, capacityFor, volumeFor, cargoWeight, cargoVolume, jobsOf,
-//            alongside, cancelOrder, getPrice, upkeep, owed, data.goods
-import { money, lbs, num, durH, ART } from './fmt.js';
-import { jobsHtml, jobsClick } from './jobs_view.js';
+// Inventory panel (the second one under the Freight tab): every good you own, how many in all, and where they are.
+// Each place is a button: a wagon opens in Fleet with its cargo unfolded (Sell Goods is there), the warehouse and the barn open Home.
+// api needs: wagonName, townName, home() -> {home: {town, store, crop} | null}, showTab, redraw, data.goods
+import { num, ART } from './fmt.js';
+import { reveal } from './inventory_ui.js';
 
-let root, api, S, N = 0, last = '';
+let root, api, last = '';
 
 export function mount(rootEl, state, a) {
-  root = rootEl; api = a; S = state;
+  root = rootEl; api = a;
   root.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    const w = api.activeWagon();
-    if (b.dataset.cycle !== undefined) api.cycleWagon();
-    else if (w) jobsClick(api, w.uid, b);
+    if (b.dataset.wagon) reveal(b.dataset.wagon, b.dataset.good);
+    else if (b.dataset.home !== undefined) { api.showTab('home'); api.redraw(); }
   };
-  update(state, 0);
+  update(state);
 }
 
-export function update(state, now) {
-  S = state; N = now;
-  const w = api.activeWagon();
-  let html;
-  if (!w) html = '<p class="empty">You have no wagon. Buy one under Fleet, above.</p>';
-  else {
-    const cap = api.capacityFor(w.uid), load = api.cargoWeight(w.uid);
-    const vcap = api.volumeFor(w.uid), vload = api.cargoVolume(w.uid);
-    const where = w.trip ? `On the trail to ${api.townName(w.trip.to)}, ${durH(w.trip.eta_h - N)} to go` : `${w.loading ? 'Loading in' : 'In'} ${api.townName(w.location)}`;
-    const sundries = api.sundries(w.uid).bundles;
-    const items = Object.entries(w.cargo || {}).filter(([, q]) => q > 0).map(([gid, q]) => {
-      const g = api.data.goods.find(x => x.id === gid) || { name: gid, weight: 0 };
-      const paid = Number(w.cost && w.cost[gid]) || 0;
-      const beside = api.alongside(w.uid, gid).walking;
-      const worth = !w.trip && w.location ? api.getPrice(w.location, gid, 'sell', w.uid) : 0;
-      return `<tr><th scope="row"><img src="${ART.good(gid)}" alt="" width="28" height="28" onerror="this.style.visibility='hidden'">${g.name}</th>
-        <td class="num">${num(q)}${beside ? `<small> (${beside} alongside)</small>` : ''}</td><td class="num">${lbs(q * g.weight)}</td><td class="num">${paid ? money(paid) : '?'}</td>${w.trip ? '' : `<td class="num">${money(worth)}</td>`}</tr>`;
-    }).join('');
-    const jl = api.jobsOf(w.uid);
-    const jobs = jobsHtml(api, jl);
-    const up = api.upkeep(w.uid), owed = api.owed(w.uid);
-    html = `<div class="inv-head"><h2 class="town-name">${api.wagonName(w)}</h2>
-        ${S.wagons.length > 1 ? '<button class="btn alt" data-cycle>Next wagon</button>' : ''}</div>
-      <p class="sub">${where}</p>
-      <div class="cap" role="img" aria-label="Load ${lbs(load)} of ${lbs(cap)}"><i style="width:${Math.min(100, load / cap * 100)}%"></i></div>
-      <p class="sub">Weight ${lbs(load)} of ${lbs(cap)}${Number.isFinite(vcap) ? ` | Space ${num(vload)} of ${num(vcap)} cu ft` : ''}</p>
-      <dl class="facts"><div><dt>Money on wagon</dt><dd>${money(w.cash || 0)}</dd></div>
-        <div><dt>Wages and feed</dt><dd>${money(Math.round(up.total * 100) / 100)} a day</dd></div>
-        ${owed > 0 ? `<div><dt>Owed</dt><dd class="neg">${money(owed)}</dd></div>` : ''}</dl>
-      ${jobs ? `<h3 class="sec">In progress</h3>${jobs}` : ''}
-      <h3 class="sec">Cargo</h3>
-      ${items ? `<table class="tbl"><thead><tr><th>Good</th><th>Units</th><th>Weight</th><th>Paid</th>${w.trip ? '' : '<th>Sells at</th>'}</tr></thead><tbody>${items}</tbody></table>` : '<p class="empty">The wagon is empty.</p>'}
-      ${sundries ? `<p class="sub">Sundries: ${sundries} ${sundries === 1 ? 'bundle' : 'bundles'} (no weight, sold in the next town's market)</p>` : ''}`;
-  }
+/** Where a good is: [{ n, name, where, link }]. */
+function placesOf(state, home, id) {
+  const list = state.wagons.filter(w => w.cargo && w.cargo[id] > 0).map(w => ({
+    n: w.cargo[id], name: api.wagonName(w), where: `${w.trip ? 'to' : 'in'} ${api.townName(w.trip ? w.trip.to : w.location)}`, link: `data-wagon="${w.uid}" data-good="${id}"`,
+  }));
+  if (!home) return list;
+  const at = `in ${api.townName(home.town)}`, stored = (home.store && home.store[id] || { n: 0 }).n, barn = (home.crop && home.crop[id]) || 0;
+  if (stored > 0) list.push({ n: stored, name: 'Warehouse', where: at, link: 'data-home' });
+  if (barn > 0) list.push({ n: barn, name: 'Homestead barn', where: at, link: 'data-home' });
+  return list;
+}
+
+export function update(state) {
+  const home = api.home().home;
+  const rows = api.data.goods.map(g => {
+    const places = placesOf(state, home, g.id);
+    if (!places.length) return '';
+    return `<tr><th scope="row"><img src="${ART.good(g.id)}" alt="" width="28" height="28" onerror="this.style.visibility='hidden'">${g.name}</th>
+      <td class="num">${num(places.reduce((n, p) => n + p.n, 0))}</td>
+      <td><div class="gd-at">${places.map(p => `<button ${p.link}><b>${p.name}</b><small>${num(p.n)} ${p.where}</small></button>`).join('')}</div></td></tr>`;
+  }).join('');
+  const html = rows ? `<table class="tbl gd-tbl"><thead><tr><th>Goods type</th><th>Total</th><th>Location</th></tr></thead><tbody>${rows}</tbody></table>`
+    : '<p class="empty">You own no goods. Buy some in town.</p>';
   if (html === last) return;
   last = html; root.innerHTML = html;
 }

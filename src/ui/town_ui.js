@@ -63,7 +63,7 @@ export const noRoad = (q) => (q.error === 'PASS_CLOSED' ? `${q.pass} is snowed i
 /** Scroll the panel to the market, or to the prices last seen here. */
 export function showMarket() {
   const el = mkt.hidden ? body : mkt, panel = root.parentElement;
-  panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+  panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top - panel.clientTop; // clientTop: its frame
 }
 
 /** Open Current Freight, for a wagon parked in the town on this page (the Fleet page's Sell Goods). */
@@ -126,7 +126,13 @@ export function prosperity(id) {
 }
 
 // On the Town page: the owner's engraving of the people you meet there, by how rich the town is (status.js folkOf).
-const wealthBox = (id) => `<div class="figure wealth"><img src="${ART.folk(api.townFolk(id))}" alt="Town wealth: ${fortune(id).word}" width="86" height="128"></div>`;
+// Under it, the owner's words for the three levels (a booming camp of miners is a Boomtown); the box is tinted to match (style.css).
+const WEALTH_CAPTION = { bust: 'Hard times', normal: 'Prospering', boom: 'Gilded Age' };
+const wealthBox = (id) => {
+  const st = api.townStatus(id), folk = api.townFolk(id);
+  const caption = st === 'boom' && folk === 'miner' ? 'Boomtown' : WEALTH_CAPTION[st];
+  return `<div class="figure wealth ${st}"><img src="${ART.folk(folk)}" alt="Town wealth" width="86" height="128"></div><i class="wealth-word">${caption}</i>`;
+};
 
 // The header space at the top of the Town panel and of the Home panel: Main Street with your buildings on it if this is
 // home (fmt.js streetLayers), else the town's own picture, else the empty street, else a placeholder.
@@ -177,7 +183,7 @@ export function update(state, now) {
     const go = here || coming ? '' : held && held.wait ? '<button class="btn" data-wait>Idle Pursuits</button>'
       : `<button class="btn" data-go ${can ? '' : 'disabled'}>${w && w.trip ? 'Reroute' : 'Send'} ${w ? api.wagonName(w) : 'wagon'} here</button>`;
     h = `${picture(id)}
-      <div class="tn-about">${wealthBox(id)}<div><h2 class="town-name sign">${t.name}</h2><p>${api.blurb(id)}</p></div>${facts(id)}</div>
+      <div class="tn-about">${wealthBox(id)}<div class="tn-text"><h2 class="town-name sign">${t.name}</h2><p>${api.blurb(id)}</p></div>${facts(id)}</div>
       ${routes || (info ? `<p class="trip-info"><b>${info}</b></p>` : '')}
       ${others.length || go ? `<div class="row-btns">${others.map(x => `<button class="btn alt" data-open="${x.uid}">Open ${api.wagonName(x)}</button>`).join('')}
         ${go}</div>` : ''}

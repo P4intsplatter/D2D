@@ -16,6 +16,8 @@ const NO_SALE = {
   NO_PARTNER: 'Park another wagon here first', // it takes the money
 };
 
+const open = new Set(); // uids of the wagons whose cargo is unfolded: folded again when the player leaves Fleet
+let found = null; // { uid, good } picked in Inventory: that row is tinted
 let root, api, S, N = 0, last = '', note = { text: '', good: true }, confirmSell = null, moneyBox = null, dir = 'send', other = null;
 
 export function mount(rootEl, state, a) {
@@ -39,7 +41,8 @@ export function mount(rootEl, state, a) {
         : { text: r.error, good: false };
     } else if (b.dataset.freight) { confirmSell = null; api.openFreight(b.dataset.freight); return; }
     else if (b.dataset.moneyfor) { openMoney(b.dataset.moneyfor); return; }
-    else if (b.dataset.use) { confirmSell = null; api.setActiveWagon(b.dataset.use); api.showTab('inventory'); } // switching wagons shows what that wagon carries
+    else if (b.dataset.use) { confirmSell = null; api.setActiveWagon(b.dataset.use); }
+    else if (b.dataset.cargo) { if (!open.delete(b.dataset.cargo)) open.add(b.dataset.cargo); }
     else if (b.dataset.hire) {
       const r = api.hireGuard(b.dataset.hire);
       note = r.ok ? { text: `Guard hired for ${money(r.cost)}.`, good: true } : { text: r.error || 'Could not hire a guard.', good: false };
@@ -55,16 +58,36 @@ export function mount(rootEl, state, a) {
   render();
 }
 
-export function update(state, now) { S = state; N = now; render(); if (moneyBox) paintMoney(moneyUid); }
+/** Show one wagon in Fleet with its cargo unfolded and a good picked out (a place tapped in Inventory). */
+export function reveal(uid, good) {
+  api.showTab('fleet');
+  open.add(uid); found = { uid, good };
+  api.redraw();
+  const panel = root.closest('#panel'), row = root.querySelector('.inv-cargo.found'), card = row && row.closest('.card');
+  if (!card) return;
+  const top = panel.getBoundingClientRect().top + panel.clientTop; // inside its frame
+  panel.scrollTop += card.getBoundingClientRect().top - top - 8;
+  const over = row.getBoundingClientRect().bottom - top - panel.clientHeight; // a long load on a small screen: the good matters most
+  if (over > 0) panel.scrollTop += over + 8;
+}
+
+export function update(state, now) {
+  S = state; N = now;
+  if (root && root.closest('[data-panel]').hidden) { open.clear(); found = null; }
+  render(); if (moneyBox) paintMoney(moneyUid);
+}
 
 function cargoRows(w) {
-  const rows = Object.entries(w.cargo || {}).filter(([, q]) => q > 0).map(([id, q]) => {
+  const goods = Object.entries(w.cargo || {}).filter(([, q]) => q > 0), shown = open.has(w.uid);
+  if (!goods.length) return '<small>No cargo</small>';
+  if (found && found.uid === w.uid) goods.sort(([a], [b]) => (b === found.good) - (a === found.good)); // first, so that it shows together with Sell Goods
+  const rows = !shown ? [] : goods.map(([id, q]) => {
     const g = api.data.goods.find(x => x.id === id) || { name: pretty(id), weight: 0 };
     const beside = api.alongside(w.uid, id).walking;
-    return `<div class="row inv-cargo"><img src="${ART.good(id)}" alt="" width="40" height="40" onerror="this.style.visibility='hidden'">
+    return `<div class="row inv-cargo${found && found.uid === w.uid && found.good === id ? ' found' : ''}"><img src="${ART.good(id)}" alt="" width="40" height="40" onerror="this.style.visibility='hidden'">
       <div class="nm"><b>${g.name}</b><small>${num(q)} units, ${lbs(q * g.weight)}${beside ? `, ${beside} of them alongside` : ''}</small></div></div>`;
   });
-  return rows.join('') || '<p class="empty">Empty. Buy goods in the Town panel.</p>';
+  return `<button class="fl-fold" data-cargo="${w.uid}" aria-expanded="${shown}">Cargo: ${goods.length} ${goods.length === 1 ? 'good' : 'goods'}</button>${rows.join('')}`;
 }
 
 function render() {
@@ -79,16 +102,16 @@ function render() {
       ? `<div class="card-h"><small>Guards may desert in boom towns.</small>
           <button class="px" data-hire="${w.uid}" ${gq.canHire ? '' : 'disabled'}><span>Hire guard</span><b>${money(gq.cost)}</b></button></div>`
       : '';
-    // repair, move money, sell: always the same three in one line, greyed out when they cannot be used (Repair is also in Current Freight: market_ui.js)
-    // (Sell wagon can still be tapped then: it says why)
+    // sell, transfer money, repair: always the same three in one line, greyed out when they cannot be used (Repair is also in Current Freight: market_ui.js)
+    // (Sell Wagon can still be tapped then: it says why)
     const sq = api.sellQuote(w.uid), q = api.repairQuote(w.uid);
     const canFix = q && !q.full && q.inTown && (w.cash || 0) >= q.cost;
-    const acts = `<div class="fl-acts"><button class="px" data-repair="${w.uid}" ${canFix ? '' : 'disabled'}><span>Repair wagon</span><b>${money(q ? q.cost : 0)}</b></button>
-        <button class="px" data-moneyfor="${w.uid}" ${api.moneyPartners(w.uid).length ? '' : 'disabled'}><span>Move money</span><b>...</b></button>
-        <button class="px" data-sell="${w.uid}" ${sq.ok ? '' : 'aria-disabled="true"'}><span>${confirmSell === w.uid ? 'Tap to confirm' : 'Sell wagon'}</span><b>${money(sq.value || 0)}</b></button></div>`;
+    const acts = `<div class="fl-acts"><button class="px" data-sell="${w.uid}" ${sq.ok ? '' : 'aria-disabled="true"'}><span>${confirmSell === w.uid ? 'Tap to confirm' : 'Sell Wagon'}</span><b>${money(sq.value || 0)}</b></button>
+        <button class="px" data-moneyfor="${w.uid}" ${api.moneyPartners(w.uid).length ? '' : 'disabled'}><span>Transfer $</span></button>
+        <button class="px" data-repair="${w.uid}" ${canFix ? '' : 'disabled'}><span>Repair</span><b>${money(q ? q.cost : 0)}</b></button></div>`;
     return `<section class="card"><div class="card-h"><h3>${api.wagonName(w)}</h3>
         <button class="btn sell-goods" data-freight="${w.uid}" ${w.trip ? 'disabled' : ''}>Sell Goods</button>
-        <button class="btn" data-use="${w.uid}" ${isActive ? 'disabled' : ''}>${isActive ? 'Active' : 'Use'}</button></div>
+        <button class="btn" data-use="${w.uid}" ${isActive ? 'disabled' : ''}>${isActive ? 'Active' : 'Switch'}</button></div>
       <small>${where} | Condition ${num(q ? q.hp : w.hp)}/${num(q ? q.max : w.hp)} | Guards ${w.guards}/${slots}</small>
       <div class="cap" role="img" aria-label="Load ${lbs(load)} of ${lbs(cap)}"><i style="width:${Math.min(100, load / cap * 100)}%"></i></div>
       <small>Load ${lbs(load)} of ${lbs(cap)}${Number.isFinite(api.volumeFor(w.uid)) ? ` | ${num(api.cargoVolume(w.uid))} of ${num(api.volumeFor(w.uid))} cu ft` : ''}</small>

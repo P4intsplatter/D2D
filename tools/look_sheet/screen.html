@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Look sheet screen</title>
+<base href="../../">
+<link rel="stylesheet" href="style.css">
+<script>document.write(`<link rel="stylesheet" href="tools/look_sheet/looks.css?${Date.now()}">`)</script> <!-- always the newest, never a saved copy -->
+</head>
+<body>
+<!-- The Town screen as the game draws it (Denver, a new game). Shown in a frame by index.html: ?look=a, b, c, d, e or none -->
+<div id="app" data-tab="town">
+  <header id="hud"><b class="date">Jan. 1, 1860</b><button class="where" disabled><span>Denver</span><i></i></button>
+    <span class="purse"><b class="cash">$2,000</b><button class="purse-btn" aria-label="Money"><img alt="" width="29" height="29" src="art/purse_hand.webp"></button></span></header>
+  <div id="game">
+    <main id="map-area"></main>
+    <aside id="side">
+      <nav id="tabs"></nav>
+      <div id="panel"><section data-panel="town" id="p-town">
+        <div class="tn-head"><img class="town-pic" src="art/towns/denver.webp" alt="">
+          <div class="tn-about"><div class="figure wealth normal"><img src="art/folk/normal.webp" alt="" width="86" height="128"></div><i class="wealth-word">Prospering</i>
+            <div class="tn-text"><h2 class="town-name sign">Denver</h2><p>Queen City of the Plains, smelting Rocky Mountain ore and outfitting every mining camp west.</p></div>
+            <dl class="facts"><div><dt>Population</dt><dd>3,500</dd></div><div><dt>Founded</dt><dd>1858</dd></div></dl></div></div>
+        <div class="tn-market"><div class="mk-place"></div><div class="mk-list"></div></div>
+      </section></div>
+    </aside>
+  </div>
+</div>
+<script>
+const look = new URLSearchParams(location.search).get('look');
+if (look && look !== 'none') document.documentElement.classList.add('lk', `lk-${look}`, ...(look === 'e' ? ['lk-d'] : []));
+const $ = (s) => document.querySelector(s);
+
+$('#tabs').innerHTML = [['map', 'Map'], ['town', 'Town'], ['holdings', 'Freight'], ['news', 'Journal'], ['saloon', 'Idle Pursuits'], ['settings', 'Player']]
+  .map(([id, name]) => `<button ${id === 'town' ? 'aria-current="page"' : ''}><img src="art/nav_${id}.webp" alt="" width="43" height="36"><span>${name}</span></button>`).join('');
+
+const place = (pic, name, ...subs) => `<button class="place"><img src="art/${pic}.webp" alt="" width="60" height="60"><span><b>${name}</b>${subs.map(s => `<small>${s}</small>`).join('')}</span></button>`;
+const STREET = `<div class="player"><div class="tiles">
+    <button class="tile"><img src="art/hats/top_hat.png" alt="" width="64" height="64"><span>Tailor's Togs</span></button>
+    <button class="tile"><i></i><span>Current</span></button><button class="tile"><i></i><span>Current</span></button></div>
+  <p class="hat-line">The right hat brings better prices.<br>The right clothes help on the road.</p>
+  <div class="figure profile"><div><img src="art/player/male.webp" alt=""></div></div>
+  <p class="wagon-line"><b>Wagon</b> 320 lbs of 800 lbs | 28 of 70 cu ft</p><div class="cap"><i style="width:40%"></i></div></div>
+  <div class="places">${[
+    place('goods_picks_shovels', 'Mine Camp', '1 good for sale', 'Made here: Picks &amp; Shovels'),
+    place('goods_range_cattle', 'Livestock Lot', '2 goods for sale'), place('goods_coffee_beans', 'General Store', '10 goods for sale'),
+    place('goods_pine_timber', 'Stockpiles', '3 goods for sale'), place('goods_pocket_watches', 'Pawnbroker', '2 goods for sale'),
+    place('help_wanted', 'Contracts', '2 contracts posted'), place('current_freight', 'Current Freight', '320 of 800 lbs'),
+    place('ledger', 'Mercantile Ledger', 'Compare the prices you have seen')].join('')}</div>`;
+
+// sample figures, not the game's prices
+const row = (pic, name, stock, own, buy, sell) => `<div class="row"><img src="art/goods_${pic}.webp" alt="" width="40" height="40">
+  <div class="nm"><b>${name}</b><small>For sale: ${stock}</small><small>On wagon: ${own}</small>
+    <span class="qty"><button>\u2212</button><b>1</b><button>+</button><button class="mx">Max</button></span></div>
+  <button class="px" data-act="buy"><span>Buy 1</span><b>$${buy}</b></button><button class="px" data-act="sell" ${own ? '' : 'disabled'}><span>Sell 1</span><b>$${sell}</b></button></div>`;
+const STORE = [row('coffee_beans', 'Coffee Beans', 24, 4, 18, 14), row('cornmeal', 'Cornmeal', 60, 0, 4, 3), row('canned_peaches', 'Canned Peaches', 12, 6, 11, 9),
+  row('wool_blankets', 'Wool Blankets', 31, 0, 16, 12), row('salt_pork', 'Salt Pork', 45, 0, 9, 7), row('kerosene_drums', 'Kerosene Drums', 8, 2, 27, 22)].join('');
+
+window.show = (view) => {
+  const store = view === 'store';
+  $('.mk-place').innerHTML = store ? '<div class="card-h"><h3>General Store</h3><button class="btn back">Main Street</button></div><p class="sub">Provisions, dry goods and everything a household runs on.</p>' : '';
+  $('.mk-list').innerHTML = store ? STORE : STREET;
+  $('#panel').scrollTop = 0;
+};
+show(new URLSearchParams(location.search).get('view'));
+document.onclick = (e) => {
+  const view = e.target.closest('.place') ? 'store' : e.target.closest('.back') ? 'street' : null;
+  if (view) (parent !== window && parent.showAll ? parent.showAll : show)(view);
+};
+</script>
+</body>
+</html>

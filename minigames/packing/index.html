@@ -111,6 +111,8 @@
   .card h3 { margin: 0 0 4px; font-size: 32px; font-weight: normal; color: var(--gold); font-variant: small-caps; }
   .card .rule { height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); margin: 8px 0 12px; }
   .card p { margin: 0 0 10px; font-size: 18px; line-height: 1.4; }
+  .card .hush { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 40px; margin: 0 0 10px; font-size: 17px; color: var(--paper-dim); cursor: pointer; }
+  .card .hush input { width: 22px; height: 22px; margin: 0; accent-color: var(--gold); cursor: pointer; }
   .card .tally { font-size: 18px; color: var(--paper-dim); margin: 4px 0 16px; }
   .card .tally b { color: var(--paper); font-weight: normal; font-size: 22px; }
 
@@ -703,15 +705,26 @@ function showCard(html, button, onGo) {
 let overlayGo = null;
 function hideCard() { overlay.classList.add('hidden'); overlay.innerHTML = ''; overlayGo = null; }
 
+// The opening card. Ticked, it stays as short as its title and the button; unticking the same box brings the instructions back.
+const HUSH_KEY = 'd2d.packing.hush';
+let hush = false;
+try { hush = localStorage.getItem(HUSH_KEY) === '1'; } catch (e) { /* storage blocked */ }
+function setHush(on) {
+  hush = on;
+  try { localStorage.setItem(HUSH_KEY, on ? '1' : '0'); } catch (e) { /* storage blocked */ }
+  showTitle();
+  $('hush').focus();
+}
 function showTitle() {
   phase = 'title';
   showCard(`
     <h3>Packing the Wagon</h3>
     <div class="rule"></div>
-    <p>Your goods will come in fast for packing. Place them right and they'll be bundled to the front more efficiently, every ${ROWS_PER_BUNDLE} lines is one bundle. If you pack well enough, you can earn a little extra space for sundry items you can sell in the next town!</p>
-    <p>Use the arrows to move and rotate.<br>Down arrow will drop an item faster, and a double tap will drop it completely.</p>`,
+    ${hush ? '' : `<p>Your goods will come in fast for packing. Place them right and they'll be bundled to the front more efficiently, every ${ROWS_PER_BUNDLE} lines is one bundle. If you pack well enough, you can earn a little extra space for sundry items you can sell in the next town!</p>
+    <p>Use the arrows to move and rotate.<br>Down arrow will drop an item faster, and a double tap will drop it completely.</p>${LOAD ? '<p>You get one try. If the wagon jams, your crew loads it the slow way.</p>' : ''}`}
+    <label class="hush"><input type="checkbox" id="hush" ${hush ? 'checked' : ''}>Don't show the instructions</label>`,
     'Start Packing', startGame);
-  if (LOAD) overlay.querySelector('.card button').insertAdjacentHTML('beforebegin', '<p>You get one try. If the wagon jams, your crew loads it the slow way.</p>');
+  $('hush').addEventListener('change', e => setHush(e.target.checked));
 }
 function startGame() { newGame(); lastHud = ''; hideCard(); phase = 'play'; $('pauseBtn').textContent = 'Pause'; }
 
@@ -752,6 +765,7 @@ function togglePause(force) {
    ==================================================================== */
 document.addEventListener('keydown', e => {
   const k = e.key;
+  if (k === ' ' && e.target.id === 'hush') return; // the space bar ticks the box
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(k)) e.preventDefault();
   if ((k === 'Enter' || (k === ' ' && phase !== 'play')) && overlayGo && !e.repeat) { overlayGo(); return; }
   if (k === 'p' || k === 'P' || k === 'Escape') { if (!e.repeat) togglePause(); return; }
