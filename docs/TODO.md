@@ -86,7 +86,7 @@ Items that are agreed but not scheduled. Move an item into the plan when it is p
 
 ### 5. Undeveloped Additions
 
-- More basic goods carried by rails and ferries: Bulk tea, bale tobacco, bale cotton
+- More basic goods carried by rails and ferries: Bulk tea, bale tobacco, bale cotton, cannons, stones like marble and limestone.
 - Storage and distribution outside the home town
 - Historical events
 - Competitors
