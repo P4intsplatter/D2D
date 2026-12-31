@@ -559,6 +559,7 @@ h2,h3,h4{font-weight:700}
 
 /* Saloon: the list of minigames, and the full-screen frame one plays in (src/ui/saloon_ui.js, minigames/) */
 .saloon-intro{font-family:var(--display);font-style:italic;font-size:17px;color:var(--leather);margin-bottom:4px}
+.sl-sub{margin:18px 0 0;padding-bottom:3px;border-bottom:1px solid var(--gold);font:italic 17px var(--display);color:var(--leather)}
 #p-saloon .card{margin:10px 0}
 #p-saloon .card .btn{min-height:36px;flex:none}
 .sl-idle .btn{width:100%}

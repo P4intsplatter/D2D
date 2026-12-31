@@ -8,7 +8,6 @@ Items that are agreed but not scheduled. Move an item into the plan when it is p
 
 - "Packing the Wagon" could use the full goods list, but needs artwork
 - Poker needs better art for the tables, and "less-AI" format
-- Create subsections for "In town" vs "Always available"
 - Fix the portraits and names of the poker players
 - Frontier dishwashing: dishes pile up and each kind needs its own method (sponge for light, sand scour for heavy, no soap on cast iron)
 - Hunting or fishing on the trail, in place of Whack-a-Weevil
