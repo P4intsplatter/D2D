@@ -49,6 +49,7 @@ export function mount(root, state, a) {
     if (b.dataset.tab === 'settings') { api.openSettings(); return; } // a screen over the game, not a panel: the tab you were on stays put
     // The Map tab clears the picked town. On a phone held upright it first brings back the map, with the town's card still on it.
     if (b.dataset.tab === 'map' && (!upright() || currentTab() === 'map')) api.selectTown(null, false);
+    if (b.dataset.tab === 'news') { api.openJournal(''); return; } // always on its ribbons
     show(root, b.dataset.tab); api.redraw();
   };
   const sub = root.querySelector('#subnav');

@@ -1,6 +1,6 @@
 // sw.js: precache the app shell and game data, then serve cache-first.
 // Bump VERSION on every release so players pick up new files.
-const VERSION = "dtd-v92";
+const VERSION = "dtd-v93";
 // The map's files (map/, tiles/) live in their own cache, which a game update keeps: they are frozen, so a tile
 // downloaded once never needs downloading again. Bump MAP_CACHE only when a new map freeze replaces map/ or
 // tiles/streams/ or tiles/routes/ is rebuilt (docs/MAP.md); every other release bumps VERSION alone.
@@ -17,6 +17,7 @@ const PRECACHE = [
   "./",
   "index.html",
   "style.css",
+  "look.css",
   "manifest.json",
   "src/awards.js",
   "src/clock.js",
@@ -74,6 +75,7 @@ const PRECACHE = [
   "src/ui/jobs_view.js",
   "src/ui/dialog.js",
   "src/ui/cargo_ui.js",
+  "src/ui/book.js",
   "src/ui/news_ui.js",
   "src/ui/fleet_ui.js",
   "src/ui/saloon_ui.js",
@@ -219,6 +221,34 @@ const PRECACHE = [
   "art/nav_holdings.webp",
   "art/purse_hand.webp",
   "art/purse_total.webp",
+  "art/fight_pistols.webp",
+  "art/fight_boulders.webp",
+  "art/fight_moneybag.webp",
+  "art/fight_outlaw_1.webp",
+  "art/fight_outlaw_2.webp",
+  "art/fight_outlaw_3.webp",
+  "art/fight_outlaw_4.webp",
+  "art/fight_outlaw_fur_1.webp",
+  "art/fight_outlaw_fur_2.webp",
+  "art/fight_outlaw_fur_3.webp",
+  "art/fight_outlaw_fur_4.webp",
+  "art/fight_vest.webp",
+  "art/heads/male.webp",
+  "art/heads/female.webp",
+  "art/heads/male_10_gallon_hat.webp",
+  "art/heads/male_felt_hat.webp",
+  "art/heads/male_knit_hat.webp",
+  "art/heads/male_racoon_hat.webp",
+  "art/heads/male_railroad_hat.webp",
+  "art/heads/male_straw_hat.webp",
+  "art/heads/male_top_hat.webp",
+  "art/heads/female_10_gallon_hat.webp",
+  "art/heads/female_felt_hat.webp",
+  "art/heads/female_knit_hat.webp",
+  "art/heads/female_racoon_hat.webp",
+  "art/heads/female_railroad_hat.webp",
+  "art/heads/female_straw_hat.webp",
+  "art/heads/female_top_hat.webp",
   "art/help_wanted.webp",
   "art/current_freight.webp",
   "art/hats/10_gallon_hat.png",

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dust to Dollars town headers</title>
+<base href="../../">
+<link rel="stylesheet" href="style.css">
+<script>for (const f of ['looks', 'materials']) document.write(`<link rel="stylesheet" href="tools/look_sheet/${f}.css?${Date.now()}">`);
+document.documentElement.classList.add('lk', 'lk-d', 'lk-e');</script>
+<style>
+/* Every town's header in look E, at the width a page has on a phone (?w=370 on a 390 px phone, 340 on a 360 px one, 311 beside the map on a phone held sideways) */
+html,body{height:auto;background:#CFC8BA}
+.top{position:sticky;top:0;z-index:9;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:10px 20px;background:#CFC8BA}
+.top h1{font:700 26px var(--display)}
+main{display:flex;flex-wrap:wrap;justify-content:center;gap:22px;padding:8px 16px 40px}
+.one{width:var(--w)}
+.one>p{font-size:15px;line-height:1.3}
+.one.bad>p{color:var(--neg);font-weight:700}
+.one #p-town{padding:0;background:var(--sheet);box-shadow:0 2px 8px var(--soft)}
+</style>
+</head>
+<body>
+<div class="top"><h1>All towns, look E</h1><span id="sum"></span><a href="tools/look_sheet/index.html">Town screen looks</a><a href="tools/look_sheet/materials.html">Materials</a></div>
+<main></main>
+<script type="module">
+import { fitName, ART } from '/src/ui/fmt.js';
+const W = Number(new URLSearchParams(location.search).get('w')) || 370;
+document.documentElement.style.setProperty('--w', `${W}px`);
+const get = (f) => fetch(`data/${f}.json`).then(r => r.json());
+const [T, F] = await Promise.all([get('towns'), get('flavor')]);
+const list = Array.isArray(T) ? T : Array.isArray(T.towns) ? T.towns : Object.entries(T.towns || T).map(([id, t]) => ({ id, ...t }));
+const main = document.querySelector('main');
+main.innerHTML = list.map(t => `<div class="one" data-id="${t.id}"><section data-panel="town" id="p-town"><div class="tn-head"><img class="town-pic" src="${ART.townPicture(t.id)}" alt="">
+  <div class="tn-about"><div class="figure wealth normal"><img src="${ART.folk('normal')}" alt="" width="86" height="128"></div><i class="wealth-word">Prospering</i>
+  <div class="tn-text"><h2 class="town-name sign">${t.name}</h2><p>${((F.towns || {})[t.id] || {}).desc || ''}</p></div>
+  <dl class="facts"><div><dt>Population</dt><dd>3,500</dd></div><div><dt>Founded</dt><dd>${t.founded_note || t.founded}</dd></div></dl></div></div></section><p></p></div>`).join('');
+await document.fonts.load("700 38px 'EB Garamond'"); await document.fonts.ready;
+await Promise.all([...document.querySelectorAll('.town-pic')].map(i => i.decode().catch(() => {})));
+
+// How clearly the name reads: the photo under it, darkened as the stylesheet darkens it, against the letters' color. The light
+// end counts (the brightest twentieth of the pixels). The letters' shadow is left out, so the real figure is a little better.
+const lin = (v) => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+const lum = (r, g, b) => .2126 * lin(r) + .7152 * lin(g) + .0722 * lin(b);
+function contrast(one, name) {
+  const pic = one.querySelector('.town-pic'), P = pic.getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(name);
+  const R = range.getBoundingClientRect(), c = document.createElement('canvas'); c.width = Math.round(P.width); c.height = Math.round(P.height);
+  const g = c.getContext('2d', { willReadFrequently: true });
+  const s = Math.max(c.width / pic.naturalWidth, c.height / pic.naturalHeight), w = pic.naturalWidth * s, h = pic.naturalHeight * s;
+  g.drawImage(pic, (c.width - w) / 2, (c.height - h) / 2, w, h);
+  const over = getComputedStyle(one.querySelector('.tn-head'), '::before').backgroundImage; // from the bottom up, in pixels
+  const stops = [...over.matchAll(/rgba?\(([^)]+)\)\s*([\d.]+)px/g)].map(m => ({ c: m[1].split(',').map(Number), at: Number(m[2]) / c.height }));
+  const gr = g.createLinearGradient(0, c.height, 0, 0), ink = stops[0].c;
+  for (const x of stops) gr.addColorStop(x.at, `rgba(${ink.slice(0, 3)},${x.c[3] ?? 1})`);
+  g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
+  const x = Math.max(0, Math.floor(R.left - P.left)), y = Math.floor(R.top - P.top + R.height * .2), d = g.getImageData(x, y, Math.min(c.width - x, Math.ceil(R.width)), Math.ceil(R.height * .62)).data, L = [];
+  for (let i = 0; i < d.length; i += 4) L.push(lum(d[i], d[i + 1], d[i + 2]));
+  L.sort((a, b) => a - b);
+  return (lum(243, 232, 207) + .05) / (L[Math.floor(L.length * .95)] + .05);
+}
+window.measure = () => {
+const res = [];
+for (const one of main.children) {
+  const name = one.querySelector('.sign'); fitName(name);
+  const size = parseFloat(getComputedStyle(name).fontSize), range = document.createRange(); range.selectNodeContents(name);
+  const n = range.getBoundingClientRect(), p = one.querySelector('.town-pic').getBoundingClientRect(), fits = n.right <= p.right - 8, k = contrast(one, name);
+  const wide = [...one.querySelectorAll('.tn-about *')].some(e => e.getBoundingClientRect().right > p.right + 1);
+  const bad = !fits || k < 4.5 || size < 26 || wide;
+  one.classList.toggle('bad', bad);
+  one.lastElementChild.textContent = `Lettering ${size} px, contrast ${k.toFixed(1)}${fits ? '' : ', TOO WIDE'}${wide ? ', details too wide' : ''}`;
+  res.push({ id: one.dataset.id, name: name.textContent, size, k: +k.toFixed(2), fits, wide, tall: Math.round(one.querySelector('.tn-about').offsetHeight), bad });
+}
+window.results = res;
+document.querySelector('#sum').textContent = `${res.length} towns at ${W} px, ${res.filter(r => r.bad).length} to look at`;
+return res;
+};
+measure();
+</script>
+</body>
+</html>

@@ -94,7 +94,7 @@ export function visit(id) {
   if (id === FREIGHT) view = 'wagon'; // it always opens on what is aboard
   render();
   const el = id ? parts.head : parts.list, panel = root.closest('#panel');
-  if (panel) panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+  if (panel) panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top - panel.clientTop; // clientTop: its frame
   const f = id ? parts.head.querySelector('button') : parts.list.querySelector(`[data-place="${was}"]`);
   if (f) f.focus({ preventScroll: true });
 }

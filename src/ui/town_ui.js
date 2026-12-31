@@ -63,7 +63,7 @@ export const noRoad = (q) => (q.error === 'PASS_CLOSED' ? `${q.pass} is snowed i
 /** Scroll the panel to the market, or to the prices last seen here. */
 export function showMarket() {
   const el = mkt.hidden ? body : mkt, panel = root.parentElement;
-  panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+  panel.scrollTop += el.getBoundingClientRect().top - panel.getBoundingClientRect().top - panel.clientTop; // clientTop: its frame
 }
 
 /** Open Current Freight, for a wagon parked in the town on this page (the Fleet page's Sell Goods). */

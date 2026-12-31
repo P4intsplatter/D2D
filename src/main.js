@@ -683,6 +683,7 @@ function buildApi() {
     // The fight is saved after every action, and its luck comes from the seed: closing the game neither ends it nor changes it.
     combat: () => state.fight || null,
     fleeChance: () => combat.fleeChance(state.fight),
+    combatOdds: () => combat.odds(state.fight),
     coverGround: () => combat.coverGround(state.fight),
     gang() { const g = state.fight && data.events.find((e) => e.type === 'outlaw' && e.id === state.fight.gang); return g ? { id: g.id, name: g.name, story: flavorEvent(`${g.message_id}_${state.fight.ground}`) || flavorEvent(g.message_id) } : null; }, // who they are, with a story of their own for this ground if there is one; null in a fight saved before this was kept
     hidden: () => state.fight.hide || combat.newHide(state.fight, rngFor(state.seed, 'combat', state.clock.hour, state.fight.wagonUid, state.fight.rounds)), // Take Cover as it stands, or not yet placed
@@ -876,7 +877,7 @@ function blockStaleTab() {
   if (staleTab) return;
   staleTab = true;
   const m = document.createElement('div');
-  m.className = 'modal';
+  m.className = 'modal notice';
   m.style.zIndex = 60;
   m.innerHTML = '<h3>Game open elsewhere</h3><p>This game was saved from another tab or window. Reload to continue with the latest save, so nothing gets overwritten.</p><button class="btn" type="button">Reload</button>';
   m.querySelector('button').addEventListener('click', () => location.reload());

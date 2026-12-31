@@ -88,6 +88,15 @@ export function startCombat(state, wagonUid, outlawStrength, rng) {
   };
 }
 
+const theirAim = (strength) => Math.min(TUNING.outlawHitMax, TUNING.outlawHitBase + strength * TUNING.outlawHitPerStrength);
+const cargoShare = (strength) => Math.min(0.85, 0.35 + strength * 0.08); // of the cargo, if you lose
+
+/** What the player is told before choosing: { theirAim, cargoShare, hitsLeft, hitsMax }. The last two count the average hit, so they are "about". */
+export function odds(c) {
+  const T = TUNING, strength = Number(c.outlawStrength) || 1, hit = T.outlawDmgBase + strength * T.outlawDmgPerStrength + T.outlawDmgSpread / 2;
+  return { theirAim: theirAim(strength), cargoShare: cargoShare(strength), hitsLeft: Math.ceil(c.playerHp / hit), hitsMax: Math.ceil(c.playerMax / hit) };
+}
+
 /** The chance to get away right now: half of it once you have fought. */
 export function fleeChance(c) {
   const T = TUNING, hpRatio = c.playerHp / Math.max(1, c.playerMax);
@@ -136,7 +145,7 @@ export function playerAction(combatState, action, rng, hit) {
     }
   };
   const outlawsFire = () => {
-    if (r() >= Math.min(T.outlawHitMax, T.outlawHitBase + strength * T.outlawHitPerStrength)) {
+    if (r() >= theirAim(strength)) {
       next.log.push("Their shots kick dust past your boots.");
       return;
     }
@@ -290,7 +299,7 @@ export function resolve(state, wagonUid, combatState) {
     result.paid = Math.min(Number(combatState.paid) || 0, Math.max(0, Math.round(Number(wagon.cash) || 0)));
     wagon.cash = Math.max(0, Math.round(Number(wagon.cash) || 0)) - result.paid;
   } else if (status === "lost") {
-    result.cargoLost = takeCargo(wagon, Math.min(0.85, 0.35 + strength * 0.08), (x) => Math.max(1, Math.round(x)));
+    result.cargoLost = takeCargo(wagon, cargoShare(strength), (x) => Math.max(1, Math.round(x)));
     hurt(Math.round(18 + strength * 9));
   } else if (status === "fled") {
     result.cargoLost = takeCargo(wagon, Math.min(0.3, 0.08 + strength * 0.03), Math.round);

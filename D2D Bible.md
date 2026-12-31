@@ -355,7 +355,8 @@ Some interface files have misleading names:
 |---|---|
 | `inventory_ui.js` | The wagon cards and wagon shop in Fleet |
 | `cargo_ui.js` | Inventory: every good owned and where it is |
-| `news_ui.js` | The Journal |
+| `news_ui.js` | What is written in the Journal |
+| `book.js` | The Journal's open book: its ribbons, its pages and how they turn |
 | `saloon_ui.js` | Idle Pursuits, not the saloon the player can buy |
 | `settings_ui.js` | The Player tab |
 

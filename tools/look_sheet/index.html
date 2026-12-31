@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dust to Dollars look sheet</title>
+<style>
+@font-face{font-family:'EB Garamond';src:url(../../fonts/EBGaramond-Regular.woff2)}
+@font-face{font-family:'EB Garamond';font-weight:700;src:url(../../fonts/EBGaramond-Bold.woff2)}
+*{box-sizing:border-box;margin:0}
+body{background:#CFC8BA;color:#393A32;font:18px/1.35 'EB Garamond',Garamond,serif}
+header{position:sticky;left:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:14px 20px}
+h1{font-size:26px}
+button{min-height:44px;padding:0 16px;border:1px solid #655344;background:none;color:inherit;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#655344;color:#E7DDC7}
+main{display:flex;gap:26px;padding:4px 20px 24px;overflow-x:auto}
+section{flex:none;width:390px;max-width:calc(100vw - 40px)}
+h2{font-size:23px}
+section p{min-height:2.8em;margin-bottom:10px}
+iframe{display:block;width:100%;height:844px;border:0;box-shadow:0 4px 18px rgba(50,38,26,.4)}
+</style>
+</head>
+<body>
+<header><h1>Town screen looks</h1><div role="group" aria-label="Screen"><button data-view="street" aria-pressed="true">Main Street</button><button data-view="store" aria-pressed="false">Inside a store</button></div></header>
+<main></main>
+<script>
+const LOOKS = [
+  ['none', 'Now', 'The game as it is today.'],
+  ['e', 'E. Your mix, bound', 'D with the ledger’s leather edges, and round icons on a leather bottom bar.'],
+  ['d', 'D. Your mix', 'The name on a full-width photo and the market from C, with the open player and places from A.'],
+  ['a', 'A. Trail Paper', 'One aged sheet with nothing in a box. Creases separate the lines, and the photo fades into the paper.'],
+  ['b', 'B. Ledger Book', 'A page bound in leather, like the Journal. The photo is pasted in and the tabs are leather.'],
+  ['c', 'C. Printed Cards', 'The town’s name sits on a full-width photo. Places stay as cards, softly raised.'],
+];
+document.querySelector('main').innerHTML = LOOKS.map(([id, name, about]) => `<section><h2>${name}</h2><p>${about}</p><iframe title="${name}" src="screen.html?look=${id}&t=${Date.now()}"></iframe></section>`).join('');
+const frames = [...document.querySelectorAll('iframe')];
+window.showAll = (view) => {
+  for (const f of frames) f.contentWindow.show(view);
+  for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+};
+for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => showAll(b.dataset.view);
+// scrolling one scrolls them all
+let from = null, timer;
+for (const f of frames) f.onload = () => {
+  const p = f.contentDocument.querySelector('#panel');
+  p.onscroll = () => {
+    if (from && from !== f) return;
+    from = f; clearTimeout(timer); timer = setTimeout(() => { from = null; }, 150);
+    for (const o of frames) if (o !== f) { const q = o.contentDocument && o.contentDocument.querySelector('#panel'); if (q) q.scrollTop = p.scrollTop; }
+  };
+};
+</script>
+</body>
+</html>

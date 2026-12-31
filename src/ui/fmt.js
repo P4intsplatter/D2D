@@ -13,6 +13,11 @@ export const ART = {
   ledger: 'art/ledger.webp', // the Mercantile Ledger's line
   hat: id => `art/hats/${id}.png`,
   clothes: (id, gender) => (CLOTHES_ART.includes(id) ? `art/clothes/${gender}_${id}.webp` : ''), // '' until it is drawn
+  fight: { fight: 'art/fight_pistols.webp', cover: 'art/fight_boulders.webp', flee: 'art/nav_holdings.webp', pay: 'art/fight_moneybag.webp' }, // the choices when outlaws attack
+  outlaw: (i, ground) => `art/fight_outlaw_${ground === 'mountain' ? 'fur_' : ''}${i % 4 + 1}.webp`, // their faces, cut from the shootout's; in furs in the snow
+  head: (gender, hat) => `art/heads/${gender}${PLAYER_ART.includes(`male_${hat}`) ? `_${hat}` : ''}.webp`, // the player's head alone, in the hat they wear (tools/cut_heads.py)
+  vest: 'art/fight_vest.webp', // a hit your crew can still take
+  coverPiece: (art, ground) => `minigames/cover/art/${ground === 'mountain' ? 'snow_' : ''}${art}.webp`,
   gang: (id, ground) => { const f = [`${id}_${ground}`, id].find(n => GANG_ART.includes(n)); return f ? `art/gangs/${f}.webp` : ''; }, // '' until it is there
   townPicture: id => (TOWN_PICTURES.includes(id) ? `art/towns/${id}.webp` : null),
 };

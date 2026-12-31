@@ -8,6 +8,7 @@
 <title>Dust to Dollars</title>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="look.css">
 </head>
 <body>
 <div id="app" data-tab="map">
@@ -16,8 +17,8 @@
     <main id="map-area" aria-label="Map"></main>
     <aside id="side">
       <nav id="tabs" aria-label="Main"></nav>
+      <nav id="subnav" aria-label="Freight" hidden></nav>
       <div id="panel">
-        <nav id="subnav" aria-label="Freight" hidden></nav>
         <section data-panel="map" id="p-map"></section>
         <section data-panel="town" id="p-town" hidden></section>
         <section data-panel="inventory" id="p-inventory" hidden></section>

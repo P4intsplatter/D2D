@@ -137,6 +137,16 @@ const always = (v) => () => v;
   assert.equal(combat.playerAction(c0, 'flee', roll).status, 'fled'); assert.notEqual(combat.playerAction(c1, 'flee', roll).status, 'fled');
 }
 
+// what the player is told before choosing agrees with what happens
+{
+  const c0 = combat.startCombat(mk(), 'w1', 3, always(0)), o = combat.odds(c0);
+  const fired = (v) => combat.playerAction(c0, 'late', always(v)).last.dmg > 0;
+  assert.ok(fired(o.theirAim - 0.001) && !fired(o.theirAim), 'how often they hit');
+  assert.equal(o.hitsLeft, o.hitsMax); assert.ok(combat.odds({ ...c0, playerHp: 1 }).hitsLeft === 1 && combat.odds({ ...c0, playerHp: 0 }).hitsLeft === 0);
+  const s = mk({ cargo: { hard_tack: 100 } }), r = combat.resolve(s, 'w1', { ...c0, status: 'lost' });
+  assert.equal(r.cargoLost.hard_tack, Math.round(100 * o.cargoShare), 'what losing costs');
+}
+
 // a fight is kept in the save, and only a real one
 {
   const s = mk({ guards: 1 }), c = combat.playerAction(combat.playerAction(combat.startCombat(s, 'w1', 3, always(0)), 'fight'), 'shoot', always(0.99), true);

@@ -65,9 +65,9 @@ export function reveal(uid, good) {
   api.redraw();
   const panel = root.closest('#panel'), row = root.querySelector('.inv-cargo.found'), card = row && row.closest('.card');
   if (!card) return;
-  const p = panel.getBoundingClientRect(), nav = panel.querySelector('#subnav'), top = nav && panel.contains(nav) ? nav.getBoundingClientRect().bottom : p.top;
+  const top = panel.getBoundingClientRect().top + panel.clientTop; // inside its frame
   panel.scrollTop += card.getBoundingClientRect().top - top - 8;
-  const over = row.getBoundingClientRect().bottom - p.bottom; // a long load on a small screen: the good matters most
+  const over = row.getBoundingClientRect().bottom - top - panel.clientHeight; // a long load on a small screen: the good matters most
   if (over > 0) panel.scrollTop += over + 8;
 }
 
