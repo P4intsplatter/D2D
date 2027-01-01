@@ -161,11 +161,11 @@ function openMoney(uid) {
     }
     paintMoney(uid);
   };
-  moneyNote = { text: '', good: true };
+  moneyNote = { text: '', good: true }; moneyLast = '';
   document.body.appendChild(moneyBox);
   paintMoney(uid);
 }
-let moneyNote = { text: '', good: true }, moneyUid = null;
+let moneyNote = { text: '', good: true }, moneyUid = null, moneyLast = '';
 
 function paintMoney(uid) {
   if (!moneyBox) return;
@@ -177,7 +177,7 @@ function paintMoney(uid) {
   const from = dir === 'send' ? uid : other;
   const have = api.wagonCash(from);
   const amts = [100, 500, 1000, 5000].map(a => `<button class="btn alt" data-amt="${a}" ${have >= a ? '' : 'disabled'}>${money(a)}</button>`).join('');
-  moneyBox.innerHTML = `<div class="box"><h3>Move money</h3>
+  const html = `<div class="box"><h3>Move money</h3>
     <p><b>${api.wagonName(me)}</b>: ${money(api.wagonCash(uid))}</p>
     ${partners.length > 1 ? `<div class="opts" role="group" aria-label="Other wagon">${partners.map(p => { const pw = S.wagons.find(w => w.uid === p.uid); return `<button class="btn alt" data-other="${p.uid}" aria-pressed="${p.uid === other}">${api.wagonName(pw)} ${money(p.cash)}</button>`; }).join('')}</div>`
       : `<p><b>${api.wagonName(their)}</b>: ${money(api.wagonCash(other))}</p>`}
@@ -190,4 +190,6 @@ function paintMoney(uid) {
       <button class="btn" data-amt="all" ${have > 0 ? '' : 'disabled'}>All ${money(have)}</button></div>
     <p class="note ${moneyNote.good ? 'pos' : 'neg'}" role="status">${moneyNote.text}</p>
     <div class="acts"><button class="btn alt" data-close="1">Done</button></div></div>`;
+  if (html === moneyLast) return; // drawn anew at every tick, a click begun on the old button would be lost
+  moneyLast = html; moneyBox.innerHTML = html;
 }
