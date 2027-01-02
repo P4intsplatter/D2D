@@ -23,10 +23,15 @@
     "harvest": "The homestead in {town} brought in {goods}.",
     "barn_full": "The barn in {town} is full. The rest of the harvest was lost.",
     "saloon": "The saloon in {town} earned {money}: {takings}.",
+    "crafted": "Finished on the road: {items}.",
+    "craft_sold": "Sold {item} you made for {money}.",
+    "crafts_sold": "Sold {count} pieces you made for {money}.",
     "soap": "Put {paid} in Soapy Smith's soap and came away with {back}.",
     "soap_nothing": "Put {paid} in Soapy Smith's soap and came away with nothing but soap."
   },
   "fame": {
+    "crafts_open": "You have time on your hands on the road now. You can learn a craft, under Freight.",
+    "craft_learned": "Took up a craft: {craft}.",
     "wagon_bought": "Bought a {wagon} in {town}.",
     "wagon_sold": "Sold your {wagon} in {town}."
   }

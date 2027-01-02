@@ -217,6 +217,20 @@ html{touch-action:none}
 .sk-boons :is(td,th){padding:3px 0 3px 10px;text-align:right;vertical-align:top;white-space:nowrap}
 .sk-boons :is(td,th):first-child{padding-left:0;text-align:left;white-space:normal}
 .sk-boons th{font-size:13px;font-weight:400}
+.sk-note{margin:6px 14px 2px}
+.sk-branch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;font-size:17px}
+.sk-branch small{display:block;line-height:1.25}
+#p-fleet .sk-branch .btn{min-width:64px;padding:0 12px}
+.fl-craft{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+#p-fleet .fl-craft small{font-size:15.5px;line-height:1.25}
+.togs{display:flex;flex-wrap:wrap;gap:6px}
+.togs .tog{padding:0 12px}
+.cr-row.row{grid-template-columns:minmax(0,1fr) 72px 72px;padding-left:0;padding-right:0}
+.cr-row.row.pic{grid-template-columns:40px minmax(0,1fr) 72px 72px}
+.cr-row.row.kept{grid-template-columns:minmax(0,1fr) 84px}
+.cr-row.row.kept.pic{grid-template-columns:40px minmax(0,1fr) 84px}
+.hm-shelf{display:flex;flex-wrap:wrap;gap:8px}
+.hm-shelf img{object-fit:contain;mix-blend-mode:multiply}
 @container (max-width:349px){#p-fleet .card-h h3{font-size:19px}#p-fleet .card-h .btn{padding:0 8px;font-size:16px}}
 
 /* Inventory: each place a good is in is a slip to tap */

@@ -33,6 +33,7 @@ import * as encounters from './encounters.js';
 import * as hats from './hats.js';
 import * as clothes from './clothes.js';
 import * as home from './home.js';
+import * as crafts from './crafts.js';
 import { boon } from './progression.js';
 
 let goodIds = [];
@@ -118,6 +119,8 @@ sched.register('arrive', (state, ev, ctx) => {
   if (!trip || trip.depart_h !== depart) return;
   w.location = trip.to;
   w.trip = null;
+  crafts.work(state, w, ev.at - trip.depart_h);
+  const made = crafts.finish(state, w, ctx.rngFor('craft', uid, ev.at));
   clothes.arrive(w);
   const worn = travel.wearOnArrival(w, trip, state); // the road's wear (docs/ROADS.md)
   const ups = awards.forArrival(state, travel.tripMiles(trip)); // every leg counts, if it was rerouted
@@ -125,6 +128,7 @@ sched.register('arrive', (state, ev, ctx) => {
   press.read(state);
   const changed = press.knownStatus(state, trip.to) !== expected; // the map was out of date about this town
   ctx.notice({ type: 'arrival', uid, from: trip.from, to: trip.to, ups, worn, changed });
+  if (made.length) ctx.notice({ type: 'crafted', uid, made });
   const strayed = herd.rollLoss(w, ctx.rngFor('herd', uid, ev.at), travel.trailShare(trip), clothes.strays(w.clothes) * (1 - boon(state, 'animal_handling', 'strays'))); // animals that ran alongside
   if (strayed) ctx.notice({ type: 'stock_lost', uid, ...strayed });
   const gift = !strayed && herd.any(w) ? clothes.drove(state, w) : null;
@@ -240,6 +244,7 @@ export function reroute(state, uid, toId, kind = 'shortest') {
   const hour = state.clock.hour;
   const r = travel.reroute(state, uid, toId, hour, kind);
   if (!r.ok) return r;
+  crafts.work(state, w, hour - oldDepart); // the work goes on; the new leg counts from here
   sched.cancel(state, (e) => (e.type === 'trip_event' || e.type === 'arrive') && e.data.uid === uid && e.data.depart === oldDepart);
   const fired = w.trip.events; // what has already happened on the road stays
   events.rollEvents(state, uid, hour, rngFor(state.seed, 'reroute', uid, hour), travel.tripDanger(w.trip, hour, w.clothes), travel.troubleFactor(state));

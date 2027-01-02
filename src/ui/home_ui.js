@@ -3,7 +3,7 @@
 // api needs: home() -> {open, home: {town, built, since_h, safe, crop, last, store} | null, steps, standing: [{id, label, art}], hasSafe,
 //                       farm: step | null, bar: step | null, stores,
 //                       lift: 0 to 1, booms, pricesUp: %, next: step | null, quote, wagonsHome: [uid], thrives},
-//            buildHome(uid), useSafe(uid, amount), collectHarvest(uid), moveGoods(uid, good, qty), data.goods, activeWagon, setActiveWagon, wagonName, townName, wagonCash, dateOf, openJournal
+//            buildHome(uid), useSafe(uid, amount), collectHarvest(uid), moveGoods(uid, good, qty), handiwork(), data.goods, activeWagon, setActiveWagon, wagonName, townName, wagonCash, dateOf, openJournal
 import { money, num, ART } from './fmt.js';
 import { ask, toast } from './dialog.js';
 import { picture, prosperity } from './town_ui.js';
@@ -84,6 +84,12 @@ function storeCard(h, w, atHome) {
     ${rows}<small>${goods.length ? 'Nothing spoils here.' : 'Empty. Goods on a wagon parked here can be stored, and nothing spoils.'}</small></section>`;
 }
 
+// Pieces made on the road and kept (crafts.js).
+function shelfCard() {
+  const c = api.handiwork().collection;
+  return c.length ? `<section class="card"><div class="card-h"><h3>Made by your own hand</h3></div>${c.some((p) => p.art) ? `<div class="hm-shelf">${c.filter((p) => p.art).map((p) => `<img src="${ART.craft(p.id)}" alt="${p.name}" width="72" height="72">`).join('')}</div>` : ''}<small>${c.map((p) => p.name).join(', ')}</small></section>` : '';
+}
+
 // What your gifts have done for the town. A boomtown boomed before you came, so there they only keep the hard times away.
 function townCard(h) {
   const where = api.townName(h.home.town);
@@ -127,7 +133,7 @@ export function update(state, now) {
       ${note.text ? `<p class="note ${note.good ? 'pos' : 'neg'}" role="status">${note.text}</p>` : ''}
       ${others.length ? `<div class="row-btns">${others.map((uid) => `<button class="btn alt" data-use="${uid}">Use ${api.wagonName(S.wagons.find((x) => x.uid === uid))}, which is at home</button>`).join('')}</div>` : ''}
       ${h.hasSafe ? safeCard(h, w, atHome) : ''}
-      ${h.stores ? storeCard(h, w, atHome) : ''}${h.farm ? farmCard(h, w, atHome) : ''}${h.bar ? barCard(h) : ''}${h.lift ? townCard(h) : ''}
+      ${h.stores ? storeCard(h, w, atHome) : ''}${h.farm ? farmCard(h, w, atHome) : ''}${h.bar ? barCard(h) : ''}${h.lift ? townCard(h) : ''}${h.home ? shelfCard() : ''}
       ${roadCard(h, w)}`;
   }
   if (html === last) return;

@@ -218,7 +218,7 @@ Unsold goods stay on the wagon. Only the player's own warehouse, in their home t
 
 * Everything the player does raises one level, 30 at most. Each level brings 2 skill points.
 * Points buy levels in four skills, ten each (`data/skills.json`): **Pioneer** (speed, less trouble, cheaper repairs and less wear), **Vaquero** (speed, safer herds, better livestock and General Store prices), **Shrewd Operator** (better prices, cheaper pay-offs, later cheaper freight) and **Sharpshooter** (slower sights, crew health, cheaper guns, an extra shot in Take Cover).
-* **Planned:** crafts, unlocked at level 5. Each wagon has a craft, set in town under Freight. Items are sold or kept in a Collection that decorates the home. They are not trade goods.
+* **Crafts** open at level 5 (`data/crafts.json`, `src/crafts.js`): Needlework, Carving, Tinkering, Photography, Sketching, Trail Writing and Songs. A piece takes two weeks on the road. A craft costs a point to learn, and so does each of the 3 levels of its branches: Quick Hands, Artistry and Rare Finds. Each wagon has a craft, set in town under Freight, and works at it only on the road. Finished pieces are not trade goods: they are sold, or kept in a Collection for the home.
 
 ## **Commodities**
 
@@ -351,7 +351,7 @@ There is no build step: the repo is served as it is. The engine (`src/*.js`) hol
 | Travel | `routes.js`, `road_settings.js`, `travel.js`, `events.js`, `mishaps.js`, `encounters.js` |
 | Wagons | `fleet.js`, `haul.js`, `herd.js`, `purse.js`, `upkeep.js`, `repair.js` |
 | Fights | `combat.js`, `cover.js`, `guards.js` |
-| Player | `home.js`, `hats.js`, `clothes.js`, `progression.js`, `awards.js`, `soap.js` |
+| Player | `home.js`, `hats.js`, `clothes.js`, `progression.js`, `crafts.js`, `awards.js`, `soap.js` |
 | Information | `press.js`, `rumors.js`, `happenings.js`, `news.js`, `seen.js`, `ledger.js` |
 | Saves | `state.js`, `transfer.js` |
 

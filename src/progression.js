@@ -1,5 +1,5 @@
 // progression.js: pure. The player's level, and the skills (data/skills.json) bought with the points each level brings.
-// Everything the player does earns experience (awards.js); it only raises the level. state.ranks = { skill id: 0 to 10 }.
+// Everything the player does earns experience (awards.js); it only raises the level. state.ranks = { skill id: 0 to 10 }. Crafts (crafts.js) take points too.
 // The ids are the skills' first names (trailcraft is now the Pioneer): a save has them, so they stay.
 let SKILLS = [];
 
@@ -28,7 +28,8 @@ export function boon(state, skillId, boonId) {
 export function points(state) {
   const level = Math.max(1, Math.floor(Number(state?.level) || 1));
   const earned = (level - 1) * POINTS_PER_LEVEL + Math.max(0, Math.floor(Number(state?.extraPoints) || 0));
-  const spent = Object.values(state?.ranks || {}).reduce((n, r) => n + (Number(r) || 0), 0);
+  const sum = (o) => Object.values(o || {}).reduce((n, r) => n + (Number(r) || 0), 0);
+  const spent = sum(state?.ranks) + Object.values(state?.crafts || {}).reduce((n, c) => n + 1 + sum(c), 0); // a craft: one to learn it, and one for each level of its branches
   return { earned, spent, left: Math.max(0, earned - spent) };
 }
 /** Spend one point on a skill: { ok, rank } or { ok: false, error }. */
@@ -66,12 +67,14 @@ export function addXp(state, amount) {
 }
 
 // ---- saves ----
-/** The saved fields, checked: { ranks, extraPoints? }. Levels nobody could have paid for are all given back as points. */
+/** The saved fields, checked: { ranks, crafts, extraPoints? }. Levels nobody could have paid for are all given back as points. */
 export function sanitize(state, level) {
   const extra = Math.max(0, Math.min(40, Math.floor(Number(state.extraPoints) || 0))), ranks = {};
   for (const id of Object.keys(OLD_CURVES)) { const r = Math.max(0, Math.min(10, Math.floor(Number(state.ranks?.[id]) || 0))); if (r) ranks[id] = r; }
-  const p = points({ level, ranks, extraPoints: extra });
-  return { ranks: p.spent > p.earned ? {} : ranks, ...(extra ? { extraPoints: extra } : {}) };
+  const crafts = Object.fromEntries(Object.entries(state.crafts && typeof state.crafts === "object" ? state.crafts : {})
+    .map(([id, c]) => [id, Object.fromEntries(Object.entries(c && typeof c === "object" ? c : {}).map(([b, r]) => [b, Math.max(0, Math.min(3, Math.floor(Number(r) || 0)))]).filter(([, r]) => r))]));
+  const p = points({ level, ranks, crafts, extraPoints: extra }), broke = p.spent > p.earned;
+  return { ranks: broke ? {} : ranks, crafts: broke ? {} : crafts, ...(extra ? { extraPoints: extra } : {}) };
 }
 
 // Until January 2027 each skill grew by itself from experience of its own: [for the first level, how much more for each next one].

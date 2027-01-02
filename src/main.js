@@ -33,6 +33,7 @@ import * as herd from './herd.js';
 import * as hats from './hats.js';
 import * as clothes from './clothes.js';
 import * as home from './home.js';
+import * as crafts from './crafts.js';
 import * as transfer from './transfer.js';
 import * as settingsUi from './ui/settings_ui.js';
 import * as hud from './ui/hud.js';
@@ -56,7 +57,7 @@ import * as install from './ui/install.js';
 import { createAudio } from './ui/audio.js';
 import * as combatUi from './ui/combat_ui.js';
 
-const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes', 'specialties', 'locales', 'hats', 'clothes', 'happenings', 'history', 'rumors', 'journal', 'encounters', 'home'];
+const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes', 'specialties', 'locales', 'hats', 'clothes', 'happenings', 'history', 'rumors', 'journal', 'encounters', 'home', 'crafts'];
 const SAVE_KEY = stateMod.STORAGE_KEY;
 const BACKUP_KEY = 'dtd_save_backup';
 const DEVICE_KEY = 'dtd_device_id';
@@ -118,6 +119,14 @@ const ERRORS = {
   NO_ROOM: 'This wagon has no room for the harvest.',
   SAFE_SHORT: 'The safe does not hold that much.',
   BAD_AMOUNT: 'Enter an amount.',
+  CRAFT_UNKNOWN: 'There is no such craft.',
+  CRAFTS_CLOSED: 'You are not ready for a craft yet.',
+  CRAFT_NOT_LEARNED: 'You have not learned that craft.',
+  CRAFT_NOT_IN_TOWN: 'Your wagon has to be in a town.',
+  NO_SUCH_PIECE: 'You do not have that piece.',
+  PIECE_KEPT: 'One just as good is in your Collection.',
+  SKILL_FULL: 'You have learned all there is to it.',
+  NO_POINTS: 'You have no skill points to spend.',
   NO_MONEY_FOR_DRINKS: 'This wagon cannot pay for a round.',
 };
 const friendly = (r) => (r && r.ok === false && r.error === 'WRONG_WAGON' ? { ...r, error: `You need a ${r.needs || 'bigger wagon'} to buy that.` } : r && r.ok === false && r.error === 'PASS_CLOSED' ? { ...r, error: `${r.pass} is snowed in. No road until ${r.reopens}.` } : r && r.ok === false && r.error === 'NO_MONEY_FOR_FERRY' ? { ...r, error: `The ferry costs $${r.fee}. This wagon cannot pay it.` } : r && r.ok === false && ERRORS[r.error] ? { ...r, error: ERRORS[r.error] } : r);
@@ -184,7 +193,12 @@ const bundles = (n) => `${n} ${n === 1 ? 'bundle' : 'bundles'}`;
 // Level-ups go in the Journal, under Fame. `ups` comes from awards.js.
 function logLevels(ups, town = whereIs(activeWagonOf())) {
   jot('level', awards.describe(ups || []), town);
+  const opens = crafts.unlockLevel();
+  if ((ups || []).some((u) => u.level >= opens && u.level - u.points / progression.POINTS_PER_LEVEL < opens)) jot('level', news.line('crafts_open'), town);
 }
+/** "a cross-stitch sampler" */
+const aPiece = (name) => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+const inWords = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0]);
 
 // ---------- api for UI modules ----------
 function buildApi() {
@@ -663,6 +677,49 @@ function buildApi() {
       return r;
     },
 
+    // ---- crafts (crafts.js) ----
+    crafts: () => ({
+      open: crafts.isOpen(state), level: crafts.unlockLevel(), points: progression.points(state).left, branches: crafts.branches(),
+      list: crafts.all().map((c) => ({ id: c.id, name: c.name, text: c.text, learned: crafts.learned(state, c.id), ranks: Object.fromEntries(crafts.branches().map((b) => [b.id, crafts.rank(state, c.id, b.id)])) })),
+    }),
+    learnCraft(id, branch = null) { // a skill point for a craft, or for one of its branches
+      const r = friendly(crafts.learn(state, id, branch));
+      if (r.ok) { if (!branch) jot('level', news.line('craft_learned', { craft: crafts.def(id).name }), whereIs(activeWagonOf())); save(); }
+      updateUi();
+      return r;
+    },
+    // a wagon's craft: { crafts: the ones learned, craft: id or null, inTown, pct, ready, materials: [{good, n, name, worth}] or null, material } or null with none learned
+    craftOf(uid) {
+      const w = wagonByUid(uid), known = crafts.all().filter((c) => crafts.learned(state, c.id));
+      if (!w || !known.length) return null;
+      const craft = crafts.learned(state, w.craft) ? w.craft : null;
+      return { crafts: known, craft, inTown: Boolean(w.location && !w.trip), ...crafts.progress(state, w, state.clock.hour), materials: craft ? crafts.materials(state, w) : null, material: w.craftMat || null };
+    },
+    setCraft(uid, id) { const r = friendly(crafts.choose(state, uid, id)); if (r.ok) save(); updateUi(); return r; },
+    setCraftMaterial(uid, good) { const r = friendly(crafts.chooseMaterial(state, uid, good)); if (r.ok) save(); updateUi(); return r; },
+    // finished pieces: those in the trunk with what the active wagon's town pays, and the Collection
+    handiwork() {
+      const w = activeWagonOf(), town = whereIs(w), h = state.clock.hour, show = (x) => ({ ...crafts.pieceDef(x.id), ...x });
+      return {
+        town, kinds: crafts.kinds(), total: town ? crafts.priceAll(state, town, h) : 0,
+        trunk: state.trunk.filter((x) => crafts.pieceDef(x.id)).map((x) => ({ ...show(x), pays: town ? crafts.price(state, town, x.id, x.worth, h) : 0, canKeep: !(crafts.kept(state, x.id) && crafts.kept(state, x.id).worth >= x.worth) })),
+        collection: state.collection.filter((x) => crafts.pieceDef(x.id)).map(show),
+      };
+    },
+    sellPiece(id = null, worth = 0) { // one piece, or all of them
+      const w = activeWagonOf(), r = friendly(crafts.sell(state, w && w.uid, state.clock.hour, id, worth));
+      if (r.ok) {
+        audio.play('cash');
+        jot('trade', id ? news.line('craft_sold', { item: aPiece(crafts.pieceDef(id).name), money: dollars(r.money) }) : news.line('crafts_sold', { count: r.n, money: dollars(r.money) }), whereIs(w));
+        logLevels(awards.forSale(state, r.money));
+        save();
+      }
+      updateUi();
+      return r;
+    },
+    keepPiece(id, worth) { const r = friendly(crafts.keep(state, id, worth, state.clock.hour)); if (r.ok) save(); updateUi(); return r; },
+    unkeepPiece(id) { const r = friendly(crafts.unkeep(state, id)); if (r.ok) save(); updateUi(); return r; },
+
     // combat_ui calls combatResolve once; it applies the result and clears combat() to null. `hit` is for "shoot": did it? In Take Cover it says where.
     // The fight is saved after every action, and its luck comes from the seed: closing the game neither ends it nor changes it.
     combat: () => state.fight || null,
@@ -777,6 +834,13 @@ function handleNotices(notices) {
     } else if (n.type === 'stock_lost') {
       jot('trail', n.text);
       setTimeout(() => tell(n.text), NEXT_TOAST_MS);
+    } else if (n.type === 'crafted') {
+      const w = wagonByUid(n.uid), names = n.made.map((p) => p.name), items = inWords([...new Set(names)].map((x) => { const k = names.filter((y) => y === x).length; return aPiece(x) + (k > 1 ? ` (${k})` : ''); }));
+      jot('trade', news.line('crafted', { items }), whereIs(w));
+      const came = notices.find((x) => x.type === 'arrival'); // after the arrival's own messages, and a letter's or a gift's. Not for every spoon
+      if (n.made.some((p) => p.rare) || state.trunk.reduce((k, p) => k + p.n, 0) === n.made.length) {
+        setTimeout(() => tell(`You finished ${items}. See Inventory.`), (1 + Boolean(came && came.changed) + notices.filter((x) => ['letter', 'gift', 'stock_lost'].includes(x.type)).length) * NEXT_TOAST_MS);
+      }
     } else if (n.type === 'gift') { // a secret outfit (clothes.js)
       jot('trail', clothes.def(n.id).gift);
       const came = notices.find((x) => x.type === 'arrival'); // after the arrival's own messages, and a letter's
@@ -1007,6 +1071,7 @@ async function boot() {
   hats.init(data);
   clothes.init(data);
   home.init(data);
+  crafts.init(data);
   stateMod.init(data);
   economy.init(data);
   locales.init(data);

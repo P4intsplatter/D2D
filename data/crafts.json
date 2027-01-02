@@ -1,0 +1,163 @@
+{
+  "note": "Crafts: what the player makes on the road (src/crafts.js). hours: time on the road for one piece. Ordinary pieces come from `plain`; a rare one from `scraps` or, once there is a warehouse and a material is picked, from that material in `materials` (one unit is used for every piece, rare or not). free: what the button for working without a material says. worth: dollars before Artistry. Add \"art\": true to a piece once art/craft_<id>.webp exists (and is listed in sw.js): the Inventory and Home pages then show it.",
+  "unlock_level": 5,
+  "hours": 336,
+  "material_chance": 0.3,
+  "repeat": 0.8,
+  "repeat_least": 0.25,
+  "forget_days": 15,
+  "branches": [
+    { "id": "hands", "name": "Quick Hands", "what": "Time for each piece", "max_level": 3, "per_level": 0.1, "show": "-%" },
+    { "id": "art", "name": "Artistry", "what": "Worth of each piece", "max_level": 3, "per_level": 0.4, "show": "+%" },
+    { "id": "finds", "name": "Rare Finds", "what": "Chance of a rare piece", "max_level": 3, "per_level": 0.05, "from": 0.05, "show": "+%" }
+  ],
+  "crafts": [
+    {
+      "id": "needlework",
+      "name": "Needlework",
+      "text": "Samplers, cushions and quilts, a few stitches at a time by the fire.",
+      "free": "Scraps",
+      "plain": [
+        { "id": "handkerchief", "name": "Stitched handkerchief", "worth": 30 },
+        { "id": "sampler", "name": "Cross-stitch sampler", "worth": 45 },
+        { "id": "cushion", "name": "Needlepoint cushion", "worth": 70 }
+      ],
+      "scraps": [
+        { "id": "ribbon_sampler", "name": "Ribbon sampler", "worth": 140 },
+        { "id": "lace_collar", "name": "Lace collar", "worth": 150 },
+        { "id": "crazy_quilt", "name": "Crazy quilt", "worth": 185 }
+      ],
+      "materials": [
+        { "good": "wool_blankets", "id": "saddle_blanket", "name": "Embroidered saddle blanket", "worth": 240 },
+        { "good": "beaver_pelts", "id": "pelt_muff", "name": "Beaver muff", "worth": 295 },
+        { "good": "silk_ribbons", "id": "silk_picture", "name": "Silk picture", "worth": 490 }
+      ]
+    },
+    {
+      "id": "carving",
+      "name": "Carving",
+      "text": "Spoons, bowls and small figures, whittled on the wagon seat.",
+      "free": "Scraps",
+      "plain": [
+        { "id": "spoon", "name": "Carved spoon", "worth": 30 },
+        { "id": "bowl", "name": "Wooden bowl", "worth": 45 },
+        { "id": "horse_figure", "name": "Little wooden horse", "worth": 70 }
+      ],
+      "scraps": [
+        { "id": "antler_comb", "name": "Antler comb", "worth": 140 },
+        { "id": "walking_stick", "name": "Hickory walking stick", "worth": 150 },
+        { "id": "chess_set", "name": "Chess set", "worth": 185 }
+      ],
+      "materials": [
+        { "good": "pine_timber", "id": "noahs_ark", "name": "Noah's ark", "worth": 200 },
+        { "good": "cedar_shingles", "id": "keepsake_box", "name": "Cedar keepsake box", "worth": 215 },
+        { "good": "redwood_planks", "id": "redwood_bear", "name": "Redwood bear", "worth": 250 }
+      ]
+    },
+    {
+      "id": "tinkering",
+      "name": "Tinkering",
+      "text": "Tin, wire and solder, and whatever else rattles in the toolbox.",
+      "free": "Scraps",
+      "plain": [
+        { "id": "tin_cup", "name": "Tin cup", "worth": 30 },
+        { "id": "candle_sconce", "name": "Tin candle sconce", "worth": 45 },
+        { "id": "tin_lantern", "name": "Pierced tin lantern", "worth": 70 }
+      ],
+      "scraps": [
+        { "id": "weather_vane", "name": "Weather vane", "worth": 140 },
+        { "id": "puzzle_lock", "name": "Puzzle lock", "worth": 150 },
+        { "id": "clockwork_bird", "name": "Clockwork bird", "worth": 185 }
+      ],
+      "materials": [
+        { "good": "lead_galena", "id": "lead_cavalry", "name": "Box of lead cavalry", "worth": 215 },
+        { "good": "brass_ammunition", "id": "music_box", "name": "Brass music box", "worth": 260 },
+        { "good": "copper_ingots", "id": "copper_kettle", "name": "Copper kettle", "worth": 330 }
+      ]
+    },
+    {
+      "id": "photography",
+      "name": "Photography",
+      "text": "A camera, a dark tent and a box of plates, set up wherever the light is good.",
+      "free": "Plain plates",
+      "plain": [
+        { "id": "tintype", "name": "Tintype of a stranger", "worth": 30 },
+        { "id": "town_view", "name": "View of a main street", "worth": 45 },
+        { "id": "stereo_card", "name": "Stereoscope card", "worth": 70 }
+      ],
+      "scraps": [
+        { "id": "buffalo_plate", "name": "Plate of a buffalo herd", "worth": 140 },
+        { "id": "storm_plate", "name": "Plate of a lightning storm", "worth": 150 },
+        { "id": "outlaw_portrait", "name": "Portrait of an outlaw", "worth": 185 }
+      ],
+      "materials": [
+        { "good": "canvas_bolt", "id": "backdrop_portrait", "name": "Portrait before a painted backdrop", "worth": 220 },
+        { "good": "kerosene_drums", "id": "lantern_show", "name": "Magic lantern show", "worth": 225 },
+        { "good": "copper_ingots", "id": "daguerreotype", "name": "Daguerreotype in a case", "worth": 330 }
+      ]
+    },
+    {
+      "id": "sketching",
+      "name": "Sketching",
+      "text": "Charcoal and watercolors, done from the wagon seat.",
+      "free": "Loose paper",
+      "plain": [
+        { "id": "charcoal_sketch", "name": "Charcoal sketch", "worth": 30 },
+        { "id": "wildflower_study", "name": "Wildflower study", "worth": 45 },
+        { "id": "river_watercolor", "name": "River watercolor", "worth": 70 }
+      ],
+      "scraps": [
+        { "id": "moonlit_camp", "name": "Moonlit camp", "worth": 140 },
+        { "id": "eagle_study", "name": "Study of an eagle", "worth": 150 },
+        { "id": "canyon_watercolor", "name": "Canyon watercolor", "worth": 185 }
+      ],
+      "materials": [
+        { "good": "charcoal_sacks", "id": "storm_drawing", "name": "Great charcoal storm", "worth": 200 },
+        { "good": "canvas_bolt", "id": "canvas_landscape", "name": "Landscape on canvas", "worth": 220 },
+        { "good": "havana_cigars", "id": "painted_cigar_box", "name": "Painted cigar box", "worth": 340 }
+      ]
+    },
+    {
+      "id": "trail_writing",
+      "name": "Trail Writing",
+      "text": "Letters, verses and tall tales, written down before the fire goes out.",
+      "free": "Loose paper",
+      "plain": [
+        { "id": "trail_letter", "name": "Letter for the newspaper", "worth": 30 },
+        { "id": "trail_poem", "name": "Trail poem", "worth": 45 },
+        { "id": "tall_tale", "name": "Tall tale", "worth": 70 }
+      ],
+      "scraps": [
+        { "id": "ghost_story", "name": "Ghost story", "worth": 140 },
+        { "id": "guidebook", "name": "Guidebook to the trails", "worth": 150 },
+        { "id": "dime_novel", "name": "Dime novel", "worth": 185 }
+      ],
+      "materials": [
+        { "good": "coffee_beans", "id": "night_tales", "name": "Book of sleepless nights", "worth": 215 },
+        { "good": "kerosene_drums", "id": "lamplight_novel", "name": "Novel by lamplight", "worth": 225 },
+        { "good": "silk_ribbons", "id": "silk_poems", "name": "Silk-bound book of verse", "worth": 490 }
+      ]
+    },
+    {
+      "id": "songs",
+      "name": "Songs",
+      "text": "Tunes picked out to the turning of the wheels, and written down in town.",
+      "free": "By ear",
+      "plain": [
+        { "id": "mule_song", "name": "Mule song", "worth": 30 },
+        { "id": "campfire_round", "name": "Campfire round", "worth": 45 },
+        { "id": "fiddle_tune", "name": "Fiddle tune", "worth": 70 }
+      ],
+      "scraps": [
+        { "id": "lonesome_ballad", "name": "Lonesome ballad", "worth": 140 },
+        { "id": "murder_ballad", "name": "Murder ballad", "worth": 150 },
+        { "id": "wedding_waltz", "name": "Wedding waltz", "worth": 185 }
+      ],
+      "materials": [
+        { "good": "hard_tack", "id": "hard_tack_lament", "name": "Hard tack lament", "worth": 190 },
+        { "good": "gateway_whiskey", "id": "drinking_song", "name": "Drinking song", "worth": 240 },
+        { "good": "havana_cigars", "id": "smoking_room_march", "name": "Smoking room march", "worth": 340 }
+      ]
+    }
+  ]
+}

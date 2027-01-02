@@ -46,12 +46,13 @@ import * as haul from '../src/haul.js';
 import * as hats from '../src/hats.js';
 import * as clothes from '../src/clothes.js';
 import * as home from '../src/home.js';
+import * as crafts from '../src/crafts.js';
 
 // Time is in game hours. One real minute at Normal speed is this many game hours:
 const MIN = (HOURS_PER_DAY * 60) / CLOCK.secondsPerDay[1];
 const HOUR = MIN * 60;
 const T0 = 0;
-const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes', 'specialties', 'locales', 'hats', 'clothes', 'happenings', 'history', 'rumors', 'encounters', 'home'];
+const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes', 'specialties', 'locales', 'hats', 'clothes', 'happenings', 'history', 'rumors', 'encounters', 'home', 'crafts'];
 
 export const STRATEGIES = {
   trader:   { combat: 'smart',   hireGuards: true,  maxWagons: 6, minMarginRatio: 0.8, session: null },
@@ -72,14 +73,14 @@ export function loadData(dir = new URL('../data/', import.meta.url)) {
 }
 
 export function initEngine(data) {
-  for (const m of [haul, hats, clothes, stateMod, economy, travel, events, combat, progression, contracts, repair, status, guards, mishaps, fleet, sim, world, jobs, upkeep, locales, press, rumors, happenings, encounters, home]) m.init(data);
+  for (const m of [haul, hats, clothes, stateMod, economy, travel, events, combat, progression, contracts, repair, status, guards, mishaps, fleet, sim, world, jobs, upkeep, locales, press, rumors, happenings, encounters, home, crafts]) m.init(data);
 }
 
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
 const round = (x, d = 0) => { const k = 10 ** d; return Math.round(x * k) / k; };
 
 /** Play one game. Returns a report with checkpoints, milestones and counters. */
-export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load = 'wait', checkpointMin = 30, trace = null }) {
+export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load = 'wait', checkpointMin = 30, trace = null, craft = false }) {
   const strat = typeof strategy === 'string' ? STRATEGIES[strategy] : strategy;
   const name = typeof strategy === 'string' ? strategy : 'custom';
   const state = stateMod.newGame(seed);
@@ -96,7 +97,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
     trips: 0, miles: 0, sold: 0, bought: 0, tradeProfit: 0, contractIncome: 0, contractsDone: 0, handsSpend: 0, sundries: 0, loads: 0, loadH: 0, loadValue: 0, loadBundles: 0,
     fights: 0, won: 0, lost: 0, fled: 0, paid: 0, payoffSpend: 0, lootCash: 0, cargoLostValue: 0,
     repairSpend: 0, guardSpend: 0, wagonSpend: 0, desertions: 0, guardsHired: 0, idleH: 0, softlockH: 0,
-    newsJobs: 0, newsPay: 0, hatSpend: 0, hatVisits: 0, rounds: 0, meetings: 0, events: 0, weatherEvents: 0, taxPaid: 0, mishaps: 0, mishapUnits: 0, bankRuns: 0,
+    newsJobs: 0, newsPay: 0, hatSpend: 0, hatVisits: 0, rounds: 0, meetings: 0, events: 0, weatherEvents: 0, taxPaid: 0, pieces: 0, rarePieces: 0, craftMoney: 0, mishaps: 0, mishapUnits: 0, bankRuns: 0,
   };
   const milestones = {};
   const mark = (key) => { if (milestones[key] === undefined) milestones[key] = round((t - T0) / HOUR, 2); };
@@ -364,6 +365,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
       if (stuck && t - b.since > 12) { abandonJobs(w); if (b.phase === 'selling') b.dump = true; } else return 'work';
     }
     if (b.phase === 'arrive') {
+      if (craft) { const r = crafts.sell(state, w.uid, state.clock.hour); if (r.ok) { C.craftMoney += r.money; awards.forSale(state, r.money); } crafts.choose(state, w.uid, CRAFT); }
       const s = loading.sellSundries(state, w.uid); if (s.ok) C.sundries += s.money;
       shareMoney(w);
       deliverContracts(w);
@@ -467,6 +469,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
     else if (n.type === 'combat') { C.weatherEvents--; pendingFights.push({ uid: n.uid, strength: n.strength }); }
     else if (n.type === 'mishap') { if (!n.foiled) { C.mishaps++; C.mishapUnits += Object.values(n.lost || {}).reduce((a, b) => a + b, 0); } }
     else if (n.type === 'encounter') C.meetings++;
+    else if (n.type === 'crafted') { C.pieces += n.made.length; C.rarePieces += n.made.filter((p) => p.rare).length; }
     else if (n.type === 'desertion') C.desertions += n.count;
     else if (n.type === 'job_done') { if (n.kind === 'sell') C.sold += n.money; else C.bought += n.money; }
   }
@@ -485,7 +488,15 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
   }
 
   const LEARNS = [['animal_handling', 'bargaining'], ['trailcraft', 'marksmanship']]; // the trades first, and the lower of the two
+  // craft: learns one as soon as it can, then gives every other point to its branches, and works at it on every wagon
+  const CRAFT = typeof craft === 'string' ? craft : 'carving'; // --craft, or --craft=songs
+  function learnCraft() {
+    if (!crafts.isOpen(state)) return;
+    if (!crafts.learned(state, CRAFT)) crafts.learn(state, CRAFT);
+    else if (progression.points(state).spent % 2) for (const b of ['art', 'hands', 'finds']) if (crafts.learn(state, CRAFT, b).ok) break;
+  }
   function spendPoints() {
+    if (craft) learnCraft();
     while (progression.points(state).left > 0) {
       const next = LEARNS.flatMap((two) => [...two].sort((a, b) => progression.rank(state, a) - progression.rank(state, b))).find((id) => progression.rank(state, id) < 10);
       if (!next || !progression.spend(state, next).ok) return;
@@ -644,7 +655,7 @@ function main() {
   const out = [];
   for (const name of names) {
     const reports = [];
-    for (let s = from; s < from + seeds; s++) reports.push(simulate({ data, seed: s * 101, hours, strategy: name, load: opt('load', 'wait') }));
+    for (let s = from; s < from + seeds; s++) reports.push(simulate({ data, seed: s * 101, hours, strategy: name, load: opt('load', 'wait'), craft: (args.find((a) => a.startsWith('--craft=')) || '').slice(8) || args.includes('--craft') }));
     const agg = aggregate(reports);
     out.push(agg);
     if (!json) printAgg(agg);

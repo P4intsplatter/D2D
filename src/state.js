@@ -14,6 +14,7 @@ import { sanitize as sanitizeHappenings } from "./happenings.js";
 import { sanitizeHomes, sanitizeLetters } from "./home.js";
 import { sanitize as sanitizeFight } from "./combat.js";
 import * as progression from "./progression.js";
+import * as crafts from "./crafts.js";
 
 // Version 3: the 1849 map and its new towns. Older saves are not read.
 export const STORAGE_KEY = "dtd_save_v3";
@@ -83,6 +84,10 @@ export function newGame(seed) {
     level: 1,
     xp: 0,
     ranks: {}, // the levels of the skills bought with skill points (progression.js)
+    crafts: {}, // the crafts learned, the pieces made on the road and the ones kept for the home (crafts.js)
+    trunk: [],
+    collection: [],
+    craftSold: {},
     wagons: [wagon],
     towns,
     contracts: { active: [], available: [] },
@@ -196,6 +201,7 @@ export function migrate(state) {
         ...(typeof w?.hat === "string" ? { hat: w.hat } : {}),
         ...(w?.hatSet ? { hatSet: true } : {}),
         ...sanitizeClothes(w),
+        ...crafts.sanitizeWagon(w),
         location: w?.location ?? null,
         trip: w?.trip && typeof w.trip === "object" ? { ...w.trip } : null,
       }))
@@ -260,6 +266,7 @@ export function migrate(state) {
     level,
     xp: Number.isFinite(Number(state.xp)) ? Number(state.xp) : 0,
     ...skills,
+    ...crafts.sanitize(state),
     wagons: migratedWagons,
     towns: migratedTowns,
     contracts,

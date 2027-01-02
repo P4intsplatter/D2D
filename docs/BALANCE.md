@@ -1,5 +1,24 @@
 # Balance measurements
 
+## Crafts (2 Jan 2027)
+Two weeks on the road for a piece (owner), 10 days with Quick Hands full. `playtest.js --craft`, 10 games each (seeds 101 to 1010). The bot learns Carving at level 5, gives about every other point to it until it is full, works at it on every wagon and sells everything in the next town. It never uses goods from a warehouse. `--craft=songs` picks another craft; ordinary and plain rare pieces are worth the same in all seven.
+
+| Bot | Without | With Carving | From the pieces |
+|---|---|---|---|
+| Casual, net after 24 h | $21.7k ($20.0k to $32.0k) | $21.0k ($14.1k to $25.4k) | $1.1k, 23 pieces, 1 rare |
+| Trader, net after 12 h | $38.4k ($34.4k to $53.5k) | $41.9k ($31.9k to $48.2k) | $2.1k, 37 pieces, 2 rare |
+
+- Aim: 5 to 10% of income. It is about 5%, and about makes up for the points not spent on the trades.
+- Worth: ordinary pieces $30, $45 and $70; plain rare ones $140, $150 and $185; those from warehouse goods $190 to $490.
+- **Goods from the warehouse**, worked out and not played: what two weeks of work bring on average, less the usual price of the good.
+
+| | Without a good | With one |
+|---|---|---|
+| Craft just learned | $54 | $58 to $94, cheap goods best |
+| All branches full | $221 | $367 to $639, dear goods best |
+
+- Tried first: 12 days and $8 to $20 for ordinary pieces earned 2%. Then 6 days and $12 to $30 earned 5%, but pieces came too often for the owner.
+
 ## Skills bought with points (2 Jan 2027)
 `playtest.js`, 15 games each (seeds 101 to 1515), before, with points, and with points and faster early levels (what the game has). The bot buys Vaquero and Shrewd Operator by turns, then the other two. Medians, with the range.
 

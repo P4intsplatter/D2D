@@ -21,6 +21,10 @@ Items that are agreed but not scheduled. Move an item into the plan when it is p
 
 ## C. Game Development
 
+**Crafts** (all seven are in, 2 Jan 2027)
+
+- Art for the 63 pieces, by the owner: `art/craft_<id>.webp`, `"art": true` in `data/crafts.json` and a line in `sw.js`. Inventory and Home then show it
+
 **Suggested order (Milestone 9, Build the Town)**
 
 - First, on its own: make population and economy saved, living values instead of a formula, running to 1890. Measure that before adding anything.

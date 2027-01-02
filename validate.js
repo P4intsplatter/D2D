@@ -247,6 +247,24 @@ for (const s of skills) {
   for (const b of s.boons || []) if (!b.id || !b.name || !(b.per_level > 0) || !['+%', '-%', '+'].includes(b.show)) err(`${w}.${b.id}: a boon needs a name, per_level > 0 and show (+%, -% or +)`);
 }
 
+// crafts
+{
+  const c = load('crafts'), pieces = new Set();
+  for (const k of ['unlock_level', 'hours', 'material_chance', 'repeat', 'repeat_least', 'forget_days']) if (!(c[k] > 0)) err(`crafts: ${k} must be > 0`);
+  if (c.branches.map((b) => b.id).join() !== 'hands,art,finds') err('crafts: the branches are hands, art and finds');
+  for (const b of c.branches) if (!b.name || !b.what || !(b.per_level > 0) || b.max_level !== 3 || !['+%', '-%'].includes(b.show)) err(`crafts.${b.id}: needs a name, what, per_level > 0, max_level 3 and show`);
+  for (const x of c.crafts) {
+    if (!x.id || !x.name || !x.text || !x.free) err(`crafts.${x.id}: needs a name, a text and free`);
+    for (const k of ['plain', 'scraps', 'materials']) if (!Array.isArray(x[k]) || !x[k].length) err(`crafts.${x.id}: needs ${k}`);
+    for (const p of [...x.plain, ...x.scraps, ...x.materials]) {
+      if (!p.id || pieces.has(p.id) || !p.name || !(p.worth > 0)) err(`crafts.${x.id}.${p.id}: a piece needs an id of its own, a name and a worth`);
+      pieces.add(p.id);
+      if (p.art && !exists(ART.craft(p.id))) err(`crafts.${p.id}: missing ${ART.craft(p.id)}`);
+    }
+    for (const m of x.materials) if (!goodIds.has(m.good)) err(`crafts.${x.id}: unknown good ${m.good}`);
+  }
+}
+
 // art that every build needs
 const needed = ['art/icon_192.png', 'art/icon_512.png', 'art/ui_panel.png',
   ...['camp', 'bust', 'normal', 'boom', 'city', 'hub'].map((t) => ART.town(t)),
@@ -385,7 +403,7 @@ else {
   for (const k of ['saw', 'paper', 'looked', 'nothing', 'unknown', 'over', 'not_so', 'too_late']) blanks(`rumors.verdict.${k}`, ru.verdict[k], k === 'looked' ? ['date'] : []);
   const jr = load('journal'), main = fs.readFileSync(new URL('./src/main.js', import.meta.url), 'utf8');
   blanks('journal.heading.in_town', jr.heading.in_town, ['date', 'town']); blanks('journal.heading.on_road', jr.heading.on_road, ['date']);
-  const MAY = { arrived: 'wagon town worn', arrived_worn: 'wagon town worn', left: 'wagon to', held: 'wagon to why', turned: 'wagon to', hands: 'wagon money', packed: 'wagon bundles to', sold: 'count goods money town', bought: 'count goods money town', sundries: 'bundles money', hat: 'item money town', outfit: 'item money town', gave_up: 'title', ambush: '', delayed: 'what hours', deserted_one: 'count town', deserted_many: 'count town', letter: 'from town', harvest: 'town goods', barn_full: 'town', saloon: 'town money takings', soap: 'paid back', soap_nothing: 'paid back', wagon_bought: 'wagon town', wagon_sold: 'wagon town' };
+  const MAY = { arrived: 'wagon town worn', arrived_worn: 'wagon town worn', left: 'wagon to', held: 'wagon to why', turned: 'wagon to', hands: 'wagon money', packed: 'wagon bundles to', sold: 'count goods money town', bought: 'count goods money town', sundries: 'bundles money', hat: 'item money town', outfit: 'item money town', gave_up: 'title', ambush: '', delayed: 'what hours', deserted_one: 'count town', deserted_many: 'count town', letter: 'from town', harvest: 'town goods', barn_full: 'town', saloon: 'town money takings', crafted: 'items', craft_sold: 'item money', crafts_sold: 'count money', crafts_open: '', craft_learned: 'craft', soap: 'paid back', soap_nothing: 'paid back', wagon_bought: 'wagon town', wagon_sold: 'wagon town' };
   const lines = { ...jr.daybook, ...jr.fame };
   for (const [k, may] of Object.entries(MAY)) { if (!lines[k]) err(`journal: no line for ${k}`); else blanks(`journal.${k}`, lines[k], may.split(' ')); if (!main.includes(`'${k}'`)) err(`journal.${k}: src/main.js does not use it`); }
   for (const k of Object.keys(lines)) if (!(k in MAY)) err(`journal.${k}: nothing uses this line`);

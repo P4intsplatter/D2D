@@ -5,6 +5,7 @@
 //            guardQuote(uid) -> {guards,slots,cost,canHire,reason}, hireGuard(uid) -> {ok, cost?, error?},
 //            moneyPartners(uid) -> [{uid,cash}], transferMoney(from,to,amount) -> {ok,error?},
 //            openFreight(uid), sellQuote(uid) -> {ok,value,reason,receivers}, sellWagon(uid,toUid) -> {ok,value,carried,receiver,error?}
+//            craftOf(uid), setCraft(uid, id), setCraftMaterial(uid, good)
 import { money, lbs, num, durH, pretty, ART } from './fmt.js';
 import { toast } from './dialog.js';
 
@@ -43,6 +44,8 @@ export function mount(rootEl, state, a) {
     else if (b.dataset.moneyfor) { openMoney(b.dataset.moneyfor); return; }
     else if (b.dataset.use) { confirmSell = null; api.setActiveWagon(b.dataset.use); }
     else if (b.dataset.cargo) { if (!open.delete(b.dataset.cargo)) open.add(b.dataset.cargo); }
+    else if (b.dataset.craftset !== undefined) { const r = api.setCraft(b.dataset.craftfor, b.dataset.craftset || null); if (!r.ok) toast(r.error); }
+    else if (b.dataset.craftmat !== undefined) { const r = api.setCraftMaterial(b.dataset.craftfor, b.dataset.craftmat || null); if (!r.ok) toast(r.error); }
     else if (b.dataset.hire) {
       const r = api.hireGuard(b.dataset.hire);
       note = r.ok ? { text: `Guard hired for ${money(r.cost)}.`, good: true } : { text: r.error || 'Could not hire a guard.', good: false };
@@ -90,6 +93,20 @@ function cargoRows(w) {
   return `<button class="fl-fold" data-cargo="${w.uid}" aria-expanded="${shown}">Cargo: ${goods.length} ${goods.length === 1 ? 'good' : 'goods'}</button>${rows.join('')}`;
 }
 
+// What is made on this wagon while it travels. Picked in town, and it stays until it is changed.
+function craftBox(w) {
+  const c = api.craftOf(w.uid); if (!c) return '';
+  const off = c.inTown ? '' : 'disabled', tog = (key, id, label, on) => `<button class="tog" data-craftfor="${w.uid}" data-${key}="${id}" aria-pressed="${on}" ${off}>${label}</button>`;
+  const mat = c.materials && c.materials.find((m) => m.good === c.material), name = (m) => (api.data.goods.find((g) => g.id === m.good) || {}).name;
+  const free = (c.crafts.find((x) => x.id === c.craft) || {}).free;
+  const done = c.ready ? `${c.ready} ${c.ready === 1 ? 'piece' : 'pieces'} finished, to unpack in town. ` : '';
+  return `<div class="fl-craft"><small>Craft on the road</small>
+    <div class="togs" role="group" aria-label="Craft on the road">${tog('craftset', '', 'None', !c.craft)}${c.crafts.map((x) => tog('craftset', x.id, x.name, x.id === c.craft)).join('')}</div>
+    ${c.craft ? `<small>${done}Next piece ${Math.floor(c.pct * 100)}% done.${c.inTown ? '' : ' Can be changed in town.'}</small>` : ''}
+    ${c.materials ? `<small>Made from</small><div class="togs" role="group" aria-label="Made from">${tog('craftmat', '', free, !mat)}${c.materials.map((m) => tog('craftmat', m.good, `${name(m)} (${num(m.n)})`, mat === m)).join('')}</div>
+      <small>${!mat ? 'This costs nothing. Goods from your warehouse give a better chance of a rare piece.' : mat.n ? `Each piece uses up one from the warehouse, and may become a rare ${mat.name.charAt(0).toLowerCase()}${mat.name.slice(1)}.` : 'None left in the warehouse. The work goes on without, with the usual chance of a rare piece.'}</small>` : ''}</div>`;
+}
+
 function render() {
   if (!root) return;
   const active = api.activeWagon();
@@ -115,7 +132,7 @@ function render() {
       <small>${where} | Condition ${num(q ? q.hp : w.hp)}/${num(q ? q.max : w.hp)} | Guards ${w.guards}/${slots}</small>
       <div class="cap" role="img" aria-label="Load ${lbs(load)} of ${lbs(cap)}"><i style="width:${Math.min(100, load / cap * 100)}%"></i></div>
       <small>Load ${lbs(load)} of ${lbs(cap)}${Number.isFinite(api.volumeFor(w.uid)) ? ` | ${num(api.cargoVolume(w.uid))} of ${num(api.volumeFor(w.uid))} cu ft` : ''}</small>
-      <small class="cash-line">Money on this wagon: <b>${money(w.cash || 0)}</b> | Wages and feed: ${money(Math.round(api.upkeep(w.uid).total * 100) / 100)} a day${api.owed(w.uid) > 0 ? ` | <b class="neg">Owed: ${money(api.owed(w.uid))}</b>` : ''}</small>${hire}${acts}${cargoRows(w)}</section>`;
+      <small class="cash-line">Money on this wagon: <b>${money(w.cash || 0)}</b> | Wages and feed: ${money(Math.round(api.upkeep(w.uid).total * 100) / 100)} a day${api.owed(w.uid) > 0 ? ` | <b class="neg">Owed: ${money(api.owed(w.uid))}</b>` : ''}</small>${hire}${acts}${craftBox(w)}${cargoRows(w)}</section>`;
   }).join('') || '<p class="empty">You have no wagons.</p>';
 
   const shop = api.data.wagons.map(t => {

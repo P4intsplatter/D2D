@@ -8,7 +8,12 @@
   - **Sharpshooter** (was Marksmanship): sights half as slow again in a shootout, 60 more crew health, guns and cartridges 30% cheaper, and in **Take Cover** a 30% chance each turn of an extra shot before they answer.
   - A town never pays more than 95% of what it charges you. A good hat helps up to that line.
   - Older saves get their points: two for each level, or one for each skill level they had if that is more. The Journal says how many.
-- **Saves:** `state.skills` is gone; `state.ranks` and `state.extraPoints` are new.
+- **Crafts.** From level 5 you can learn crafts with skill points, and make things while you travel: Needlework, Carving, Tinkering, Photography, Sketching, Trail Writing and Songs.
+  - Three branches, 3 levels each: **Quick Hands** (each piece 10% faster), **Artistry** (each worth 40% more) and **Rare Finds** (5% more chance of a rare piece).
+  - The craft is a setting of each wagon, under Freight. It is changed in town and stays until then. A piece takes two weeks on the road and is unpacked on arrival.
+  - With a warehouse, a wagon can use goods from it, three kinds for each craft (cedar for Carving, kerosene for Photography, whiskey for Songs): one for each piece, with a better chance of a rare one.
+  - Pieces take no room. Inventory sells them, each of a kind for less than the last in that town, or keeps them in the **Collection**, which Home lists. There are 63 kinds.
+- **Saves:** `state.skills` is gone; `state.ranks`, `state.extraPoints`, `state.crafts`, `state.trunk`, `state.collection`, `state.craftSold` and `craft`, `craftMat`, `craftWork` on a wagon are new.
 - **The Journal reads like your own notes.** Over each entry is only the day and the town, written once for all that belongs there, and a rumor says who told it: "Barkeep says they're paying extra for Picks & Shovels in Pueblo." The words are in `data/rumors.json` and `data/journal.json`.
 - **Rumors say what proved them.** Only your own visit or a printed headline proves a rumor of an event: "Saw it myself." or "The paper confirmed it." It could be marked true although the paper had left the event out. If you visit and find nothing yet, the day is noted.
 - **Rumors worth riding after.** What a rumor tells of begins within 5 days (it was up to 15) and lasts about 16, so it is usually on when you get there. Talk can also be of something that has begun and that you have not read about. A true tip that a town pays extra is for a price that will last another week at least.

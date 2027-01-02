@@ -1,5 +1,6 @@
 // Shared UI helpers.
 export const ART = {
+  craft: (id) => `art/craft_${id}.webp`, // only for pieces with "art": true in data/crafts.json
   wagon: 'art/wagon.webp', // your wagons on the map: seven frames in one picture (wagon_sprite.js)
   frame: { corner: 'art/map_frame_corner.webp', edge: 'art/map_frame_edge.webp', paper: 'art/map_paper.webp' }, // around the map (map_frame.js)
   town: name => `art/town_${name}.webp`, // on the map: camp, bust, normal, boom, city, hub (status.js iconOf)
