@@ -80,6 +80,6 @@ export function meet(state, uid, e, hour, rng) {
   if (kind === 'train' && quiet.includes(line)) return { kind: 'quiet', text: line, rumor: null, ups: [] };
   const near = TOWNS.filter((t) => world.isActive(state, t.id)).sort((a, b) => miles([a.lon, a.lat], point) - miles([b.lon, b.lat], point))[0];
   const camp = kind === 'camp';
-  const rumor = rumors.hear(state, null, hour, rng, { near: near && near.id, reliable: camp, worn: w.clothes, src: camp ? nation.source : 'A wagon train on the road' });
+  const rumor = rumors.hear(state, null, hour, rng, { near: near && near.id, reliable: camp, worn: w.clothes, src: camp ? nation.source : null });
   return { kind, text: rumor ? `${line} ${camp ? 'They share' : 'They pass on'} some news (see Rumors).` : line, rumor, ups: [] };
 }

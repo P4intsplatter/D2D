@@ -56,7 +56,7 @@ import * as install from './ui/install.js';
 import { createAudio } from './ui/audio.js';
 import * as combatUi from './ui/combat_ui.js';
 
-const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes', 'specialties', 'locales', 'hats', 'clothes', 'happenings', 'history', 'rumors', 'encounters', 'home'];
+const DATA_FILES = ['towns', 'goods', 'economy', 'wagons', 'events', 'contracts', 'skills', 'flavor', 'mishaps', 'roads', 'road_attrs', 'road_rules', 'road_dangers', 'road_passes', 'specialties', 'locales', 'hats', 'clothes', 'happenings', 'history', 'rumors', 'journal', 'encounters', 'home'];
 const SAVE_KEY = stateMod.STORAGE_KEY;
 const BACKUP_KEY = 'dtd_save_backup';
 const DEVICE_KEY = 'dtd_device_id';
@@ -179,9 +179,16 @@ function skillName(id) {
   return sk ? sk.name : id;
 }
 
+/** Write in the Journal. town: where it happened, by id; null on the road. */
+const jot = (kind, text, town = null) => news.add(state, state.clock.hour, kind, text, town);
+const whereIs = (w) => (w && !w.trip && w.location) || null;
+const townName = (id) => (townById(id) ? townById(id).name : id);
+const dollars = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
+const bundles = (n) => `${n} ${n === 1 ? 'bundle' : 'bundles'}`;
+
 // Level-ups go in the Journal, under Fame. `ups` comes from awards.js.
-function logLevels(ups) {
-  news.add(state, state.clock.hour, 'level', awards.describe(ups || [], skillName));
+function logLevels(ups, town = whereIs(activeWagonOf())) {
+  jot('level', awards.describe(ups || [], skillName), town);
 }
 
 // ---------- api for UI modules ----------
@@ -278,6 +285,7 @@ function buildApi() {
     letters: () => home.letters(state),
     openJournal(section) { newsUi.open(section); hud.showTab('news'); updateUi(); },
     dateOf: (h) => formatDate(h),
+    journalHead: (h, townId) => news.heading(formatDate(h).replace(/, \d+$/, ''), townId ? townName(townId) : ''), // over an entry: the day, without the year, and the town
     setActiveWagon(uid) {
       if (wagonByUid(uid)) activeUid = uid;
       updateUi();
@@ -326,7 +334,7 @@ function buildApi() {
     wearHat(uid, hatId) { const r = friendly(hats.wear(state, uid, hatId)); updateUi(); return r; },
     buyHat(uid, hatId) {
       const r = friendly(hats.buy(state, uid, hatId));
-      if (r.ok) { audio.play('cash'); news.add(state, state.clock.hour, 'trade', `Bought a ${hats.def(hatId).name} for $${r.price} in ${townById(wagonByUid(uid).location).name}.`); }
+      if (r.ok) { audio.play('cash'); const at = whereIs(wagonByUid(uid)); jot('trade', news.line('hat', { item: hats.def(hatId).name, money: dollars(r.price), town: townName(at) }), at); }
       updateUi();
       return r;
     },
@@ -336,7 +344,7 @@ function buildApi() {
     wearClothes(uid, id) { const r = friendly(clothes.wear(state, uid, id)); updateUi(); return r; },
     buyClothes(uid, id) {
       const r = friendly(clothes.buy(state, uid, id));
-      if (r.ok) { audio.play('cash'); news.add(state, state.clock.hour, 'trade', `Bought a new outfit, ${clothes.def(id).name}, for $${r.price} in ${townById(wagonByUid(uid).location).name}.`); }
+      if (r.ok) { audio.play('cash'); const at = whereIs(wagonByUid(uid)); jot('trade', news.line('outfit', { item: clothes.def(id).name, money: dollars(r.price), town: townName(at) }), at); }
       updateUi();
       return r;
     },
@@ -351,7 +359,7 @@ function buildApi() {
       if (!r.ok) return { ok: false, error: r.reason === 'wagon_full' ? `Your ${wagonLabel(w)} has no room for it.` : 'That cannot be traded.' };
       let moved = 1;
       while (moved < n && economy.grantUnit(w, goodId).ok) moved++;
-      news.add(state, state.clock.hour, 'trade', `${typeof note === 'function' ? note(moved) : note} ${moved > 1 ? 'They are' : 'It is'} loaded on your ${wagonLabel(w)}.`);
+      jot('trade', `${typeof note === 'function' ? note(moved) : note} ${moved > 1 ? 'They are' : 'It is'} loaded on your ${wagonLabel(w)}.`, whereIs(w));
       updateUi();
       return { ok: true, wagon: wagonLabel(w), moved };
     },
@@ -401,7 +409,7 @@ function buildApi() {
     reroute(uid, toId, kind = routeKindFor(uid, toId)) {
       const r = sim.reroute(state, uid, toId, kind);
       if (r.ok) { routeChoice = null; setOff(); }
-      if (r.ok) news.add(state, state.clock.hour, 'trail', `${wagonLabel(wagonByUid(uid))} turned toward ${townById(toId).name}.`);
+      if (r.ok) jot('trail', news.line('turned', { wagon: wagonLabel(wagonByUid(uid)), to: townName(toId) }));
       updateUi();
       return friendly(r);
     },
@@ -426,7 +434,7 @@ function buildApi() {
     sundries: (uid) => loading.sundries(wagonByUid(uid)),
     sellSundries(uid) {
       const r = friendly(loading.sellSundries(state, uid));
-      if (r.ok) { audio.play('cash'); news.add(state, state.clock.hour, 'trade', `Sold ${r.bundles} ${r.bundles === 1 ? 'bundle' : 'bundles'} of sundries for $${r.money.toLocaleString()}.`); }
+      if (r.ok) { audio.play('cash'); jot('trade', news.line('sundries', { bundles: bundles(r.bundles), money: dollars(r.money) }), whereIs(wagonByUid(uid))); }
       updateUi();
       return r;
     },
@@ -467,7 +475,7 @@ function buildApi() {
         return { ok: false, error: msg };
       }
       audio.play('cash');
-      news.add(state, state.clock.hour, 'fleet', `Bought a ${t ? t.name : 'wagon'} in ${townById(buyer.location).name}.`);
+      jot('fleet', news.line('wagon_bought', { wagon: t ? t.name : 'wagon', town: townName(buyer.location) }), buyer.location);
       updateUi();
       return { ok: true, uid: r.uid, name: t ? t.name : '' };
     },
@@ -502,7 +510,7 @@ function buildApi() {
       if (r.ok) {
         r.text = r.step.done.replace('{town}', townById(r.town).name);
         audio.play('cash');
-        news.add(state, state.clock.hour, 'home', r.text);
+        jot('home', r.text, r.town);
         press.look(state); // the wagon is in town, so what the gift did is known at once
         save();
       }
@@ -540,7 +548,7 @@ function buildApi() {
       }
       if (activeUid === uid) activeUid = r.receiver;
       audio.play('cash');
-      news.add(state, state.clock.hour, 'fleet', `Sold your ${what} in ${townById(where).name}.`);
+      jot('fleet', news.line('wagon_sold', { wagon: what, town: townName(where) }), where);
       updateUi();
       return r;
     },
@@ -558,7 +566,7 @@ function buildApi() {
         const r = contracts.deliver(state, w.uid, id, state.clock.hour);
         if (r.ok) {
           economy.settleHerd(w); // room for an animal that ran alongside
-          logLevels(awards.forDelivery(state, r.reward));
+          logLevels(awards.forDelivery(state, r.reward), whereIs(w));
           audio.play('cash');
           toast(r.thanks); // whoever ordered it
           updateUi();
@@ -572,7 +580,7 @@ function buildApi() {
     },
     giveUpContract(id) {
       const r = contracts.giveUp(state, id);
-      if (r.ok) { news.add(state, state.clock.hour, 'trade', `Gave up a contract: ${r.title}.`); save(); }
+      if (r.ok) { jot('trade', news.line('gave_up', { title: r.title }), whereIs(activeWagonOf())); save(); }
       updateUi();
       return r;
     },
@@ -699,7 +707,7 @@ function buildApi() {
       const res = combat.resolve(state, cs.wagonUid, cs);
       const xp = awards.combatXp(cs.status, cs.outlawStrength);
       const ups = awards.forCombat(state, cs.status, cs.outlawStrength);
-      logLevels(ups);
+      logLevels(ups, null);
       delete state.fight;
       save();
       if (res.lootCash) audio.play('cash');
@@ -735,11 +743,11 @@ function leave(uid, toId, how, kind) {
   const r = friendly(sim.depart(state, uid, toId, kind, how));
   if (r.ok) {
     routeChoice = null;
-    const w = wagonByUid(uid), to = townById(toId).name;
+    const w = wagonByUid(uid), to = townName(toId), from = w.trip ? w.trip.from : whereIs(w);
     if (waiting && waiting.uid === uid) waiting = null;
     setOff(); // the journey starts at once: time runs until a wagon arrives
-    if (r.fee) news.add(state, state.clock.hour, 'trade', `Hired hands loaded your ${wagonLabel(w)} for $${r.fee.toLocaleString()}.`);
-    if (how === 'packed') news.add(state, state.clock.hour, 'trade', `You packed your ${wagonLabel(w)} well: ${r.bundles} ${r.bundles === 1 ? 'bundle' : 'bundles'} of sundries aboard for ${to}.`);
+    if (r.fee) jot('trade', news.line('hands', { wagon: wagonLabel(w), money: dollars(r.fee) }), from);
+    if (how === 'packed') jot('trade', news.line('packed', { wagon: wagonLabel(w), bundles: bundles(r.bundles), to }), from);
   }
   updateUi();
   return r;
@@ -749,7 +757,7 @@ function leave(uid, toId, how, kind) {
 function startFight(uid, strength, ground, gang) {
   audio.play('gunshot'); // the ambush
   state.fight = { ...combat.startCombat(state, uid, strength), ...(ground ? { ground } : {}), ...(gang ? { gang } : {}) };
-  news.add(state, state.clock.hour, 'trail', 'Outlaws ambushed a wagon on the trail.');
+  jot('trail', news.line('ambush'));
   save();
 }
 
@@ -771,14 +779,13 @@ const NEXT_TOAST_MS = TOAST_MS + 400; // one message after another: the first ha
 
 // What the engine tells us happened while the clock ran (see sim.js notices).
 function handleNotices(notices) {
-  const log = (kind, text) => news.add(state, state.clock.hour, kind, text);
   const lost = (a) => notices.some((x) => x.type === 'stock_lost' && x.uid === a.uid); // did that wagon lose an animal? One more message, then
   for (const n of notices) {
     if (n.type === 'arrival') {
       const aw = wagonByUid(n.uid);
       const wornPct = aw && n.worn > 0 ? Math.round((100 * n.worn) / repair.maxHp(aw)) : 0;
-      log('arrival', `${aw ? wagonLabel(aw) : 'A wagon'} reached ${townById(n.to) ? townById(n.to).name : n.to}.${wornPct >= 1 ? ` The road wore it ${wornPct}%.` : ''}`);
-      logLevels(n.ups);
+      jot('arrival', news.line(wornPct >= 1 ? 'arrived_worn' : 'arrived', { wagon: aw ? wagonLabel(aw) : 'A wagon', town: townName(n.to), worn: wornPct }), n.to);
+      logLevels(n.ups, n.to);
       stopClock(); // the player gets their bearings: read the news, look over the town
       const place = townById(n.to) ? townById(n.to).name : n.to;
       if (saloonUi.isOpen()) saloonUi.notify(`Arrived in ${place}. The clock has stopped.`);
@@ -792,53 +799,50 @@ function handleNotices(notices) {
         hud.showTab('town');
       }
     } else if (n.type === 'stock_lost') {
-      log('trail', n.text);
+      jot('trail', n.text);
       setTimeout(() => tell(n.text), NEXT_TOAST_MS);
     } else if (n.type === 'gift') { // a secret outfit (clothes.js)
-      log('trail', clothes.def(n.id).gift);
+      jot('trail', clothes.def(n.id).gift);
       const came = notices.find((x) => x.type === 'arrival'); // after the arrival's own messages, and a letter's
       setTimeout(() => tell('An old gaucho gave you a gift. Look at your clothes.'), (1 + Boolean(came && came.changed) + notices.filter((x) => x.type === 'letter').length) * NEXT_TOAST_MS);
     } else if (n.type === 'letter') {
       const l = home.letterDef(n.id);
-      log('letter', `A letter from ${l.from.toLowerCase()} was waiting in ${townById(n.town).name}.`);
+      jot('letter', news.line('letter', { from: l.from.toLowerCase(), town: townName(n.town) }), n.town);
       const came = notices.find((x) => x.type === 'arrival'); // let the arrival's own messages finish first
       setTimeout(() => tell('A letter from home. It is in your Journal.'), came ? (1 + Boolean(came.changed) + lost(came)) * NEXT_TOAST_MS : 0);
     } else if (n.type === 'home_stage') {
-      log('home', n.text.replace('{town}', townById(n.town).name));
+      jot('home', n.text.replace('{town}', townName(n.town)), n.town);
     } else if (n.type === 'home_month') {
-      const where = townById(n.town).name;
-      if (n.crop && Object.keys(n.crop).length) log('trade', `The homestead in ${where} brought in ${goodsList(n.crop)}.`);
-      if (n.full) log('trade', `The barn in ${where} is full. The rest of the harvest was lost.`);
-      if (n.money) log('trade', `The saloon in ${where} earned $${n.money.toLocaleString('en-US')}: ${n.takings.map((t) => `$${t.money.toLocaleString('en-US')} ${t.name}`).join(', ')}.`);
+      const town = townName(n.town);
+      if (n.crop && Object.keys(n.crop).length) jot('trade', news.line('harvest', { town, goods: goodsList(n.crop) }), n.town);
+      if (n.full) jot('trade', news.line('barn_full', { town }), n.town);
+      if (n.money) jot('trade', news.line('saloon', { town, money: dollars(n.money), takings: n.takings.map((t) => `${dollars(t.money)} ${t.name}`).join(', ') }), n.town);
     } else if (n.type === 'left') {
-      log('trail', `${wagonLabel(wagonByUid(n.uid))} is loaded and has left for ${townById(n.to).name}.`);
+      const w = wagonByUid(n.uid);
+      jot('trail', news.line('left', { wagon: wagonLabel(w), to: townName(n.to) }), w.trip ? w.trip.from : whereIs(w));
     } else if (n.type === 'held') {
-      log('trail', `${wagonLabel(wagonByUid(n.uid))} is loaded but could not leave for ${townById(n.to).name}. ${friendly(n.result).error || ''}`);
+      const w = wagonByUid(n.uid);
+      jot('trail', news.line('held', { wagon: wagonLabel(w), to: townName(n.to), why: friendly(n.result).error || '' }), whereIs(w));
       stopClock();
       say(`Could not leave for ${townById(n.to).name}. ${friendly(n.result).error || ''}`);
       api.waitFor(n.uid, n.to);
     } else if (n.type === 'event') {
       const msg = flavorEvent(n.messageId) || n.log || n.name;
-      log('trail', n.delayH > 0 ? `${msg} Delayed ${n.delayH} hours.` : msg);
+      jot('trail', n.delayH > 0 ? news.line('delayed', { what: msg, hours: n.delayH }) : msg);
     } else if (n.type === 'mishap') {
-      log('trail', n.text);
+      jot('trail', n.text);
     } else if (n.type === 'desertion') {
-      const town = townById(n.town);
-      const msg = `${n.count === 1 ? 'A guard' : n.count + ' guards'} deserted for the gold fields at ${town ? town.name : n.town}.`;
-      log('crew', msg);
+      jot('crew', news.line(n.count === 1 ? 'deserted_one' : 'deserted_many', { count: n.count, town: townName(n.town) }), n.town);
     } else if (n.type === 'encounter') {
-      log(n.kind === 'landmark' ? 'sight' : 'trail', n.text);
-      logLevels(n.ups);
+      jot(n.kind === 'landmark' ? 'sight' : 'trail', n.text);
+      logLevels(n.ups, null);
     } else if (n.type === 'xp') {
-      logLevels(n.ups);
+      logLevels(n.ups, whereIs(wagonByUid(n.uid)));
     } else if (n.type === 'job_done') {
       if (n.kind === 'sell') audio.play('cash');
       const w = wagonByUid(n.uid);
       const g = goodById(n.good), nm = g ? g.name : n.good;
-      const money = `$${Math.round(n.money).toLocaleString()}`;
-      const text = n.kind === 'sell' ? `Sold ${n.units} ${nm} for ${money}.`
-        : `Loaded ${n.units} ${nm} for ${money}.`;
-      if (n.units > 0 && w) log('trade', `${text} (${townById(w.location) ? townById(w.location).name : ''})`);
+      if (n.units > 0 && w) jot('trade', news.line(n.kind === 'sell' ? 'sold' : 'bought', { count: n.units, goods: nm, money: dollars(n.money), town: townName(w.location) }), whereIs(w));
     } else if (n.type === 'combat') {
       startFight(n.uid, n.strength, n.ground, n.gang);
       if (saloonUi.isOpen()) saloonUi.notify('Outlaws! Time has stopped. Leave the game to face them.'); // the fight is behind the game
@@ -951,7 +955,7 @@ function holdAtStart() {
 // closed, and when a save is opened that was made in the middle of a round.
 function soapHome() {
   const r = soap.home(state, activeUid);
-  if (r.ok && r.out > 0) news.add(state, state.clock.hour, 'trade', `Put $${r.out} in Soapy Smith's soap and came away with ${r.back ? `$${r.back}` : 'nothing but soap'}.`);
+  if (r.ok && r.out > 0) jot('trade', news.line(r.back ? 'soap' : 'soap_nothing', { paid: `$${r.out}`, back: `$${r.back}` }), whereIs(activeWagonOf()));
   return r;
 }
 
@@ -1044,6 +1048,7 @@ async function boot() {
   world.init(data);
   jobs.init(data);
   upkeep.init(data);
+  news.init(data);
   press.init(data);
   rumors.init(data);
   happenings.init(data);

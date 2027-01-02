@@ -7,7 +7,7 @@
 //   Contracts  the ones you have taken (contracts_ui.js); the ribbon is there while you have any
 //   Fame       your own big moments; Daybook: daily business (news.js)
 // The Town panel shows what it says about a town whose prices the player has not seen (heardOf).
-// api needs: headlines(), readAt(), rumors(), rumorRound(), buyRound(), almanac(), journal(section), town, townName, dateOf,
+// api needs: headlines(), readAt(), rumors(), rumorRound(), buyRound(), almanac(), journal(section), town, townName, dateOf, journalHead(hour, town),
 //            letters(), contracts(now), deliverContract(id), giveUpContract(id)
 import { money, num, agoH } from './fmt.js';
 import * as contractsUi from './contracts_ui.js';
@@ -16,7 +16,6 @@ import { makeBook } from './book.js';
 const SECTIONS = [['headlines', 'Headlines'], ['rumors', 'Rumors'], ['almanac', 'Almanac'], ['fame', 'Fame'], ['daybook', 'Daybook'], ['letters', 'Letters'], ['contracts', 'Contracts']];
 const HEAD = { contracts: 'Contracts to deliver' }; // a page heading that is not the ribbon's name
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const RESULT = { true: 'This proved true', false: 'This proved false', old: 'Too long ago to tell' };
 let root, api, book, last = '', want = null, note = '', job = null, N = 0, S; // want: where to open it, a section or '' for the ribbons; job: what came of the last delivery, { text, good }
 
 export function mount(rootEl, state, a) {
@@ -39,15 +38,17 @@ export function open(sec = '') { want = sec; note = ''; job = null; if (root) up
 
 const card = (line, text, extra = '') => `<article class="paper"><small class="dateline">${line}</small><p>${text}</p>${extra}</article>`;
 const empty = (text) => `<p class="empty">${text}</p>`;
-/** Entries written on the ruled page, newest first; a day's date is written once. */
-const written = (list) => { let day = ''; return `<div class="nb-lines">${list.map((x) => { const d = api.dateOf(x.h), html = `<article class="nb-entry">${d === day ? '' : `<small class="dateline">${d}</small>`}<p>${x.t}</p></article>`; day = d; return html; }).join('')}</div>`; };
-
-const rumor = (x) => card(`${api.dateOf(x.h)} | ${x.src}${x.at ? `, ${api.townName(x.at)}` : ''}`, x.t, x.res ? `<small class="nb-res ${x.res}">${RESULT[x.res]}</small>` : '');
+const proved = (x) => (x.mark ? `<small class="nb-res ${x.res || ''}">${x.mark}</small>` : '');
+/** Entries written by hand, newest first. The day and the town are written once, over all that belongs there. */
+function written(list) {
+  const key = (x) => x && `${api.dateOf(x.h)}|${x.at || ''}`;
+  return `<div class="nb-lines">${list.map((x, i) => `<article class="nb-entry${key(x) === key(list[i + 1]) ? '' : ' end'}">${key(x) === key(list[i - 1]) ? '' : `<small class="dateline">${api.journalHead(x.h, x.at)}</small>`}<p>${x.t}</p>${proved(x)}</article>`).join('')}</div>`;
+}
 
 /** Everything read in the papers or heard about a town, with dates, newest first ('' if nothing). */
 export const heardOf = (id) => [
   ...api.headlines().filter((x) => x.town === id).map((x) => ({ h: x.h, html: card(`${api.dateOf(x.h)} | From the paper`, x.t) })),
-  ...api.rumors().filter((x) => x.about === id).map((x) => ({ h: x.h, html: rumor(x) })),
+  ...api.rumors().filter((x) => x.about === id).map((x) => ({ h: x.h, html: card(api.journalHead(x.h, x.at), x.t, proved(x)) })),
 ].sort((a, b) => b.h - a.h).map((x) => x.html).join('');
 
 /** The button for another rumor, also used by the Saloon. */
@@ -65,7 +66,7 @@ const VIEW = {
   },
   rumors() {
     return `<p class="sub">Hearsay. Some of it is even true.</p>${note ? `<p class="note neg" role="status">${note}</p>` : ''}${roundButton(api.rumorRound())}`
-      + (api.rumors().length ? `<div class="nb-lines">${api.rumors().map(rumor).join('')}</div>` : empty('You have heard nothing yet.'));
+      + (api.rumors().length ? written(api.rumors()) : empty('You have heard nothing yet.'));
   },
   almanac() {
     const { passes, melt } = api.almanac();

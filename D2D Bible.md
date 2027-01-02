@@ -115,7 +115,7 @@ There is no clock or pause button. Time passes only when something is happening.
 * Town production, consumption, stock and prices.
 * Spoilage, wages, feed and healing.
 * New contracts and news.
-* Chances for price shocks (3 days), economic events (15–30 days) and town booms or busts (30–60 days).
+* Chances for price shocks (3 days), economic events (14–18 days) and town booms or busts (30–60 days).
 
 ## **Monthly and Seasonal**
 
@@ -211,7 +211,7 @@ Unsold goods stay on the wagon. Only the player's own warehouse, in their home t
 ## **Events**
 
 * **Price shocks:** one good in one town, for 3 days.
-* **Economic events:** a new one about every 6 days, lasting 15–30 days. Shortages raise prices 50–60%; gluts cut them 35%. Rumors can run before the news.
+* **Economic events:** a new one about every 6 days, lasting 14–18 days. Shortages raise prices 50–60%; gluts cut them 35%. Rumors can run before the news.
 * Many shortages also post well-paid contracts in nearby towns that make the goods.
 
 ## **Commodities**

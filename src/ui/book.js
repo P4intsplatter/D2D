@@ -42,7 +42,7 @@ function ribbon(label, w, h, flip) {
 export function makeBook(root, title) {
   root.innerHTML = `<div class="jb" tabindex="0" role="group" aria-label="${title}. The arrow keys turn the pages"><h2 class="sr">${title}</h2><div class="jb-cam">
     <div class="jb-cover"></div><div class="jb-ribbons" role="group" aria-label="Sections"></div><div class="jb-paper l"></div><div class="jb-paper r"></div>
-    <div class="jb-text"><div class="jb-strip"></div></div><button class="jb-back" aria-label="Back to the ribbons"><i></i></button><div class="jb-turn"></div></div></div>`;
+    <div class="jb-text"><div class="jb-strip"></div></div><button class="jb-back" aria-label="Back to the ribbons"><i><b>B</b><b>A</b><b>C</b><b>K</b></i></button><div class="jb-turn"></div></div></div>`;
   const box = root.firstChild, $ = (c) => box.querySelector(c), cam = $('.jb-cam'), strip = $('.jb-strip'), ribbons = $('.jb-ribbons'), turnBox = $('.jb-turn');
   let secs = [], at = { id: '', off: 0 }, reading = false; // the page you are on: a section, and how far into it
   let P = 0, per = 2, phone = false, beside = false, camX = 0, size = '', picked = '', drawn = '', anims = [];
@@ -68,8 +68,10 @@ export function makeBook(root, title) {
     const w = box.clientWidth, h = box.clientHeight, tabs = document.querySelector('#tabs').getBoundingClientRect(), me = box.getBoundingClientRect();
     const top = beside ? tabs.bottom - me.top + 8 : 16, pitch = Math.min(94, (h - top - 10) / secs.length), rh = Math.min(84, pitch + 14), out = Math.round(w * .54);
     const html = secs.map((s, i) => {
-      const on = s.id === sec(at.id).id, over = RIM + LEAVES + 14, long = phone ? out + over + (on ? 48 : 0) : (beside ? w - camX - 2 * P : REACH) + over + (on ? 4 : 0) - 12;
-      return `<button data-sec="${s.id}" aria-label="${s.label}" aria-pressed="${on}" style="--cloth:var(--rb-${s.id});top:${Math.round(top + i * pitch)}px;height:${Math.round(Math.max(pitch, 30))}px;width:${Math.round(long)}px;left:${Math.round(phone ? 4 - out : 2 * P - over - (on ? 4 : 0))}px">${ribbon(s.label, Math.round(long), Math.round(rh), !phone)}</button>`;
+      const on = s.id === sec(at.id).id, over = RIM + LEAVES + 14, long = phone ? out + over : (beside ? w - camX - 2 * P : REACH) + over - 12;
+      // all go under the pages; the one you are in lies on the edges of the leaves, and is cut where the top page begins
+      const cut = !on ? '' : `;clip-path:inset(-20px ${phone ? `${over + 4 - RIM - LEAVES}px -20px -20px` : `-20px -20px ${over - RIM - LEAVES}px`})`;
+      return `<button data-sec="${s.id}" aria-label="${s.label}" aria-pressed="${on}" style="--cloth:var(--rb-${s.id});top:${Math.round(top + i * pitch)}px;height:${Math.round(Math.max(pitch, 30))}px;width:${Math.round(long)}px;left:${Math.round(phone ? 4 - out : 2 * P - over)}px${cut}">${ribbon(s.label, Math.round(long), Math.round(rh), !phone)}</button>`;
     }).join('');
     if (html !== drawn) ribbons.innerHTML = drawn = html;
   }

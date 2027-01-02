@@ -1,0 +1,33 @@
+{
+  "note": "The lines over the entries in the Journal, and what is written in its Daybook and under Fame (src/news.js line, used in src/main.js). Each { } is filled in by the game: a line may leave one out, but can only use the ones it has here. Amounts of money come with their $. Entries already written keep their old words.",
+  "heading": { "in_town": "{date}, {town}", "on_road": "{date}" },
+  "daybook": {
+    "arrived": "{wagon} reached {town}.",
+    "arrived_worn": "{wagon} reached {town}. The road wore it {worn}%.",
+    "left": "{wagon} is loaded and has left for {to}.",
+    "held": "{wagon} is loaded but could not leave for {to}. {why}",
+    "turned": "{wagon} turned toward {to}.",
+    "hands": "Hired hands loaded your {wagon} for {money}.",
+    "packed": "You packed your {wagon} well: {bundles} of sundries aboard for {to}.",
+    "sold": "Sold {count} {goods} for {money}. ({town})",
+    "bought": "Loaded {count} {goods} for {money}. ({town})",
+    "sundries": "Sold {bundles} of sundries for {money}.",
+    "hat": "Bought a {item} for {money} in {town}.",
+    "outfit": "Bought a new outfit, {item}, for {money} in {town}.",
+    "gave_up": "Gave up a contract: {title}.",
+    "ambush": "Outlaws ambushed a wagon on the trail.",
+    "delayed": "{what} Delayed {hours} hours.",
+    "deserted_one": "A guard deserted for the gold fields at {town}.",
+    "deserted_many": "{count} guards deserted for the gold fields at {town}.",
+    "letter": "A letter from {from} was waiting in {town}.",
+    "harvest": "The homestead in {town} brought in {goods}.",
+    "barn_full": "The barn in {town} is full. The rest of the harvest was lost.",
+    "saloon": "The saloon in {town} earned {money}: {takings}.",
+    "soap": "Put {paid} in Soapy Smith's soap and came away with {back}.",
+    "soap_nothing": "Put {paid} in Soapy Smith's soap and came away with nothing but soap."
+  },
+  "fame": {
+    "wagon_bought": "Bought a {wagon} in {town}.",
+    "wagon_sold": "Sold your {wagon} in {town}."
+  }
+}

@@ -8,7 +8,7 @@ const seeded = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a
 // 1. The maps: the right size, and room for the wagon.
 for (const [name, land] of Object.entries(LAND)) {
   assert.equal(land.length, ROWS, name);
-  for (const row of land) assert.match(row, new RegExp(`^[.rhwi]{${COLS}}$`), name);
+  for (const row of land) assert.match(row, new RegExp(`^[.rhwic]{${COLS}}$`), name);
 }
 
 // 2. Placing: land, edges and other pieces count; the owner's own layout for the canyon fits.
@@ -19,6 +19,7 @@ for (const [name, land] of Object.entries(LAND)) {
   assert.deepEqual(new Set(newCover({ guards: 1 }).pieces.slice(3).map((p) => p.art)), new Set(['guard', 'sharpshooter']), 'two guards are a man and a woman');
   assert.equal(place(s, 0, 0, 0, 0), false, 'no wagon on a cliff');
   assert.equal(place(s, 3, 2, 6, 0), false, 'nobody in the water');
+  assert.ok([1, 2, 3].every((i) => !place(s, i, 0, 3, 0)), 'nobody on the edge of a cliff');
   assert.equal(place(s, 0, 4, 11, 0), false, 'not off the map');
   assert.equal(begin(s), false, 'not before all is placed');
   assert.ok(place(s, 0, 4, 4, 0) && place(s, 1, 6, 3, 1) && place(s, 2, 7, 10, 1) && place(s, 3, 0, 6, 0));

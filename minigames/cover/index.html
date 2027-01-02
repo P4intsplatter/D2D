@@ -9,7 +9,7 @@
 @font-face { font-family: 'EB Garamond'; src: url(../../fonts/EBGaramond-Bold.woff2) format('woff2'); font-weight: 700; font-display: swap; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; background: #241812; overflow: hidden; }
+html, body { margin: 0; height: 100%; background: #241812; overflow: hidden; overscroll-behavior: none; touch-action: none; /* or the browser takes a drag for itself, as it did with pieces out of the tray */ }
 body { font: 17px/1.3 'EB Garamond', Georgia, serif; color: #2a2119; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 #game { position: absolute; background: #E7DDC7; }
 button { font: 700 17px 'EB Garamond', Georgia, serif; background: linear-gradient(#CDB684, #AD925C); color: #33281C; border: 1px solid #6B5632; border-radius: 4px; box-shadow: inset 0 1px 0 #fff6d899, 0 2px 4px #4a362466; padding: 6px 14px; min-height: 40px; cursor: pointer; }
@@ -25,7 +25,7 @@ button:disabled { opacity: .38; cursor: default; }
 #tray .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 #ready { min-width: 174px; }
 #strip { position: absolute; left: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 8px; font-weight: 700; color: #7d1a12; background: linear-gradient(#F3EBD8, #E2D6BC); border: solid #5b4630; border-width: 1px 0; box-shadow: 0 1px 5px #0007; z-index: 1; line-height: 1.1; }
-#map { position: absolute; left: 0; background: url(art/canyon.webp) 0 0 / 100% 100%; touch-action: none; clip-path: inset(-14px 0 0 0); /* a rifle in the top row may reach a little over the strip */ }
+#map { position: absolute; left: 0; background: url(art/canyon.webp) 0 0 / 100% 100%; clip-path: inset(-14px 0 0 0); /* a rifle in the top row may reach a little over the strip */ }
 .mountain #map { background-image: url(art/mountain.webp); }
 .mountain .sand { background: url(art/mountain.webp) 61% 84% / 375% auto; }
 .plains #map { background-image: url(art/plains.webp); }
@@ -148,7 +148,7 @@ function fit() {
     + [...LETTERS].map((l, i) => `<span class="label" style="left:${x0 - 26}px;width:26px;top:${2 + i * o}px;height:${o}px">${l}</span>`).join('')
     + Array.from({ length: n }, (_, i) => `<span class="label" style="left:${x0 + i * ow}px;width:${ow}px;top:${2 + o * OUTLAW_ROWS}px;height:${foot}px">${i + 1}</span>`).join('')
     + `<div id="gang" style="left:${x1}px;width:${w - x1 - 4}px;top:2px;height:${topH - 4}px"></div>`;
-  if (DEBUG) { document.querySelectorAll('#lines rect').forEach((r) => r.remove()); $('lines').innerHTML += LAND[s.ground].flatMap((row, y) => [...row].map((l, x) => (l === '.' ? '' : `<rect x="${x}" y="${y}" width="1" height="1" fill="${{ r: '#e0a100', h: '#a8231a', w: '#1c5fa8', i: '#37c8d8' }[l]}" opacity=".45"/>`))).join(''); }
+  if (DEBUG) { document.querySelectorAll('#lines rect').forEach((r) => r.remove()); $('lines').innerHTML += LAND[s.ground].flatMap((row, y) => [...row].map((l, x) => (l === '.' ? '' : `<rect x="${x}" y="${y}" width="1" height="1" fill="${{ r: '#e0a100', h: '#a8231a', w: '#1c5fa8', i: '#37c8d8', c: '#000' }[l]}" opacity=".45"/>`))).join(''); }
   $('numbers').style.gridTemplateColumns = `repeat(${n}, 1fr)`;
   draw();
 }
@@ -347,7 +347,7 @@ function finish() {
 const back = document.createElement('button'); back.id = 'back'; back.type = 'button'; back.textContent = IN_GAME ? 'Continue' : 'Play again'; back.hidden = true; back.style.cssText = 'position:absolute;right:8px;bottom:8px;z-index:9';
 back.onclick = () => { back.hidden = true; if (IN_GAME) act('leave'); else $('card').hidden = false; }; $('game').append(back);
 addEventListener('resize', () => { if (s) fit(); });
-const how = () => `<h1>Take Cover</h1><p>Hide your wagon, barrels, crates and guards, then find the outlaws before they find you.</p><ul><li><b>Place:</b> you have ${SECONDS} seconds. Drag to move, tap to turn. Guards always face the outlaws. The wagon needs open ground, and only a guard can ${s.ground === 'forest' ? 'climb trees, logs and stumps' : 'climb rocks'}.${s.ground === 'mountain' ? ' The ice holds everything but the wagon.' : ''}</li><li><b>Shoot:</b> one square a turn. A gold square means an outlaw is right next to it.</li><li><b>The gang:</b> they hide in twos behind crates, on two squares side by side. An odd one hides alone.</li><li><b>They shoot back:</b> a pair fires twice, or once when one of them is down. One alone fires once. Never more than ${MAX_SHOTS} shots a turn.</li></ul>`;
+const how = () => `<h1>Take Cover</h1><p>Hide your wagon, barrels, crates and guards, then find the outlaws before they find you.</p><ul><li><b>Place:</b> you have ${SECONDS} seconds. Drag to move, tap to turn. Guards always face the outlaws. The wagon needs open ground, and only a guard can ${s.ground === 'forest' ? 'climb trees, logs and stumps' : 'climb rocks'}.${s.ground === 'mountain' ? ' The ice holds everything but the wagon.' : ''}${LAND[s.ground].some((row) => row.includes('c')) ? ' Nobody can stand on a cliff edge.' : ''}</li><li><b>Shoot:</b> one square a turn. A gold square means an outlaw is right next to it.</li><li><b>The gang:</b> they hide in twos behind crates, on two squares side by side. An odd one hides alone.</li><li><b>They shoot back:</b> a pair fires twice, or once when one of them is down. One alone fires once. Never more than ${MAX_SHOTS} shots a turn.</li></ul>`;
 if (IN_GAME) {
   $('game').hidden = true;
   act('ready').then((r) => {

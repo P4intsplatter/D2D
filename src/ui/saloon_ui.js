@@ -80,7 +80,7 @@ export function mount(root, _state, gameApi) {
     if (e.target.closest('[data-while]')) { api.whileAway(); return; }
     if (e.target.closest('[data-round]')) {
       const r = api.buyRound();
-      note = r.ok ? `<article class="paper"><small class="dateline">${r.item.src}</small><p>${r.item.t}</p></article>` : `<p class="note neg">${r.error}</p>`;
+      note = r.ok ? `<article class="paper"><p>${r.item.t}</p></article>` : `<p class="note neg">${r.error}</p>`;
       update();
       const again = talk.querySelector('[data-round]'); if (again) again.focus({ preventScroll: true });
       return;

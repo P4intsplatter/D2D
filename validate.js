@@ -367,7 +367,8 @@ else {
     for (const x of t.towns || []) if (!towns.some((y) => y.id === x)) err(`${w}: unknown town ${x}`);
     if (!t.tags === !t.towns) err(`${w}: needs tags or towns, not both`);
     if (!months(t.months)) err(`${w}: months must be 1 to 12`);
-    for (const k of ['headline', 'rumor']) if (!/\{town\}/.test(t[k] || '') || !/\{goods\}/.test(t[k] || '')) err(`${w}: ${k} needs {town} and {goods}`);
+    if (!/\{town\}/.test(t.headline || '') || !/\{goods\}/.test(t.headline || '')) err(`${w}: headline needs {town} and {goods}`);
+    if (!ru.event[t.id]) err(`rumors.event: no line for ${t.id}`);
     if (!towns.some((y) => (t.towns ? t.towns.includes(y.id) : (y.tags || []).some((x) => t.tags.includes(x))) && t.goods.some((g) => E[y.id] && E[y.id][g]))) err(`${w}: could never happen`);
   }
   let last = -Infinity;
@@ -376,6 +377,18 @@ else {
     if (back.getUTCMonth() !== m - 1 || y < 1860 || y > 1890 || !t) err(`history: bad entry ${y}-${m}-${d}`);
     if (at < last) err(`history: ${y}-${m}-${d} is out of order`); last = at;
   }
+  // the words of the Journal: whatever is in { } must be something the game fills in
+  const blanks = (w, line, may) => { for (const x of [line].flat()) if (typeof x !== 'string' || !x) err(`${w}: must be a line of text`); else for (const [all] of x.replace(/\{(\w+)\}/g, (a, k) => (may.includes(k) ? '' : a)).matchAll(/[{}]\w*\}?/g)) err(`${w}: ${all} is not one of {${may.join('}, {')}}`); };
+  for (const [k, v] of Object.entries(ru.event)) blanks(`rumors.event.${k}`, v, ['who', 'town', 'goods']);
+  for (const k of ['price', 'specialty']) blanks(`rumors.${k}`, ru[k], ['who', 'town', 'goods']);
+  blanks('rumors.gossip', ru.gossip, ['who']); blanks('rumors.sources', [...ru.sources, ru.road_source], []);
+  for (const k of ['saw', 'paper', 'looked', 'nothing', 'unknown', 'over', 'not_so', 'too_late']) blanks(`rumors.verdict.${k}`, ru.verdict[k], k === 'looked' ? ['date'] : []);
+  const jr = load('journal'), main = fs.readFileSync(new URL('./src/main.js', import.meta.url), 'utf8');
+  blanks('journal.heading.in_town', jr.heading.in_town, ['date', 'town']); blanks('journal.heading.on_road', jr.heading.on_road, ['date']);
+  const MAY = { arrived: 'wagon town worn', arrived_worn: 'wagon town worn', left: 'wagon to', held: 'wagon to why', turned: 'wagon to', hands: 'wagon money', packed: 'wagon bundles to', sold: 'count goods money town', bought: 'count goods money town', sundries: 'bundles money', hat: 'item money town', outfit: 'item money town', gave_up: 'title', ambush: '', delayed: 'what hours', deserted_one: 'count town', deserted_many: 'count town', letter: 'from town', harvest: 'town goods', barn_full: 'town', saloon: 'town money takings', soap: 'paid back', soap_nothing: 'paid back', wagon_bought: 'wagon town', wagon_sold: 'wagon town' };
+  const lines = { ...jr.daybook, ...jr.fame };
+  for (const [k, may] of Object.entries(MAY)) { if (!lines[k]) err(`journal: no line for ${k}`); else blanks(`journal.${k}`, lines[k], may.split(' ')); if (!main.includes(`'${k}'`)) err(`journal.${k}: src/main.js does not use it`); }
+  for (const k of Object.keys(lines)) if (!(k in MAY)) err(`journal.${k}: nothing uses this line`);
   if (!ru.sources.length || !ru.gossip.length || !en.trains.length) err('rumors and encounters: need sources, gossip and trains');
   for (const x of [...en.trains, ...(en.quiet || [])]) if (typeof x !== 'string' || !x) err('encounters: trains and quiet must be lines of text');
   for (const x of [...en.nations, ...en.landmarks]) if (!Array.isArray(x.at) || x.at[0] > -90 || x.at[0] < -125 || x.at[1] < 25 || x.at[1] > 50 || !x.text) err(`encounters.${x.id}: needs a text and a place on the map, [lon, lat]`);

@@ -116,7 +116,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
     }
     if (strat.news === 'rumors') for (const x of rumors.list(state)) {
       if (x.res) continue;
-      if (x.k === 'event' && t < x.by_h) { const ty = happenings.typeOf(x.ev.split(':')[0]); for (const g of ty.goods) at(x.about).hope[g] = 1 + (ty.mult - 1) * 0.5; }
+      if (x.k === 'event' && t < rumors.staleAt(x)) { const ty = happenings.typeOf(x.ev.split(':')[0]); for (const g of ty.goods) at(x.about).hope[g] = 1 + (ty.mult - 1) * 0.5; }
       else if (x.k === 'price' && t - x.h < SEEN_H) at(x.about).hope[x.good] = 1.2;
     }
     return out;

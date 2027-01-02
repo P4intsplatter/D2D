@@ -7,8 +7,8 @@ import { HOURS_PER_DAY, dateOf } from './clock.js';
 
 export const TUNING = {
   perDay: 1 / 6,        // chance that one is planned on any day
-  leadDays: [5, 15],    // how far ahead it is planned: the time a rumor has to beat the paper
-  lastDays: [15, 30],   // how long it lasts: a typical trip is 2 to 4 days
+  leadDays: [1, 5],     // how far ahead it is planned: short, so that a player who rides after a rumor finds it on (owner, 2 Jan 2027)
+  lastDays: [14, 18],   // how long it lasts: about 16 days (owner, 2 Jan 2027)
 };
 
 let TYPES = [], TOWNS = [], ECON = {}, GOODS = new Map();
@@ -81,14 +81,14 @@ export function day(state, at, rng) {
 }
 
 const join = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0] || '');
-const fill = (text, type, townId) => text.replace('{town}', (TOWNS.find((t) => t.id === townId) || { name: townId }).name)
-  .replace('{goods}', join(goodsAt(type, townId).map((g) => GOODS.get(g) || g)));
+/** The goods of an event type that this town deals in, in words. */
+export const goodsText = (type, townId) => join(goodsAt(type, townId).map((g) => GOODS.get(g) || g));
+const fill = (text, type, townId) => text.replace('{town}', (TOWNS.find((t) => t.id === townId) || { name: townId }).name).replace('{goods}', goodsText(type, townId));
 
 export function headline(e) {
   const type = typeOf(e.type), weeks = Math.round((e.until_h - e.start_h) / HOURS_PER_DAY / 7);
   return `${fill(type.headline, type, e.town)} Expected to last about ${weeks} weeks.`;
 }
-export const rumorText = (typeId, townId) => { const type = typeOf(typeId); return fill(type.rumor, type, townId); };
 
 export function sanitize(list) {
   return (Array.isArray(list) ? list : [])

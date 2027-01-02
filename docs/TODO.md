@@ -113,7 +113,6 @@ Items that are agreed but not scheduled. Move an item into the plan when it is p
 ### 7. Rumors and small fixes
 
 - Rewrite the rumors: more vernacular, and allusions such as "pays well for food" instead of naming goods
-  - Move the sentences in `src/rumors.js` to `data/rumors.json`, so the owner can edit them all
   - Decide: what makes a rumor about a kind of goods true? Suggested: at least one good of that kind pays well there
   - Decide: is a round of drinks still worth $10 to $20 when the tip is vaguer?
 - The first week: every town opens with overfull shelves, so early hauls rarely pay

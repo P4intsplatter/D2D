@@ -37,7 +37,7 @@
 
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
-html,body{height:100%;background:var(--leather);color:var(--ink);font:17px/1.35 var(--ui);font-variant-numeric:lining-nums tabular-nums;overscroll-behavior:none}
+html,body{height:100%;background:var(--leather);color:var(--ink);font:17px/1.35 var(--ui);font-variant-numeric:lining-nums tabular-nums;overscroll-behavior:none;overflow:hidden} /* the page itself never scrolls, only the parts inside it. `hidden` on html and body is also what tells the DuckDuckGo browser to hold its address bar still */
 button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 small{font-size:14px;opacity:.85}
@@ -304,11 +304,11 @@ h2,h3,h4{font-weight:700}
 /* a box for an engraving of standing figures: the player's is twice as tall as it is wide, the town's 2:3 like its pictures, whose white is blended into the box */
 .figure{aspect-ratio:1/2;align-self:start;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;border:1px solid var(--leather);border-radius:3px;background:var(--card) var(--grain);color:var(--leather);text-align:center;font-size:13px;line-height:1.15}
 .figure span::first-letter{text-transform:uppercase}
-.figure.wealth{width:86px;aspect-ratio:43/64;padding:0;overflow:hidden;align-self:center}
+.figure.wealth{width:86px;aspect-ratio:43/64;padding:0;align-self:center}
 .figure.wealth.bust{background-color:#D6C59F}
 .figure.wealth.normal{background-color:#C2C9B9}
 .figure.wealth.boom{background-color:#A0B584}
-.figure.wealth img{display:block;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+.figure.wealth img{display:block;width:100%;height:100%;object-fit:contain} /* the figures are opaque, and see-through outside their outline */
 .figure.profile{width:90px}
 .figure.profile:has(img){padding:0;overflow:hidden}
 .figure.profile div{position:relative;width:100%;height:100%;mix-blend-mode:multiply} /* the stack is blended as one picture, so a hat hides the hair under it */

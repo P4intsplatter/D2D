@@ -171,16 +171,53 @@ const run = (s, to, step = to) => { const out = []; while (s.clock.hour < to) ou
     c[x.k][1]++;
     c[x.k][0] += x.k === 'specialty' ? economy.produces(x.about, x.good)
       : x.k === 'price' ? economy.getPrice(z, x.about, x.good, 'sell') >= T.priceAbove * economy.usualPrice(z, x.about, x.good, 'sell')
-      : z.happenings.some((e) => e.id.startsWith(x.ev) && e.start_h > z.clock.hour);
+      : z.happenings.some((e) => e.id === x.ev && e.start_h <= x.by_h && e.until_h >= z.clock.hour + T.eventLeft * DAY);
   }
   for (const [k, [yes, all]] of Object.entries(c)) assert.ok(all > 80 && Math.abs(yes / all - T.truth[k]) < 0.12, `${k}: ${yes} of ${all} true`);
 
   const y = fresh();
   y.rumors.items = [
     { id: 1, h: 0, k: 'specialty', about: 'pueblo', good: 'range_cattle', t: 'a' }, { id: 2, h: 0, k: 'specialty', about: 'pueblo', good: 'silk_ribbons', t: 'b' },
-    { id: 3, h: 0, k: 'event', about: 'omaha', ev: 'fever:omaha:', by_h: 5, t: 'c' }, { id: 4, h: 0, k: 'specialty', about: 'omaha', good: 'cornmeal', t: 'd' }, { id: 5, h: 0, k: 'gossip', about: null, t: 'e' }];
+    { id: 3, h: 0, k: 'event', about: 'omaha', ev: 'fever:omaha:', by_h: -400, t: 'c' }, { id: 4, h: 0, k: 'specialty', about: 'omaha', good: 'cornmeal', t: 'd' }, { id: 5, h: 0, k: 'gossip', about: null, t: 'e' }];
   sim.startTrip(y, 'wagon_1', 'pueblo'); run(y, y.wagons[0].trip.eta_h);
   assert.deepEqual(y.rumors.items.slice(0, 5).map((x) => x.res), ['true', 'false', 'false', undefined, undefined]);
+}
+
+// An event rumor is proved only by what the player saw or read, and it says which (owner, 2 Jan 2027).
+{
+  const ID = 'fever:omaha:120', at = (o) => {
+    const s = fresh(); s.clock.hour = o.hour; s.wagons[0].location = o.town || 'denver';
+    s.rumors.items = [{ id: 1, h: 10, k: 'event', about: 'omaha', ev: o.real ? ID : 'fever:omaha:', by_h: 130, t: '', ...o.rumor }];
+    s.happenings = o.on ? [{ id: ID, type: 'fever', town: 'omaha', start_h: 120, until_h: 900, on: true }] : [];
+    s.press.items = o.item ? [{ h: 120, k: 'event', t: 'x', town: 'omaha', ev: ID, ...o.item }] : []; s.press.read_h = o.read ?? o.hour;
+    rumors.settle(s); const x = s.rumors.items[0]; return [x.res, x.how, rumors.list(s)[0].mark];
+  };
+  assert.deepEqual(at({ hour: 300, on: true, item: { q: true }, town: 'omaha' }), ['true', 'saw', data.rumors.verdict.saw], 'there while it is on, printed or not');
+  assert.deepEqual(at({ hour: 300, on: true, item: {} }).slice(0, 2), ['true', 'paper']);
+  assert.deepEqual(at({ hour: 300, on: true, item: {}, read: 100 }).slice(0, 2), [undefined, undefined], 'printed, but not read yet');
+  assert.deepEqual(at({ hour: 300, on: true, item: { q: true } }).slice(0, 2), [undefined, undefined], 'the paper left it out: nobody told you');
+  assert.deepEqual(at({ hour: 520, on: true, item: { q: true } }).slice(0, 2), ['old', 'unknown']);
+  assert.deepEqual(at({ hour: 520, on: true, item: { q: true }, town: 'omaha', rumor: { res: 'old', how: 'unknown' } }).slice(0, 2), ['true', 'saw'], 'seen after all');
+  assert.deepEqual(at({ hour: 520 }).slice(0, 2), ['false', 'nothing']);
+  assert.deepEqual(at({ hour: 400 }).slice(0, 2), [undefined, undefined], 'there is still time to go and see');
+  assert.deepEqual(at({ hour: 300, town: 'omaha' }).slice(0, 2), ['false', 'not_so'], 'it would have begun by now');
+  assert.deepEqual(at({ hour: 300, town: 'omaha', item: { q: true } }).slice(0, 2), ['old', 'over']);
+  assert.deepEqual(at({ hour: 300, on: true, town: 'omaha', real: true, rumor: { h: 200 } }).slice(0, 2), ['true', 'saw'], 'heard of after it had begun');
+  assert.deepEqual(at({ hour: 300, on: true, town: 'omaha', rumor: { h: 200, by_h: 320 } }).slice(0, 2), [undefined, undefined], 'a false one is not proved by an older event');
+  const looked = at({ hour: 100, town: 'omaha' }); assert.equal(looked[0], undefined); assert.ok(looked[2].includes('January 5'), looked[2]);
+  assert.equal(at({ hour: 100, rumor: { res: 'true' } })[2], 'This proved true.', 'marked in an older save');
+  const s = fresh(); s.rumors.items = [{ id: 1, h: 10, at: null, src: 'x', k: 'event', about: 'omaha', ev: 'fever:omaha:', by_h: 394, t: 'y', res: 'old', how: 'unknown', looked: 50 }];
+  assert.deepEqual(stateMod.migrate(copy(s)).rumors.items, s.rumors.items, 'kept in a save');
+}
+
+// A true price tip is for a price that will still be there in a week, never for a shock of three days.
+{
+  const s = fresh(), hear = () => { for (let i = 0; i < 400; i++) { s.rumors.items = []; const x = rumors.hear(s, 'denver', s.clock.hour, rngFor(i, 'tip'), { reliable: true }); if (x && x.k === 'price' && economy.getPrice(s, x.about, x.good, 'sell') >= 1.25 * economy.usualPrice(s, x.about, x.good, 'sell')) return x; } return null; };
+  for (const t of Object.values(s.towns)) { t.shock = {}; delete t.mood; }
+  s.towns.omaha.shock = Object.fromEntries(Object.keys(data.economy.omaha).map((g) => [g, { mult: 2, until_h: s.clock.hour + 3 * DAY }]));
+  assert.equal(hear(), null, 'gone in three days');
+  for (const x of Object.values(s.towns.omaha.shock)) x.until_h = s.clock.hour + 8 * DAY;
+  assert.equal(hear().about, 'omaha');
 }
 
 // Meetings on the road: a nation is met only where and when it lived there, and never in a war area unless at peace.
