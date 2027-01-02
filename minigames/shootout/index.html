@@ -121,7 +121,7 @@ const ROWS = [
   ['up', 'Left slider, end to end', 0.2, 0.6, 5, (v) => `${v.toFixed(1)} s`],
   ['wait', 'Time before they fire', 1, 2, 20, (v) => `${v} s`],
   ['margin', 'Near misses that count', 2, 0, 40, (v) => `${v} px`],
-  ['marks', 'Marksmanship (3% slower, +6 health)', 1, 0, 10, String],
+  ['marks', 'Sharpshooter (5% slower, +6 health)', 1, 0, 10, String],
   ['guards', 'Guards (+16 health and a shot each)', 1, 0, 4, String],
   ['strength', 'Gang strength (hits needed: one more)', 1, 1, 5, String],
   ['place', 'Place', 1, 0, 3, (v) => ['Canyon', 'Forest', 'Plains', 'Mountain'][v]],
@@ -152,7 +152,7 @@ if (IN_GAME) {
     if (what === 'gang') { // a new one, from the tuning card
       c = rules.startCombat({ wagons: [{ uid: 't', guards: set.guards, hp: 80 }] }, 't', set.strength);
       c.playerHp = c.playerMax += set.marks * rules.TUNING.marksHp;
-      c.slower = (set.buckskins ? 4 / 3 : 1) * (1 + set.marks * 0.03);
+      c.slower = (set.buckskins ? 4 / 3 : 1) * (1 + set.marks * 0.05);
     } else if (what !== 'ready') c = rules.playerAction(c, what, Math.random, hit === true);
     return { status: c.status, last: c.last, left: c.outlawHp, hp: c.playerHp, hpMax: c.playerMax, ammo: c.ammo, slower: c.slower, odds: rules.fleeChance(c), sound: set.sound };
   };

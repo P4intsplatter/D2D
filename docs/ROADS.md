@@ -14,7 +14,7 @@ Status: **release 1 (alpha.16) built**, 21 Dec 2026: terrain areas, road classes
 - **Danger** (outlaws and unrest): patrolled keeps a quarter of what the country has there, usual all of it, risky adds 0.8 a km and notorious 2.
 - **Weather** (hot, cold, wet, open plains, or as the land is; mild, usual or severe) goes by the month the wagon leaves. It takes the place of the flat weather danger by terrain. Weather above the usual also slows and wears a wagon, 12% for each step.
 - **The Safest route** keeps danger low and counts the weather for 15%. Weather is much the same everywhere and used to drown out the rest.
-- The route list has a word for each, "danger high, weather fair", by the chance of it on the whole trip, after trailcraft.
+- The route list has a word for each, "danger high, weather fair", by the chance of it on the whole trip, after the Pioneer's skill.
 - What happens on the road follows its weather (a road set to cold has mountain weather), and outlaws follow the ground. A weather event is still picked without regard to the month, so a blizzard can come in July on the plains.
 - Trips under way in older saves have no settings on their road: usual danger, and the weather of the land.
 
@@ -27,7 +27,7 @@ Owner's decisions for release 2 (21 Dec 2026):
 
 How it works:
 - Each km of road carries danger: weather by terrain (plains 1, desert 1, mountain 1.3, forest 1.1), outlaws 0.2 everywhere (an outlaw area's level replaces it: 0.65 to 1.25), unrest at an area's level in its years. Outlaw and unrest ×0.7 on main roads.
-- Chance of trouble on a trip = 1 − exp(−rate × danger km), rate 0.00125, so the bot's median trip keeps 40% (`docs/BALANCE.md`). Trailcraft takes 7.5% of the chance a level (the old 3 points of 40%), never below a quarter. A second event at a quarter of the chance, as before (10% of 40%).
+- Chance of trouble on a trip = 1 − exp(−rate × danger km), rate 0.00125, so the bot's median trip keeps 40% (`docs/BALANCE.md`). The Pioneer skill (once Trailcraft) takes 5% of the chance a level, half at most. A second event at a quarter of the chance, as before (10% of 40%).
 - What happens: weather, outlaws or unrest in proportion to the road's danger of each; weather and outlaws by a terrain picked in proportion to the road's weather danger.
 - Unrest events add a wait (`delay_h`): the wagon stands still and arrives later; a reroute during a wait keeps what is left of it.
 - Safest = least danger in all. The network has few real alternatives and the areas are large, so Safest is another road for 65–77% of town pairs but saves only 1–4% of the danger (mostly by keeping to main roads). Leaving weather out of the search, or main roads at ×0.5, changed little.

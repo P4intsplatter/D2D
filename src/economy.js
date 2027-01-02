@@ -3,7 +3,7 @@ import * as herd from "./herd.js";
 import * as hats from "./hats.js";
 import { MARKET_VOLUME } from "./config.js";
 import { HOURS_PER_DAY } from "./clock.js";
-import { skillBonus } from "./progression.js";
+import { boon } from "./progression.js";
 import { townStatus, isBoomtown, alwaysBooms, neverBusts, lift } from "./status.js";
 import { cashOf, earn } from "./purse.js";
 import * as world from "./world.js";
@@ -113,24 +113,24 @@ function getActiveShockMult(townState, goodId, now) {
   return Number.isFinite(mult) && mult > 0 ? mult : 1;
 }
 
-function getBargainingDiscountOrBonus(state) {
-  return skillBonus(state, "bargaining");
-}
-
 /** `hat` is the id of the hat the dealer sees (hats.js), or null: the ledger and other towns' prices have none. */
 export function getPrice(state, townId, goodId, side = "buy", hat = null) {
   return priceAt(state, townId, goodId, side, undefined, hat);
 }
 
-// The town's share on each side: what it pays you (sell) and what it charges (buy), with the bargaining skill and the hat.
-// A good hat never lifts what a town pays to what it charges, or a skilled dealer could sell goods back where they were bought.
-function sideShare(state, side, hatEdge = 0) {
-  const skill = getBargainingDiscountOrBonus(state);
-  const pays = Math.max(0.4, TUNING.sellMult + skill), charges = Math.max(0.75, 1.0 - skill * 0.5) * (1 - hatEdge);
-  if (side !== "sell") return charges;
-  return hatEdge > 0 ? Math.max(pays, Math.min(pays * (1 + hatEdge), charges * HAT_CEILING)) : pays * (1 + hatEdge);
+// The town's share on each side: what it pays you (sell) and what it charges (buy), with the skills and the hat.
+// A Vaquero does better on both sides with livestock and in the General Store (food, cloth and medicine), a Sharpshooter buys guns for less.
+// However good the dealer, a town never pays more than PAYS_AT_MOST of what it charges, or goods could be sold back where they were bought.
+// A hat helps up to that line and no further: it never makes either price worse.
+const PAYS_AT_MOST = 0.95;
+const STORE = new Set(["food", "textile", "medicine"]);
+function sideShare(state, good, side, hatEdge = 0) {
+  const cat = good.category, deal = cat === "livestock" ? boon(state, "animal_handling", "livestock") : STORE.has(cat) ? boon(state, "animal_handling", "store") : 0;
+  const guns = cat === "weapon" ? boon(state, "marksmanship", "guns") : 0;
+  const bare = (1 - boon(state, "bargaining", "buy")) * (1 - deal) * (1 - guns), pays = (TUNING.sellMult + boon(state, "bargaining", "sell")) * (1 + deal);
+  const charges = Math.max(bare * (1 - hatEdge), Math.min(pays / PAYS_AT_MOST, bare));
+  return side !== "sell" ? charges : Math.min(pays * (1 + hatEdge), charges * PAYS_AT_MOST);
 }
-const HAT_CEILING = 0.95;
 
 /** The unit price at a given shelf level (default: the town's current stock). Used to price a lot unit by unit. */
 export function priceAt(state, townId, goodId, side, stockOverride, hat = null) {
@@ -147,7 +147,7 @@ export function priceAt(state, townId, goodId, side, stockOverride, hat = null) 
   const clampedRatio = Math.max(TUNING.priceMin, Math.min(TUNING.priceMax, Math.pow(ratio, TUNING.priceExp)));
   const shockMult = getActiveShockMult(state?.towns?.[townId], goodId, state?.clock?.hour ?? 0);
 
-  const sideMult = sideShare(state, side, hats.edge(hat, goodId));
+  const sideMult = sideShare(state, good, side, hats.edge(hat, goodId));
 
   const statusNow = townStatus(state, townId, state?.clock?.hour);
   const moodMult = moodEffects(statusNow, 0, false, lift(state, townId)).price;
@@ -173,7 +173,7 @@ export function usualPrice(state, townId, goodId, side = "buy", status = alwaysB
   const keep = 1 - Math.max(0, Number(good.perish) || 0), pull = 1 - Math.exp(-TUNING.driftK);
   const stock = Math.max(0, (keep * pull * qEq) / (1 - keep * (1 - pull))); // where the daily step comes to rest
   const ratio = Math.pow(baseline / Math.max(1, stock + baseline * 0.25), TUNING.priceExp);
-  const sideMult = sideShare(state, side);
+  const sideMult = sideShare(state, good, side);
   return Math.max(1, Math.round(Math.max(1, Number(good.base_price) || 1) * makerLevel(good, prod) * Math.max(TUNING.priceMin, Math.min(TUNING.priceMax, ratio)) * demandPressure * mood.price * sideMult));
 }
 

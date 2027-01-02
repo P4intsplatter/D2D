@@ -1,5 +1,5 @@
 // combat.js: pure engine module (no DOM, Date.now(), Math.random()).
-import { skillLevelFromXp, skillBonus } from "./progression.js";
+import { boon } from "./progression.js";
 import { cargoValue } from "./repair.js";
 import * as clothes from "./clothes.js";
 import * as cover from "./cover.js";
@@ -8,8 +8,7 @@ import * as cover from "./cover.js";
 export const TUNING = {
   playerHpBase: 44,         // crew HP = this + wagon durability * playerHpFrac ...
   playerHpFrac: 0.45,
-  guardHp: 16,              // ... + this per guard ...
-  marksHp: 6,               // ... + this per marksmanship level
+  guardHp: 16,              // ... + this per guard, and what a Sharpshooter adds (data/skills.json)
   outlawsMore: 1,           // a gang is this many more than its strength; one hit drops one of them
   rounds: 6,                // shots before you must reload, which costs nothing but the pause
   hitBase: 0.51,            // whether a shot hits is up to the player's timing (minigames/shootout). Only where nobody aims
@@ -23,9 +22,8 @@ export const TUNING = {
   outlawDmgPerStrength: 6,
   outlawDmgSpread: 6,
   coverFactor: 0.35,        // damage taken while in cover, or when you duck
-  fleeBase: 0.45,           // flee chance = base + hpRatio * fleeHp + animal_handling * fleeAnimal - strength * fleeStrength
+  fleeBase: 0.45,           // flee chance = base + hpRatio * fleeHp - strength * fleeStrength
   fleeHp: 0.3,
-  fleeAnimal: 0.03,
   fleeStrength: 0.03,
   fleeMin: 0.15,
   fleeMax: 0.9,
@@ -41,13 +39,12 @@ export function init(data) {
   catalog = { wagons: Array.isArray(data.wagons) ? data.wagons : [] };
 }
 
-const level = (state, skillId) => skillLevelFromXp(skillId, Number(state?.skills?.[skillId]) || 0);
 const findWagon = (state, uid) => (Array.isArray(state?.wagons) ? state.wagons.find((w) => w && w.uid === uid) || null : null);
 const wagonDef = (typeId) => catalog.wagons.find((w) => w && w.id === typeId) || null;
 
-/** Dollars to pay the outlaws off for this wagon's current cargo. */
-export function payoffCost(wagon) {
-  return Math.max(TUNING.payoffMin, Math.round(cargoValue(wagon || {}) * TUNING.payoffFrac));
+/** Dollars to pay the outlaws off for this wagon's current cargo: less for a Shrewd Operator. */
+export function payoffCost(wagon, state) {
+  return Math.round(Math.max(TUNING.payoffMin, cargoValue(wagon || {}) * TUNING.payoffFrac) * (1 - boon(state, "bargaining", "payoff")));
 }
 
 /**
@@ -58,13 +55,11 @@ export function startCombat(state, wagonUid, outlawStrength, rng) {
   const T = TUNING;
   const wagon = findWagon(state, wagonUid);
   const strength = Math.max(1, Math.min(10, Number(outlawStrength) || 1));
-  const marks = level(state, "marksmanship");
-  const animal = level(state, "animal_handling");
   const guards = Math.max(0, Number(wagon?.guards) || 0);
   const def = wagon ? wagonDef(wagon.type_id) : null;
   const baseHp = Number(def?.durability) || Number(wagon?.hp) || 80;
 
-  const playerHp = Math.round(T.playerHpBase + baseHp * T.playerHpFrac + guards * T.guardHp + marks * T.marksHp);
+  const playerHp = Math.round(T.playerHpBase + baseHp * T.playerHpFrac + guards * T.guardHp + boon(state, "marksmanship", "health"));
   const outlawHp = Math.round(strength) + T.outlawsMore; // how many there are
 
   return {
@@ -80,10 +75,10 @@ export function startCombat(state, wagonUid, outlawStrength, rng) {
     status: "active",
     rounds: 0,
     log: [`${outlawHp} outlaws block the trail.`],
-    slower: clothes.steady(wagon?.clothes) * (1 + skillBonus(state, "marksmanship")), // how much longer the sights take to cross
-    animalLevel: animal,
+    slower: clothes.steady(wagon?.clothes) * (1 + boon(state, "marksmanship", "aim")), // how much longer the sights take to cross
+    extraShot: boon(state, "marksmanship", "extra_shot"), // the chance of a second shot each turn in Take Cover
     guards,
-    payoffCost: payoffCost(wagon),
+    payoffCost: payoffCost(wagon, state),
     paid: 0,
   };
 }
@@ -101,7 +96,7 @@ export function odds(c) {
 export function fleeChance(c) {
   const T = TUNING, hpRatio = c.playerHp / Math.max(1, c.playerMax);
   const chance = Math.max(T.fleeMin, Math.min(T.fleeMax,
-    T.fleeBase + hpRatio * T.fleeHp + (Number(c.animalLevel) || 0) * T.fleeAnimal - (Number(c.outlawStrength) || 1) * T.fleeStrength));
+    T.fleeBase + hpRatio * T.fleeHp - (Number(c.outlawStrength) || 1) * T.fleeStrength));
   return c.fought ? chance * T.fleeChased : chance;
 }
 
@@ -209,6 +204,7 @@ export function newHide(c, rng) {
 
 /**
  * Take Cover (cover.js), kept in combatState.hide once everything is placed. Every action ends with the outlaws' answer, so closing the game dodges nothing.
+ * A Sharpshooter sometimes has a second shot first (extraShot, once a turn): then hide.extra is set and they have not answered yet.
  * "hide": arg = where each piece stands, [{ x, y, turn }], what is missing or wrong is put anywhere | "shoot": arg = [row, col] | "flee": if it fails, they fire.
  * There is no way back to the shootout or to paying. `wits` is only for the trial page.
  */
@@ -222,8 +218,9 @@ function hideAction(c, action, rng, arg) {
     next.fought = true; next.log = ["Your crew is in cover."];
   } else if (action === "shoot") {
     if (!Array.isArray(arg) || !cover.shoot(s, arg[0], arg[1])) return c;
-    cover.volley(s, rng, c.wits);
+    if (!(c.extraShot > 0 && !s.extra && rng() < c.extraShot && cover.again(s))) { delete s.extra; cover.volley(s, rng, c.wits); }
   } else if (action === "flee") {
+    delete s.extra;
     if (rng() < fleeChance(c)) next.status = "fled"; else cover.volley(s, rng, c.wits, true);
   } else return c;
   next.rounds = (c.rounds || 0) + 1;
@@ -245,7 +242,7 @@ export function sanitize(c, wagons) {
     playerHp: Math.round(n(c.playerHp, c.status === "active" ? 1 : 0, hpMax, hpMax)), playerMax: hpMax,
     ammo: Math.round(n(c.ammo, 0, TUNING.rounds, TUNING.rounds)), cover: c.cover === true, fought: c.fought === true, status: c.status,
     rounds: Math.round(n(c.rounds, 0, 1e6, 0)), log: Array.isArray(c.log) && c.status === "active" ? ["The outlaws are still there."] : [],
-    slower: n(c.slower, 1, 3, 1), animalLevel: n(c.animalLevel, 0, 10, 0), guards: Math.round(n(c.guards, 0, 10, 0)),
+    slower: n(c.slower, 1, 3, 1), extraShot: n(c.extraShot, 0, 1, 0), guards: Math.round(n(c.guards, 0, 10, 0)),
     payoffCost: Math.round(n(c.payoffCost, 0, 1e7, TUNING.payoffMin)), paid: Math.round(n(c.paid, 0, 1e7, 0)),
     ...(/^[a-z_]{1,20}$/.test(c.ground) ? { ground: c.ground } : {}), // the terrain, for the shootout's scene
     ...(/^[a-z_]{1,40}$/.test(c.gang) ? { gang: c.gang } : {}), // who they are: an id in data/events.json

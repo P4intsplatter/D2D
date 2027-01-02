@@ -174,11 +174,6 @@ function goodsList(units) {
   return a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0];
 }
 
-function skillName(id) {
-  const sk = data.skills.find((x) => x.id === id);
-  return sk ? sk.name : id;
-}
-
 /** Write in the Journal. town: where it happened, by id; null on the road. */
 const jot = (kind, text, town = null) => news.add(state, state.clock.hour, kind, text, town);
 const whereIs = (w) => (w && !w.trip && w.location) || null;
@@ -188,7 +183,7 @@ const bundles = (n) => `${n} ${n === 1 ? 'bundle' : 'bundles'}`;
 
 // Level-ups go in the Journal, under Fame. `ups` comes from awards.js.
 function logLevels(ups, town = whereIs(activeWagonOf())) {
-  jot('level', awards.describe(ups || [], skillName), town);
+  jot('level', awards.describe(ups || []), town);
 }
 
 // ---------- api for UI modules ----------
@@ -656,35 +651,16 @@ function buildApi() {
     storagePersisted: async () => (navigator.storage && navigator.storage.persisted ? navigator.storage.persisted() : null),
     requestPersist: async () => (navigator.storage && navigator.storage.persist ? navigator.storage.persist() : false),
 
-    // Skills (Fleet panel): player level plus one entry per skill, effect sizes straight from data/skills.json
-    skills() {
-      const STAT = {
-        travel_speed_mult: 'travel speed',
-        wagon_speed_mult: 'wagon speed',
-        combat_accuracy: 'slower sights in a fight',
-        price_mult: 'better prices',
-      };
-      return {
-        player: progression.playerProgress(state),
-        skills: data.skills.map((def) => {
-          const xp = Number(state.skills[def.id]) || 0;
-          const p = progression.skillProgress(def.id, xp);
-          const per = Math.round((Number(def.effect && def.effect.per_level) || 0) * 1000) / 10;
-          const label = STAT[def.effect && def.effect.stat] || (def.effect && def.effect.stat) || '';
-          return {
-            id: def.id,
-            name: def.name,
-            level: p.level,
-            max: p.max,
-            xp,
-            into: p.into,
-            need: p.need,
-            pct: p.pct,
-            effect: `+${per}% ${label} per level`,
-            now: `+${Math.round(per * p.level * 10) / 10}% now`,
-          };
-        }),
-      };
+    // Skills (Fleet panel): the player's level, the points to spend, and the skills with what they do, straight from data/skills.json
+    skills: () => ({
+      player: progression.playerProgress(state), points: progression.points(state).left,
+      skills: data.skills.map((def) => ({ id: def.id, name: def.name, level: progression.rank(state, def.id), max: def.max_level, boons: def.boons })),
+    }),
+    spendPoint(id) {
+      const r = progression.spend(state, id);
+      if (r.ok) save();
+      updateUi();
+      return r;
     },
 
     // combat_ui calls combatResolve once; it applies the result and clears combat() to null. `hit` is for "shoot": did it? In Take Cover it says where.
@@ -712,7 +688,7 @@ function buildApi() {
       save();
       if (res.lootCash) audio.play('cash');
       // the result screen shows the XP and any level-ups
-      return { ...res, status: cs.status, xp, xpSkill: skillName('marksmanship'), levelUps: awards.describe(ups, skillName) };
+      return { ...res, status: cs.status, xp: progression.gained(xp), levelUps: awards.describe(ups) };
     },
   };
 }

@@ -243,8 +243,8 @@ for (const id of ['trailcraft', 'marksmanship', 'bargaining', 'animal_handling']
 for (const s of skills) {
   const w = `skills.${s.id}`;
   if (!Number.isInteger(s.max_level) || s.max_level < 5) err(`${w}: max_level must be an integer >= 5`);
-  if (!Array.isArray(s.xp_curve) || s.xp_curve.length !== 2 || !(s.xp_curve[0] > 0) || !(s.xp_curve[1] > 1)) err(`${w}: xp_curve must be [base > 0, growth > 1]`);
-  if (!s.effect || typeof s.effect.stat !== 'string' || !num(s.effect.per_level) || s.effect.per_level <= 0) err(`${w}: effect needs a stat and per_level > 0`);
+  if (!Array.isArray(s.boons) || !s.boons.length) err(`${w}: needs boons`);
+  for (const b of s.boons || []) if (!b.id || !b.name || !(b.per_level > 0) || !['+%', '-%', '+'].includes(b.show)) err(`${w}.${b.id}: a boon needs a name, per_level > 0 and show (+%, -% or +)`);
 }
 
 // art that every build needs

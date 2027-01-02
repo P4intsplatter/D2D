@@ -16,7 +16,7 @@ export const def = (id) => BY_ID.get(id) || null;
 const num = (id, key, usual) => { const c = BY_ID.get(id), v = c && Number(c[key]); return v > 0 ? v : usual; };
 
 // ---- what they do; each takes an outfit's id, or none ----
-/** How much longer the sights take to cross in a shootout, before Marksmanship: 1 in plain clothes (combat.js). */
+/** How much longer the sights take to cross in a shootout, before the Sharpshooter skill: 1 in plain clothes (combat.js). */
 export const steady = (id) => num(id, 'steady', 1);
 /** The chance that a rumor is so. */
 export const truth = (id, usual) => num(id, 'truth', usual) * num(id, 'truth_times', 1);

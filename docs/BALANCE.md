@@ -1,5 +1,23 @@
 # Balance measurements
 
+## Skills bought with points (2 Jan 2027)
+`playtest.js`, 15 games each (seeds 101 to 1515), before, with points, and with points and faster early levels (what the game has). The bot buys Vaquero and Shrewd Operator by turns, then the other two. Medians, with the range.
+
+| Bot | Before | Points | Points, levels 2 to 10 faster |
+|---|---|---|---|
+| Casual, net after 12 h | $10.4k ($4.9k to $15.7k) | $7.1k ($3.9k to $9.7k) | $8.7k ($6.3k to $14.4k) |
+| Casual, net after 24 h | $36.5k ($30.7k to $42.7k) | $15.5k ($12.0k to $23.2k) | $21.7k ($12.5k to $32.0k) |
+| Casual, level after 24 h | 11 | 8 | 10 |
+| Casual, Farm Wagon | 5.9 h | 7.4 h | 6.3 h |
+| Trader (pays for hands), net after 4 h | $9.6k ($4.8k to $12.1k) | $5.9k ($3.9k to $9.0k) | $7.2k ($3.9k to $9.4k) |
+| Trader, net after 12 h | $82.5k ($53.3k to $105.6k) | $32.4k ($16.4k to $39.0k) | $43.2k ($34.4k to $53.5k) |
+| Trader, Freight Wagon | 5.3 h | 8.5 h | 7.4 h |
+
+- The start is almost as fast as before; the gap opens after about ten hours, when Bargaining and Trailcraft used to be near level 10. With points alone a player had 14 of them after 24 hours; with faster early levels, 18.
+- **Faster early levels** (owner, 2 Jan 2027): levels 2 to 10 take 60% of the experience (`EARLY` in `src/progression.js`); from 11 on, as before. Also tried, casual after 24 h: 45% $24.1k, level 11; 30% $27.2k, level 12.
+- Level comes from sales, so less money also means fewer points.
+- The bot does not play Take Cover, so the extra shot is not in these numbers.
+
 ## Shootouts (30 Dec 2026)
 `playtest.js`, 10 games of 12 hours, before and after Fight became a shootout. Whether a shot hits is now up to the player, so the bot was run at three levels of aim (`combat.TUNING.hitBase`).
 

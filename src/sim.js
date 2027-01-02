@@ -33,6 +33,7 @@ import * as encounters from './encounters.js';
 import * as hats from './hats.js';
 import * as clothes from './clothes.js';
 import * as home from './home.js';
+import { boon } from './progression.js';
 
 let goodIds = [];
 
@@ -118,13 +119,13 @@ sched.register('arrive', (state, ev, ctx) => {
   w.location = trip.to;
   w.trip = null;
   clothes.arrive(w);
-  const worn = travel.wearOnArrival(w, trip); // the road's wear (docs/ROADS.md)
+  const worn = travel.wearOnArrival(w, trip, state); // the road's wear (docs/ROADS.md)
   const ups = awards.forArrival(state, travel.tripMiles(trip)); // every leg counts, if it was rerouted
   const expected = press.knownStatus(state, trip.to);
   press.read(state);
   const changed = press.knownStatus(state, trip.to) !== expected; // the map was out of date about this town
   ctx.notice({ type: 'arrival', uid, from: trip.from, to: trip.to, ups, worn, changed });
-  const strayed = herd.rollLoss(w, ctx.rngFor('herd', uid, ev.at), travel.trailShare(trip), clothes.strays(w.clothes)); // animals that ran alongside
+  const strayed = herd.rollLoss(w, ctx.rngFor('herd', uid, ev.at), travel.trailShare(trip), clothes.strays(w.clothes) * (1 - boon(state, 'animal_handling', 'strays'))); // animals that ran alongside
   if (strayed) ctx.notice({ type: 'stock_lost', uid, ...strayed });
   const gift = !strayed && herd.any(w) ? clothes.drove(state, w) : null;
   if (gift) ctx.notice({ type: 'gift', uid, id: gift.id, town: trip.to });
@@ -171,7 +172,7 @@ export function startTrip(state, uid, toId, kind = 'shortest') {
   loading.done(wagonOf(state, uid));
   hats.leave(wagonOf(state, uid));
   const trip0 = wagonOf(state, uid).trip; // trouble from the road's danger (docs/ROADS.md), or as before for old roads
-  events.rollEvents(state, uid, hour, rngFor(state.seed, 'trip', uid, hour), travel.tripDanger(trip0, hour, wagonOf(state, uid).clothes), travel.trailcraftFactor(state));
+  events.rollEvents(state, uid, hour, rngFor(state.seed, 'trip', uid, hour), travel.tripDanger(trip0, hour, wagonOf(state, uid).clothes), travel.troubleFactor(state));
   mishaps.rollTripMishap(state, uid, hour, rngFor(state.seed, 'tripmishap', uid, hour));
   encounters.roll(state, uid, hour, rngFor(state.seed, 'encounter', uid, hour));
   const trip = wagonOf(state, uid).trip;
@@ -241,7 +242,7 @@ export function reroute(state, uid, toId, kind = 'shortest') {
   if (!r.ok) return r;
   sched.cancel(state, (e) => (e.type === 'trip_event' || e.type === 'arrive') && e.data.uid === uid && e.data.depart === oldDepart);
   const fired = w.trip.events; // what has already happened on the road stays
-  events.rollEvents(state, uid, hour, rngFor(state.seed, 'reroute', uid, hour), travel.tripDanger(w.trip, hour, w.clothes), travel.trailcraftFactor(state));
+  events.rollEvents(state, uid, hour, rngFor(state.seed, 'reroute', uid, hour), travel.tripDanger(w.trip, hour, w.clothes), travel.troubleFactor(state));
   w.trip.events = [...fired, ...(w.trip.events || [])];
   mishaps.rollTripMishap(state, uid, hour, rngFor(state.seed, 'reroutemishap', uid, hour));
   encounters.roll(state, uid, hour, rngFor(state.seed, 'rerouteencounter', uid, hour));

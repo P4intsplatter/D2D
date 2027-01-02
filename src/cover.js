@@ -230,6 +230,13 @@ export function theyShoot(state, rnd = Math.random, wits = WITS[state.strength])
   return shot;
 }
 
+/** A Sharpshooter's second shot: it is the player's turn again before they answer. False when the game is over. */
+export function again(state) {
+  if (state.phase !== 'them') return false;
+  state.phase = 'you'; state.volley = 0; state.extra = true;
+  return true;
+}
+
 /** The outlaws' whole answer to a shot, or to a player who tried to run and gave them a turn for nothing (`free`). */
 export function volley(state, rnd = Math.random, wits, free = false) {
   if (free && state.phase === 'you') { state.phase = 'them'; state.volley = Math.min(MAX_SHOTS, standing(state)); }
@@ -265,5 +272,6 @@ export function restore(old) {
   }
   if (!standing(s) || s.pieces.every(sunk)) return null;
   s.phase = 'you'; s.volley = 0;
+  if (old.extra === true) s.extra = true; // closed during a second shot: there is no third
   return s;
 }

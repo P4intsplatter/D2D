@@ -76,12 +76,12 @@ assert.ok(travel.hasDanger(), 'danger data loaded');
   }
 }
 
-// trailcraft lowers the chance: 7.5% of it a level, never below a quarter
+// a Pioneer has less trouble: 5% a level, half of it at the last
 {
   const s = stateMod.newGame(1);
-  assert.equal(travel.trailcraftFactor(s), 1);
-  s.skills.trailcraft = 1e9;
-  assert.equal(travel.trailcraftFactor(s), Math.max(0.25, 1 - 0.075 * progression.skillLevelFromXp('trailcraft', 1e9)));
+  assert.equal(travel.troubleFactor(s), 1);
+  s.ranks.trailcraft = 3; assert.ok(Math.abs(travel.troubleFactor(s) - 0.85) < 1e-9);
+  s.ranks.trailcraft = 10; assert.equal(travel.troubleFactor(s), 0.5);
   assert.equal(travel.dangerWord(0.1), 'low');
   assert.equal(travel.dangerWord(0.5), 'high');
   assert.equal(travel.dangerWord(0.99), 'very high');

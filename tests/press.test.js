@@ -231,10 +231,10 @@ const run = (s, to, step = to) => { const out = []; while (s.clock.hour < to) ou
   assert.equal(encounters.landmarkAt([-104.9, 38.9]).id, 'pikes_peak');
   const s = fresh(), kinds = {}, w = s.wagons[0]; let trips = 0;
   for (let i = 0; i < 60; i++) {
-    const xp = s.skills.trailcraft; w.hp = 100; w.cash = 1000;
+    const xp = s.xp, lv = s.level; w.hp = 100; w.cash = 1000;
     if (!sim.startTrip(s, w.uid, w.location === 'denver' ? 'omaha' : 'denver').ok) { run(s, s.clock.hour + DAY); continue; }
     trips++; let guard = 0;
-    while (w.trip && guard++ < 50) for (const n of sim.advance(s, w.trip.eta_h).notices) if (n.type === 'encounter') { if (n.kind === 'quiet') assert.ok(!n.rumor && !/news/.test(n.text) && data.encounters.quiet.includes(n.text)); else if (/lone figure|bleached wagon/.test(n.text)) assert.fail('nobody there to pass on a rumor'); kinds[n.kind] = (kinds[n.kind] || 0) + 1; if (n.kind === 'landmark') assert.ok(s.skills.trailcraft >= xp + 15); }
+    while (w.trip && guard++ < 50) for (const n of sim.advance(s, w.trip.eta_h).notices) if (n.type === 'encounter') { if (n.kind === 'quiet') assert.ok(!n.rumor && !/news/.test(n.text) && data.encounters.quiet.includes(n.text)); else if (/lone figure|bleached wagon/.test(n.text)) assert.fail('nobody there to pass on a rumor'); kinds[n.kind] = (kinds[n.kind] || 0) + 1; if (n.kind === 'landmark') assert.ok(s.level > lv || s.xp >= xp + 5); }
   }
   assert.ok(kinds.train > 3 && kinds.camp > 0 && kinds.quiet > 0, JSON.stringify(kinds));
   assert.ok((kinds.train + kinds.camp + kinds.quiet + (kinds.landmark || 0)) < trips, 'not on every trip');

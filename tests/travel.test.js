@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as travel from '../src/travel.js';
+import * as progression from '../src/progression.js';
 
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`../data/${n}.json`, import.meta.url), 'utf8'));
 const data = { towns: load('towns'), wagons: load('wagons'), roads: load('roads') };
-travel.init(data);
+travel.init(data); progression.init({ skills: load('skills') });
 
 const T0 = 24 * 365 * 10; // 1870: every game town has a road by then
 const mkState = (typeId = 'buckboard', location = 'denver') => ({
@@ -85,19 +86,19 @@ const dest = data.towns.find((t) => t.id !== 'denver' && t.founded <= 1870 && tr
   assert.ok(travel.speedFor(s, 'w1', slow) < travel.speedFor(s, 'w1', fast));
 }
 
-// trailcraft XP speeds up travel
+// a Pioneer travels faster
 {
   const a = mkState();
   const b = mkState();
-  b.skills.trailcraft = 500;
+  b.ranks = { trailcraft: 3 };
   assert.ok(travel.speedFor(b, 'w1', 'plains') > travel.speedFor(a, 'w1', 'plains'));
 }
 
-// animal_handling XP also speeds up travel
+// and so does a Vaquero
 {
   const a = mkState();
   const b = mkState();
-  b.skills.animal_handling = 500;
+  b.ranks = { animal_handling: 3 };
   assert.ok(travel.speedFor(b, 'w1', 'plains') > travel.speedFor(a, 'w1', 'plains'));
 }
 

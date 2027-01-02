@@ -3,8 +3,8 @@
 // result comes from combat.js through api.combatAction, so the page can't decide a fight.
 // Take cover does the same with minigames/cover, on ground it has a map for (api.coverGround()); elsewhere it is a throw of the dice.
 // api needs: hidden() -> the Take Cover game as it stands (cover.js), combat() -> combatState|null, combatAction(action, hit) -> combatState, fleeChance(), combatOdds() -> odds in combat.js, gender(), hats(uid), soundOn(), gang() -> { id, name, story }|null,
-//   combatResolve() -> {won, status, lootCash, cargoLost, damage, xp, xpSkill, levelUps}. It is called once, applies the result to state, and must clear combat() to null.
-//   xp = XP gained in skill xpSkill (a name); levelUps = text like "Marksmanship is now level 2." or ''.
+//   combatResolve() -> {won, status, lootCash, cargoLost, damage, xp, levelUps}. It is called once, applies the result to state, and must clear combat() to null.
+//   levelUps = text like "You reached level 2! ..." or ''.
 // combatState: see startCombat in combat.js. outlawHp is how many outlaws still stand, of outlawMax.
 // combatResolve() also returns paid (dollars handed over when status is "paid").
 import { money, num, pretty, ART } from './fmt.js';
@@ -107,7 +107,7 @@ function render() {
       ${result.lootCash ? `<p class="pos">Loot: ${money(result.lootCash)}</p>` : ''}
       ${lost ? `<p class="neg">Cargo lost: ${lost}</p>` : ''}
       ${result.damage ? `<p class="neg">Wagon damage: ${num(result.damage)}</p>` : ''}
-      ${result.xp ? `<p class="pos">+${num(result.xp)} ${result.xpSkill || ''} XP</p>` : ''}
+      ${result.xp ? `<p class="pos">+${num(result.xp)} XP</p>` : ''}
       ${result.levelUps ? `<p><b>${result.levelUps}</b></p>` : ''}
       <button class="btn" data-done="1">Continue</button>`;
   } else {

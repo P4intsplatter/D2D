@@ -1,98 +1,37 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import * as progression from '../src/progression.js';
 import * as awards from '../src/awards.js';
+import { gained } from '../src/progression.js';
 
-const skills = JSON.parse(fs.readFileSync(new URL('../data/skills.json', import.meta.url), 'utf8'));
-progression.init({ skills, wagons: [], goods: [] });
+const mk = () => ({ level: 1, xp: 0, ranks: {} }), R = awards.RATES;
+const after = (f) => { const s = mk(); s.level = 20; f(s); return s.xp; }; // high enough not to level up
 
-const mk = () => ({ level: 1, xp: 0, skills: { trailcraft: 0, marksmanship: 0, bargaining: 0, animal_handling: 0 } });
-
-// arrival: trailcraft and animal_handling scale with miles
+// every deed counts toward the level, in proportion
 {
-  const s = mk();
-  awards.forArrival(s, 200);
-  assert.equal(s.skills.trailcraft, 50);
-  assert.equal(s.skills.animal_handling, 25);
-  assert.ok(s.xp > 0);
-  // zero miles still gives 1 trailcraft XP, nothing for animals
-  const z = mk();
-  awards.forArrival(z, 0);
-  assert.equal(z.skills.trailcraft, 1);
-  assert.equal(z.skills.animal_handling, 0);
+  assert.equal(after((s) => awards.forArrival(s, 200)), gained(75)); assert.equal(after((s) => awards.forArrival(s, 0)), 0);
+  assert.equal(after((s) => awards.forSale(s, 1000)), gained(100)); assert.equal(after((s) => awards.forDelivery(s, 320)), gained(40));
+  assert.equal(after((s) => awards.forLandmark(s)), gained(15));
+  assert.equal(after((s) => { for (let i = 0; i < 100; i++) awards.forSale(s, R.payoutPerXp - 1); }), 0, 'a hundred tiny sales give nothing, so they cannot be farmed');
 }
 
-// sale and delivery feed bargaining; nothing for $0 or negative
+// combat: win beats lose/flee, bonus scales with strength, paying off earns nothing
 {
-  const s = mk();
-  const R = awards.RATES;
-  awards.forSale(s, 1000);
-  const sale = Math.floor(1000 / R.payoutPerBargainXp);
-  assert.equal(s.skills.bargaining, sale);
-  const tiny = Math.floor(R.payoutPerBargainXp) - 1; // a sale too small to earn a whole XP
-  awards.forSale(s, tiny);
-  assert.equal(s.skills.bargaining, sale, 'a tiny sale gives no XP, so single-unit taps cannot be farmed');
-  for (let i = 0; i < 100; i++) awards.forSale(s, tiny);
-  assert.equal(s.skills.bargaining, sale, 'a hundred tiny sales still give nothing');
-  awards.forSale(s, 0);
-  awards.forSale(s, -20);
-  assert.equal(s.skills.bargaining, sale);
-  awards.forDelivery(s, 300);
-  assert.equal(s.skills.bargaining, sale + Math.max(1, Math.floor(300 / R.rewardPerBargainXp)));
+  assert.deepEqual([awards.combatXp('won', 1), awards.combatXp('won', 4), awards.combatXp('lost', 4), awards.combatXp('fled', 1), awards.combatXp('paid', 3), awards.combatXp('won', undefined)], [20, 35, 5, 5, 0, 20]);
+  for (const how of ['won', 'lost', 'fled', 'paid']) assert.equal(after((s) => awards.forCombat(s, how, 3)), gained(awards.combatXp(how, 3)), how);
 }
 
-// combat: win beats lose/flee, bonus scales with strength
+// level-ups are reported with their points, and the level only goes up
 {
-  const w1 = mk(), w3 = mk(), lost = mk(), fled = mk();
-  awards.forCombat(w1, 'won', 1);
-  awards.forCombat(w3, 'won', 3);
-  awards.forCombat(lost, 'lost', 3);
-  awards.forCombat(fled, 'fled', 3);
-  assert.equal(w1.skills.marksmanship, 20);
-  assert.equal(w3.skills.marksmanship, 30);
-  assert.equal(lost.skills.marksmanship, 5);
-  assert.equal(fled.skills.marksmanship, 5);
-}
-
-// combatXp matches what forCombat grants
-{
-  assert.equal(awards.combatXp('won', 1), 20);
-  assert.equal(awards.combatXp('won', 4), 35);
-  assert.equal(awards.combatXp('lost', 4), 5);
-  assert.equal(awards.combatXp('fled', 1), 5);
-  assert.equal(awards.combatXp('paid', 3), 0, 'paying off earns no XP');
-  const paid = mk();
-  assert.deepEqual(awards.forCombat(paid, 'paid', 3), []);
-  assert.equal(paid.skills.marksmanship, 0);
-  assert.equal(awards.combatXp('won', undefined), 20);
-  const s = mk();
-  awards.forCombat(s, 'won', 4);
-  assert.equal(s.skills.marksmanship, awards.combatXp('won', 4));
-}
-
-// level-ups are reported and state.level only goes up
-{
-  const s = mk();
-  const seen = [];
+  const s = mk(), seen = [];
   let last = s.level;
-  for (let i = 0; i < 400; i++) {
-    seen.push(...awards.forArrival(s, 200));
-    assert.ok(s.level >= last);
-    last = s.level;
-  }
+  for (let i = 0; i < 400; i++) { seen.push(...awards.forArrival(s, 200)); assert.ok(s.level >= last); last = s.level; }
   assert.ok(s.level >= 3, 'level 3 reachable by repeated trips');
-  assert.ok(seen.some((u) => u.type === 'skill' && u.id === 'trailcraft'));
-  assert.ok(seen.some((u) => u.type === 'level'));
-  assert.ok(awards.describe(seen).length > 0);
-  assert.equal(awards.describe([]), '');
+  assert.equal(seen.reduce((n, u) => n + u.points, 0), (s.level - 1) * 2);
+  assert.equal(awards.describe(seen.slice(0, 1)), 'You reached level 2! That is 2 skill points to spend, under Freight.'); assert.equal(awards.describe([]), '');
 }
 
 // bad input is ignored
 {
-  const s = mk();
-  awards.forSale(s, 'abc');
-  awards.forCombat(s, 'active', undefined);
-  assert.equal(s.skills.bargaining, 0);
+  for (const v of ['abc', -20, 0, NaN, undefined]) assert.equal(after((s) => { awards.forSale(s, v); awards.forDelivery(s, v); awards.forArrival(s, v); }), 0);
 }
 
 console.log('awards.test.js OK');

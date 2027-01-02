@@ -14,12 +14,12 @@
 // Danger (2.0-alpha.17, data/road_dangers.json): every km carries weather trouble, a little outlaw danger, and more in
 // outlaw areas and (unrest: delays, never fights) in war areas in their years; main roads carry less outlaw and unrest
 // danger. Since 29 Dec 2026 each road also has its own danger and weather, as the owner set them (road_settings.js): weather
-// goes by the month the wagon leaves, and hard weather slows and wears it too. A trip's chance of trouble is 1 - exp(-rate x danger km), less with trailcraft. events.js picks
+// goes by the month the wagon leaves, and hard weather slows and wears it too. A trip's chance of trouble is 1 - exp(-rate x danger km), less for a Pioneer. events.js picks
 // what happens from the same parts. Waits on the road (unrest delays) push the arrival back; the wagon stands still.
 import * as world from "./world.js";
 import * as routes from "./routes.js";
 import { dateOf, hourOf } from "./clock.js";
-import { skillBonus, skillLevelFromXp } from "./progression.js";
+import { boon } from "./progression.js";
 import { canTravel, maxHp } from "./repair.js";
 import * as clothes from "./clothes.js";
 import { settingsOf, weatherPerKm, dragOf, GROUND, SAFE_SKY } from "./road_settings.js";
@@ -78,7 +78,7 @@ export const hasDanger = () => Boolean(DANGER);
 /**
  * How dangerous a road is for a wagon that leaves at game hour `hour`: { weather: { terrain whose weather it is: danger km },
  * outlaw, unrest, ground: { terrain: km }, total, chance (of any trouble), dangerChance (outlaws and unrest), weatherChance,
- * risk (what the safest route keeps low) }, chances before trailcraft; or null for a road without a mix or zones (saved
+ * risk (what the safest route keeps low) }, chances before the Pioneer's skill; or null for a road without a mix or zones (saved
  * before alpha.17, or no road data). `worn` is the driver's outfit (clothes.js): it changes how often outlaws or the weather
  * strike and leaves the rest of the road's dangers as often as they were.
  */
@@ -109,11 +109,10 @@ export function roadDanger(road, hour, worn = null) {
 /** The danger of a trip's road for a wagon that sets out on it at game hour `now` (null for old trips). */
 export const tripDanger = (trip, now, worn = null) => (trip ? roadDanger(trip.road, now, worn) : null);
 
-/** Trailcraft's share of trouble avoided: 7.5% a level (as 3 points of the old flat 40%), at most 75%. */
-export function trailcraftFactor(state) {
-  const lvl = skillLevelFromXp("trailcraft", Number(state?.skills?.trailcraft) || 0);
-  return Math.max(0.25, 1 - 0.075 * lvl);
-}
+/** What the chance of trouble is multiplied by for a Pioneer. */
+export const troubleFactor = (state) => 1 - boon(state, "trailcraft", "safety");
+/** What a road's wear is multiplied by for a Pioneer. */
+const wearFactor = (state) => 1 - boon(state, "trailcraft", "repairs");
 
 /** The word for a chance of trouble (road_dangers.json ratings). */
 export function dangerWord(chance) {
@@ -507,8 +506,7 @@ export function speedFor(state, wagonUid, terrain) {
   const terrainMultMap = wagonDef?.terrain_mult && typeof wagonDef.terrain_mult === "object" ? wagonDef.terrain_mult : {};
   const terrainMult = terrain && Number.isFinite(Number(terrainMultMap[terrain])) ? Math.max(0.1, Number(terrainMultMap[terrain])) : 1;
 
-  // Effect sizes come from data/skills.json (trailcraft and animal_handling both raise speed).
-  const trailcraftBonus = (1 + skillBonus(state, "trailcraft")) * (1 + skillBonus(state, "animal_handling"));
+  const skill = (1 + boon(state, "trailcraft", "speed")) * (1 + boon(state, "animal_handling", "speed"));
 
   let eventSpeedMult = 1;
   const now = Number(state?.clock?.hour) || 0;
@@ -525,7 +523,7 @@ export function speedFor(state, wagonUid, terrain) {
     }
   }
 
-  return Math.max(0.5, baseSpeed * terrainMult * trailcraftBonus * eventSpeedMult);
+  return Math.max(0.5, baseSpeed * terrainMult * skill * eventSpeedMult);
 }
 
 // ---- where a wagon is on its road ----
@@ -667,7 +665,7 @@ export function reroute(state, wagonUid, toId, now = state?.clock?.hour, kind = 
   if (!road && route === "other") { route = "shortest"; road = roadFrom(state, wagon, toId, t); }
   if (!road) return { ok: false, etaH: 0, error: "NO_ROAD" };
   if (payFerry(state, wagonUid, road) === null) return { ok: false, etaH: 0, error: "NO_MONEY_FOR_FERRY", fee: ferryFee(state, wagonUid, road) };
-  applyWear(wagon, wearSoFar(old, t)); // the stretch already behind it
+  applyWear(wagon, wearSoFar(old, t) * wearFactor(state)); // the stretch already behind it
   const miles = road.km / KM;
   // a wait under way goes on: the wagon cannot leave before the road reopens or its escort comes
   const waitLeft = (old.waits || []).reduce((s, [a, h]) => s + (a <= t ? Math.max(0, a + h - t) : 0), 0);
@@ -691,8 +689,8 @@ export function reroute(state, wagonUid, toId, now = state?.clock?.hour, kind = 
 }
 
 /** Charge the wear of a finished trip's road (called on arrival). Returns the HP lost. */
-export function wearOnArrival(wagon, trip) {
-  return trip ? applyWear(wagon, roadWear(roadOf(trip), trip.depart_h)) : 0;
+export function wearOnArrival(wagon, trip, state) {
+  return trip ? applyWear(wagon, roadWear(roadOf(trip), trip.depart_h) * wearFactor(state)) : 0;
 }
 
 /** What a road is like, for the route list: share of km by terrain and by class (each sorted, largest first). */
@@ -723,7 +721,7 @@ const looksSame = (o, road, etaH, wear, danger, t) => sameRoad(o.road, road) || 
  * What a trip would take from where the wagon is now (parked or on the road). Changes nothing.
  * { distanceMiles, etaH, road, kind, wear, options } for the chosen route `kind` (default the shortest), where options
  * lists every route kind: { kind, road, distanceMiles, etaH, wear (share of durability), wearHp, terrain, classes,
- * danger (roadDanger with its chances after trailcraft, a word for danger and a weatherWord; null without danger data),
+ * danger (roadDanger with its chances after the Pioneer's skill, a word for danger and a weatherWord; null without danger data),
  * same (the kinds this road also is, listed on the first of them only), dup (true if an earlier option is the same road) }.
  * When no road is open: { distanceMiles: null, etaH: null, road: null, options: [], error: 'NO_ROAD' }.
  */
@@ -733,7 +731,7 @@ export function quote(state, wagonUid, toId, now = state?.clock?.hour, kind = "s
   if (!wagon || !toId || !townsById.has(toId)) return { distanceMiles: 0, etaH: t, road: null, options: [] };
   if (wagon.location === toId && !wagon.trip) return { distanceMiles: 0, etaH: t, road: null, options: [] };
   const kinds = routes.hasMix() ? ROUTE_KINDS.filter((k) => k !== "safest" || DANGER) : ["shortest"];
-  const tf = trailcraftFactor(state);
+  const tf = troubleFactor(state);
   const options = [];
   for (const k of kinds) {
     const road = roadFrom(state, wagon, toId, t, k);
@@ -741,7 +739,7 @@ export function quote(state, wagonUid, toId, now = state?.clock?.hour, kind = "s
     // the arrival includes the waits at shut passes and fords, as the trip itself will have them
     const roadH = roadHours(state, wagonUid, road, toId, t);
     const waitH = crossingWaits(state, wagonUid, road, t, roadH).reduce((s, [, h]) => s + h, 0);
-    const wear = roadWear(road, t), etaH = t + roadH + waitH;
+    const wear = roadWear(road, t) * wearFactor(state), etaH = t + roadH + waitH;
     const dd = roadDanger(road, t, wagon.clothes);
     const danger = dd ? { ...dd, chance: dd.chance * tf, dangerChance: dd.dangerChance * tf, weatherChance: dd.weatherChance * tf, word: dangerWord(dd.dangerChance * tf), weatherWord: dangerWord(dd.weatherChance * tf) } : null;
     const first = k === "other" ? null : options.find((o) => !o.dup && looksSame(o, road, etaH, wear, danger, t));

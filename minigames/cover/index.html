@@ -52,7 +52,10 @@ button:disabled { opacity: .38; cursor: default; }
 .near { box-shadow: inset 0 0 0 3px #e0a100; background: #e0a10038; }
 .fresh .mark { animation: land .35s ease-out; }
 @keyframes land { from { transform: scale(2.2); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .fresh .mark { animation: none; } }
+#flash { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-3deg); width: max-content; max-width: 92%; padding: 10px 22px; text-align: center; font-weight: 700; font-size: 26px; line-height: 1.1; color: #F3E8CF; background: linear-gradient(#a8352a, #7d1a12); border: 2px solid #F3E8CF; border-radius: 4px; box-shadow: 0 4px 18px #000a; z-index: 8; pointer-events: none; animation: flash 1.9s ease-out both; }
+#flash small { display: block; font-size: 17px; font-weight: 400; }
+@keyframes flash { 0% { opacity: 0; scale: 1.6; } 14% { opacity: 1; scale: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fresh .mark, #flash { animation: none; } }
 #ask { position: absolute; left: 50%; transform: translateX(-50%); width: min(94%, 380px); background: radial-gradient(90% 60% at 100% 100%, #8c5c2833, transparent), radial-gradient(80% 50% at 0 0, #8c5c2826, transparent), #E7DDC7; border: 1px solid #5b4630; border-radius: 3px; padding: 8px 10px 10px; box-shadow: inset 0 0 22px #7a522657, 0 4px 18px #0009; }
 #ask b { display: block; text-align: center; font-size: 19px; }
 #ask .keys { display: grid; gap: 5px; margin: 6px 0; }
@@ -80,6 +83,7 @@ button:disabled { opacity: .38; cursor: default; }
     <div class="keys" id="letters" style="grid-template-columns:repeat(4,1fr)"></div>
     <div class="keys" id="numbers"></div>
     <div class="row"><button id="flee" class="plain" type="button">Flee</button><button id="fire" type="button" disabled>Pick a letter and a number</button></div></div>
+  <div id="flash" role="status" hidden>An extra shot!<small>Your Sharpshooter skill pays off.</small></div>
   <div id="card" class="card"></div>
 </div>
 <script type="module">
@@ -102,7 +106,7 @@ const X = '<svg class="mark" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-
 const HOLE = '<svg class="mark" viewBox="0 0 10 10"><circle cx="5" cy="5" r="2.1" fill="#2a2119" stroke="#fff4dc" stroke-width=".7"/></svg>';
 const SKULL = '<svg class="mark" viewBox="0 0 20 20" style="width:92%;height:92%"><rect width="20" height="20" rx="2" fill="#b3261b"/><path d="M3 13l14 5M17 13L3 18" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M10 2c-4 0-6 2.600-6 5.500 0 2 .9 3.200 2.300 4V14h7.400v-2.500C15.100 10.700 16 9.500 16 7.500 16 4.600 14 2 10 2z" fill="#fff" stroke="#2a2119" stroke-width=".6"/><circle cx="7.600" cy="7.800" r="1.600" fill="#2a2119"/><circle cx="12.400" cy="7.800" r="1.600" fill="#2a2119"/><path d="M10 9.600l-.8 1.500h1.600zM8.700 12.300V14M10 12.300V14M11.300 12.300V14" stroke="#2a2119" stroke-width=".5" fill="#2a2119"/></svg>';
 let fresh = ''; // the shot that has just landed, 'you' or 'them': its mark drops in once, and later drawings leave it still
-let s = null, c = 40, stripY = 0, mapY = 0, drag = null, left = SECONDS, ticking = 0, picked = { row: null, col: null }, game = 0, saved = { ground: 'canyon', strength: 2, guards: 0, wits: 'auto' };
+let s = null, c = 40, stripY = 0, mapY = 0, drag = null, left = SECONDS, ticking = 0, picked = { row: null, col: null }, game = 0, saved = { ground: 'canyon', strength: 2, guards: 0, wits: 'auto', sharp: 0 };
 
 /* ---- the rules ----
    act(what, arg) asks for one thing to happen ('ready' only asks how things stand) and answers { status, state, odds }: state is the game of
@@ -122,7 +126,7 @@ if (IN_GAME) {
     const [rules, { mulberry32 }] = await Promise.all([import('../../src/combat.js'), import('../../src/config.js')]);
     if (what === 'gang') { // a new one, from the card
       c = rules.startCombat({ wagons: [{ uid: 't', guards: saved.guards, hp: 80 }] }, 't', saved.strength);
-      c.ground = saved.ground;
+      c.ground = saved.ground; c.extraShot = saved.sharp * 0.03; // as in data/skills.json
       if (saved.wits !== 'auto') c.wits = Number(saved.wits);
       seed = Math.floor(Math.random() * 1e9);
     } else c = rules.playerAction(c, what, what === 'hide' ? mulberry32(seed) : Math.random, arg); // the same seed: the gang that was dealt
@@ -292,6 +296,10 @@ async function fire() {
   say(shot.what === 'hit' ? `${name}: an outlaw is down! ${mate ? 'The other one is right beside.' : n ? `${n} left${close ? ', one close by' : ''}.` : ''}` : shot.what === 'near' ? `${name}: a miss, but someone curses close by.` : `${name}: nothing but ${{ mountain: 'snow', plains: 'grass', forest: 'leaves' }[s.ground] || 'dust'}.`);
   fresh = 'you'; draw(); fresh = ''; await wait(1500); if (me !== game) return;
   if (s.phase === 'won') return finish();
+  if (full.extra) { // a Sharpshooter's second shot, before they answer
+    $('flash').hidden = false; await wait(1900); $('flash').hidden = true; if (me !== game) return;
+    s = full; return yourTurn('Shoot again before they answer.');
+  }
   say(n === 1 ? 'The last outlaw takes aim…' : n === 2 ? 'The last two take aim…' : 'The outlaws are thinking…'); await wait(1100); if (me !== game) return;
   answer(full, me);
 }
@@ -327,12 +335,13 @@ function choices() {
   return `<label>Ground <select id="t-ground">${opt('canyon', 'Canyon', saved.ground)}${opt('mountain', 'Snowy pass', saved.ground)}${opt('plains', 'Prairie', saved.ground)}${opt('forest', 'Forest', saved.ground)}</select></label>
     <label>Outlaw strength <select id="t-strength">${[1, 2, 3, 4, 5].map((n) => opt(n, `${n} (${n + 1} outlaws)`, saved.strength)).join('')}</select></label>
     <label>Hired guards <select id="t-guards">${[0, 1, 2, 3, 4].map((n) => opt(n, n, saved.guards)).join('')}</select></label>
-    <label>How clever they are <select id="t-wits">${opt('auto', 'As planned', saved.wits)}${[0, 0.3, 0.6, 0.9].map((n) => opt(n, `${n * 100}%`, saved.wits)).join('')}</select></label>`;
+    <label>How clever they are <select id="t-wits">${opt('auto', 'As planned', saved.wits)}${[0, 0.3, 0.6, 0.9].map((n) => opt(n, `${n * 100}%`, saved.wits)).join('')}</select></label>
+    <label>Sharpshooter level <select id="t-sharp">${Array.from({ length: 11 }, (_, n) => opt(n, n, saved.sharp)).join('')}</select></label>`;
 }
 function card(html) { $('card').innerHTML = html; $('card').hidden = false; const go = $('go'); if (go) { go.onclick = IN_GAME && s.phase !== 'place' ? () => act('leave') : deal; go.focus({ preventScroll: true }); } }
 async function deal() {
   if (!IN_GAME) {
-    saved = { ground: $('t-ground').value, strength: Number($('t-strength').value), guards: Number($('t-guards').value), wits: $('t-wits').value };
+    saved = { ground: $('t-ground').value, strength: Number($('t-strength').value), guards: Number($('t-guards').value), wits: $('t-wits').value, sharp: Number($('t-sharp').value) };
     const me = ++game, r = await act('gang'); if (me !== game) return;
     s = r.state;
   }
@@ -355,7 +364,7 @@ if (IN_GAME) {
     return Promise.all([s.ground, ...SNOW.map(art), 'fire', 'outlaw', 'gang'].map((n) => new Promise((ok) => { const i = new Image(); i.onload = i.onerror = ok; i.src = `art/${n}.webp`; })));
   }).then(() => {
     $('game').hidden = false; fit();
-    if (s.phase !== 'place') { $('card').hidden = true; return yourTurn('Your shot.'); } // the game was closed in the middle
+    if (s.phase !== 'place') { $('card').hidden = true; return yourTurn(s.extra ? 'You still have your extra shot.' : 'Your shot.'); } // the game was closed in the middle
     card(`${how()}<div class="row"><button id="go" type="button">Start</button><button id="other" class="plain" type="button">Something else</button></div>`);
     $('other').onclick = () => act('leave');
   });

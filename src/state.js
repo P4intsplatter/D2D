@@ -13,18 +13,17 @@ import * as herd from "./herd.js";
 import { sanitize as sanitizeHappenings } from "./happenings.js";
 import { sanitizeHomes, sanitizeLetters } from "./home.js";
 import { sanitize as sanitizeFight } from "./combat.js";
+import * as progression from "./progression.js";
 
 // Version 3: the 1849 map and its new towns. Older saves are not read.
 export const STORAGE_KEY = "dtd_save_v3";
 export const CURRENT_VERSION = 3;
-const SKILL_IDS = ["trailcraft", "marksmanship", "bargaining", "animal_handling"];
 
 let catalog = {
   towns: [],
   economy: {},
   wagons: [],
   goods: [],
-  skills: [],
 };
 
 export function init(data) {
@@ -35,7 +34,6 @@ export function init(data) {
     economy: data.economy && typeof data.economy === "object" ? data.economy : {},
     wagons: Array.isArray(data.wagons) ? data.wagons : [],
     goods: Array.isArray(data.goods) ? data.goods : [],
-    skills: Array.isArray(data.skills) ? data.skills : [],
   };
 }
 
@@ -51,19 +49,6 @@ function buildInitialTowns(townsList, economyMap, rng) {
     };
   }
   return townsState;
-}
-
-function buildInitialSkills(skillsList) {
-  const skills = {};
-  if (Array.isArray(skillsList) && skillsList.length > 0) {
-    for (const sk of skillsList) {
-      if (sk && sk.id) skills[sk.id] = 0;
-    }
-  }
-  for (const id of SKILL_IDS) {
-    if (!(id in skills)) skills[id] = 0;
-  }
-  return skills;
 }
 
 function buildStarterWagon(townsList) {
@@ -90,7 +75,6 @@ export function newGame(seed) {
   const numericSeed = Number.isFinite(Number(seed)) ? Number(seed) >>> 0 : 1;
   const rng = mulberry32(numericSeed);
   const towns = buildInitialTowns(catalog.towns, catalog.economy, rng);
-  const skills = buildInitialSkills(catalog.skills);
   const wagon = { ...buildStarterWagon(catalog.towns), cash: STARTING_CASH }; // the starting money rides on the first wagon
 
   return {
@@ -98,7 +82,7 @@ export function newGame(seed) {
     seed: numericSeed,
     level: 1,
     xp: 0,
-    skills,
+    ranks: {}, // the levels of the skills bought with skill points (progression.js)
     wagons: [wagon],
     towns,
     contracts: { active: [], available: [] },
@@ -168,12 +152,10 @@ export function migrate(state) {
   }
 
   const base = newGame(state.seed ?? 1);
-  const migratedSkills = { ...base.skills };
-  if (state.skills && typeof state.skills === "object") {
-    for (const [k, v] of Object.entries(state.skills)) {
-      migratedSkills[k] = Number.isFinite(Number(v)) ? Number(v) : 0;
-    }
-  }
+  // Saves from before skill points had skills that grew by themselves: their levels come back as points to spend.
+  const level = Number.isFinite(Number(state.level)) ? Number(state.level) : 1;
+  const oldSkills = !state.ranks && state.skills && typeof state.skills === "object";
+  const skills = progression.sanitize(oldSkills ? { extraPoints: progression.fromOldSkills(state.skills, level) } : state, level);
 
   const migratedWagons = Array.isArray(state.wagons)
     ? state.wagons.map((w, idx) => ({
@@ -275,9 +257,9 @@ export function migrate(state) {
   const out = {
     version: CURRENT_VERSION,
     seed: Number.isFinite(Number(state.seed)) ? Number(state.seed) >>> 0 : base.seed,
-    level: Number.isFinite(Number(state.level)) ? Number(state.level) : 1,
+    level,
     xp: Number.isFinite(Number(state.xp)) ? Number(state.xp) : 0,
-    skills: migratedSkills,
+    ...skills,
     wagons: migratedWagons,
     towns: migratedTowns,
     contracts,
@@ -303,6 +285,8 @@ export function migrate(state) {
     ...(meta ? { meta } : {}),
   };
   if (settled > 0) addNews(out, clock.hour, "trade", `Your local agents have closed their books and paid you $${settled.toLocaleString("en-US")} for the goods and money they held.`);
+  const free = oldSkills ? progression.points(out).left : 0;
+  if (free > 0) addNews(out, clock.hour, "level", `Skills are now bought with points. For what you had learned you have ${free} to spend, under Freight.`);
   return out;
 }
 

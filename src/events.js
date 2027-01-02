@@ -1,4 +1,4 @@
-import { skillLevelFromXp } from "./progression.js";
+import { boon } from "./progression.js";
 
 /* The owner's rule (30 Dec 2026): five or six outlaws come only for a wagon larger than a Buckboard. A gang is one more than its strength. */
 export const SMALL_WAGON = { type: "buckboard", strength: 3 };
@@ -38,11 +38,6 @@ export function init(data) {
       }
     }
   }
-}
-
-function getTrailcraftLevel(state) {
-  const xp = Number(state?.skills?.trailcraft) || 0;
-  return skillLevelFromXp("trailcraft", xp);
 }
 
 function pickWeightedEvent(candidates, rng) {
@@ -101,11 +96,11 @@ function pickAlongRoad(danger, rng, wagon) {
 
 /**
  * Roll what will happen on a trip, at departure. With `danger` (travel.roadDanger, 2.0-alpha.17) the chance comes
- * from the road: `danger.chance` (before trailcraft) times trailcraftFactor; a second event at a quarter of that.
- * Without it (roads saved before alpha.17, or no road data) as before: 40% less 3 points a trailcraft level, by the
+ * from the road: `danger.chance` times troubleFactor (a Pioneer's, travel.js); a second event at a quarter of that.
+ * Without it (roads saved before alpha.17, or no road data) as before: 40%, and 10% for a second, by the
  * destination's terrain.
  */
-export function rollEvents(state, wagonUid, now, rng, danger = null, trailcraftFactor = 1) {
+export function rollEvents(state, wagonUid, now, rng, danger = null, troubleFactor = 1) {
   if (!state || typeof state !== "object" || typeof rng !== "function") {
     return [];
   }
@@ -121,7 +116,7 @@ export function rollEvents(state, wagonUid, now, rng, danger = null, trailcraftF
   if (danger && Number.isFinite(danger.chance)) {
     const departH = Number.isFinite(Number(now)) ? Number(now) : Number(trip.depart_h) || 0;
     const durationH = Math.max(1, (Number(trip.eta_h) || departH + 1) - departH);
-    const p = Math.max(0, Math.min(0.95, danger.chance * trailcraftFactor));
+    const p = Math.max(0, Math.min(0.95, danger.chance * troubleFactor));
     const rolled = [];
     if (rng() < p) {
       const first = pickAlongRoad(danger, rng, wagon);
@@ -154,8 +149,7 @@ export function rollEvents(state, wagonUid, now, rng, danger = null, trailcraftF
   const etaH = Number(trip.eta_h) || departH + 1;
   const durationH = Math.max(1, etaH - departH);
 
-  const trailcraftLvl = getTrailcraftLevel(state);
-  const baseEventChance = Math.max(0.10, 0.40 - trailcraftLvl * 0.03);
+  const less = 1 - boon(state, "trailcraft", "safety"), baseEventChance = 0.40 * less;
 
   const rolled = [];
   if (rng() < baseEventChance) {
@@ -175,7 +169,7 @@ export function rollEvents(state, wagonUid, now, rng, danger = null, trailcraftF
       });
     }
 
-    const secondChance = Math.max(0.03, 0.10 - trailcraftLvl * 0.01);
+    const secondChance = 0.10 * less;
     if (durationH >= 3 && rng() < secondChance) {
       const second = pickWeightedEvent(candidates, rng);
       if (second) {

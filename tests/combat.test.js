@@ -12,11 +12,9 @@ repair.init(data);
 combat.init(data);
 const T = combat.TUNING;
 const good = data.goods.find((g) => g.id === 'hard_tack');
-const marks = data.skills.find((s) => s.id === 'marksmanship');
-const xpFor = (lvl) => { let need = marks.xp_curve[0], t = 0; for (let i = 0; i < lvl; i++) { t += need; need = Math.round(need * marks.xp_curve[1]); } return t; };
 
-const mk = (over = {}, skills = {}) => ({
-  level: 1, skills,
+const mk = (over = {}, ranks = {}) => ({
+  level: 1, ranks,
   wagons: [{ uid: 'w1', type_id: 'buckboard', hp: 80, guards: 0, cargo: {}, cash: 500, location: null, trip: {}, ...over }],
 });
 const always = (v) => () => v;
@@ -46,6 +44,7 @@ const always = (v) => () => v;
   assert.equal(T.payoffFrac, 0.25);
   const rich = mk({ cargo: { gold_dust: 200 } }).wagons[0];
   assert.ok(combat.payoffCost(rich) > combat.payoffCost(w), 'valuable cargo costs more to buy off');
+  assert.equal(combat.payoffCost(rich, mk({}, { bargaining: 10 })), Math.round(combat.payoffCost(rich) / 2), 'a Shrewd Operator pays half');
 }
 
 // payoff action: ends the fight without a counter-attack, then resolve takes the money only
@@ -151,7 +150,7 @@ const always = (v) => () => v;
 {
   const s = mk({ guards: 1 }), c = combat.playerAction(combat.playerAction(combat.startCombat(s, 'w1', 3, always(0)), 'fight'), 'shoot', always(0.99), true);
   const { fight } = combat.sanitize(JSON.parse(JSON.stringify(c)), s.wagons);
-  for (const k of ['wagonUid', 'outlawStrength', 'outlawHp', 'outlawMax', 'playerHp', 'playerMax', 'ammo', 'fought', 'status', 'rounds', 'slower', 'guards', 'payoffCost', 'animalLevel']) assert.deepEqual(fight[k], c[k], k);
+  for (const k of ['wagonUid', 'outlawStrength', 'outlawHp', 'outlawMax', 'playerHp', 'playerMax', 'ammo', 'fought', 'status', 'rounds', 'slower', 'guards', 'payoffCost', 'extraShot']) assert.deepEqual(fight[k], c[k], k);
   assert.equal(fight.ground, undefined); assert.equal(combat.sanitize({ ...c, ground: 'forest' }, s.wagons).fight.ground, 'forest'); assert.equal(combat.sanitize({ ...c, ground: '"><img>' }, s.wagons).fight.ground, undefined);
   assert.deepEqual(combat.sanitize(c, []), {}, 'its wagon is gone'); assert.deepEqual(combat.sanitize(null, s.wagons), {}); assert.deepEqual(combat.sanitize({ ...c, status: 'x' }, s.wagons), {});
   const odd = combat.sanitize({ wagonUid: 'w1', status: 'active', log: ['<img src=x onerror=alert(1)>'], outlawHp: 'NaN', playerHp: -5, ammo: 99, payoffCost: '<b>' }, s.wagons).fight;
@@ -181,7 +180,24 @@ const always = (v) => () => v;
   const one = combat.playerAction({ ...c0, outlawHp: 1 }, 'hide', dice(5), []); assert.equal(one.hide.outlaws.length, 1, 'only those the shootout left standing');
 }
 
-// fleeing: succeeds on a low roll, fails (and takes a hit) on a high roll, and animal_handling helps
+// a Sharpshooter's extra shot in Take Cover: one at most each turn, before they answer, and kept in the save
+{
+  const s = mk({}, { marksmanship: 10 }), dice = (n) => mulberry32(n), c0 = combat.startCombat(s, 'w1', 3, always(0));
+  assert.ok(Math.abs(c0.extraShot - 0.3) < 1e-9); assert.equal(combat.startCombat(mk(), 'w1', 3).extraShot, 0);
+  const c1 = combat.playerAction({ ...c0, extraShot: 1 }, 'hide', dice(1), []), empty = [];
+  for (let row = 0; row < 4; row++) for (let col = 0; col < c1.hide.cols; col++) if (!c1.hide.outlaws.some((o) => o.row === row && o.col === col)) empty.push([row, col]);
+  const c2 = combat.playerAction(c1, 'shoot', dice(2), empty[0]); assert.deepEqual([c2.hide.extra, c2.hide.phase, c2.hide.theirs.length], [true, 'you', 0]);
+  const kept = combat.sanitize(JSON.parse(JSON.stringify(c2)), s.wagons).fight; assert.deepEqual(kept.hide, c2.hide);
+  const c3 = combat.playerAction(kept, 'shoot', dice(3), empty[1]); assert.deepEqual([c3.hide.extra, c3.hide.theirs.length, c3.hide.phase], [undefined, 4, 'you'], 'then they fire');
+  assert.equal(combat.playerAction(c3, 'shoot', dice(4), empty[2]).hide.extra, true, 'and the next turn may have one again');
+  assert.equal(combat.playerAction(c2, 'flee', always(0.99)).hide.extra, undefined);
+  const last = { ...c1, hide: { ...c1.hide, outlaws: [c1.hide.outlaws[0]] } }, { row, col } = last.hide.outlaws[0];
+  const won = combat.playerAction(last, 'shoot', dice(5), [row, col]); assert.deepEqual([won.status, won.hide.extra], ['won', undefined]);
+  let n = 0; for (let i = 0; i < 3000; i++) if (combat.playerAction({ ...c1, extraShot: c0.extraShot }, 'shoot', dice(i), empty[0]).hide.extra) n++;
+  assert.ok(Math.abs(n / 3000 - 0.3) < 0.03, `${n} in 3000`);
+}
+
+// fleeing: succeeds on a low roll, fails (and takes a hit) on a high roll; no skill changes it
 {
   const s = mk();
   const c0 = combat.startCombat(s, 'w1', 2, always(0.5));
@@ -191,18 +207,18 @@ const always = (v) => () => v;
   assert.equal(bad.status === 'active' || bad.status === 'lost', true);
   assert.ok(bad.log.some((l) => l.includes('cut you off')));
 
-  const rate = (skills) => {
+  const rate = (ranks) => {
     const rng = mulberry32(42);
     let fled = 0;
     for (let i = 0; i < 3000; i++) {
-      const c = combat.startCombat(mk({}, skills), 'w1', 5, rng);
+      const c = combat.startCombat(mk({}, ranks), 'w1', 5, rng);
       if (combat.playerAction(c, 'flee', rng).status === 'fled') fled++;
     }
     return fled / 3000;
   };
   const base = rate({});
   assert.ok(base > 0.4 && base < 0.8, `flee rate ${base}`);
-  assert.ok(rate({ animal_handling: 2000 }) > base + 0.05, 'animal_handling raises flee chance');
+  assert.equal(rate({ animal_handling: 10 }), base);
 }
 
 // resolve: won, lost, fled
@@ -244,7 +260,7 @@ const always = (v) => () => v;
     const rng = mulberry32(1000 + strength * 7 + guards);
     let wins = 0;
     for (let i = 0; i < n; i++) {
-      const s = mk({ type_id: type, guards }, { marksmanship: xpFor(markLevel) });
+      const s = mk({ type_id: type, guards }, { marksmanship: markLevel });
       let c = combat.startCombat(s, 'w1', strength, rng), k = 0;
       while (c.status === 'active' && k++ < 100) c = combat.playerAction(c, 'shoot', rng);
       if (c.status === 'won') wins++;
@@ -256,7 +272,7 @@ const always = (v) => () => v;
   assert.ok(s2 >= 0.75 && s2 <= 0.95, `new player vs strength 2: ${s2}`);
   assert.ok(s3 >= 0.35 && s3 <= 0.62, `new player vs strength 3: ${s3}`);
   assert.ok(s4 <= 0.25, `new player vs strength 4: ${s4}`);
-  assert.ok(winRate('buckboard', 0, 3, 3) > s3 + 0.1, 'marksmanship matters');
+  assert.ok(winRate('buckboard', 0, 3, 3) > s3 + 0.1, 'a Sharpshooter matters');
   assert.ok(winRate('farm_wagon', 1, 2, 4) > winRate('farm_wagon', 0, 2, 4) + 0.1, 'a guard matters');
 }
 

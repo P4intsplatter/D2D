@@ -213,6 +213,10 @@ html{touch-action:none}
 #p-fleet .sk-card{margin:0 14px;padding:10px 0 14px;background:var(--crease) bottom/100% 6px no-repeat;box-shadow:none}
 #p-fleet .sk-card:last-child{background:none}
 #p-fleet .sk-head b{font-size:19px}
+.sk-boons{width:100%;border-collapse:collapse;margin:6px 0 2px;font-size:15px;line-height:1.25}
+.sk-boons :is(td,th){padding:3px 0 3px 10px;text-align:right;vertical-align:top;white-space:nowrap}
+.sk-boons :is(td,th):first-child{padding-left:0;text-align:left;white-space:normal}
+.sk-boons th{font-size:13px;font-weight:400}
 @container (max-width:349px){#p-fleet .card-h h3{font-size:19px}#p-fleet .card-h .btn{padding:0 8px;font-size:16px}}
 
 /* Inventory: each place a good is in is a slip to tap */

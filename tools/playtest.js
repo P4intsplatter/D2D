@@ -8,7 +8,7 @@
 //   node tools/playtest.js --strategy ignores,reads,listens --hours 24     is the news worth following? (see STRATEGIES)
 //   node tools/playtest.js --seeds 1 --from 3       only the third seed, to run several at once
 //   node tools/playtest.js --json                   machine-readable output
-//   node tools/playtest.js --tune '{"economy":{"priceMax":1.6},"awards":{"payoutPerBargainXp":40}}'   try balance numbers without editing files
+//   node tools/playtest.js --tune '{"economy":{"priceMax":1.6},"awards":{"payoutPerXp":40}}'   try balance numbers without editing files
 //
 // "Hours" are real hours of play at Normal speed (1 game day = CLOCK.secondsPerDay[1] real seconds), so 1 hour is
 // 30 game days. The bot drives the world through sim.advance(), exactly like main.js, and only plays the fights and
@@ -484,8 +484,17 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
     }
   }
 
+  const LEARNS = [['animal_handling', 'bargaining'], ['trailcraft', 'marksmanship']]; // the trades first, and the lower of the two
+  function spendPoints() {
+    while (progression.points(state).left > 0) {
+      const next = LEARNS.flatMap((two) => [...two].sort((a, b) => progression.rank(state, a) - progression.rank(state, b))).find((id) => progression.rank(state, id) < 10);
+      if (!next || !progression.spend(state, next).ok) return;
+    }
+  }
+
   function engineStep() {
     runWorld();
+    spendPoints();
     for (const w of state.wagons) {
       if (!w.location || w.trip || w.loading) continue;
       if (strat.session && !inSession(t)) continue;
@@ -515,7 +524,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
   const record = () => {
     const n = netWorth();
     const hrs = (t - T0) / HOUR;
-    const lvl = (id) => progression.skillLevelFromXp(id, state.skills[id] || 0);
+    const lvl = (id) => progression.rank(state, id);
     checkpoints.push({
       h: round(hrs, 2), cash: purse.totalCash(state), net: n, level: state.level,
       tc: lvl('trailcraft'), ms: lvl('marksmanship'), bg: lvl('bargaining'), ah: lvl('animal_handling'),
@@ -561,7 +570,7 @@ export function simulate({ data, seed = 1, hours = 12, strategy = 'trader', load
     .map(([k, v]) => ({ route: k, trips: v.n, planned_profit_per_trip: round(v.profit / v.n) }));
   const report = {
     strategy: name, seed, hours, final: checkpoints.at(-1), milestones, counters: C, topRoutes: top,
-    skills: Object.fromEntries(Object.keys(state.skills).map((id) => [id, progression.skillLevelFromXp(id, state.skills[id])])),
+    skills: { ...state.ranks },
     wagons: state.wagons.map((w) => ({ type: w.type_id, guards: w.guards, hp: round(w.hp) })),
     checkpoints,
     invariants: {
@@ -601,7 +610,7 @@ export function aggregate(reports) {
 function printAgg(a) {
   const f = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 100000 ? 0 : 1)}k` : String(n));
   console.log(`\n=== ${a.strategy}: ${a.seeds} seeds, ${a.hours} h (medians) ===`);
-  console.log('  hour   cash    net  level wagons guards  trail marks barg animal  trips');
+  console.log('  hour   cash    net  level wagons guards pioner sharp shrw vaquer  trips');
   for (const r of a.rows) {
     console.log(`  ${String(r.h).padStart(4)} ${f(r.cash).padStart(6)} ${f(r.net).padStart(6)} ${String(r.level).padStart(5)} ${String(r.wagons).padStart(6)} ${String(r.guards).padStart(6)} ${String(r.tc).padStart(6)} ${String(r.ms).padStart(5)} ${String(r.bg).padStart(4)} ${String(r.ah).padStart(6)} ${String(r.trips).padStart(6)}`);
   }

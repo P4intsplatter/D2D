@@ -52,11 +52,11 @@ const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a}
   assert.deepEqual(stateMod.migrate({ ...old, clothes: [1, 'furs', 'furs'] }).clothes, ['furs']);
 }
 
-// 3. Buckskins: the sights move a third slower in a shootout, and Marksmanship slows them further (30 Dec 2026)
+// 3. Buckskins: the sights move a third slower in a shootout, and a Sharpshooter slows them further (30 Dec 2026)
 {
   const s = fresh(), w = s.wagons[0], slower = (id) => { w.clothes = id; return combat.startCombat(s, w.uid, 5).slower; };
   assert.equal(slower(undefined), 1); assert.equal(slower('buckskins'), 1.333);
-  s.skills.marksmanship = 1e5; near(slower('buckskins'), 1.333 * 1.3, 0.001, 'a master in buckskins');
+  s.ranks.marksmanship = 10; s.level = 6; near(slower('buckskins'), 1.333 * 1.5, 0.001, 'a master in buckskins');
   assert.deepEqual(stateMod.migrate(copy(s)).fight, undefined); // no fight, nothing in the save
   s.fight = combat.playerAction(combat.startCombat(s, w.uid, 5), 'fight');
   assert.equal(stateMod.migrate(copy(s)).fight.slower, s.fight.slower, 'and a fight that is on stays on');

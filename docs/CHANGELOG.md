@@ -1,6 +1,14 @@
 # Changelog
 
 ## Next version (Milestone 8, Hang Your Hat)
+- **Skills are bought with points.** Each level brings 2 skill points, spent under Freight on four skills of ten levels. They no longer grow by themselves: traveling, trading, contracts and fights only raise your level. Levels 2 to 10 take 40% less experience than before, so the first points come soon. At skill level 10:
+  - **Pioneer** (was Trailcraft): 40% faster, half the trouble on the road, half the repair costs and road wear.
+  - **Vaquero** (was Animal Handling): 40% faster, half the risk of losing animals alongside, livestock prices 30% better and General Store prices 15% better, buying and selling.
+  - **Shrewd Operator** (was Bargaining): towns pay 65% of their price (it was 75%) and charge 20% less, and outlaws take half as much to let you pass. Cheaper rail and ferry freight comes with the railroads.
+  - **Sharpshooter** (was Marksmanship): sights half as slow again in a shootout, 60 more crew health, guns and cartridges 30% cheaper, and in **Take Cover** a 30% chance each turn of an extra shot before they answer.
+  - A town never pays more than 95% of what it charges you. A good hat helps up to that line.
+  - Older saves get their points: two for each level, or one for each skill level they had if that is more. The Journal says how many.
+- **Saves:** `state.skills` is gone; `state.ranks` and `state.extraPoints` are new.
 - **The Journal reads like your own notes.** Over each entry is only the day and the town, written once for all that belongs there, and a rumor says who told it: "Barkeep says they're paying extra for Picks & Shovels in Pueblo." The words are in `data/rumors.json` and `data/journal.json`.
 - **Rumors say what proved them.** Only your own visit or a printed headline proves a rumor of an event: "Saw it myself." or "The paper confirmed it." It could be marked true although the paper had left the event out. If you visit and find nothing yet, the day is noted.
 - **Rumors worth riding after.** What a rumor tells of begins within 5 days (it was up to 15) and lasts about 16, so it is usually on when you get there. Talk can also be of something that has begun and that you have not read about. A true tip that a town pays extra is for a price that will last another week at least.

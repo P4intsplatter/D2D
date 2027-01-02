@@ -86,7 +86,16 @@ assert.equal(migrated.version, 3);
 assert.equal(migrated.seed, 99);
 assert.equal(migrated.wagons[0].cash, 1200, 'an older save keeps one pool of money: it goes on the first wagon');
 assert.equal(migrated.cash, undefined);
-assert.equal(migrated.skills.trailcraft, 150);
+assert.deepEqual([migrated.skills, migrated.ranks, migrated.extraPoints], [undefined, {}, 1], 'a skill level from before skill points comes back as a point');
+assert.equal(migrated.news.length, 1);
+{
+  const again = migrate(JSON.parse(JSON.stringify(migrated))); assert.deepEqual([again.extraPoints, again.news.length], [1, 1], 'and only once');
+  const old = { seed: 1, level: 11, skills: { trailcraft: 7132, bargaining: 6259, animal_handling: 5139, marksmanship: 99 } }; // 10 + 10 + 9 + 0 levels; level 11 brings 20
+  assert.equal(migrate(old).extraPoints, 9); assert.equal(migrate({ ...old, level: 17 }).extraPoints, undefined, 'its level brings more than that');
+  assert.deepEqual(migrate({ seed: 1, level: 3, ranks: { trailcraft: 4, nonsense: 3 } }).ranks, { trailcraft: 4 });
+  assert.deepEqual(migrate({ seed: 1, level: 3, ranks: { trailcraft: 5 } }).ranks, {}, 'more than the points could buy: all given back');
+  assert.equal(migrate({ seed: 1 }).news.length, 0);
+}
 assert.equal(migrated.towns.omaha.stock.cornmeal, 40);
 assert.deepEqual(migrated.towns.omaha.shock, {});
 

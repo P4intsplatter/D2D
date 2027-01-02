@@ -25,7 +25,7 @@ Fame and the Daybook keep 100 entries each, so daily business never pushes out a
   - A notice hangs for 14 days or until the shortage ends, needs no level, and does not take one of the board's three ordinary places. Time to deliver is the ride at 50 miles a day plus 2 days.
   - It pays 1.4 times the goods' base price and $0.40 a mile. Typical: $405 for goods that cost $104. The load fits the smallest wagon that may buy the goods; a Buckboard can take 84% of them.
   - About 43 shortages and 62 notices a year. A third of shortages (46 of 129) post none, because no town in reach makes the goods or can spare them. The headline then names no board.
-- **Meetings on the road** (`src/encounters.js`, `data/encounters.json`): at most one a trip, 18% a day, peaceful, and on top of the dangers. A wagon train or a camp passes on a rumor; a few sights with nobody to talk to do not (`quiet` in the data). A landmark gives 15 trailcraft the first time.
+- **Meetings on the road** (`src/encounters.js`, `data/encounters.json`): at most one a trip, 18% a day, peaceful, and on top of the dangers. A wagon train or a camp passes on a rumor; a few sights with nobody to talk to do not (`quiet` in the data). A landmark gives a little experience the first time.
 
 ## Nations
 A camp is named for the nation living there in that year. None is met inside a war area (`data/road_dangers.json`) unless the nation was at peace there. Each entry has a `check` note saying what its place and years rest on. The places are circles, so their edges are rough. The owner rewrote the texts on 22 Dec 2026.

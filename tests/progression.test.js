@@ -1,169 +1,74 @@
-// progression.test.js
-import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+// The player's level, skill points and what the four skills do (data/skills.json).
+import assert from 'node:assert/strict';
+import { loadData, initEngine } from '../tools/playtest.js';
+import * as P from '../src/progression.js';
+import * as stateMod from '../src/state.js';
+import * as sim from '../src/sim.js';
+import * as economy from '../src/economy.js';
+import * as travel from '../src/travel.js';
+import * as repair from '../src/repair.js';
+import * as combat from '../src/combat.js';
 
-import {
-  init,
-  addXp,
-  skillLevelFromXp,
-  skillProgress,
-  skillBonus,
-  playerProgress,
-} from "../src/progression.js";
+const data = loadData();
+initEngine(data);
+const near = (a, b, e = 1e-9, m) => assert.ok(Math.abs(a - b) <= e, `${m || ''} ${a}, not ${b}`);
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dataDir = path.resolve(__dirname, "../data");
-
-function loadJson(name) {
-  const p = path.join(dataDir, name);
-  return JSON.parse(fs.readFileSync(p, "utf8"));
-}
-
-const skills = loadJson("skills.json");
-
-init({ skills });
-
-function makeState(overrides = {}) {
-  return {
-    version: 1,
-    seed: 1,
-    cash: 500,
-    level: 1,
-    xp: 0,
-    skills: {
-      trailcraft: 0,
-      marksmanship: 0,
-      bargaining: 0,
-      animal_handling: 0,
-    },
-    wagons: [],
-    towns: {},
-    contracts: { active: [], available: [] },
-    clock: { hour: 0, speed: 1 },
-    log: [],
-    ...overrides,
-  };
-}
-
-// --- skillLevelFromXp ---
+// the owner's numbers (2 Jan 2027), at level 10
 {
-  assert.equal(skillLevelFromXp("trailcraft", 0), 0);
-  assert.ok(skillLevelFromXp("trailcraft", 80) >= 1);
-  const high = skillLevelFromXp("marksmanship", 5000);
-  assert.ok(high >= 5 && high <= 10);
+  const at10 = { ranks: Object.fromEntries(data.skills.map((s) => [s.id, 10])) };
+  assert.deepEqual(data.skills.map((s) => s.name), ['Pioneer', 'Vaquero', 'Shrewd Operator', 'Sharpshooter']);
+  for (const [skill, boons] of Object.entries({
+    trailcraft: { speed: 0.4, safety: 0.5, repairs: 0.5 }, animal_handling: { speed: 0.4, strays: 0.5, livestock: 0.3, store: 0.15 },
+    bargaining: { sell: 0.2, buy: 0.2, payoff: 0.5, freight: 0.5 }, marksmanship: { aim: 0.5, extra_shot: 0.3, health: 60, guns: 0.3 },
+  })) for (const [b, v] of Object.entries(boons)) near(P.boon(at10, skill, b), v, 1e-9, `${skill} ${b}`);
+  assert.equal(P.boon({}, 'trailcraft', 'speed'), 0); assert.equal(P.boon(at10, 'nope', 'speed'), 0); assert.equal(P.boon(at10, 'trailcraft', 'nope'), 0);
+  assert.equal(P.rank({ ranks: { trailcraft: 99 } }, 'trailcraft'), 10);
 }
 
-// --- addXp basic ---
+// two points a level, one for each level of a skill, ten at most
 {
-  const state = makeState();
-  const res = addXp(state, "marksmanship", 100);
-  assert.equal(state.skills.marksmanship, 100);
-  assert.equal(typeof res.leveledUp, "boolean");
-  assert.ok(res.newLevel >= res.oldLevel);
+  const s = { level: 1, ranks: {} };
+  assert.deepEqual(P.points(s), { earned: 0, spent: 0, left: 0 }); assert.equal(P.spend(s, 'trailcraft').error, 'NO_POINTS');
+  s.level = 3; assert.deepEqual(P.spend(s, 'trailcraft'), { ok: true, rank: 1 }); P.spend(s, 'bargaining');
+  assert.deepEqual(P.points(s), { earned: 4, spent: 2, left: 2 }); assert.equal(P.spend(s, 'nope').error, 'SKILL_UNKNOWN');
+  s.level = 30; assert.equal(P.points(s).earned, 58);
+  while (P.spend(s, 'trailcraft').ok); assert.equal(s.ranks.trailcraft, 10); assert.equal(P.spend(s, 'trailcraft').error, 'SKILL_FULL');
 }
 
-// addXp levels up when threshold crossed
+// the level: 35% of a deed counts, levels 2 to 10 come sooner, and it ends at 30
 {
-  const state = makeState({ skills: { marksmanship: 0, trailcraft: 0, bargaining: 0, animal_handling: 0 } });
-  const before = skillLevelFromXp("marksmanship", 0);
-  // dump enough XP to guarantee at least one level
-  let res = { leveledUp: false };
-  for (let i = 0; i < 5; i++) {
-    res = addXp(state, "marksmanship", 120);
-  }
-  assert.ok(state.skills.marksmanship > 0);
-  assert.ok(res.newLevel > before || res.leveledUp === true);
+  const s = { level: 1, xp: 0 };
+  assert.equal(P.addXp(s, 100), 0); assert.equal(s.xp, 35); assert.equal(P.addXp(s, 200), 1); assert.deepEqual([s.level, s.xp], [2, 45]);
+  assert.equal(P.addXp(s, 1e7), 28); assert.equal(s.level, 30); assert.equal(P.playerProgress(s).need, 0); assert.equal(P.addXp(s, 1e6), 0);
+  assert.deepEqual([P.playerProgress({ level: 1, xp: 30 }).need, P.playerProgress({ level: 1, xp: 30 }).pct, P.playerProgress({}).level], [60, 0.5, 1]);
+  assert.deepEqual([9, 10].map((level) => P.playerProgress({ level }).need), [2018, 3981]);
+  const old = { level: 5, xp: 1000 }; assert.deepEqual([P.playerProgress(old).xp, P.playerProgress(old).need], [788, 788]); // from before levels came sooner
+  assert.equal(P.addXp(old, 1), 1); assert.deepEqual([old.level, old.xp], [6, 212]);
 }
 
-// addXp ignores unknown / empty skillId gracefully
+// prices: each side moves by its boon, in the right goods only
 {
-  const state = makeState();
-  const res = addXp(state, "", 50);
-  assert.equal(res.leveledUp, false);
-  const res2 = addXp(state, null, 50);
-  assert.equal(res2.leveledUp, false);
-}
-
-// addXp mutates only the named skill
-{
-  const state = makeState();
-  addXp(state, "bargaining", 40);
-  assert.equal(state.skills.bargaining, 40);
-  assert.equal(state.skills.trailcraft, 0);
-  assert.equal(state.skills.marksmanship, 0);
-}
-
-// global level can increase from skill XP
-{
-  const state = makeState({ level: 1, xp: 0 });
-  for (let i = 0; i < 30; i++) {
-    addXp(state, "trailcraft", 200);
-  }
-  assert.ok(state.level >= 1);
-  assert.ok(Number.isFinite(state.xp));
-}
-
-// skills.json matches expected four ids
-{
-  const ids = skills.map((s) => s.id).sort();
-  assert.deepEqual(ids, [
-    "animal_handling",
-    "bargaining",
-    "marksmanship",
-    "trailcraft",
-  ]);
-  for (const s of skills) {
-    assert.ok(s.max_level >= 5);
-    assert.ok(Array.isArray(s.xp_curve) && s.xp_curve.length >= 2);
-    assert.ok(s.effect && s.effect.stat);
+  const s = stateMod.newGame(5); sim.start(s);
+  const price = (id, side, ranks) => { s.ranks = ranks; return economy.getPrice(s, 'denver', id, side); };
+  const ratio = (id, side, ranks) => price(id, side, ranks) / price(id, side, {});
+  const shrewd = { bargaining: 10 }, vaq = { animal_handling: 10 }, sharp = { marksmanship: 10 };
+  for (const [id, cat] of [['breeding_horses', 'livestock'], ['surgeon_kits', 'medicine'], ['silk_ribbons', 'textile'], ['lever_rifles', 'weapon'], ['gold_dust', 'ore']]) {
+    near(ratio(id, 'buy', shrewd), 0.8, 0.02, id); near(ratio(id, 'sell', shrewd), 0.65 / 0.45, 0.05, id);
+    const v = { livestock: 0.3, medicine: 0.15, textile: 0.15 }[cat] || 0;
+    near(ratio(id, 'buy', vaq), 1 - v, 0.02, id); near(ratio(id, 'sell', vaq), 1 + v, 0.05, id);
+    near(ratio(id, 'buy', sharp), cat === 'weapon' ? 0.7 : 1, 0.02, id); near(ratio(id, 'sell', sharp), 1, 0.001, `${id}: guns sell as before`);
   }
 }
 
-
-// skillProgress / skillBonus / playerProgress (used by the Skills tab and the engine)
+// the road: a Pioneer's wagon wears half as much, costs half as much to mend, and both riders are faster
 {
-  for (const def of skills) {
-    const z = skillProgress(def.id, 0);
-    assert.equal(z.level, 0);
-    assert.equal(z.into, 0);
-    assert.equal(z.need, def.xp_curve[0]);
-    assert.equal(z.pct, 0);
-
-    // exactly at the first threshold: level 1, nothing into the next level
-    const at = skillProgress(def.id, def.xp_curve[0]);
-    assert.equal(at.level, 1);
-    assert.equal(at.into, 0);
-
-    // half way through level 0
-    const half = skillProgress(def.id, def.xp_curve[0] / 2);
-    assert.equal(half.level, 0);
-    assert.ok(Math.abs(half.pct - 0.5) < 1e-9);
-
-    // level always agrees with skillLevelFromXp
-    for (const xp of [0, 50, 99, 100, 500, 2500, 99999]) {
-      assert.equal(skillProgress(def.id, xp).level, skillLevelFromXp(def.id, xp));
-    }
-
-    // max level: pct 1, need 0
-    const top = skillProgress(def.id, 10_000_000);
-    assert.equal(top.level, def.max_level);
-    assert.equal(top.need, 0);
-    assert.equal(top.pct, 1);
-
-    // bonus = level * per_level
-    const st = { skills: { [def.id]: 10_000_000 } };
-    assert.ok(Math.abs(skillBonus(st, def.id) - def.max_level * def.effect.per_level) < 1e-9);
-    assert.equal(skillBonus({ skills: {} }, def.id), 0);
-  }
-  assert.equal(skillBonus({ skills: { trailcraft: 5 } }, "nope"), 0);
-
-  const p1 = playerProgress({ level: 1, xp: 50 });
-  assert.equal(p1.need, 100);
-  assert.equal(p1.pct, 0.5);
-  assert.equal(playerProgress({ level: 30, xp: 5 }).need, 0);
-  assert.equal(playerProgress({}).level, 1);
+  const s = stateMod.newGame(5); sim.start(s);
+  const w = s.wagons[0], wear = () => travel.quote(s, w.uid, 'santa_fe').options[0].wear, plain = wear(), mph = travel.speedFor(s, w.uid, 'plains');
+  w.hp = 8; w.cargo = { gold_dust: 10 }; const cost = repair.quote(s, w.uid).cost;
+  s.ranks = { trailcraft: 10 }; near(wear(), plain / 2); near(repair.quote(s, w.uid).cost, cost / 2, 1); near(travel.speedFor(s, w.uid, 'plains'), mph * 1.4);
+  const hp = w.hp; w.hp = 80; const trip = { road: travel.quote(s, w.uid, 'santa_fe').road, depart_h: s.clock.hour }; near(travel.wearOnArrival({ ...w }, trip, s), plain * 80 / 2, 0.02); w.hp = hp;
+  s.ranks.animal_handling = 10; near(travel.speedFor(s, w.uid, 'plains'), mph * 1.96, 1e-6);
+  assert.equal(combat.startCombat(s, w.uid, 2).playerMax + 60, (s.ranks.marksmanship = 10, combat.startCombat(s, w.uid, 2).playerMax));
 }
 
-console.log("progression.test.js: all assertions passed");
+console.log('progression.test.js OK');

@@ -75,7 +75,7 @@ The strengths and the art are the owner's (24 Dec 2026), texts are Claude's. The
 2. **Changed until the first trade.** The first sale or purchase settles the hat until that wagon leaves town. A hat bought after that can be worn from the next town.
 3. **Shown in three spots:** above the town's places (tap it to put on another of yours), on the places it changes, and inside such a place.
 4. **Not affected:** contracts, the ledger and remembered prices.
-5. **A town never pays more than it charges.** At Bargaining 10 a town pays 75% and charges 85%, so 10% on both would let you sell cattle back at a profit on the spot. A hat therefore lifts what a town pays to at most 95% of what it charges. Only the 10 Galón Hat at Bargaining 8 and up and the 5% hats at 10 are held back, and only when selling.
+5. **A town never pays more than it charges.** (Since 2 Jan 2027 the 95% line holds for everything a town pays, skills included: `PAYS_AT_MOST` in `src/economy.js`.) At Bargaining 10 a town pays 75% and charges 85%, so 10% on both would let you sell cattle back at a profit on the spot. A hat therefore lifts what a town pays to at most 95% of what it charges. Only the 10 Galón Hat at Bargaining 8 and up and the 5% hats at 10 are held back, and only when selling.
 
 ### Is it a real choice?
 Yes. From every sale and purchase of 16 casual and 4 trader games of one year, before hats: 89% of visits trade in two or more kinds of place, in about 40% two different hats would each help, and the best hat is the same as at the last stop only 41% of the time. Stockpiles have no helpful hat; they are 4 to 8% of the money traded. Results: `docs/BALANCE.md`.

@@ -18,7 +18,7 @@ initEngine(data);
 
 // invariants hold and the pace is sane. These traders pay for hands: since a crew takes five times as long to load (29 Dec 2026), nobody
 // in a hurry waits for it. Waiting every time costs about a third of the net after 4 h (median 6.5k, was 9.9k) and half the trips.
-const nets4h = [];
+const nets4h = [], farms = [];
 for (const seed of [101, 303, 505, 707, 909]) {
   const r = simulate({ data, seed, hours: 4, strategy: 'trader', load: 'hands' });
   const at = (h) => r.checkpoints.find((c) => c.h >= h);
@@ -42,12 +42,16 @@ for (const seed of [101, 303, 505, 707, 909]) {
   nets4h.push(r.final.net);
   // the first bigger wagon is earned, not bought on the first day, and not a long wait either. Moving Up (it costs $2,200, was $900):
   const farm = r.milestones.buy_farm_wagon;
-  assert.ok(farm >= 1.0 && farm <= 4.0, `farm wagon at ${farm}h, seed ${seed}`);
+  // skills bought with points (2 Jan 2027): 15 games, median 2.3 h (it was 2.5), slowest 4.3 h, so one game may miss it in four hours
+  assert.ok(farm === undefined || (farm >= 1.0 && farm <= 4.0), `farm wagon at ${farm}h, seed ${seed}`);
+  if (farm) farms.push(farm);
 }
+assert.ok(farms.length >= 3, `a farm wagon within 4h in ${farms.length} of 5 games`);
 {
   const m = [...nets4h].sort((a, b) => a - b)[2];
   // alpha.18: the first four hours fall in the January and February closures (median 6.9k; 13.3k without them).
   // The full game year is held to the same bound as before (see below), so this only guards the early window.
+  // skills bought with points: 15 games, median 7.2k (it was 9.6k), lowest 3.9k
   assert.ok(m > 5_000, `median net after 4h ${m} over five seeds`);
 }
 
@@ -55,10 +59,11 @@ for (const seed of [101, 303, 505, 707, 909]) {
 {
   const r = simulate({ data, seed: 101, hours: 12, strategy: 'trader', load: 'hands' });
   assert.ok(r.invariants.cashOk && r.invariants.finite, 'invariants over a game year');
+  // skills bought with points: 15 games, median 43k (it was 82k), 34k to 53k; the freight wagon at 6.0 to 8.4 h, median 7.4 (it was 5.3)
   assert.ok(r.final.net > 25_000 && r.final.net < 300_000, `net after a game year ${r.final.net}`);
   const freight = r.milestones.buy_freight_wagon;
   // alpha.15 (road junctions), 15 seeds: median 3.9 h (3.7 without junctions), slowest 6.1 h (5.4); this seed 5.2 h
-  assert.ok(freight >= 1.0 && freight <= 6.0, `freight wagon at ${freight}h`);
+  assert.ok(freight >= 1.0 && freight <= 9.0, `freight wagon at ${freight}h`);
 }
 
 // every strategy runs without breaking the engine

@@ -199,7 +199,7 @@ Unsold goods stay on the wagon. Only the player's own warehouse, in their home t
 
 * **Stock:** scarce goods cost up to 1.7x their base price, plentiful ones down to 0.6x. Every unit traded moves the price.
 * **Source:** everyday goods cost 25% less where they are made. Bought-in goods get dearer with distance from a source, up to 600 miles. Precious goods have no discount at the source, so they pay only on long hauls.
-* **Dealer's cut:** a town pays 45% of its asking price. The Bargaining skill raises this to as much as 75%; the right hat helps too.
+* **Dealer's cut:** a town pays 45% of its asking price. The Shrewd Operator skill raises this to as much as 65%; the Vaquero skill and the right hat help too. A town never pays more than 95% of what it charges the player.
 * **Town fortunes:** a boom raises all prices 25%. A bust lowers them 30% and empties the shelves, but luxuries pile up cheaply.
 
 ## **Market Limits**
@@ -213,6 +213,12 @@ Unsold goods stay on the wagon. Only the player's own warehouse, in their home t
 * **Price shocks:** one good in one town, for 3 days.
 * **Economic events:** a new one about every 6 days, lasting 14–18 days. Shortages raise prices 50–60%; gluts cut them 35%. Rumors can run before the news.
 * Many shortages also post well-paid contracts in nearby towns that make the goods.
+
+## **Skills**
+
+* Everything the player does raises one level, 30 at most. Each level brings 2 skill points.
+* Points buy levels in four skills, ten each (`data/skills.json`): **Pioneer** (speed, less trouble, cheaper repairs and less wear), **Vaquero** (speed, safer herds, better livestock and General Store prices), **Shrewd Operator** (better prices, cheaper pay-offs, later cheaper freight) and **Sharpshooter** (slower sights, crew health, cheaper guns, an extra shot in Take Cover).
+* **Planned:** crafts, unlocked at level 5. Each wagon has a craft, set in town under Freight. Items are sold or kept in a Collection that decorates the home. They are not trade goods.
 
 ## **Commodities**
 

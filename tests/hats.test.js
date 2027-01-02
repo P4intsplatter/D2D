@@ -7,7 +7,6 @@ import * as stateMod from '../src/state.js';
 import * as sim from '../src/sim.js';
 import * as economy from '../src/economy.js';
 import * as jobs from '../src/jobs.js';
-import * as progression from '../src/progression.js';
 import * as hats from '../src/hats.js';
 
 const data = loadData();
@@ -40,17 +39,14 @@ const goodsOf = (place) => { const p = data.locales.places.find((x) => x.id === 
 // 3. at no skill level does a hat let you sell goods back for more than the same shelf charges
 {
   const s = fresh();
-  let lvl = 0;
-  for (let xp = 0; lvl < 10 && xp < 1e6; xp += 50) {
-    s.skills.bargaining = xp;
-    const now = progression.skillLevelFromXp('bargaining', xp); if (now === lvl && xp) continue; lvl = now;
+  for (let lvl = 0; lvl <= 10; lvl++) {
+    s.ranks = { bargaining: lvl, animal_handling: lvl, marksmanship: lvl };
     for (const h of hats.all()) for (const g of data.goods) {
       const buy = economy.getPrice(s, 'denver', g.id, 'buy', h.id), sell = economy.getPrice(s, 'denver', g.id, 'sell', h.id);
-      assert.ok(sell <= buy, `level ${lvl}, ${h.id}, ${g.id}: pays ${sell}, charges ${buy}`);
+      assert.ok(sell <= buy && (buy < 20 || sell < buy), `level ${lvl}, ${h.id}, ${g.id}: pays ${sell}, charges ${buy}`);
       if (hats.edge(h.id, g.id) > 0) assert.ok(sell >= economy.getPrice(s, 'denver', g.id, 'sell'), 'a good hat never makes a price worse');
     }
   }
-  assert.equal(lvl, 10);
 }
 
 // 4. bought once with the wagon's money, put on at once; changed freely until the first trade, then settled until the wagon leaves

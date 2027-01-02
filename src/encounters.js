@@ -3,7 +3,7 @@
 //   train      another wagon train: a rumor, as good as any heard in town
 //   quiet      as often as a train line, but nobody to talk to: no rumor
 //   camp       a night beside the camp or village of the nation that lives there: a rumor that is nearly always right
-//   landmark   a natural wonder near the road: a little trailcraft the first time you see it (state.sights)
+//   landmark   a natural wonder near the road: a little experience the first time you see it (state.sights)
 // Camps are named for the nation living there in that year, and none is met inside a war area (road_dangers.json, unrest)
 // unless the nation was at peace there (`always`).
 import * as travel from './travel.js';
