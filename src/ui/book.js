@@ -184,7 +184,7 @@ export function makeBook(root, title) {
     },
     marks() { finish(); reading = false; if (P && box.clientWidth) { layout(true); } },
     layout,
-    busy: () => anims.length > 0, // a page is turning
+    busy: () => anims.some((a) => a.playState === 'running'), // a page is turning; a slide that is over stays in the list until the next one
   };
   return api;
 }

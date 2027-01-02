@@ -27,7 +27,7 @@ export function mount(rootEl, state, a) {
     else if (b.dataset.drop) job = (await contractsUi.giveUp(api, b.dataset.drop, N)) || job;
     else if (b.dataset.round !== undefined) { const r = api.buyRound(); note = r.ok ? '' : r.error; }
     else return;
-    update(S, N);
+    update(S, N, true); // at once: nothing else may come along to draw it
     const again = root.querySelector('.jb-text [data-round]'); if (again && b.dataset.round !== undefined) again.focus({ preventScroll: true });
   });
   update(state, 0);
@@ -86,14 +86,14 @@ const VIEW = {
   },
 };
 
-export function update(state, now) {
+export function update(state, now, atOnce = false) {
   S = state; N = now;
   if (!root || root.hidden) return; // drawn when it is opened
   const jobs = contractsUi.taken(api, now);
   const has = { contracts: jobs || job, letters: api.letters().length }; // these two have a ribbon only while there is something in them
   const list = SECTIONS.filter(([id]) => !(id in has) || has[id]).map(([id, label]) => ({ id, label, html: `<h3 class="jb-h">${HEAD[id] || label}</h3>${id === 'contracts' ? (job ? `<p class="note ${job.good ? 'pos' : 'neg'}" role="status">${job.text}</p>` : '') + (jobs || empty('No work in hand.')) : VIEW[id]()}` }));
   const html = JSON.stringify(list);
-  if (html !== last && want === null && book.busy()) return; // let the page finish turning: the next update draws it
+  if (html !== last && want === null && !atOnce && book.busy()) return; // let the page finish turning: the next update draws it
   if (html !== last) { last = html; book.fill(list); } else book.layout();
   if (want !== null) { if (want) book.go(want, true); else book.marks(); want = null; }
 }

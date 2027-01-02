@@ -5,7 +5,7 @@
 import { roundButton } from './news_ui.js';
 import { playerLayers } from './fmt.js';
 
-const PACKING = { id: 'packing', title: 'Packing the Wagon' }; // not on the list: it comes up when a wagon leaves town (packWagon)
+const PACKING = { id: 'packing', title: 'Packing the Wagon' }; // not on the list: it comes up when a wagon leaves town (packWagon). Endless Load is the same page
 const GAMES = [
   {
     id: 'poker',
@@ -23,6 +23,7 @@ const GAMES = [
   },
   { id: 'weaving', title: 'Atłʼóóh: the Weaver', titleHtml: 'At<span class="l-stroke">l</span>ʼóóh: the Weaver' }, // the bundled EB Garamond has no l with a stroke
   { id: 'checkers', title: 'Checkers' },
+  { id: 'endless', page: 'packing', title: 'Endless Load', query: () => '?endless' }, // Packing the Wagon without an end (owner, 2 Jan 2027)
   // the ones for a town come last, under their own heading, with Rumors and waiting after them
   { id: 'weevil', title: 'Whack-a-Weevil', townOnly: true }, // a storekeeper's storeroom
   { id: 'soap', title: 'Soap with a Prize Inside!', townOnly: true }, // Soapy sells in town, not on the trail
@@ -154,7 +155,7 @@ function open(game, back = 'Back') {
   overlay.setAttribute('aria-label', game.title);
   overlay.innerHTML = `<div class="mg-bar"><span class="mg-title">${titleOf(game)}</span>
     <button class="btn alt mg-close">${back}</button></div>
-    <iframe class="mg-frame" src="minigames/${game.id}/index.html${game.query ? game.query(api) : ''}" title="${game.title}"></iframe>`;
+    <iframe class="mg-frame" src="minigames/${game.page || game.id}/index.html${game.query ? game.query(api) : ''}" title="${game.title}"></iframe>`;
   overlay.querySelector('.mg-close').addEventListener('click', () => close());
   const frame = overlay.querySelector('iframe');
   frame.addEventListener('load', () => { try { frame.contentWindow.focus(); } catch (e) { /* not reachable */ } });

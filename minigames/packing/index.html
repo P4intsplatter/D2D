@@ -168,7 +168,7 @@
     <div id="overlay"></div>
   </div>
   <aside id="side">
-    <h1 class="title"><small>Dust to Dollars</small><span>Packing the Wagon</span></h1>
+    <h1 class="title"><small>Dust to Dollars</small><span id="name">Packing the Wagon</span></h1>
     <div class="panel next">
       <h2>Next Up</h2>
       <canvas id="nextCv"></canvas>
@@ -208,6 +208,8 @@
    Plays on its own, or inside the game (src/ui/saloon_ui.js opens it over the map).
    With ?load=N it is a real load on its way out of town: N bundles, one try, and the result goes back to the game
    as { type: 'd2d-packed', won }.
+   With ?endless it is Endless Load, from Idle Pursuits: no last bundle, faster with each one, until the wagon jams. When the
+   front box is full it is sent off and a new one begins; the goods in the bed stay. The best score is kept in this browser.
    Art lives in ./art; item footprints are in ITEMS below. */
 
 const ART = {
@@ -238,10 +240,16 @@ const BED_FEATHER = 6;       // px of soft edge
    ==================================================================== */
 const ROWS_PER_BUNDLE = 5;
 const LOAD = Math.min(8, Math.max(0, Math.floor(Number(new URLSearchParams(location.search).get('load')) || 0))); // 0 = a Saloon game
-const BUNDLES_TO_FILL = LOAD || 8;
+const ENDLESS = !LOAD && new URLSearchParams(location.search).has('endless');
+const NAME = ENDLESS ? 'Endless Load' : 'Packing the Wagon';
+const BOX = 8;                // bundles the front box holds
+const BUNDLES_TO_FILL = ENDLESS ? Infinity : LOAD || BOX;
 const FALL_MS = 850;          // one row per this many ms at the start: slow and steady
 const SPEEDUP_PER_BUNDLE = 0.1; // each stowed bundle makes goods fall 10% faster (of the starting speed)
 const LATE_SPEEDUP_AFTER = 4; // past halfway, each bundle adds that 10% again
+const ENDLESS_FASTEST = 110;  // Endless Load never falls faster than this many ms a row
+const ENDLESS_BONUS = 50;     // there, each bundle is worth this much more than the one before
+const SEND_WAIT_MS = 1100, SEND_MS = 700; // there, a full front box rests this long, then goes off
 const SOFT_MS = 45;           // while easing down (keyboard)
 const TOUCH_DOWN_SPEED = 3;   // the touch down button, held: this many times the current speed
 const DOUBLE_TAP_MS = 300;    // two taps on it this close together drop the item in place
@@ -359,7 +367,7 @@ function newGame() {
     bag: [], next: null, cur: null,
     score: 0, rows: 0, bundles: 0,
     fallAcc: 0, lockAcc: 0, lockResets: 0, softDrop: false,    // false | 'key' | 'touch'
-    clearing: null, bundleAnims: [], winDelay: null,
+    clearing: null, bundleAnims: [], winDelay: null, sent: 0, sendT: 0, // sent: full boxes that have gone off
     elapsed: 0, nextId: 1,
   };
   S.next = deal();
@@ -468,9 +476,10 @@ function finishClear() {
   const earned = Math.min(BUNDLES_TO_FILL, Math.floor(S.rows / ROWS_PER_BUNDLE));
   while (S.bundles < earned) {
     S.bundleAnims.push({ i: S.bundles, t: 0 });
+    S.score += 250 + (ENDLESS ? ENDLESS_BONUS * S.bundles : 0);
     S.bundles++;
-    S.score += 250;
   }
+  if (ENDLESS) keepBest();
   if (S.bundles >= BUNDLES_TO_FILL) S.winDelay = BUNDLE_ANIM_MS + 500;
   else spawn();
 }
@@ -478,6 +487,7 @@ function finishClear() {
 // Time for one row of fall: 10% faster per bundle stowed, and another 10% per bundle past the halfway mark
 // (850 ms at the start, 607 ms after four, 425 ms after seven).
 function fallMs() {
+  if (ENDLESS) return Math.max(ENDLESS_FASTEST, FALL_MS / (1 + SPEEDUP_PER_BUNDLE * S.bundles));
   const late = Math.max(0, S.bundles - LATE_SPEEDUP_AFTER);
   return FALL_MS / (1 + SPEEDUP_PER_BUNDLE * (S.bundles + late));
 }
@@ -499,6 +509,10 @@ function update(dt) {
   for (const a of S.bundleAnims) a.t += dt;
   S.bundleAnims = S.bundleAnims.filter(a => a.t < BUNDLE_ANIM_MS + 400);
 
+  if (ENDLESS && S.bundles - S.sent * BOX >= BOX) { // the front box is full
+    S.sendT += dt;
+    if (S.sendT >= SEND_WAIT_MS + SEND_MS) { S.sent++; S.sendT = 0; }
+  }
   if (S.winDelay != null) {
     S.winDelay -= dt;
     if (S.winDelay <= 0) endGame('won');
@@ -636,8 +650,9 @@ function render() {
   }
 
   // bundles in the front box
-  for (let i = 0; i < S.bundles; i++) {
-    const s = BUNDLE_SLOT(i);
+  const off = Math.max(0, (S.sendT - SEND_WAIT_MS) / SEND_MS); // how far a full box is on its way off
+  for (let i = S.sent * BOX; i < S.bundles; i++) {
+    const s = BUNDLE_SLOT(i % BOX), leaves = i < (S.sent + 1) * BOX ? Math.min(1, off) : 0;
     const a = S.bundleAnims.find(b => b.i === i);
     let dy = 0, alpha = 1, glow = 0;
     if (a) {
@@ -646,6 +661,7 @@ function render() {
       dy = -46 * (1 - e); alpha = Math.min(1, p * 1.8);
       glow = a.t > BUNDLE_ANIM_MS ? 1 - (a.t - BUNDLE_ANIM_MS) / 400 : e;
     }
+    dy += 60 * leaves * leaves; alpha *= 1 - leaves;
     ctx.save();
     ctx.globalAlpha = alpha;
     if (glow > 0) { ctx.shadowColor = `rgba(207,169,56,${0.9 * glow})`; ctx.shadowBlur = 14 * glow; }
@@ -685,7 +701,7 @@ function hud() {
   lastHud = sig;
   $('score').textContent = S.score.toLocaleString();
   $('rows').textContent = S.rows;
-  $('bundles').textContent = S.bundles + ' / ' + BUNDLES_TO_FILL;
+  $('bundles').textContent = ENDLESS ? S.bundles : S.bundles + ' / ' + BUNDLES_TO_FILL;
   [...pipsEl.children].forEach((p, i) => p.classList.toggle('on', i < toward));
   $('nextName').textContent = S.next ? ITEMS[S.next].name : '';
   renderNext();
@@ -706,7 +722,7 @@ let overlayGo = null;
 function hideCard() { overlay.classList.add('hidden'); overlay.innerHTML = ''; overlayGo = null; }
 
 // The opening card. Ticked, it stays as short as its title and the button; unticking the same box brings the instructions back.
-const HUSH_KEY = 'd2d.packing.hush';
+const HUSH_KEY = ENDLESS ? 'd2d.packing.hush.endless' : 'd2d.packing.hush';
 let hush = false;
 try { hush = localStorage.getItem(HUSH_KEY) === '1'; } catch (e) { /* storage blocked */ }
 function setHush(on) {
@@ -715,24 +731,42 @@ function setHush(on) {
   showTitle();
   $('hush').focus();
 }
+// Endless Load: the best score so far, kept as it grows, so that leaving in the middle does not lose it. topped: the best before this run.
+const BEST_KEY = 'd2d.packing.best';
+let best = { score: 0, bundles: 0 }, topped = 0;
+try { const b = JSON.parse(localStorage.getItem(BEST_KEY)); if (b && b.score > 0) best = { score: Math.floor(b.score), bundles: Math.floor(b.bundles) || 0 }; } catch (e) { /* none, or storage blocked */ }
+function keepBest() {
+  if (S.score <= best.score) return;
+  best = { score: S.score, bundles: S.bundles };
+  try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) { /* storage blocked */ }
+}
+const count = n => `${n} ${n === 1 ? 'bundle' : 'bundles'}`;
+const ENDLESS_TEXT = `<p>There's always another wagon to load. Every ${ROWS_PER_BUNDLE} full lines make a bundle, and every bundle brings the goods in faster and is worth more than the last. Keep going until the wagon jams!</p>`;
 function showTitle() {
   phase = 'title';
   showCard(`
-    <h3>Packing the Wagon</h3>
+    <h3>${NAME}</h3>
     <div class="rule"></div>
-    ${hush ? '' : `<p>Your goods will come in fast for packing. Place them right and they'll be bundled to the front more efficiently, every ${ROWS_PER_BUNDLE} lines is one bundle. If you pack well enough, you can earn a little extra space for sundry items you can sell in the next town!</p>
+    ${hush ? '' : `${ENDLESS ? ENDLESS_TEXT : `<p>Your goods will come in fast for packing. Place them right and they'll be bundled to the front more efficiently, every ${ROWS_PER_BUNDLE} lines is one bundle. If you pack well enough, you can earn a little extra space for sundry items you can sell in the next town!</p>`}
     <p>Use the arrows to move and rotate.<br>Down arrow will drop an item faster, and a double tap will drop it completely.</p>${LOAD ? '<p>You get one try. If the wagon jams, your crew loads it the slow way.</p>' : ''}`}
+    ${ENDLESS && best.score ? `<div class="tally">Best <b>${best.score.toLocaleString()}</b> &nbsp;·&nbsp; ${count(best.bundles)}</div>` : ''}
     <label class="hush"><input type="checkbox" id="hush" ${hush ? 'checked' : ''}>Don't show the instructions</label>`,
     'Start Packing', startGame);
   $('hush').addEventListener('change', e => setHush(e.target.checked));
 }
-function startGame() { newGame(); lastHud = ''; hideCard(); phase = 'play'; $('pauseBtn').textContent = 'Pause'; }
+function startGame() { topped = best.score; newGame(); lastHud = ''; hideCard(); phase = 'play'; $('pauseBtn').textContent = 'Pause'; }
 
 function endGame(kind) {
   phase = kind;
   if (LOAD) { endLoad(kind === 'won'); return; }
   const tally = `<div class="tally">Score <b>${S.score.toLocaleString()}</b> &nbsp;·&nbsp; Rows <b>${S.rows}</b> &nbsp;·&nbsp; Bundles <b>${S.bundles}</b><br>Time on the job <b>${fmtTime(S.elapsed)}</b></div>`;
-  if (kind === 'won') {
+  if (ENDLESS) {
+    keepBest();
+    const record = S.score > topped;
+    showCard(`<h3>The Wagon's Jammed</h3><div class="rule"></div>
+      <p>${S.bundles ? `You packed ${count(S.bundles)}${S.bundles >= BOX ? `, enough to fill ${S.bundles < 2 * BOX ? 'a wagon' : `${Math.floor(S.bundles / BOX)} wagons`}` : ''}.` : 'Not a single bundle this time.'} ${record ? '<b>Your best yet!</b>' : `Your best is ${best.score.toLocaleString()}, with ${count(best.bundles)}.`}</p>${tally}`,
+      'Load Again', startGame);
+  } else if (kind === 'won') {
     showCard(`<h3>Wagon Loaded!</h3><div class="rule"></div>
       <p>All ${BUNDLES_TO_FILL} bundles are lashed down in the front box. She's ready to roll.</p>${tally}`,
       'Pack Another', startGame);
@@ -868,6 +902,7 @@ function frame(now) {
 
 window.addEventListener('load', () => {
   if (LOAD) $('restartBtn').hidden = true;
+  $('name').textContent = NAME; if (ENDLESS) $('bundles').textContent = '0'; document.title = `Dust to Dollars — ${NAME}`;
   layout();
   loadArt().then(() => {
     buildLayers();
